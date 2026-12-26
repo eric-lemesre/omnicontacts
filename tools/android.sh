@@ -13,7 +13,7 @@
 # produit ici (R8). Gradle appelle « natif » avant chaque construction.
 #
 # Prérequis (tools/bootstrap.d/70-android.sh) : SDK Android (ANDROID_HOME ou
-# android/local.properties) avec la plateforme 37 et le NDK épinglé, cibles
+# android/local.properties) avec la plateforme 37.2 et le NDK épinglé, cibles
 # Rust Android (rust-toolchain.toml), cargo-ndk.
 #
 # POSIX sh strict.

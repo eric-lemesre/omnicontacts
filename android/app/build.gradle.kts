@@ -8,7 +8,11 @@ plugins {
 
 android {
     namespace = "fr.lemesre.unicontacts"
-    compileSdk = 37
+    // Compose exige la 37.1 au moins (AAR) ; targetSdk, le comportement à
+    // l'exécution, ne bouge pas.
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         // Identifiant provisoire tant que OQ-007 (nom) n'est pas tranchée.

@@ -75,6 +75,14 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   PROPFIND puis `addressbook-multiget` ; autorisation révoquée signalée
   sans rien modifier.
 
+### Modifié
+
+- Chaîne Android montée : Gradle 9.9.4, greffon Android 9.5.3, Kotlin 2.5.0,
+  Compose BOM 2026.12.00, activity-compose 1.13.1, lifecycle 2.11.1 et
+  core-ktx 1.20.0 ; l'analyse Android refuse les versions dépassées. La
+  compilation passe à la plateforme 37.2, que ces bibliothèques demandent ;
+  l'appareil visé (targetSdk 37) et le minimum (33) ne changent pas.
+
 ## [0.1.0] - 2026-11-14
 
 ### Ajouté
