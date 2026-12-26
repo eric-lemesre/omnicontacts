@@ -1,11 +1,11 @@
-# Module bootstrap — Android : SDK (plateforme 37, NDK épinglé) et cargo-ndk,
+# Module bootstrap — Android : SDK (plateforme 37.2, NDK épinglé) et cargo-ndk,
 # pour construire l'application (ADR-0009, tools/android.sh).
 # [impl->req~compte-systeme-dedie~1]
 # Contrat : sourcé par tools/bootstrap.sh, PHASE=annonce puis PHASE=verifie
 # (voir l'en-tête de bootstrap.sh pour les variables et aides disponibles).
 case "${PHASE}" in
     annonce)
-        echo "    - Android   — SDK (plateforme 37, NDK 28.2.13676358), cargo-ndk 4.1.2 (ADR-0009)"
+        echo "    - Android   — SDK (plateforme 37.2, NDK 28.2.13676358), cargo-ndk 4.1.2 (ADR-0009)"
         ;;
     verifie)
         _sdk="${ANDROID_HOME:-}"
@@ -18,7 +18,7 @@ case "${PHASE}" in
             ABSENTS="${ABSENTS} android-sdk"
         else
             echo "ok — SDK Android (${_sdk})"
-            for _paquet in "platforms/android-37.0" "ndk/28.2.13676358"; do
+            for _paquet in "platforms/android-37.2" "ndk/28.2.13676358"; do
                 if [ -d "${_sdk}/${_paquet}" ]; then
                     echo "ok — ${_paquet}"
                 else
