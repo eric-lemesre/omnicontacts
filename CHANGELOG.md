@@ -7,6 +7,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Fichiers repris d'alm-forge déclarés dans `tools/gabarit.txt` et vérifiés
+  par la porte `tools/gabarit.sh` : une copie identique ne se modifie plus sur
+  place, les corrections arrivent du gabarit (ADR-0024 du gabarit).
 - Spécification v0.1 découpée dans la chaîne tracée : 9 besoins, 9 domaines
   d'exigences en proposition (59 exigences proposées), 7 questions ouvertes,
   ADR-0003 à ADR-0005 (architecture, proposés). Le document d'origine est

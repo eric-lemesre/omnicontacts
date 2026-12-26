@@ -145,6 +145,7 @@ etape "données"            sh tools/donnees.sh
 etape "calendrier des fêtes" sh tools/fetes.sh verifier
 etape "hygiène de compilation" sh tools/hygiene-compilation.sh
 etape "journalisation"     sh tools/journalisation.sh
+etape "fichiers du gabarit" sh tools/gabarit.sh
 
 # Forme explicite plutôt que « [ … ] && bilan » : sous « set -e », un test
 # faux en tête d'une liste ET est exempté, mais la règle est assez subtile
@@ -188,6 +189,7 @@ test — bootstrap	sh tools/bootstrap-test.sh
 test — nettoyage	sh tools/clean-test.sh
 test — hygiène de compilation	sh tools/hygiene-compilation-test.sh
 test — journalisation	sh tools/journalisation-test.sh
+test — fichiers du gabarit	sh tools/gabarit-test.sh
 test — kit Rust	sh tools/rust-kit-test.sh
 test — définitions en double	sh tools/oft-doublons-test.sh
 test — traçabilité filtrée	sh tools/oft-test.sh
