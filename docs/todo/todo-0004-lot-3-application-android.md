@@ -18,11 +18,13 @@ au reste du téléphone.
   écriture des fiches dans les contacts Android ; écrans (liste et
   compteur, fiche, sources, décisions et vue comparée) ; mots de passe au
   Keystore (ADR-0010).
-- Limites assumées : l'application n'a pas encore tourné sur un appareil
-  (l'émulateur ne démarre pas dans l'environnement de développement de
-  l'agent) ; réglages des sources (direction, autorité, suppressions,
-  conflits) non exposés dans les écrans ; icône et nom provisoires
-  (OQ-007).
+- Fait le 2026-12-27 : réglages des sources (direction, autorité générale et
+  par champ, suppressions, conflits) dans l'écran des sources ; premier
+  essai dans un émulateur Android 16 contre Radicale : deux carnets au
+  contact partagé, modification renvoyée au serveur, divergence soumise à
+  décision. Cet essai ne vaut pas la vérification sur le Fairphone.
+- Limites assumées : icône et nom provisoires (OQ-007) ; une source ajoutée
+  ne se modifie ni ne se retire encore.
 
 ## Vérifications manuelles à élever
 

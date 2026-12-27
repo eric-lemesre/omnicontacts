@@ -85,6 +85,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   core-ktx 1.20.0 ; l'analyse Android refuse les versions dépassées. La
   compilation passe à la plateforme 37.2, que ces bibliothèques demandent ;
   l'appareil visé (targetSdk 37) et le minimum (33) ne changent pas.
+- Sources CardDAV et Google : direction, suppressions, conflits et autorité,
+  générale ou par champ, se règlent depuis l'écran des sources ; une seconde
+  source de référence au même niveau est refusée, en nommant la première.
 
 ### Corrigé
 
@@ -98,6 +101,12 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Compte d'unicontacts : supprimé dans les réglages, il est recréé dès la
   réouverture de l'application, et non plus seulement au redémarrage de
   son processus.
+- Nom d'un contact modifié dans unicontacts : le téléphone montre le nom
+  affiché, au lieu de l'ancien recomposé du nom structuré.
+- Écrans : la liste, les décisions et les sources se rechargent à la fin de
+  chaque synchronisation ; l'échec d'une source s'efface quand elle se
+  synchronise de nouveau.
+- Écrans : une seule barre de titre, celle de l'application.
 
 ### Retiré
 
