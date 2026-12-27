@@ -95,6 +95,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Carte SIM (ADR-0018) : lue par le fournisseur historique quand
   `SimPhonebookContract` refuse son annuaire, comme sur le Fairphone 6 sous
   /e/OS, où elle restait vide.
+- Compte d'unicontacts : supprimé dans les réglages, il est recréé dès la
+  réouverture de l'application, et non plus seulement au redémarrage de
+  son processus.
 
 ## [0.1.0] - 2026-11-14
 

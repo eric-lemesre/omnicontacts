@@ -1,6 +1,7 @@
 // Activité unique : écrans de la liste, d'une fiche, des sources et des
 // décisions. Les appels au cœur se font hors du fil de l'interface.
 // [impl->req~boite-de-decisions~1]
+// [impl->req~compte-systeme-dedie~1]
 package fr.lemesre.unicontacts.ui
 
 import android.Manifest
@@ -18,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import fr.lemesre.unicontacts.UnicontactsApp
+import fr.lemesre.unicontacts.compte.Compte
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -45,6 +47,16 @@ class ActivitePrincipale : ComponentActivity() {
                 Navigation(app)
             }
         }
+    }
+
+    /**
+     * Le compte est assuré à chaque retour au premier plan, et pas seulement
+     * au démarrage du processus : supprimé dans les réglages pendant que
+     * l'application vivait encore, il est recréé dès sa réouverture.
+     */
+    override fun onStart() {
+        super.onStart()
+        Compte.assurer(this)
     }
 }
 

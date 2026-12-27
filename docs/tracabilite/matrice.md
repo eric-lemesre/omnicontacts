@@ -12,11 +12,12 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, mtest
-- Couvertures réelles (8) :
+- Couvertures réelles (9) :
   - `impl` — android/app/build.gradle.kts:2
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/UnicontactsApp.kt:3
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/compte/Authentificateur.kt:4
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/compte/Compte.kt:3
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/ActivitePrincipale.kt:4
   - `impl` — android/build.gradle.kts:2
   - `impl` — android/settings.gradle.kts:2
   - `impl` — tools/android.sh:3
