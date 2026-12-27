@@ -47,7 +47,7 @@ import kotlinx.coroutines.launch
 
 /** Intitulé d'une décision. */
 fun intitule(decision: DecisionFfi): String = when (val nature = decision.nature) {
-    is NatureFfi.Divergence -> "Divergence : ${libelle(nature.champ)}"
+    is NatureFfi.Divergence -> "Divergence : ${nomCourt(nature.champ)}"
     NatureFfi.Suppression -> "Supprimée de ${decision.sourceNom}"
     is NatureFfi.DoublonProbable -> "Doublon probable de ${nature.autreNom}"
     NatureFfi.NouvellePhoto -> "Nouvelle photo"

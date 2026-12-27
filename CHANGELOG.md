@@ -107,6 +107,10 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   chaque synchronisation ; l'échec d'une source s'efface quand elle se
   synchronise de nouveau.
 - Écrans : une seule barre de titre, celle de l'application.
+- Divergence en attente : écrire un autre champ de la même fiche ne recouvre
+  plus, sur la source, la valeur que l'utilisateur doit encore départager.
+- Préférences de canaux : lignes assez hautes pour ne plus toucher la
+  voisine.
 
 ### Retiré
 

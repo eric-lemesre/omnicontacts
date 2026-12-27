@@ -13,6 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -33,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.canaux.ActionsCanaux
@@ -219,9 +222,10 @@ private fun DialogueClassements(fiche: FicheFfi, onAnnuler: () -> Unit, onConfir
                         val rang = ordre.indexOf(canal.cle)
                         Text(
                             (if (rang >= 0) "${rang + 1}. " else "—  ") + "${canal.libelle} ${canal.identifiant}",
+                            // 48 dp au moins : plus serrées, on touche la ligne voisine.
                             modifier = Modifier.fillMaxWidth().clickable {
                                 if (rang >= 0) ordre.remove(canal.cle) else ordre.add(canal.cle)
-                            },
+                            }.heightIn(min = 48.dp).wrapContentHeight(),
                         )
                     }
                 }

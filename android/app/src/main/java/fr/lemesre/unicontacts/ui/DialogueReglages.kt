@@ -57,7 +57,7 @@ private fun libelle(conflits: ConflitsFfi): String = when (conflits) {
 }
 
 /** Nom court d'un champ, sans la consigne de saisie. */
-private fun nomCourt(champ: ChampFfi): String =
+fun nomCourt(champ: ChampFfi): String =
     if (champ == ChampFfi.NOM_STRUCTURE) "Nom et prénoms" else libelle(champ).substringBefore(" (").substringBefore(" ;")
 
 /** Réglages d'une source en une ligne. */
