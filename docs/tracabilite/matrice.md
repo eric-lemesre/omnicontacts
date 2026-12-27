@@ -127,7 +127,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest
 - Couvertures réelles (8) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:3
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:4
   - `impl` — crates/core/src/dates.rs:8
   - `impl` — crates/core/src/dates.rs:411
   - `utest` — crates/core/src/dates/tests.rs:84
@@ -141,7 +141,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest
 - Couvertures réelles (8) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:4
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:5
   - `impl` — crates/core/src/dates.rs:357
   - `impl` — crates/core/src/dates.rs:482
   - `utest` — crates/core/src/dates/tests.rs:192
@@ -155,7 +155,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, mtest
 - Couvertures réelles (3) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:5
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:6
   - `impl` — crates/core/src/dates.rs:511
   - `impl` — crates/ffi/src/lib.rs:378
 
@@ -176,12 +176,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, mtest
-- Couvertures réelles (5) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/agenda/AgendaDates.kt:5
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/agenda/EvenementsAgenda.kt:3
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/synchro/AdaptateurSynchro.kt:6
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:6
-  - `impl` — android/app/src/test/java/fr/lemesre/unicontacts/agenda/EvenementsAgendaTest.kt:2
+- Couvertures réelles : — À COUVRIR
 
 ### spec/02-exigences/file-decisions.md
 
@@ -554,7 +549,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (22) :
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/sources/ConfigurationsSources.kt:6
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/sources/RetourGoogle.kt:6
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/synchro/AdaptateurSynchro.kt:8
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/synchro/AdaptateurSynchro.kt:7
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/SectionGoogle.kt:4
   - `impl` — crates/carddav/src/client.rs:120
   - `impl` — crates/carddav/src/client.rs:143
@@ -598,7 +593,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest, mtest
 - Couvertures réelles (7) :
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/stockage/CarteSim.kt:5
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/synchro/AdaptateurSynchro.kt:7
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/synchro/AdaptateurSynchro.kt:6
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranSources.kt:5
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/SectionStockageLocal.kt:5
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/stockage/EntreesSimTest.kt:2
@@ -726,7 +721,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-54/61 exigence(s) testable(s) couverte(s) par au moins une trace réelle (88.5 %) — 7 à couvrir.
+53/61 exigence(s) testable(s) couverte(s) par au moins une trace réelle (86.9 %) — 8 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

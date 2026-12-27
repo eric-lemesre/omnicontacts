@@ -122,8 +122,8 @@ Je veux noter les anniversaires, fêtes, anniversaires de mariage et dates
 personnalisées de mes contacts, et voir celles qui approchent.
 
 Rationale:
-Spécification v0.1, § 10 ; les rappels sont confiés à l'agenda
-(OQ-004).
+Spécification v0.1, § 10 ; aucune date n'est reportée dans l'agenda du
+téléphone (OQ-004, addendum du 2026-12-02).
 
 Needs: req
 

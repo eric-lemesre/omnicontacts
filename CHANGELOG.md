@@ -99,6 +99,15 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   réouverture de l'application, et non plus seulement au redémarrage de
   son processus.
 
+### Retiré
+
+- Report des dates dans l'agenda du téléphone (D-2026-12-01, addendum
+  d'OQ-004) : un événement annuel par date de fiche noyait les rendez-vous,
+  687 anniversaires sur le Fairphone. `req~dates-dans-l-agenda~1` et sa
+  procédure manuelle sont dépréciées ; le code `agenda/`, la section « Agenda
+  des dates » de l'écran des sources et les permissions `READ_CALENDAR` /
+  `WRITE_CALENDAR` sont retirés. La vue « À venir » demeure.
+
 ## [0.1.0] - 2026-11-14
 
 ### Ajouté

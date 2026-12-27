@@ -77,6 +77,14 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
   l'agenda utilisé sous /e/OS.
 - **Décision** : B — l'application alimente un agenda du téléphone, qui émet les rappels (Eric Lemesre, 2026-11-14, D-2026-11-08) : `req~dates-dans-l-agenda~1`.
 - **Statut** : resolved
+- **Addendum (2026-12-02)** : décision B retirée (Eric Lemesre, D-2026-12-01).
+  Sur le Fairphone, les 687 anniversaires reportés en événements annuels
+  noyaient les rendez-vous de l'agenda : « il ne faut pas qu'unicontacts crée
+  ces anniversaires, c'est de la pollution ! ». L'application n'écrit plus
+  dans aucun agenda ; `req~dates-dans-l-agenda~1` est dépréciée. Aucun
+  rappel n'est plus émis : la vue « À venir » reste le moyen de voir les
+  dates qui approchent. Des notifications par l'application (option A) ne
+  sont pas décidées ; elles appelleraient une nouvelle exigence.
 
 ## OQ-005 — Détermination du contexte pro / perso
 
