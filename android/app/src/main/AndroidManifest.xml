@@ -17,7 +17,8 @@
         android:dataExtractionRules="@xml/extraction"
         android:icon="@drawable/icone"
         android:label="@string/app_name"
-        android:supportsRtl="true">
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
             android:name=".ui.ActivitePrincipale"
