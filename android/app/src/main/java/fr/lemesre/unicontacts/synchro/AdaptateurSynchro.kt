@@ -32,6 +32,20 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
         syncResult: SyncResult,
     ) {
         val app = context.applicationContext as UnicontactsApp
+        app.debuterSynchronisation()
+        try {
+            synchroniser(app, account, provider, syncResult)
+        } finally {
+            app.terminerSynchronisation()
+        }
+    }
+
+    private fun synchroniser(
+        app: UnicontactsApp,
+        account: Account,
+        provider: ContentProviderClient,
+        syncResult: SyncResult,
+    ) {
         val coeur = app.coeur
         for (source in app.configurations.toutes(coeur.sources())) {
             try {

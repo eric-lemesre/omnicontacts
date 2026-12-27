@@ -92,11 +92,11 @@ fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
     var filtre by remember { mutableStateOf(FILTRE_VIDE) }
     var choixFiltre by remember { mutableStateOf(false) }
     val portee = rememberCoroutineScope()
-    LaunchedEffect(Unit) {
+    LaunchedEffect(app.synchronisations) {
         proches = horsInterface { app.coeur.proches() }
         decisions = horsInterface { app.coeur.nombreDecisions() }
     }
-    LaunchedEffect(filtre) {
+    LaunchedEffect(filtre, app.synchronisations) {
         fiches = horsInterface { if (filtre.estActif()) app.coeur.fichesFiltrees(filtre) else app.coeur.fiches() }
     }
     Scaffold(

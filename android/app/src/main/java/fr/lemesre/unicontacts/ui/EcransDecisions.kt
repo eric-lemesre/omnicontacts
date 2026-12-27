@@ -83,7 +83,7 @@ private fun resolution(choix: ChoixFfi, saisie: String): ResolutionFfi? = when (
 @Composable
 fun EcranDecisions(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var decisions by remember { mutableStateOf(emptyList<DecisionFfi>()) }
-    LaunchedEffect(Unit) { decisions = horsInterface { app.coeur.decisions() } }
+    LaunchedEffect(app.synchronisations) { decisions = horsInterface { app.coeur.decisions() } }
     Scaffold(
         topBar = {
             TopAppBar(
