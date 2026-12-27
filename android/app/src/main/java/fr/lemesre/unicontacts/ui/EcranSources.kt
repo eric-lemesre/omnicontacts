@@ -50,6 +50,7 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
     var motDePasse by remember { mutableStateOf("") }
     var vcard4 by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var aRegler by remember { mutableStateOf<SourceFfi?>(null) }
     val portee = rememberCoroutineScope()
 
     suspend fun charger() {
@@ -73,6 +74,12 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
                 Column {
                     Text(source.nom, style = MaterialTheme.typography.titleMedium)
                     Text(app.configurations.carnet(source.id) ?: "(sans paramètres de connexion)", style = MaterialTheme.typography.bodySmall)
+                    // Les sources d'import (téléphone, SIM) restent en lecture
+                    // seule (ADR-0015, ADR-0016) : rien à y régler.
+                    if (app.configurations.carnet(source.id) != null) {
+                        Text(resume(source), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { aRegler = source }) { Text("Régler") }
+                    }
                     app.echecs[source.nom]?.let {
                         Text("Dernier échec : $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
@@ -128,6 +135,13 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
                     Compte.synchroniser()
                 }
             }) { Text("Ajouter et synchroniser") }
+        }
+    }
+
+    aRegler?.let { source ->
+        DialogueReglages(app, source, onFermer = { aRegler = null }) {
+            aRegler = null
+            charger()
         }
     }
 }

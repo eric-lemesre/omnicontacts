@@ -26,12 +26,13 @@ use unicontacts_core::referentiel::Referentiel;
 use unicontacts_core::relations::TypeRelation;
 use unicontacts_core::stockage::Stockage;
 use unicontacts_core::vcard::Version;
-use unicontacts_core::{DecisionId, Fiche, Horodatage, SourceId};
+use unicontacts_core::{Champ, DecisionId, Fiche, Horodatage, SourceId};
 
 pub use modele::{
-    BilanFfi, CanalFfi, ChampFfi, ChoixFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi,
-    DecisionFfi, DemandeGoogleFfi, FicheFfi, FiltreFfi, ImportFfi, NatureFfi, RelationFfi,
-    ResolutionFfi, ResumeFicheFfi, SourceFfi, StatutFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
+    BilanFfi, CanalFfi, ChampFfi, ChoixFfi, ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi,
+    DateLueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi, FiltreFfi, ImportFfi,
+    NatureFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SourceFfi, StatutFfi,
+    SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
 };
 
 /// Erreur rendue à Kotlin.
@@ -594,7 +595,7 @@ impl Coeur {
         Ok(ids
             .into_iter()
             .filter_map(|s| sources.source(s))
-            .map(modele::source)
+            .map(|s| modele::source(sources, s))
             .collect())
     }
 
@@ -623,12 +624,37 @@ impl Coeur {
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     pub fn sources(&self) -> Result<Vec<SourceFfi>, ErreurFfi> {
         let etat = self.verrou()?;
-        Ok(etat
-            .referentiel
-            .sources()
+        let sources = etat.referentiel.sources();
+        Ok(sources
             .toutes()
-            .map(modele::source)
+            .map(|s| modele::source(sources, s))
             .collect())
+    }
+
+    /// Change les réglages d'une source et les champs pour lesquels elle fait
+    /// foi, d'un seul geste : un refus ne change rien.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si une autre source, que le message nomme, fait
+    /// déjà foi au même niveau ; [`ErreurFfi::Stockage`] si
+    /// l'enregistrement échoue.
+    // [impl->req~reglages-par-source~1]
+    // [impl->req~autorite-par-champ~1]
+    pub fn regler_source(
+        &self,
+        id: String,
+        reglages: ReglagesFfi,
+        champs: Vec<ChampFfi>,
+    ) -> Result<(), ErreurFfi> {
+        let id: SourceId = identifiant(&id, "source")?;
+        let champs: Vec<Champ> = champs.into_iter().map(Champ::from).collect();
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .sources_mut()
+            .regler_avec_champs(id, reglages.into(), &champs)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
     }
 
     /// Ajoute une source, aux réglages par défaut, et rend son identifiant.
@@ -1035,6 +1061,53 @@ mod tests {
         Ok(())
     }
 
+    // [utest->req~reglages-par-source~1]
+    #[test]
+    fn les_reglages_d_une_source_survivent_a_la_reouverture() -> Essai {
+        let base = Base::new();
+        let reglages = ReglagesFfi {
+            direction: DirectionFfi::LectureSeule,
+            fait_foi: true,
+            suppressions: SuppressionsFfi::Ignorer,
+            conflits: ConflitsFfi::AutoriteGagne,
+        };
+        {
+            let coeur = Coeur::ouvrir(base.chemin())?;
+            let id = coeur.ajouter_source("Nextcloud".to_owned(), false)?;
+            coeur.regler_source(id, reglages, vec![ChampFfi::Telephone])?;
+        }
+
+        let relus: Vec<_> = Coeur::ouvrir(base.chemin())?
+            .sources()?
+            .into_iter()
+            .map(|s| (s.reglages, s.champs_autorite))
+            .collect();
+
+        assert_eq!(relus, [(reglages, vec![ChampFfi::Telephone])]);
+        Ok(())
+    }
+
+    // [utest->req~source-de-reference-unique~2]
+    #[test]
+    fn une_seconde_source_de_reference_est_refusee_en_nommant_la_premiere() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let a = coeur.ajouter_source("Murena".to_owned(), false)?;
+        let b = coeur.ajouter_source("Nextcloud".to_owned(), false)?;
+        let reference = ReglagesFfi {
+            direction: DirectionFfi::Bidirectionnelle,
+            fait_foi: true,
+            suppressions: SuppressionsFfi::Demander,
+            conflits: ConflitsFfi::Demander,
+        };
+        coeur.regler_source(a, reference, Vec::new())?;
+
+        let refus = coeur.regler_source(b, reference, Vec::new());
+
+        assert!(matches!(refus, Err(ErreurFfi::Refuse(m)) if m.contains("Murena")));
+        Ok(())
+    }
+
     #[test]
     fn le_filtre_retient_les_fiches_rangees_dans_un_sous_groupe() -> Essai {
         let base = Base::new();
@@ -1236,7 +1309,14 @@ mod tests {
             [SourceFfi {
                 id,
                 nom: "Murena".to_owned(),
-                vcard4: false
+                vcard4: false,
+                reglages: ReglagesFfi {
+                    direction: DirectionFfi::Bidirectionnelle,
+                    fait_foi: false,
+                    suppressions: SuppressionsFfi::Demander,
+                    conflits: ConflitsFfi::Demander,
+                },
+                champs_autorite: Vec::new(),
             }]
         );
         Ok(())
