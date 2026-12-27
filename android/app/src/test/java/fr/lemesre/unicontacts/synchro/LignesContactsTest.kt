@@ -88,6 +88,14 @@ class LignesContactsTest {
     }
 
     @Test
+    fun unNomAfficheQuiDiffereDuNomStructureSEcritSeul() {
+        // Sans quoi Android montrerait l'ancien nom, recomposé du nom structuré.
+        val lignes = LignesContacts.lignes(fiche(ChampFfi.NOM_STRUCTURE to listOf(valeur("Exemple;Dominique;;;"))))
+
+        assertEquals(mapOf("data1" to "Camille Exemple"), lignes.first { it.mimetype == Mime.NOM }.colonnes)
+    }
+
+    @Test
     fun unMobileEstDeTypeMobile() {
         val lignes = LignesContacts.lignes(fiche(ChampFfi.TELEPHONE to listOf(valeur("+33639980000", "cell"))))
 

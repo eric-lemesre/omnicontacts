@@ -109,15 +109,25 @@ object LignesContacts {
         return octets.joinToString("") { "%02x".format(it) }
     }
 
-    /** Nom structuré : nom affiché, puis nom, prénom, autres prénoms, préfixe, suffixe. */
+    /**
+     * Nom : nom affiché, puis nom, prénom, autres prénoms, préfixe, suffixe.
+     * Android compose le nom qu'il montre d'après ces composantes, sans
+     * regarder le nom affiché : quand les deux ne portent pas les mêmes mots,
+     * seul le nom affiché est écrit, pour que le téléphone montre celui-là.
+     */
     private fun nom(affiche: String, structure: String?): Ligne {
         val parties = composantes(structure.orEmpty())
         val colonnes = mutableMapOf("data1" to affiche)
+        if (mots(affiche) != mots(parties.joinToString(" "))) return Ligne(Mime.NOM, colonnes)
         listOf("data3", "data2", "data5", "data4", "data6").forEachIndexed { i, colonne ->
             parties.getOrNull(i)?.takeIf { it.isNotBlank() }?.let { colonnes[colonne] = it }
         }
         return Ligne(Mime.NOM, colonnes)
     }
+
+    /** Mots d'un nom, sans casse, ponctuation ni ordre. */
+    private fun mots(texte: String): List<String> =
+        texte.lowercase().split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.isNotEmpty() }.sorted()
 
     /** Adresse : boîte postale, complément, rue, ville, région, code postal, pays. */
     private fun adresse(valeur: ValeurFfi): Ligne {
