@@ -130,6 +130,70 @@ mod divergence {
         Ok(())
     }
 
+    /// Nom et téléphone changés dans l'application, nom changé autrement sur
+    /// la source : le nom attend une décision, le téléphone part.
+    fn nom_en_attente_et_telephone_a_ecrire()
+    -> Result<(Referentiel, SourceId, FicheId, Rapport), Box<dyn std::error::Error>> {
+        let (mut referentiel, source) = importe(
+            Reglages::default(),
+            &[copie("a", &["FN:Camille Exemple", "TEL:0639980000"])],
+        )?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        if let Some(f) = referentiel.fiche_mut(fiche) {
+            f.modifier(Champ::NomAffiche, &["Camille Ex."], date(2))?;
+            f.modifier(Champ::Telephone, &["0639980009"], date(2))?;
+        }
+        let rapport = referentiel.synchroniser(
+            source,
+            &[copie("a", &["FN:C. Exemple", "TEL:0639980000"])],
+            date(3),
+        )?;
+        Ok((referentiel, source, fiche, rapport))
+    }
+
+    // [utest->req~divergence-soumise-a-decision~1]
+    #[test]
+    fn un_champ_en_attente_garde_la_valeur_de_la_source_quand_un_autre_s_ecrit() -> Resultat {
+        let (_, _, _, rapport) = nom_en_attente_et_telephone_a_ecrire()?;
+
+        let carte = ecrit(&rapport, "a").ok_or("le téléphone n'est pas écrit")?;
+
+        assert_eq!(
+            (
+                carte.contains("FN:C. Exemple"),
+                carte.contains("0639980009")
+            ),
+            (true, true),
+            "{carte}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn garder_la_source_reste_possible_apres_l_ecriture_d_un_autre_champ() -> Resultat {
+        let (mut referentiel, source, fiche, rapport) = nom_en_attente_et_telephone_a_ecrire()?;
+        let mut relue = copie("a", &[]);
+        relue.contenu = ecrit(&rapport, "a").ok_or("rien n'est écrit")?;
+        referentiel.synchroniser(source, &[relue], date(4))?;
+        let decision = referentiel
+            .ouvertes()
+            .next()
+            .map(|d| d.id)
+            .ok_or("la décision a disparu")?;
+
+        referentiel.resoudre(
+            decision,
+            Resolution::Divergence(Action::GarderSource),
+            date(5),
+        )?;
+
+        assert_eq!(
+            textes(&referentiel, fiche, Champ::NomAffiche),
+            ["C. Exemple"]
+        );
+        Ok(())
+    }
+
     #[test]
     fn une_divergence_qui_persiste_ne_cree_pas_de_seconde_decision() -> Resultat {
         let (mut referentiel, source) =

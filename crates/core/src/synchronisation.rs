@@ -8,6 +8,7 @@
 //! décision en attente ne suspend ni les autres champs, ni les autres
 //! fiches.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::champ::{Champ, Valeur};
@@ -266,6 +267,7 @@ impl Referentiel {
         let mut a_ecrire = lien.a_restaurer;
         let mut base = BTreeMap::new();
         let mut divergences = Vec::new();
+        let mut en_attente = Vec::new();
         let mut accords = Vec::new();
         for champ in Champ::TOUS {
             let recu = recues.get(&champ).map_or(&[][..], Vec::as_slice);
@@ -293,6 +295,7 @@ impl Referentiel {
                 }
             }
             if fusion.divergence {
+                en_attente.push((champ, [recu, &hors_source].concat()));
                 divergences.push((
                     champ,
                     Versions {
@@ -312,11 +315,18 @@ impl Referentiel {
             }
         }
         let contenu = if a_ecrire && contexte.ecrit {
+            // Un champ qui attend une décision s'écrit tel que la source le
+            // porte : la carte part entière, et la valeur du référentiel
+            // recouvrirait sinon celle que l'utilisateur peut encore choisir.
+            let mut a_rendre = Cow::Borrowed(&*fiche);
+            for (champ, valeurs) in en_attente {
+                a_rendre.to_mut().definir(champ, valeurs)?;
+            }
             let contenu = Carte::reecrire_avec(
                 Some(carte),
                 contexte.source.version,
                 &copie.uid,
-                fiche,
+                &a_rendre,
                 &contexte.annuaire,
                 &lien.memoire,
             )
