@@ -24,7 +24,7 @@ au reste du téléphone.
   contact partagé, modification renvoyée au serveur, divergence soumise à
   décision. Cet essai ne vaut pas la vérification sur le Fairphone.
 - Limites assumées : icône et nom provisoires (OQ-007) ; une source ajoutée
-  ne se modifie ni ne se retire encore.
+  ne se retire pas encore, et son carnet ne se change pas (OQ-008).
 
 ## Vérifications manuelles à élever
 

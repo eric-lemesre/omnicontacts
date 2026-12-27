@@ -126,3 +126,23 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
   public) ; renommer ensuite coûte un changement d'identifiant d'application.
 - **Décision** : —
 - **Statut** : open
+
+## OQ-008 — Retrait d'une source, ou changement de son carnet
+
+- **Bloque** : le retrait d'une source et le changement de l'adresse de son
+  carnet ; aucune exigence écrite à ce jour.
+- **Contexte** : une source ajoutée ne peut pas être retirée. Il faut dire ce
+  que deviennent ses fiches. Changer l'adresse du carnet pose la même
+  question : les fiches liées absentes du nouveau carnet passeraient pour
+  supprimées, et le seraient partout si les suppressions de la source sont
+  réglées sur « propager ».
+- **Options** :
+  - A) Détacher : les fiches restent dans le référentiel, le lien vers la
+    source est oublié, rien n'est écrit ni supprimé sur le serveur.
+  - B) Retirer aussi les fiches qui ne viennent que de cette source, sans
+    toucher au serveur.
+  - C) Demander à chaque retrait, entre A et B.
+- **Recommandation** : A, de la rédaction — aucune perte possible ; un
+  changement de carnet devient alors un retrait suivi d'un ajout.
+- **Décision** : —
+- **Statut** : open
