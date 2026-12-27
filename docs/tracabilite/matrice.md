@@ -596,7 +596,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (7) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/stockage/CarteSim.kt:3
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/stockage/CarteSim.kt:5
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/synchro/AdaptateurSynchro.kt:7
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranSources.kt:5
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/SectionStockageLocal.kt:5

@@ -92,6 +92,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   elle voit les attributs sur plusieurs lignes, un secret sous un conteneur,
   une erreur en `Debug` dans le texte d'un message et le code placé après un
   `#[cfg(test)]`, et échoue si sa lecture se perd.
+- Carte SIM (ADR-0018) : lue par le fournisseur historique quand
+  `SimPhonebookContract` refuse son annuaire, comme sur le Fairphone 6 sous
+  /e/OS, où elle restait vide.
 
 ## [0.1.0] - 2026-11-14
 
