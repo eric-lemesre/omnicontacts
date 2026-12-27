@@ -243,5 +243,9 @@ Covers:
 
 ## Journal des exécutions
 
+Une exécution en émulateur éprouve le geste, sans valoir la vérification sur
+l'appareil de référence.
+
 | Date | Exécutant | Version | Verdict |
 | --- | --- | --- | --- |
+| 2026-12-27 | émulateur Android 16 (API 36), deux carnets Radicale | 0.1.0 + correctifs à paraître | concluant : compte, contact unique, synchronisation directe, compteur, vue comparée, Proches, À venir, import et retrait ; concluant sous réserve : détection d'une messagerie (déclaration Signal simulée), boutons d'action (Signal non installé : le lien s'ouvre au navigateur), SIM (simulée, lue par le contrat). Non joués : Google, et la SIM par le fournisseur historique (ADR-0018) |
