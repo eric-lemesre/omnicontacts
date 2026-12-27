@@ -1,14 +1,11 @@
 // Dates : section de la fiche (dates, fête proposée, ajout), vue « À
-// venir » filtrable par groupe, et choix de l'agenda où les reporter.
+// venir » filtrable par groupe. Les dates ne sont reportées dans aucun
+// agenda (OQ-004, addendum du 2026-12-02).
 // [impl->req~types-de-dates~1]
 // [impl->req~fete-du-prenom-proposee~1]
 // [impl->req~vue-a-venir~1]
-// [impl->req~dates-dans-l-agenda~1]
 package fr.lemesre.unicontacts.ui
 
-import android.Manifest
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,11 +35,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import fr.lemesre.unicontacts.UnicontactsApp
-import fr.lemesre.unicontacts.agenda.Agenda
-import fr.lemesre.unicontacts.agenda.AgendaDates
 import fr.lemesre.unicontacts.coeur.DateAVenirFfi
 import fr.lemesre.unicontacts.coeur.DateFfi
 import fr.lemesre.unicontacts.coeur.ErreurFfi
@@ -213,43 +207,6 @@ fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit
         DialogueFiltre(app, filtre, onAnnuler = { choixFiltre = false }) {
             filtre = it
             choixFiltre = false
-        }
-    }
-}
-
-/** Choix de l'agenda où reporter les dates, sur l'écran des sources. */
-@Composable
-fun SectionAgenda() {
-    val contexte = LocalContext.current
-    val agendaDates = remember { AgendaDates(contexte.applicationContext) }
-    var agendas by remember { mutableStateOf(emptyList<Agenda>()) }
-    var choisi by remember { mutableStateOf(agendaDates.choisi) }
-    val lanceur = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        agendas = agendaDates.agendas()
-    }
-    LaunchedEffect(Unit) {
-        lanceur.launch(arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR))
-    }
-    fun choisir(id: Long?) {
-        choisi = id
-        agendaDates.choisi = id
-        Compte.synchroniser()
-    }
-    Column {
-        Text("Agenda des dates", style = MaterialTheme.typography.titleMedium)
-        Text(
-            "Les dates des fiches y deviennent des événements annuels ; l'agenda en émet les rappels.",
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Row(Modifier.fillMaxWidth().clickable { choisir(null) }, verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = choisi == null, onClick = { choisir(null) })
-            Text("Aucun")
-        }
-        agendas.forEach { agenda ->
-            Row(Modifier.fillMaxWidth().clickable { choisir(agenda.id) }, verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(selected = choisi == agenda.id, onClick = { choisir(agenda.id) })
-                Text(agenda.nom)
-            }
         }
     }
 }

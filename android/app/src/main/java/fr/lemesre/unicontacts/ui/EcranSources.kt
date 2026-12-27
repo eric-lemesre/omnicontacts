@@ -80,7 +80,6 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
                 HorizontalDivider()
             }
             Button(onClick = { Compte.synchroniser() }, enabled = sources.isNotEmpty()) { Text("Synchroniser maintenant") }
-            SectionAgenda()
             HorizontalDivider()
             SectionStockageLocal(app) { charger() }
             HorizontalDivider()

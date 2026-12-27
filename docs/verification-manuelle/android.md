@@ -124,6 +124,10 @@ Covers:
 ## Les dates sont reportées dans l'agenda choisi
 
 `mtest~dates-dans-l-agenda-sur-l-appareil~1`
+Status: rejected
+
+Procédure retirée le 2026-12-02 avec `req~dates-dans-l-agenda~1`, dépréciée
+(D-2026-12-01) : l'application n'écrit plus dans l'agenda.
 
 **Geste** — dans « Sources », accorder l'accès à l'agenda et en choisir un ;
 ajouter un anniversaire à une fiche ; synchroniser ; ouvrir l'agenda du

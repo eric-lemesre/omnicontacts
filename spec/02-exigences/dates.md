@@ -1,9 +1,9 @@
 # Exigences — domaine dates
 
 **Statut : ACTIVE** — domaine acté le 2026-11-15 (D-2026-11-13) au lot 4,
-rédigé depuis la spécification v0.1 (§ 10). Les rappels sont confiés à
-l'agenda du téléphone (OQ-004, tranchée le 2026-11-14). Portage vCard :
-ADR-0011 ; calendrier des fêtes : ADR-0013.
+rédigé depuis la spécification v0.1 (§ 10). Les dates ne sont plus
+reportées dans l'agenda du téléphone (OQ-004, addendum du 2026-12-02,
+D-2026-12-01). Portage vCard : ADR-0011 ; calendrier des fêtes : ADR-0013.
 
 ## Types de dates, année facultative
 
@@ -74,7 +74,13 @@ Needs: impl, utest
 ## Dates reportées dans l'agenda
 
 `req~dates-dans-l-agenda~1`
-**Statut : approuvée**
+Status: rejected
+**Statut : dépréciée**
+
+Dépréciée le 2026-12-02 (D-2026-12-01, OQ-004, addendum) : un événement
+annuel par date de fiche noyait les rendez-vous dans l'agenda — 687
+anniversaires sur le Fairphone. L'application n'écrit plus dans aucun
+agenda ; ses couvertures sont retirées.
 
 Quand une date d'une fiche est créée, modifiée ou supprimée, le système DOIT
 reporter le changement sur un événement annuel récurrent d'un agenda du
