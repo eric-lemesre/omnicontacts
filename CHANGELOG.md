@@ -7,6 +7,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Fichiers repris d'alm-forge déclarés dans `tools/gabarit.txt` et vérifiés
+  par la porte `tools/gabarit.sh` : une copie identique ne se modifie plus sur
+  place, les corrections arrivent du gabarit (ADR-0024 du gabarit).
 - Spécification v0.1 découpée dans la chaîne tracée : 9 besoins, 9 domaines
   d'exigences en proposition (59 exigences proposées), 7 questions ouvertes,
   ADR-0003 à ADR-0005 (architecture, proposés). Le document d'origine est
@@ -82,6 +85,13 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   core-ktx 1.20.0 ; l'analyse Android refuse les versions dépassées. La
   compilation passe à la plateforme 37.2, que ces bibliothèques demandent ;
   l'appareil visé (targetSdk 37) et le minimum (33) ne changent pas.
+
+### Corrigé
+
+- Porte de journalisation reprise d'alm-forge (D-2026-12-01 du gabarit) :
+  elle voit les attributs sur plusieurs lignes, un secret sous un conteneur,
+  une erreur en `Debug` dans le texte d'un message et le code placé après un
+  `#[cfg(test)]`, et échoue si sa lecture se perd.
 
 ## [0.1.0] - 2026-11-14
 
