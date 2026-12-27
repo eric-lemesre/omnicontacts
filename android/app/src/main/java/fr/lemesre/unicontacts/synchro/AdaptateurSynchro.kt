@@ -53,6 +53,9 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
                 syncResult.stats.numUpdates += bilan.ecrites.toLong()
                 syncResult.stats.numDeletes += bilan.supprimees.toLong()
                 syncResult.stats.numSkippedEntries += bilan.refusees.toLong()
+            } catch (erreur: ErreurFfi.Autorisation) {
+                syncResult.stats.numAuthExceptions++
+                app.signaler(source.nom, "le serveur refuse l'identifiant ou le mot de passe : les ressaisir par « Identifiants »")
             } catch (erreur: ErreurFfi) {
                 // L'échec d'une source n'arrête pas les autres ; le message
                 // ne porte ni identifiant ni mot de passe.

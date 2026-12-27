@@ -29,4 +29,25 @@ class ConfigurationsSourcesTest {
             ConfigurationsSources.refusCarnet("https://camille:secret@exemple.org/carnet/"),
         )
     }
+
+    @Test
+    fun desIdentifiantsCompletsConviennent() {
+        assertNull(ConfigurationsSources.refusIdentifiants("camille", "s3cret"))
+    }
+
+    @Test
+    fun unMotDePasseVideEstRefuse() {
+        assertEquals(
+            "L'identifiant et le mot de passe sont requis",
+            ConfigurationsSources.refusIdentifiants("camille", ""),
+        )
+    }
+
+    @Test
+    fun unIdentifiantBlancEstRefuse() {
+        assertEquals(
+            "L'identifiant et le mot de passe sont requis",
+            ConfigurationsSources.refusIdentifiants("  ", "s3cret"),
+        )
+    }
 }

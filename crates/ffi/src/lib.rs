@@ -19,7 +19,9 @@ use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use unicontacts_carddav::oauth::{ClientOAuth, ErreurOAuth, Jeton, Points};
-use unicontacts_carddav::{ClientCardDav, Compte, MotDePasse, envoyer, lire_carnet, reporter};
+use unicontacts_carddav::{
+    ClientCardDav, Compte, ErreurCardDav, MotDePasse, envoyer, lire_carnet, reporter,
+};
 use unicontacts_core::canaux::{Contexte, TypeCanal};
 use unicontacts_core::dates::{Date, DateDeFiche, TypeDate};
 use unicontacts_core::referentiel::Referentiel;
@@ -51,8 +53,9 @@ pub enum ErreurFfi {
     /// Le carnet CardDAV n'a pu être lu.
     #[error("carnet : {0}")]
     Carnet(String),
-    /// L'autorisation OAuth est refusée, révoquée ou expirée : l'utilisateur
-    /// doit autoriser à nouveau l'application (ADR-0017).
+    /// Les identifiants sont refusés, ou l'autorisation OAuth est refusée,
+    /// révoquée ou expirée : l'utilisateur doit les ressaisir (ADR-0010) ou
+    /// autoriser à nouveau l'application (ADR-0017).
     #[error("autorisation à renouveler : {0}")]
     Autorisation(String),
     /// État interne inutilisable : un fil a échoué en tenant le verrou.
@@ -840,6 +843,7 @@ impl Coeur {
     ///
     /// # Errors
     ///
+    /// [`ErreurFfi::Autorisation`] si le serveur refuse les identifiants ;
     /// [`ErreurFfi::Carnet`] si le carnet ne peut être lu ;
     /// [`ErreurFfi::Introuvable`] si la source n'est pas configurée.
     // [impl->req~synchronisation-directe~1]
@@ -947,6 +951,16 @@ fn client_google(identifiant: String) -> ClientOAuth {
     }
 }
 
+/// Échec de lecture traduit : un 401 dit que le serveur refuse les
+/// identifiants, que seul l'utilisateur peut renouveler.
+fn erreur_lecture(erreur: ErreurCardDav) -> ErreurFfi {
+    if matches!(erreur, ErreurCardDav::Statut { code: 401, .. }) {
+        ErreurFfi::Autorisation(erreur.to_string())
+    } else {
+        ErreurFfi::Carnet(erreur.to_string())
+    }
+}
+
 /// Erreur d'autorisation traduite : un refus demande une nouvelle
 /// autorisation, le reste est un échec d'échange.
 fn erreur_oauth(erreur: ErreurOAuth) -> ErreurFfi {
@@ -966,7 +980,7 @@ impl Coeur {
         source: SourceId,
         client: &ClientCardDav,
     ) -> Result<BilanFfi, ErreurFfi> {
-        let lecture = lire_carnet(client).map_err(|e| ErreurFfi::Carnet(e.to_string()))?;
+        let lecture = lire_carnet(client).map_err(erreur_lecture)?;
         let rapport = {
             let mut etat = self.verrou()?;
             etat.referentiel
@@ -1295,6 +1309,26 @@ mod tests {
 
         assert!(matches!(refus, Err(ErreurFfi::Introuvable(_))), "{refus:?}");
         Ok(())
+    }
+
+    #[test]
+    fn un_statut_401_demande_de_nouveaux_identifiants() {
+        let erreur = erreur_lecture(ErreurCardDav::Statut {
+            methode: "REPORT",
+            code: 401,
+        });
+
+        assert!(matches!(erreur, ErreurFfi::Autorisation(_)), "{erreur:?}");
+    }
+
+    #[test]
+    fn un_autre_statut_reste_un_echec_du_carnet() {
+        let erreur = erreur_lecture(ErreurCardDav::Statut {
+            methode: "REPORT",
+            code: 503,
+        });
+
+        assert!(matches!(erreur, ErreurFfi::Carnet(_)), "{erreur:?}");
     }
 
     #[test]

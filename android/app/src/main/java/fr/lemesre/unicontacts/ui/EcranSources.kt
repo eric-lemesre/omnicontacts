@@ -51,6 +51,7 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
     var vcard4 by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var aRegler by remember { mutableStateOf<SourceFfi?>(null) }
+    var aReconnecter by remember { mutableStateOf<SourceFfi?>(null) }
     val portee = rememberCoroutineScope()
 
     suspend fun charger() {
@@ -78,7 +79,12 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
                     // seule (ADR-0015, ADR-0016) : rien à y régler.
                     if (app.configurations.carnet(source.id) != null) {
                         Text(resume(source), style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { aRegler = source }) { Text("Régler") }
+                        Row {
+                            TextButton(onClick = { aRegler = source }) { Text("Régler") }
+                            if (app.configurations.utilisateur(source.id) != null) {
+                                TextButton(onClick = { aReconnecter = source }) { Text("Identifiants") }
+                            }
+                        }
                     }
                     app.echecs[source.nom]?.let {
                         Text("Dernier échec : $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -138,6 +144,12 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
         }
     }
 
+    aReconnecter?.let { source ->
+        DialogueIdentifiants(app, source, onFermer = { aReconnecter = null }) {
+            aReconnecter = null
+            Compte.synchroniser()
+        }
+    }
     aRegler?.let { source ->
         DialogueReglages(app, source, onFermer = { aRegler = null }) {
             aRegler = null
