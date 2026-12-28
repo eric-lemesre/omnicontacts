@@ -222,12 +222,12 @@ fun DialogueChoixGroupes(
     onConfirmer: (List<String>) -> Unit,
 ) {
     var groupes by remember { mutableStateOf(emptyList<String>()) }
-    var retenus by rememberSaveable { mutableStateOf(ArrayList(actuels)) }
+    var retenus by rememberSaveable { mutableStateOf(actuels) }
     var nouveau by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { groupes = horsInterface { app.coeur.groupes() } }
 
     /** Groupes retenus, avec celui qui est écrit sans avoir été ajouté. */
-    fun avecSaisi() = ArrayList((retenus + nouveau.trim()).filter { it.isNotEmpty() }.distinct())
+    fun avecSaisi(): List<String> = (retenus + nouveau.trim()).filter { it.isNotEmpty() }.distinct()
     AlertDialog(
         onDismissRequest = onAnnuler,
         title = { Text("Groupes de la fiche") },
@@ -235,7 +235,7 @@ fun DialogueChoixGroupes(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 (groupes + retenus.filter { it !in groupes }).forEach { chemin ->
                     LigneCase(chemin, chemin in retenus) { coche ->
-                        retenus = ArrayList(if (coche) retenus + chemin else retenus - chemin)
+                        retenus = if (coche) retenus + chemin else retenus - chemin
                     }
                 }
                 OutlinedTextField(
