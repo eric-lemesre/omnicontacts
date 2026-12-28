@@ -45,14 +45,22 @@ object EntreesSim {
         fichiers.groupBy({ it.first }, { it.second }).mapValues { (_, adn) ->
             if (adn.any { it }) VoieSim.CONTRAT else VoieSim.HISTORIQUE
         }
+
+    /**
+     * Entrées de toutes les SIM, ou null si aucune n'est présente ou si l'une
+     * n'a pas pu se lire : une lecture partielle ferait passer ses entrées
+     * pour supprimées.
+     */
+    fun reunir(lues: List<List<ContactLuFfi>?>): List<ContactLuFfi>? =
+        if (lues.isEmpty() || lues.any { it == null }) null else lues.filterNotNull().flatten()
 }
 
 class CarteSim(context: Context) {
     private val resolveur: ContentResolver = context.contentResolver
 
     /**
-     * Entrées de toutes les SIM présentes ; null si aucun annuaire ADN n'est
-     * lisible (SIM retirée ou verrouillée) : une lecture vide ne vaut pas
+     * Entrées de toutes les SIM présentes ; null si l'un des annuaires ADN n'est
+     * pas lisible (SIM retirée ou verrouillée) : une lecture vide ne vaut pas
      * disparition des entrées.
      */
     fun lire(): List<ContactLuFfi>? {
@@ -66,13 +74,13 @@ class CarteSim(context: Context) {
         )?.use { curseur ->
             while (curseur.moveToNext()) fichiers += curseur.getInt(0) to (curseur.getInt(1) == ElementaryFiles.EF_ADN)
         }
-        val lues = EntreesSim.voies(fichiers).mapNotNull { (abonnement, voie) ->
+        val lues = EntreesSim.voies(fichiers).map { (abonnement, voie) ->
             when (voie) {
                 VoieSim.CONTRAT -> parContrat(abonnement)
                 VoieSim.HISTORIQUE -> parFournisseurHistorique(abonnement)
             }
         }
-        return if (lues.isEmpty()) null else lues.flatten()
+        return EntreesSim.reunir(lues)
     }
 
     private fun parContrat(abonnement: Int): List<ContactLuFfi>? = resolveur.query(
