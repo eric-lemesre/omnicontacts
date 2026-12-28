@@ -7,8 +7,8 @@ use quick_xml::name::{Namespace, ResolveResult};
 
 use crate::ErreurCardDav;
 
-const DAV: &str = "DAV:";
-const CARDDAV: &str = "urn:ietf:params:xml:ns:carddav";
+pub(crate) const DAV: &str = "DAV:";
+pub(crate) const CARDDAV: &str = "urn:ietf:params:xml:ns:carddav";
 
 /// Ressource décrite par une réponse : son chemin, son ETag et sa vCard.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -151,7 +151,7 @@ fn reponses(xml: &str) -> Result<Vec<Lue>, ErreurCardDav> {
     Ok(ressources)
 }
 
-fn espace_de<'a>(resolu: &'a ResolveResult<'_>) -> Option<&'a str> {
+pub(crate) fn espace_de<'a>(resolu: &'a ResolveResult<'_>) -> Option<&'a str> {
     match resolu {
         ResolveResult::Bound(Namespace(espace)) => Some(espace),
         _ => None,
@@ -159,12 +159,12 @@ fn espace_de<'a>(resolu: &'a ResolveResult<'_>) -> Option<&'a str> {
 }
 
 /// Vrai pour une ligne de statut `HTTP/1.1 200 OK`.
-fn statut_ok(ligne: &str) -> bool {
+pub(crate) fn statut_ok(ligne: &str) -> bool {
     ligne.split_whitespace().nth(1) == Some("200")
 }
 
 /// Texte d'une référence d'entité ou de caractère.
-fn reference(r: &quick_xml::events::BytesRef<'_>) -> Result<String, ErreurCardDav> {
+pub(crate) fn reference(r: &quick_xml::events::BytesRef<'_>) -> Result<String, ErreurCardDav> {
     if r.is_char_ref() {
         let caractere = r
             .resolve_char_ref()

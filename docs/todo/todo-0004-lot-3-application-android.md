@@ -35,6 +35,7 @@ au reste du téléphone.
 - `req~synchronisation-directe~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~boite-de-decisions~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~vue-comparee~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
+- `req~decouverte-du-carnet~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~ajout-en-lecture-seule~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~retrait-d-une-source~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~presentation-des-contacts~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)

@@ -6,7 +6,8 @@
 use std::time::Duration;
 
 use unicontacts_carddav::{
-    Carnet, ClientCardDav, Compte, ErreurCardDav, MotDePasse, Precondition, Ressource, synchroniser,
+    Carnet, ClientCardDav, Compte, ErreurCardDav, MotDePasse, Precondition, Ressource, decouvrir,
+    synchroniser,
 };
 use unicontacts_core::decisions::Nature;
 use unicontacts_core::referentiel::Referentiel;
@@ -395,6 +396,22 @@ fn un_carnet_lu_par_propfind_puis_multiget_donne_des_fiches_liees_a_leur_uid_et_
     assert!(
         attendus.0.is_some() && attendus.1.is_some(),
         "ETag absents : {attendus:?}"
+    );
+    Ok(())
+}
+
+// [itest->req~decouverte-du-carnet~1]
+#[test]
+#[ignore = "requiert Radicale : sh tools/radicale.sh test"]
+fn le_serveur_et_les_identifiants_menent_au_carnet() -> Essai {
+    let serveur = Serveur::nouveau()?;
+    let base = std::env::var("UNICONTACTS_RADICALE")?;
+
+    let trouves = decouvrir(&base, UTILISATEUR, &MotDePasse::new("x"))?;
+
+    assert!(
+        trouves.iter().any(|c| c.url == serveur.carnet),
+        "{trouves:?}"
     );
     Ok(())
 }

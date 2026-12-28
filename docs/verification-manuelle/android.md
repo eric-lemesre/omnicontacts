@@ -62,6 +62,22 @@ serveur (vérifié depuis l'interface web du carnet) au tour suivant.
 Covers:
 - req~synchronisation-directe~1
 
+## Un carnet s'ajoute en choisissant son fournisseur
+
+`mtest~decouverte-du-carnet-sur-l-appareil~1`
+
+**Geste** — Sources → « Ajouter un carnet… », choisir Murena, remplir
+l'identifiant et le mot de passe avec un gestionnaire de mots de passe
+(KeePassDX), se connecter. Recommencer avec un mot de passe faux, puis par
+« Autre serveur ».
+
+**Critère** — l'adresse du carnet n'est jamais demandée ; le remplissage
+automatique n'efface aucun champ ; le carnet se synchronise ; un mot de passe
+faux est annoncé comme tel et laisse la saisie en place.
+
+Covers:
+- req~decouverte-du-carnet~1
+
 ## Un carnet s'ajoute en lecture seule, sauf choix contraire
 
 `mtest~ajout-en-lecture-seule-sur-l-appareil~1`
@@ -320,3 +336,4 @@ l'appareil de référence.
 | 2026-12-28 | émulateur Android 16 (API 36), trois carnets Radicale | 0.1.0 + correctifs à paraître | concluant : retrait d'une source (affectation avec photo, rattachement d'un contact déjà présent, un retiré, un gardé, un partagé ; carnet retiré inchangé) |
 | 2026-12-28 | émulateur Android 16 (API 36), un carnet Radicale de 50 contacts | 0.1.0 + correctifs à paraître | concluant : liste (profil, proches, initiales, index, filtre par groupe, position au retour), relations en portraits et retrait d'un lien, carte des décisions, consultation puis saisie, abandon, création, en clair, en sombre et en police 150 % |
 | 2026-12-28 | Fairphone 6, Android 16 (/e/OS), carte SIM de 15 entrées | 0.1.0 + correctifs à paraître | partiel : compte créé au premier lancement (arrêt corrigé) ; SIM lue en entier, noms et numéros identiques dans l'application Contacts (espace ajoutée par Android corrigée), carte inchangée après synchronisation ; reste à modifier un numéro et à vérifier que la carte le garde |
+| 2026-12-28 | émulateur Android 16 (API 36), Radicale à deux carnets, KeePassDX 4.6.3 | 0.1.0 + correctifs à paraître | concluant : carnet trouvé sans son adresse, choix entre deux carnets, remplissage par KeePassDX sans perte des autres champs, lecture seule par défaut, saisie gardée après rotation et après un mot de passe refusé |

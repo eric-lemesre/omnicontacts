@@ -98,6 +98,15 @@ impl From<Champ> for ChampFfi {
     }
 }
 
+/// Carnet d'adresses trouvé sur un serveur.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CarnetFfi {
+    /// Nom du carnet sur le serveur.
+    pub nom: String,
+    /// Adresse de la collection.
+    pub url: String,
+}
+
 /// Valeur d'un champ, avec sa provenance.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ValeurFfi {

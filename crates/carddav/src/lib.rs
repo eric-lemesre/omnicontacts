@@ -11,11 +11,13 @@
 // [impl->req~source-carddav~1]
 
 mod client;
+mod decouverte;
 mod multistatus;
 pub mod oauth;
 mod synchro;
 
 pub use client::{ClientCardDav, Compte, MotDePasse};
+pub use decouverte::{CarnetTrouve, decouvrir};
 pub use multistatus::Ressource;
 pub use synchro::{
     Bilan, ErreurConnecteur, Issue, Lecture, Refus, envoyer, lire_carnet, reporter, synchroniser,
@@ -41,6 +43,9 @@ pub enum ErreurCardDav {
         /// Statut reçu.
         code: u16,
     },
+    /// Le serveur répond, mais rien n'y mène à un carnet d'adresses.
+    #[error("aucun carnet d'adresses trouvé à cette adresse")]
+    AucunCarnet,
     /// La réponse du serveur ne se lit pas.
     #[error("réponse illisible : {0}")]
     ReponseIllisible(String),

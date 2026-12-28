@@ -21,7 +21,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use unicontacts_carddav::oauth::{ClientOAuth, ErreurOAuth, Jeton, Points};
 use unicontacts_carddav::{
-    ClientCardDav, Compte, ErreurCardDav, MotDePasse, envoyer, lire_carnet, reporter,
+    ClientCardDav, Compte, ErreurCardDav, MotDePasse, decouvrir, envoyer, lire_carnet, reporter,
 };
 use unicontacts_core::canaux::{Contexte, TypeCanal};
 use unicontacts_core::dates::{Date, DateDeFiche, TypeDate};
@@ -34,7 +34,7 @@ use unicontacts_core::vcard::Version;
 use unicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 
 pub use modele::{
-    ApercuRetraitFfi, BilanFfi, CanalFfi, ChampFfi, ChoixFfi, ConflitsFfi, ContactLuFfi,
+    ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi, ConflitsFfi, ContactLuFfi,
     DateAVenirFfi, DateFfi, DateLueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi,
     FiltreFfi, ImportFfi, NatureFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi,
     SortFfi, SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
@@ -96,6 +96,38 @@ fn identifiant<T: FromStr>(texte: &str, quoi: &str) -> Result<T, ErreurFfi> {
     texte
         .parse()
         .map_err(|_| ErreurFfi::Introuvable(format!("{quoi} {texte}")))
+}
+
+/// Carnets d'adresses d'un compte `CardDAV`, trouvés depuis l'adresse de son
+/// serveur ou d'un carnet. Échange réseau : à appeler hors du fil de
+/// l'interface.
+///
+/// # Errors
+///
+/// [`ErreurFfi::Autorisation`] si le serveur refuse les identifiants ;
+/// [`ErreurFfi::Carnet`] si aucun carnet n'est trouvé ou si le serveur ne
+/// répond pas.
+// [impl->req~decouverte-du-carnet~1]
+#[uniffi::export]
+pub fn decouvrir_carnets(
+    adresse: &str,
+    utilisateur: &str,
+    mot_de_passe: String,
+) -> Result<Vec<CarnetFfi>, ErreurFfi> {
+    let carnets = decouvrir(adresse, utilisateur, &MotDePasse::new(mot_de_passe)).map_err(|e| {
+        if matches!(e, ErreurCardDav::Statut { code: 401, .. }) {
+            ErreurFfi::Autorisation(e.to_string())
+        } else {
+            ErreurFfi::Carnet(e.to_string())
+        }
+    })?;
+    Ok(carnets
+        .into_iter()
+        .map(|c| CarnetFfi {
+            nom: c.nom,
+            url: c.url,
+        })
+        .collect())
 }
 
 #[uniffi::export]
