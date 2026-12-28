@@ -157,6 +157,47 @@ Covers:
 
 Needs: impl, utest
 
+## Retrait d'une source, contact par contact
+
+`req~retrait-d-une-source~1`
+
+**Statut : approuvée**
+
+Quand l'utilisateur retire une source, le système DOIT lui faire choisir un
+sort pour tous les contacts venus de cette seule source (les garder sans
+serveur, les retirer, ou les affecter à une autre source où il écrit), lui
+permettre de donner un autre de ces sorts à des contacts désignés un à un,
+et n'appliquer le tout qu'après confirmation, sans rien écrire ni supprimer
+sur la source retirée.
+
+Rationale:
+OQ-008, D-2026-12-02. Un contact présent aussi dans une autre source y reste
+et perd seulement son lien. Changer le carnet d'une source revient à la
+retirer puis à en ajouter une autre.
+
+Critères d'acceptation :
+
+- Étant donné un contact venu de la seule source retirée et gardé, quand le
+  retrait est confirmé, alors sa fiche subsiste, sans lien.
+- Étant donné un contact venu de la seule source retirée et retiré, quand le
+  retrait est confirmé, alors sa fiche quitte le référentiel et rien n'est
+  supprimé sur le serveur.
+- Étant donné un contact affecté à une autre source, quand celle-ci se
+  synchronise, alors il y est créé avec les propriétés que l'application
+  n'interprète pas (photo comprise), ou rattaché à son doublon certain s'il
+  y figure déjà.
+- Étant donné un choix pour tous et une exception, quand le retrait est
+  confirmé, alors l'exception reçoit son propre sort et les autres contacts
+  le choix commun.
+- Étant donné un contact présent aussi dans une autre source, quand le
+  retrait est confirmé, alors sa fiche y reste liée, quel que soit le choix.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest, mtest
+
 ## Autorité réglée par champ
 
 `req~autorite-par-champ~1`

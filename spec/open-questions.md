@@ -130,7 +130,7 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
 ## OQ-008 — Retrait d'une source, ou changement de son carnet
 
 - **Bloque** : le retrait d'une source et le changement de l'adresse de son
-  carnet ; aucune exigence écrite à ce jour.
+  carnet.
 - **Contexte** : une source ajoutée ne peut pas être retirée. Il faut dire ce
   que deviennent ses fiches. Changer l'adresse du carnet pose la même
   question : les fiches liées absentes du nouveau carnet passeraient pour
@@ -144,5 +144,8 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
   - C) Demander à chaque retrait, entre A et B.
 - **Recommandation** : A, de la rédaction — aucune perte possible ; un
   changement de carnet devient alors un retrait suivi d'un ajout.
-- **Décision** : —
-- **Statut** : open
+- **Décision** : aucune des options telle quelle — un choix commun à tous les
+  contacts venus de cette seule source (garder, retirer, affecter à une autre
+  source), puis des exceptions contact par contact, et une confirmation
+  (Eric Lemesre, 2026-12-28, D-2026-12-02) : `req~retrait-d-une-source~1`.
+- **Statut** : resolved

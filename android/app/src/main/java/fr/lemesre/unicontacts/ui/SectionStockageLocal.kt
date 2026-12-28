@@ -140,9 +140,8 @@ fun SectionStockageLocal(app: UnicontactsApp, recharger: suspend () -> Unit) {
 }
 
 @Composable
-fun SectionCarteSim(app: UnicontactsApp, recharger: suspend () -> Unit) {
+fun SectionCarteSim(app: UnicontactsApp, configuree: Boolean, recharger: suspend () -> Unit) {
     val portee = rememberCoroutineScope()
-    var configuree by remember { mutableStateOf(app.configurations.sourceSim != null) }
     var message by remember { mutableStateOf<String?>(null) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accordee ->
         if (!accordee) {
@@ -153,7 +152,6 @@ fun SectionCarteSim(app: UnicontactsApp, recharger: suspend () -> Unit) {
             message = try {
                 val id = horsInterface { app.coeur.ajouterSourceImport("Carte SIM") }
                 app.configurations.sourceSim = id
-                configuree = true
                 Compte.synchroniser()
                 null
             } catch (erreur: ErreurFfi) {

@@ -66,6 +66,18 @@ class ConfigurationsSources(context: Context) {
         enregistrer(id, carnet, utilisateur, motDePasse)
     }
 
+    /** Oublie tout d'une source retirée : connexion, secrets, rôle d'import. */
+    // [impl->req~retrait-d-une-source~1]
+    fun oublier(id: String) {
+        val estLocale = sourceStockageLocal == id
+        val estSim = sourceSim == id
+        preferences.edit {
+            preferences.all.keys.filter { it.startsWith("$id.") }.forEach { remove(it) }
+            if (estLocale) remove("stockage-local.source")
+            if (estSim) remove("sim.source")
+        }
+    }
+
     /** Sources configurées dont les paramètres de connexion sont connus. */
     fun toutes(sources: List<SourceFfi>): List<SourceCardDav> = sources.mapNotNull { source ->
         val carnet = preferences.getString("${source.id}.carnet", null) ?: return@mapNotNull null

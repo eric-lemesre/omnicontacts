@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
+fun EcranSources(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var sources by remember { mutableStateOf(emptyList<SourceFfi>()) }
     var nom by remember { mutableStateOf("") }
     var carnet by remember { mutableStateOf("") }
@@ -77,14 +77,14 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
                     Text(app.configurations.carnet(source.id) ?: "(sans paramètres de connexion)", style = MaterialTheme.typography.bodySmall)
                     // Les sources d'import (téléphone, SIM) restent en lecture
                     // seule (ADR-0015, ADR-0016) : rien à y régler.
-                    if (app.configurations.carnet(source.id) != null) {
-                        Text(resume(source), style = MaterialTheme.typography.bodySmall)
-                        Row {
-                            TextButton(onClick = { aRegler = source }) { Text("Régler") }
-                            if (app.configurations.utilisateur(source.id) != null) {
-                                TextButton(onClick = { aReconnecter = source }) { Text("Identifiants") }
-                            }
+                    val reglable = app.configurations.carnet(source.id) != null
+                    if (reglable) Text(resume(source), style = MaterialTheme.typography.bodySmall)
+                    Row {
+                        if (reglable) TextButton(onClick = { aRegler = source }) { Text("Régler") }
+                        if (app.configurations.utilisateur(source.id) != null) {
+                            TextButton(onClick = { aReconnecter = source }) { Text("Identifiants") }
                         }
+                        TextButton(onClick = { ouvrir(Ecran.Retrait(source.id, source.nom)) }) { Text("Retirer…") }
                     }
                     app.echecs[source.nom]?.let {
                         Text("Dernier échec : $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -96,7 +96,7 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
             HorizontalDivider()
             SectionStockageLocal(app) { charger() }
             HorizontalDivider()
-            SectionCarteSim(app) { charger() }
+            SectionCarteSim(app, configuree = sources.any { it.id == app.configurations.sourceSim }) { charger() }
             HorizontalDivider()
             SectionGoogle(app)
             HorizontalDivider()

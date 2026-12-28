@@ -1,0 +1,55 @@
+// Choix commun, exceptions et récapitulatif du retrait d'une source.
+// [utest->req~retrait-d-une-source~1]
+package fr.lemesre.unicontacts.ui
+
+import fr.lemesre.unicontacts.coeur.ConflitsFfi
+import fr.lemesre.unicontacts.coeur.DirectionFfi
+import fr.lemesre.unicontacts.coeur.ReglagesFfi
+import fr.lemesre.unicontacts.coeur.ResumeFicheFfi
+import fr.lemesre.unicontacts.coeur.SortFfi
+import fr.lemesre.unicontacts.coeur.SourceFfi
+import fr.lemesre.unicontacts.coeur.SuppressionsFfi
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class SortsRetraitTest {
+    private fun contact(id: String, nom: String) = ResumeFicheFfi(id, nom, null, null)
+
+    private val reglages = ReglagesFfi(DirectionFfi.BIDIRECTIONNELLE, false, SuppressionsFfi.DEMANDER, ConflitsFfi.DEMANDER)
+    private val murena = SourceFfi("m", "Murena", false, reglages, emptyList())
+    private val contacts = listOf(contact("1", "Alice"), contact("2", "Bruno"))
+
+    @Test
+    fun uneExceptionLEmporteSurLeChoixCommun() {
+        assertEquals(
+            mapOf("1" to SortFfi.Retirer, "2" to SortFfi.Affecter("m")),
+            sorts(contacts, SortFfi.Affecter("m"), mapOf("1" to SortFfi.Retirer)),
+        )
+    }
+
+    @Test
+    fun uneExceptionPourUnContactDisparuEstSansEffet() {
+        assertEquals(
+            mapOf("1" to SortFfi.Garder, "2" to SortFfi.Garder),
+            sorts(contacts, SortFfi.Garder, mapOf("parti" to SortFfi.Retirer)),
+        )
+    }
+
+    @Test
+    fun leRecapitulatifCompteEtNommeChaqueSort() {
+        assertEquals(
+            listOf("Retirer d'unicontacts : 1 (Alice)", "Affecter à « Murena » : 1 (Bruno)"),
+            recapitulatif(contacts, mapOf("1" to SortFfi.Retirer, "2" to SortFfi.Affecter("m")), listOf(murena)),
+        )
+    }
+
+    @Test
+    fun leRecapitulatifNeNommePasUneLongueListe() {
+        val nombreux = (1..6).map { contact("$it", "Contact $it") }
+
+        assertEquals(
+            listOf("Garder, sans serveur : 6"),
+            recapitulatif(nombreux, sorts(nombreux, SortFfi.Garder, emptyMap()), emptyList()),
+        )
+    }
+}

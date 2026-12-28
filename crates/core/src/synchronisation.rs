@@ -167,7 +167,13 @@ impl Referentiel {
         }
 
         for (uid, fiche) in liees {
-            if !vues.contains(&uid) {
+            // Une fiche à créer a pu se rattacher, pendant l'import, à son
+            // doublon déjà présent : son ancienne copie n'a rien à écrire.
+            let encore_liee = self
+                .fiche(fiche)
+                .and_then(|f| f.lien(source))
+                .is_some_and(|l| l.uid == uid);
+            if encore_liee && !vues.contains(&uid) {
                 self.traiter_disparition(fiche, &contexte, &mut rapport);
             }
         }
@@ -191,8 +197,10 @@ impl Referentiel {
     /// lien de la copie redevient ce qu'il était avant la synchronisation.
     /// Le référentiel garde ses valeurs ; la synchronisation suivante
     /// retrouvera l'écart et le fusionnera de nouveau, sans rien perdre.
+    /// Sans effet si la source a été retirée entre-temps.
     pub fn annuler_ecriture(&mut self, rapport: &Rapport, uid: &str) {
         if let Some((fiche, lien)) = rapport.avant_ecriture.get(uid)
+            && self.sources.source(lien.source).is_some()
             && let Some(fiche) = self.fiches.get_mut(fiche)
         {
             fiche.lier(lien.clone());
@@ -200,9 +208,12 @@ impl Referentiel {
     }
 
     /// Reprogramme une suppression que la source n'a pu recevoir : elle
-    /// repartira à la synchronisation suivante.
+    /// repartira à la synchronisation suivante. Sans effet si la source a été
+    /// retirée entre-temps.
     pub fn reprogrammer_suppression(&mut self, source: SourceId, uid: &str) {
-        self.a_supprimer.insert((source, uid.to_owned()));
+        if self.sources.source(source).is_some() {
+            self.a_supprimer.insert((source, uid.to_owned()));
+        }
     }
 
     fn contexte(
@@ -230,7 +241,7 @@ impl Referentiel {
 
     /// Annuaire des fiches pour une source : nom affiché de chacune, et UID
     /// de sa copie dans la source.
-    fn annuaire(&self, source: SourceId) -> Annuaire {
+    pub(crate) fn annuaire(&self, source: SourceId) -> Annuaire {
         let mut annuaire = Annuaire::new();
         for fiche in self.fiches.values() {
             annuaire.ajouter(
@@ -390,7 +401,9 @@ impl Referentiel {
         lien.carte = Some(copie.contenu.clone());
         let doublon = doublons::detecter(
             &importee,
-            self.fiches.values().filter(|f| f.lien(source).is_none()),
+            self.fiches
+                .values()
+                .filter(|f| f.lien(source).is_none_or(Lien::est_a_creer)),
         );
         match doublon {
             Some(doublon) if doublon.certitude == Certitude::Certain => {

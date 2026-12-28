@@ -23,8 +23,10 @@ au reste du téléphone.
   essai dans un émulateur Android 16 contre Radicale : deux carnets au
   contact partagé, modification renvoyée au serveur, divergence soumise à
   décision. Cet essai ne vaut pas la vérification sur le Fairphone.
-- Limites assumées : icône et nom provisoires (OQ-007) ; une source ajoutée
-  ne se retire pas encore, et son carnet ne se change pas (OQ-008).
+- Limites assumées : icône et nom provisoires (OQ-007) ; le carnet
+  d'une source ne se change pas, il faut la retirer puis ajouter l'autre ;
+  Google n'est pas offert à l'arrivée des contacts d'une source retirée,
+  faute d'essai (D-2026-12-02).
 
 ## Vérifications manuelles à élever
 
@@ -33,6 +35,7 @@ au reste du téléphone.
 - `req~synchronisation-directe~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~boite-de-decisions~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~vue-comparee~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
+- `req~retrait-d-une-source~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 
 ## Renvois
 

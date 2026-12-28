@@ -88,6 +88,11 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Sources CardDAV et Google : direction, suppressions, conflits et autorité,
   générale ou par champ, se règlent depuis l'écran des sources ; une seconde
   source de référence au même niveau est refusée, en nommant la première.
+- Retrait d'une source (OQ-008, D-2026-12-02) : un sort commun aux contacts
+  venus d'elle seule (garder, retirer, affecter à un autre carnet), des
+  exceptions contact par contact, un récapitulatif à confirmer. Le serveur
+  de la source retirée n'est pas modifié ; un contact affecté emporte sa
+  photo et ses propriétés non interprétées.
 
 ### Corrigé
 
@@ -109,7 +114,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Écrans : une seule barre de titre, celle de l'application.
 - Sources CardDAV : l'identifiant et le mot de passe se ressaisissent depuis
   l'écran des sources, sans recréer la source ; un refus du serveur (401) le
-  demande en clair. Son carnet ne se change pas (OQ-008).
+  demande en clair. Son carnet ne se change pas : retirer la source, puis
+  ajouter l'autre.
 - Divergence en attente : écrire un autre champ de la même fiche ne recouvre
   plus, sur la source, la valeur que l'utilisateur doit encore départager.
 - Préférences de canaux : lignes assez hautes pour ne plus toucher la

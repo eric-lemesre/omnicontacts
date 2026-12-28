@@ -14,6 +14,7 @@ uniffi::setup_scaffolding!();
 
 mod modele;
 
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -26,15 +27,16 @@ use unicontacts_core::canaux::{Contexte, TypeCanal};
 use unicontacts_core::dates::{Date, DateDeFiche, TypeDate};
 use unicontacts_core::referentiel::Referentiel;
 use unicontacts_core::relations::TypeRelation;
+use unicontacts_core::retrait::Sort;
 use unicontacts_core::stockage::Stockage;
 use unicontacts_core::vcard::Version;
-use unicontacts_core::{Champ, DecisionId, Fiche, Horodatage, SourceId};
+use unicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 
 pub use modele::{
-    BilanFfi, CanalFfi, ChampFfi, ChoixFfi, ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi,
-    DateLueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi, FiltreFfi, ImportFfi,
-    NatureFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SourceFfi, StatutFfi,
-    SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
+    ApercuRetraitFfi, BilanFfi, CanalFfi, ChampFfi, ChoixFfi, ConflitsFfi, ContactLuFfi,
+    DateAVenirFfi, DateFfi, DateLueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi,
+    FiltreFfi, ImportFfi, NatureFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi,
+    SortFfi, SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
 };
 
 /// Erreur rendue à Kotlin.
@@ -693,6 +695,74 @@ impl Coeur {
         Ok(id.to_string())
     }
 
+    /// Ce qu'emporterait le retrait d'une source, sans rien changer.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la source n'est pas configurée.
+    // [impl->req~retrait-d-une-source~1]
+    pub fn apercu_retrait(&self, id: String) -> Result<ApercuRetraitFfi, ErreurFfi> {
+        let id: SourceId = identifiant(&id, "source")?;
+        let etat = self.verrou()?;
+        let apercu = etat
+            .referentiel
+            .apercu_retrait(id)
+            .map_err(ErreurFfi::refuse)?;
+        let mut contacts: Vec<ResumeFicheFfi> = apercu
+            .seules
+            .iter()
+            .filter_map(|id| etat.referentiel.fiche(*id))
+            .map(modele::resume)
+            .collect();
+        contacts.sort_by_key(|f| f.nom.to_lowercase());
+        let sources = etat.referentiel.sources();
+        Ok(ApercuRetraitFfi {
+            contacts,
+            partages: modele::compte(apercu.partagees),
+            decisions: modele::compte(apercu.decisions),
+            arrivees: apercu
+                .arrivees
+                .iter()
+                .filter_map(|id| sources.source(*id))
+                .map(|s| modele::source(sources, s))
+                .collect(),
+        })
+    }
+
+    /// Retire une source ; `sorts` donne le sort de chaque contact venu
+    /// d'elle seule, par identifiant de fiche. Rien n'est écrit ni supprimé
+    /// sur son serveur.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la source est inconnue, si une arrivée ne
+    /// convient pas ou si un contact n'a pas de sort : rien n'est alors
+    /// changé ; [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~retrait-d-une-source~1]
+    pub fn retirer_source(
+        &self,
+        id: String,
+        sorts: HashMap<String, SortFfi>,
+    ) -> Result<(), ErreurFfi> {
+        let id: SourceId = identifiant(&id, "source")?;
+        let sorts: BTreeMap<FicheId, Sort> = sorts
+            .into_iter()
+            .map(|(fiche, sort)| {
+                let sort = match sort {
+                    SortFfi::Garder => Sort::Garder,
+                    SortFfi::Retirer => Sort::Retirer,
+                    SortFfi::Affecter { source } => Sort::Affecter(identifiant(&source, "source")?),
+                };
+                Ok((identifiant(&fiche, "fiche")?, sort))
+            })
+            .collect::<Result<_, ErreurFfi>>()?;
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .retirer_source(id, &sorts)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
     /// Importe la liste complète des contacts lus d'une source d'import :
     /// détection des doublons pour un contact inconnu, fusion pour un
     /// contact déjà importé, détachement pour un contact disparu.
@@ -1003,6 +1073,8 @@ impl Coeur {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
 
     type Essai = Result<(), Box<dyn std::error::Error>>;
@@ -1308,6 +1380,57 @@ mod tests {
         let refus = coeur.fiche("pas-un-identifiant".to_owned());
 
         assert!(matches!(refus, Err(ErreurFfi::Introuvable(_))), "{refus:?}");
+        Ok(())
+    }
+
+    /// Source d'un contact importé ; rend le cœur et les identifiants de la
+    /// source et de la fiche.
+    fn source_d_un_contact(
+        base: &Base,
+    ) -> Result<(Arc<Coeur>, String, String), Box<dyn std::error::Error>> {
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let source = coeur.ajouter_source_import("Stockage local".to_owned())?;
+        coeur.importer(
+            source.clone(),
+            vec![contact_local("l1", "Camille Exemple", "0639980001")],
+        )?;
+        let fiche = coeur
+            .apercu_retrait(source.clone())?
+            .contacts
+            .first()
+            .map(|c| c.id.clone())
+            .ok_or("aucun contact annoncé")?;
+        Ok((coeur, source, fiche))
+    }
+
+    #[test]
+    fn un_retrait_de_source_est_enregistre() -> Essai {
+        let base = Base::new();
+        let (coeur, source, fiche) = source_d_un_contact(&base)?;
+
+        coeur.retirer_source(source, HashMap::from([(fiche, SortFfi::Garder)]))?;
+        drop(coeur);
+
+        let rouvert = Coeur::ouvrir(base.chemin())?;
+        assert_eq!((rouvert.sources()?.len(), rouvert.fiches()?.len()), (0, 1));
+        Ok(())
+    }
+
+    #[test]
+    fn une_valeur_venue_d_une_source_retiree_le_dit() -> Essai {
+        let base = Base::new();
+        let (coeur, source, fiche) = source_d_un_contact(&base)?;
+
+        coeur.retirer_source(source, HashMap::from([(fiche, SortFfi::Garder)]))?;
+
+        let origines: BTreeSet<String> = coeur
+            .fiches_completes()?
+            .into_iter()
+            .flat_map(|f| f.champs)
+            .flat_map(|c| c.valeurs)
+            .map(|v| v.origine)
+            .collect();
+        assert_eq!(origines, BTreeSet::from(["source retirée".to_owned()]));
         Ok(())
     }
 

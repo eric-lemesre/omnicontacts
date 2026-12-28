@@ -142,6 +142,13 @@ impl Sources {
         id
     }
 
+    /// Retire une source, et les désignations d'autorité qui la nomment.
+    // [impl->req~retrait-d-une-source~1]
+    pub(crate) fn retirer(&mut self, id: SourceId) {
+        self.sources.remove(&id);
+        self.par_champ.retain(|_, source| *source != id);
+    }
+
     /// Replace une source relue depuis le stockage, telle quelle.
     pub fn restaurer(&mut self, source: Source) {
         self.sources.insert(source.id, source);

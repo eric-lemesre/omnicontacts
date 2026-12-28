@@ -22,6 +22,9 @@ use unicontacts_core::{Champ, Fiche, Origine, Valeur};
 /// Nom de l'origine « référentiel », tel que l'affiche l'application.
 const REFERENTIEL: &str = "unicontacts";
 
+/// Origine d'une valeur venue d'une source retirée depuis.
+const SOURCE_RETIREE: &str = "source retirée";
+
 /// Champ d'une fiche.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum ChampFfi {
@@ -432,6 +435,33 @@ pub struct SourceFfi {
     pub champs_autorite: Vec<ChampFfi>,
 }
 
+/// Sort d'un contact venu de la seule source que l'on retire.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum SortFfi {
+    /// Garder la fiche, sans copie sur un serveur.
+    Garder,
+    /// Retirer la fiche, sans toucher au serveur.
+    Retirer,
+    /// Créer la fiche dans une autre source.
+    Affecter {
+        /// Identifiant de la source d'arrivée.
+        source: String,
+    },
+}
+
+/// Ce qu'emporterait le retrait d'une source.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ApercuRetraitFfi {
+    /// Contacts venus de cette seule source, triés par nom.
+    pub contacts: Vec<ResumeFicheFfi>,
+    /// Nombre de contacts présents aussi dans une autre source.
+    pub partages: u32,
+    /// Nombre de décisions en attente ou reportées que le retrait clôt.
+    pub decisions: u32,
+    /// Sources auxquelles ces contacts peuvent être affectés.
+    pub arrivees: Vec<SourceFfi>,
+}
+
 /// Ce sur quoi porte une décision.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum NatureFfi {
@@ -618,7 +648,7 @@ fn valeur(valeur: &Valeur, sources: &Sources) -> ValeurFfi {
         Origine::Referentiel => REFERENTIEL.to_owned(),
         Origine::Source(id) => sources
             .source(id)
-            .map_or_else(|| id.to_string(), |s| s.nom.clone()),
+            .map_or_else(|| SOURCE_RETIREE.to_owned(), |s| s.nom.clone()),
     };
     ValeurFfi {
         texte: valeur.texte.clone(),
