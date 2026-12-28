@@ -6,12 +6,17 @@ package fr.lemesre.unicontacts
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import fr.lemesre.unicontacts.coeur.Coeur
 import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.photos.PhotosTelephone
 import fr.lemesre.unicontacts.sources.ConfigurationsSources
 import java.io.File
+import kotlinx.coroutines.MainScope
+
+/** Issue d'un enregistrement : la fiche écrite, ou le motif du refus ; ni l'une ni l'autre tant qu'il dure. */
+data class Enregistrement(val saisie: String, val fiche: String? = null, val refus: String? = null)
 
 class UnicontactsApp : Application() {
     val coeur: Coeur by lazy { Coeur.ouvrir(File(filesDir, "referentiel.sqlite").path) }
@@ -25,6 +30,12 @@ class UnicontactsApp : Application() {
     fun signaler(source: String, message: String) {
         echecs[source] = message
     }
+
+    /** Écritures qui doivent aboutir et se rapporter même si l'écran est recréé entre-temps. */
+    val portee = MainScope()
+
+    /** Enregistrement de fiche en cours ou achevé, reconnu par la saisie qui l'a lancé. */
+    var enregistrement by mutableStateOf<Enregistrement?>(null)
 
     /** Synchronisations terminées : les écrans qui le lisent se rechargent à chacune. */
     var synchronisations by mutableIntStateOf(0)

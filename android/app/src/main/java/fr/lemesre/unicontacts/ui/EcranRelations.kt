@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -243,17 +245,25 @@ fun DialogueRelation(
     app: UnicontactsApp,
     porteuse: String,
     onAnnuler: () -> Unit,
+    initiale: RelationSaisie? = null,
     onConfirmer: (RelationSaisie) -> Unit,
 ) {
     var types by remember { mutableStateOf(emptyList<TypeRelationFfi>()) }
     var fiches by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
-    var type by remember { mutableStateOf<String?>(null) }
-    var autre by remember { mutableStateOf("") }
-    var inverse by remember { mutableStateOf("") }
-    var recherche by remember { mutableStateOf("") }
-    var liee by remember { mutableStateOf<ResumeFicheFfi?>(null) }
+    var type by rememberSaveable { mutableStateOf(initiale?.code) }
+    var autre by rememberSaveable { mutableStateOf("") }
+    var inverse by rememberSaveable { mutableStateOf("") }
+    var recherche by rememberSaveable { mutableStateOf("") }
+    var lieeId by rememberSaveable { mutableStateOf(initiale?.ficheId) }
+    val liee = fiches.firstOrNull { it.id == lieeId }
     LaunchedEffect(porteuse) {
         types = horsInterface { app.coeur.typesRelation() }
+        if (initiale != null && type == initiale.code && types.none { it.code == initiale.code }) {
+            // Type personnalisé que rien d'autre n'emploie : il se montre sous « Autre… ».
+            type = AUTRE
+            autre = initiale.libelle
+            inverse = initiale.inverse.orEmpty()
+        }
         fiches = horsInterface { app.coeur.fiches() }.filter { it.id != porteuse }
     }
     val autreChoisi = type == AUTRE
@@ -261,7 +271,7 @@ fun DialogueRelation(
 
     AlertDialog(
         onDismissRequest = onAnnuler,
-        title = { Text("Ajouter une relation") },
+        title = { Text(if (initiale == null) "Ajouter une relation" else "Modifier la relation") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 types.forEach { propose ->
@@ -280,10 +290,11 @@ fun DialogueRelation(
                         singleLine = true,
                     )
                 }
+                liee?.let { Text("Fiche liée : ${it.nom}", Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold) }
                 OutlinedTextField(
                     recherche,
                     { recherche = it },
-                    label = { Text("Fiche liée") },
+                    label = { Text(if (liee == null) "Fiche liée" else "Choisir une autre fiche") },
                     singleLine = true,
                     modifier = Modifier.padding(top = 12.dp).fillMaxWidth(),
                 )
@@ -291,11 +302,12 @@ fun DialogueRelation(
                     .filter { recherche.isBlank() || it.nom.contains(recherche.trim(), ignoreCase = true) }
                     .take(FICHES_PROPOSEES)
                     .forEach { proposee ->
-                        Text(
+                        // Le numéro ou l'adresse distingue deux homonymes.
+                        LigneChoix(
                             proposee.nom,
-                            fontWeight = if (liee?.id == proposee.id) FontWeight.Bold else FontWeight.Normal,
-                            modifier = Modifier.fillMaxWidth().clickable { liee = proposee }.padding(vertical = 8.dp),
-                        )
+                            lieeId == proposee.id,
+                            detail = proposee.telephone?.let { lisible(it) } ?: proposee.email,
+                        ) { lieeId = proposee.id }
                     }
             }
         },
@@ -309,7 +321,7 @@ fun DialogueRelation(
                     val declare = inverse.trim().takeIf { autreChoisi && it.isNotEmpty() }
                     onConfirmer(RelationSaisie(choisi, libelle, declare, fiche.id, fiche.nom))
                 },
-            ) { Text("Lier") }
+            ) { Text(if (initiale == null) "Lier" else "Valider") }
         },
         dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
     )
@@ -329,7 +341,7 @@ private fun DialogueReliure(
 ) {
     var ressemblantes by remember { mutableStateOf<List<ResumeFicheFfi>?>(null) }
     var fiches by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
-    var recherche by remember { mutableStateOf("") }
+    var recherche by rememberSaveable { mutableStateOf("") }
     var liee by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(porteuse, relation) {
         ressemblantes = horsInterface { app.coeur.fichesRessemblantes(porteuse, relation.nom) }
@@ -376,9 +388,15 @@ private fun DialogueReliure(
 private const val AUTRE = "\u0000autre"
 
 @Composable
-private fun LigneChoix(texte: String, choisi: Boolean, choisir: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = choisir), verticalAlignment = Alignment.CenterVertically) {
-        RadioButton(selected = choisi, onClick = choisir)
-        Text(texte)
+private fun LigneChoix(texte: String, choisi: Boolean, detail: String? = null, choisir: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().selectable(selected = choisi, role = Role.RadioButton, onClick = choisir),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = choisi, onClick = null, modifier = Modifier.padding(12.dp))
+        Column {
+            Text(texte)
+            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
     }
 }

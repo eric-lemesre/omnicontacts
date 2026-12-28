@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::{
     Annuaire, Carte, Interpretee, Memoire, Parametre, Propriete, Version, dates, relations,
 };
-use crate::champ::{Champ, Valeur};
+use crate::champ::{Champ, Origine, Valeur, libelle_personnalise};
 use crate::fiche::Fiche;
 use crate::normalisation::{cle, composantes};
 
@@ -69,21 +69,39 @@ pub(super) fn encoder(champ: Champ, texte: &str) -> String {
 }
 
 impl Propriete {
-    /// Propriété produite par le cœur pour une valeur de champ.
-    fn produite(champ: Champ, valeur: &Valeur) -> Self {
-        let parametres = if valeur.types.is_empty() {
+    /// Propriété produite par le cœur pour une valeur de champ, suivie de
+    /// celle qui porte son libellé si son type est personnalisé. `groupe` est
+    /// le dernier numéro de groupe `itemN` employé.
+    // [impl->req~type-personnalise~1]
+    fn produites(champ: Champ, valeur: &Valeur, groupe: &mut u32) -> Vec<Self> {
+        let types: Vec<String> = valeur
+            .types
+            .iter()
+            .filter(|t| libelle_personnalise(t).is_none())
+            .cloned()
+            .collect();
+        let parametres = if types.is_empty() {
             Vec::new()
         } else {
             vec![Parametre {
                 nom: "TYPE".to_owned(),
-                valeurs: valeur.types.clone(),
+                valeurs: types,
             }]
         };
-        Self::nouvelle(
+        let mut propriete = Self::nouvelle(
             champ.propriete_vcard(),
             parametres,
             encoder(champ, &valeur.texte),
-        )
+        );
+        let Some(libelle) = valeur.types.iter().find_map(|t| libelle_personnalise(t)) else {
+            return vec![propriete];
+        };
+        *groupe += 1;
+        let item = format!("item{groupe}");
+        let mut etiquette = Self::nouvelle("X-ABLABEL", Vec::new(), encoder(Champ::Note, libelle));
+        etiquette.groupe = Some(item.clone());
+        propriete.groupe = Some(item);
+        vec![propriete, etiquette]
     }
 
     /// Propriété produite par le cœur.
@@ -313,7 +331,7 @@ impl Carte {
                     Champ::Anniversaire => {
                         proprietes.push(dates::naissance_produite(&valeur.texte, version));
                     }
-                    _ => proprietes.push(Propriete::produite(champ, valeur)),
+                    _ => proprietes.extend(Propriete::produites(champ, valeur, &mut groupe)),
                 }
             }
         }
@@ -394,6 +412,9 @@ fn completer_noms(
     }
 }
 
+/// Une valeur venue d'une source et jamais retouchée ici n'impose pas ses
+/// types aux autres : chacune garde les siens.
+///
 /// Retire des valeurs restantes celles qu'écrit déjà la propriété
 /// interprétée, et dit si elle les y a toutes trouvées ; sinon les valeurs
 /// restantes sont inchangées.
@@ -408,9 +429,15 @@ fn retirer_identique(
     let mut reste = valeurs.clone();
     for texte in &interpretee.textes {
         let cle_ecrite = cle(champ, texte);
+        let meme = |v: &&Valeur| cle(champ, &v.texte) == cle_ecrite;
         let Some(position) = reste
             .iter()
-            .position(|v| cle(champ, &v.texte) == cle_ecrite && v.types == interpretee.types)
+            .position(|v| meme(v) && v.types == interpretee.types)
+            .or_else(|| {
+                reste
+                    .iter()
+                    .position(|v| meme(v) && v.provenance.origine != Origine::Referentiel)
+            })
         else {
             return false;
         };

@@ -1,7 +1,9 @@
 //! Saisie d'une fiche, reçue de l'écran de modification.
 // [impl->req~edition-par-blocs~1]
 
+use unicontacts_core::champ::Valeur;
 use unicontacts_core::dates::{Date, DateDeFiche, TypeDate};
+use unicontacts_core::normalisation::cle;
 use unicontacts_core::referentiel::Referentiel;
 use unicontacts_core::relations::TypeRelation;
 use unicontacts_core::{Champ, FicheId, Horodatage};
@@ -17,12 +19,15 @@ pub struct ValeurSaisieFfi {
     pub types: Vec<String>,
 }
 
-/// Champ changé, avec toutes ses valeurs ; aucune : le champ s'efface.
+/// Champ changé : ses valeurs à l'ouverture de la saisie, et celles qu'elle
+/// laisse. Entre les deux, une synchronisation a pu modifier la fiche.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ChampSaisiFfi {
     /// Champ.
     pub champ: ChampFfi,
-    /// Valeurs, dans leur ordre.
+    /// Valeurs montrées à l'ouverture.
+    pub initiales: Vec<ValeurSaisieFfi>,
+    /// Valeurs voulues, dans leur ordre ; aucune : le champ s'efface.
     pub valeurs: Vec<ValeurSaisieFfi>,
 }
 
@@ -51,8 +56,10 @@ pub struct RelationSaisieFfi {
 pub struct SaisieFicheFfi {
     /// Champs changés.
     pub champs: Vec<ChampSaisiFfi>,
-    /// Groupes de la fiche, s'ils ont changé.
-    pub groupes: Option<Vec<String>>,
+    /// Groupes ajoutés.
+    pub groupes_ajoutes: Vec<String>,
+    /// Groupes retirés.
+    pub groupes_retires: Vec<String>,
     /// Dates retirées.
     pub dates_retirees: Vec<DateSaisieFfi>,
     /// Dates ajoutées.
@@ -74,9 +81,10 @@ pub fn appliquer(
     let fiche = referentiel
         .fiche_mut(id)
         .ok_or_else(|| ErreurFfi::Introuvable(format!("fiche {id}")))?;
-    for ChampSaisiFfi { champ, valeurs } in &saisie.champs {
-        let champ = champ_de_texte(*champ)?;
-        let valeurs: Vec<(&str, &[String])> = valeurs
+    for saisi in &saisie.champs {
+        let champ = champ_de_texte(saisi.champ)?;
+        let voulues = reporter(champ, saisi, fiche.valeurs(champ));
+        let valeurs: Vec<(&str, &[String])> = voulues
             .iter()
             .map(|v| (v.texte.trim(), v.types.as_slice()))
             .filter(|(texte, _)| !texte.is_empty())
@@ -85,7 +93,10 @@ pub fn appliquer(
             .modifier_avec_types(champ, &valeurs, date)
             .map_err(ErreurFfi::refuse)?;
     }
-    if let Some(groupes) = &saisie.groupes {
+    if !(saisie.groupes_ajoutes.is_empty() && saisie.groupes_retires.is_empty()) {
+        let mut groupes = fiche.textes(Champ::Groupes);
+        groupes.retain(|g| !saisie.groupes_retires.contains(g));
+        groupes.extend(saisie.groupes_ajoutes.iter().cloned());
         let groupes: Vec<&str> = groupes.iter().map(String::as_str).collect();
         referentiel
             .ranger(id, &groupes, date)
@@ -134,6 +145,57 @@ pub fn appliquer(
             .map_err(ErreurFfi::refuse)?;
     }
     Ok(())
+}
+
+/// Valeurs à enregistrer d'un champ : ce que la saisie a changé, reporté sur
+/// ce que la fiche porte maintenant. Une valeur ajoutée entre-temps par une
+/// synchronisation demeure ; une valeur qu'elle a retirée ne revient pas, si
+/// la saisie n'y a pas touché. Pour un champ à valeur unique, la saisie
+/// l'emporte.
+fn reporter(champ: Champ, saisi: &ChampSaisiFfi, actuelles: &[Valeur]) -> Vec<ValeurSaisieFfi> {
+    if !champ.est_multivalue() {
+        return saisi.valeurs.clone();
+    }
+    let memes = |a: &str, b: &str| cle(champ, a) == cle(champ, b);
+    let mut voulues: Vec<ValeurSaisieFfi> = saisi
+        .valeurs
+        .iter()
+        .filter_map(|v| {
+            if !saisi.initiales.contains(v) {
+                return Some(v.clone());
+            }
+            let identique = actuelles
+                .iter()
+                .any(|a| a.texte == v.texte && a.types == v.types);
+            if identique {
+                return Some(v.clone());
+            }
+            actuelles
+                .iter()
+                .find(|a| memes(&a.texte, &v.texte))
+                .map(ValeurSaisieFfi::from)
+        })
+        .collect();
+    for actuelle in actuelles {
+        let connue = saisi
+            .initiales
+            .iter()
+            .chain(&saisi.valeurs)
+            .any(|v| memes(&v.texte, &actuelle.texte));
+        if !connue {
+            voulues.push(actuelle.into());
+        }
+    }
+    voulues
+}
+
+impl From<&Valeur> for ValeurSaisieFfi {
+    fn from(valeur: &Valeur) -> Self {
+        Self {
+            texte: valeur.texte.clone(),
+            types: valeur.types.clone(),
+        }
+    }
 }
 
 /// Champ qui se saisit comme du texte.

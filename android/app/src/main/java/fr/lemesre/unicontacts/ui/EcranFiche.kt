@@ -40,12 +40,14 @@ import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.canaux.DetectionCanaux
 import fr.lemesre.unicontacts.canaux.LecteurMessageries
+import fr.lemesre.unicontacts.canaux.Numeros.lisible
 import fr.lemesre.unicontacts.coeur.CanalFfi
 import fr.lemesre.unicontacts.coeur.ChampFfi
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.coeur.SourceFfi
 import fr.lemesre.unicontacts.compte.Compte
+import fr.lemesre.unicontacts.synchro.LignesContacts
 import kotlinx.coroutines.launch
 
 /** Nombre de boutons ronds sous le nom. */
@@ -63,7 +65,7 @@ private val INFORMATIONS = listOf(
 /** Texte lisible d'une valeur dont les parties sont séparées par des points-virgules. */
 fun partiesLisibles(champ: ChampFfi, texte: String): String =
     if (champ == ChampFfi.ADRESSE || champ == ChampFfi.ORGANISATION) {
-        texte.split(';').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
+        LignesContacts.composantes(texte).filter { it.isNotEmpty() }.joinToString(", ")
     } else {
         texte
     }
@@ -87,6 +89,16 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
             message = erreur.message
         }
     }
+    /** Action sur la fiche ; un refus du cœur s'affiche. */
+    fun agir(action: suspend () -> Unit) {
+        portee.launch {
+            try {
+                action()
+            } catch (erreur: ErreurFfi) {
+                message = erreur.message
+            }
+        }
+    }
     LaunchedEffect(id, app.synchronisations) { charger() }
     var detectes by remember { mutableStateOf(emptyList<CanalFfi>()) }
     LaunchedEffect(fiche) {
@@ -108,11 +120,9 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                     EntreesMenu(
                         menu,
                         listOf<Pair<String, () -> Unit>>(
-                            "Supprimer" to {
-                                portee.launch { suppression = horsInterface { app.coeur.sourcesDeSuppression(id) } }
-                            },
+                            "Supprimer" to { agir { suppression = horsInterface { app.coeur.sourcesDeSuppression(id) } } },
                             (if (lue.estMoi) "Ce n'est pas moi" else "C'est moi") to {
-                                portee.launch {
+                                agir {
                                     horsInterface { app.coeur.designerMoi(if (lue.estMoi) null else id) }
                                     charger()
                                 }
@@ -165,10 +175,10 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
     if (origines) fiche?.let { DialogueOrigines(it) { origines = false } }
     suppression?.let { possibles ->
         DialogueSuppression(possibles, onAnnuler = { suppression = null }) { choisies ->
-            portee.launch {
+            suppression = null
+            agir {
                 horsInterface { app.coeur.supprimerFiche(id, choisies) }
                 Compte.synchroniser()
-                suppression = null
                 retour()
             }
         }
@@ -206,7 +216,7 @@ private fun DialogueOrigines(fiche: FicheFfi, onFermer: () -> Unit) {
                 fiche.champs.filter { it.champ != ChampFfi.RELATION }.forEach { champ ->
                     champ.valeurs.forEach { valeur ->
                         Column {
-                            Text(partiesLisibles(champ.champ, valeur.texte))
+                            Text(if (champ.champ == ChampFfi.TELEPHONE) lisible(valeur.texte) else partiesLisibles(champ.champ, valeur.texte))
                             Text(
                                 "${nomCourt(champ.champ)} — ${valeur.origine}, ${dateLisible(valeur.dateMillis)}",
                                 style = MaterialTheme.typography.bodySmall,

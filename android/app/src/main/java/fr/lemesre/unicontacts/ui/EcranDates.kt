@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,15 +119,20 @@ fun SectionDates(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> 
 
 /** Ajout d'une date : type, libellé d'une date personnalisée, date. */
 @Composable
-fun DialogueDate(onAnnuler: () -> Unit, onConfirmer: (code: String, libelle: String, date: String) -> Unit) {
+fun DialogueDate(
+    onAnnuler: () -> Unit,
+    initiale: DateSaisie? = null,
+    onConfirmer: (code: String, libelle: String, date: String) -> Unit,
+) {
     val types = listOf("naissance" to "Anniversaire", "mariage" to "Anniversaire de mariage", "fete" to "Fête du prénom")
-    var code by remember { mutableStateOf("naissance") }
-    var libelle by remember { mutableStateOf("") }
-    var texte by remember { mutableStateOf("") }
+    val connue = initiale == null || types.any { it.first == initiale.code }
+    var code by rememberSaveable { mutableStateOf(if (connue) initiale?.code ?: "naissance" else AUTRE_DATE) }
+    var libelle by rememberSaveable { mutableStateOf(if (connue) "" else initiale?.libelle.orEmpty()) }
+    var texte by rememberSaveable { mutableStateOf(initiale?.let { dateSaisissable(it.texte) }.orEmpty()) }
     val autre = code == AUTRE_DATE
     AlertDialog(
         onDismissRequest = onAnnuler,
-        title = { Text("Ajouter une date") },
+        title = { Text(if (initiale == null) "Ajouter une date" else "Modifier la date") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 (types + (AUTRE_DATE to "Autre…")).forEach { (valeur, nom) ->
@@ -153,7 +159,7 @@ fun DialogueDate(onAnnuler: () -> Unit, onConfirmer: (code: String, libelle: Str
                     val nom = if (autre) libelle.trim() else types.first { it.first == code }.second
                     onConfirmer(if (autre) nom else code, nom, texte.trim())
                 },
-            ) { Text("Ajouter") }
+            ) { Text(if (initiale == null) "Ajouter" else "Valider") }
         },
         dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
     )
@@ -173,7 +179,7 @@ private fun quand(date: DateAVenirFfi): String = when (date.dansJours) {
 @Composable
 fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var dates by remember { mutableStateOf(emptyList<DateAVenirFfi>()) }
-    var filtre by remember { mutableStateOf(FILTRE_VIDE) }
+    var filtre by rememberSaveable(stateSaver = FILTRE_GARDE) { mutableStateOf(FILTRE_VIDE) }
     var choixFiltre by remember { mutableStateOf(false) }
     LaunchedEffect(filtre) { dates = horsInterface { app.coeur.aVenir(filtre) } }
     Cadre(

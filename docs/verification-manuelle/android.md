@@ -136,11 +136,13 @@ Covers:
 **Geste** — ouvrir « Nouveau contact », saisir un nom, deux numéros de types
 différents, une adresse, un groupe et une date `31/02/1980` ; enregistrer,
 corriger la date, enregistrer. Rouvrir « Modifier », changer le type d'un
-numéro, retirer l'autre par « − », enregistrer.
+numéro pour un type personnalisé, retirer l'autre par « − », toucher la date
+pour la corriger, enregistrer.
 
 **Critère** — la date invalide est refusée, aucune fiche n'apparaît et la
 saisie reste à l'écran ; corrigée, la fiche porte tout ce qui a été saisi ;
-la seconde saisie ne change que le numéro et son type.
+la seconde saisie ne change que les numéros et la date, et le libellé
+personnalisé se lit sur la fiche.
 
 Covers:
 - req~edition-par-blocs~1

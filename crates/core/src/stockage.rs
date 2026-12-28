@@ -355,7 +355,7 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
                     champ.propriete_vcard(),
                     rang_sql(rang),
                     v.texte,
-                    v.types.join(","),
+                    types_en_texte(&v.types),
                     origine,
                     v.provenance.date.millis(),
                 ])?;
@@ -566,8 +566,7 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
             origine,
             date: Horodatage::depuis_millis(date),
         };
-        let valeur =
-            Valeur::new(texte, provenance).avec_types(types.split(',').filter(|t| !t.is_empty()));
+        let valeur = Valeur::new(texte, provenance).avec_types(types_depuis_texte(&types));
         valeurs
             .entry(identifiant(&fiche, "valeurs.fiche_id")?)
             .or_default()
@@ -966,6 +965,24 @@ fn resolution_de(code: &str, saisie: Vec<String>) -> Resultat<Resolution> {
         "distinguer" => Resolution::Doublon(IssueDoublon::Distinguer),
         _ => return Err(illisible("decisions.resolution", code)),
     })
+}
+
+/// Types d'une valeur en un texte ; la virgule qui les sépare s'échappe dans
+/// un libellé personnalisé.
+fn types_en_texte(types: &[String]) -> String {
+    let echappes: Vec<String> = types
+        .iter()
+        .map(|t| t.replace('%', "%25").replace(',', "%2C"))
+        .collect();
+    echappes.join(",")
+}
+
+/// Types relus de leur texte.
+fn types_depuis_texte(texte: &str) -> impl Iterator<Item = String> {
+    texte
+        .split(',')
+        .filter(|t| !t.is_empty())
+        .map(|t| t.replace("%2C", ",").replace("%25", "%"))
 }
 
 #[cfg(test)]

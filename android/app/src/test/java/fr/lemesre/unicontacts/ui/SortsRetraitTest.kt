@@ -52,4 +52,11 @@ class SortsRetraitTest {
             recapitulatif(nombreux, sorts(nombreux, SortFfi.Garder, emptyMap()), emptyList()),
         )
     }
+
+    @Test
+    fun `chaque sort se retrouve de son ecriture`() {
+        val sorts = listOf(SortFfi.Garder, SortFfi.Retirer, SortFfi.Affecter("s"))
+
+        assertEquals(sorts, sorts.map { sortDe(codeDe(it)) })
+    }
 }

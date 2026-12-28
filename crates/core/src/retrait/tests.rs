@@ -1,5 +1,6 @@
 use super::*;
 use crate::champ::Champ;
+use crate::decisions::{IssueDoublon, Resolution};
 use crate::reglages::{Autorite, Direction, Reglages};
 use crate::stockage::Stockage;
 use crate::synchronisation::{CopieDistante, Ecriture, Rapport};
@@ -244,6 +245,35 @@ mod affecter {
         Ok(())
     }
 
+    // [utest->req~type-personnalise~1]
+    #[test]
+    fn un_libelle_personnalise_suit_la_fiche_affectee() -> Resultat {
+        let mut monde = Monde::nouveau(Version::V3)?;
+        let (camille, arrivee) = (monde.fiche("Camille Exemple")?, monde.arrivee);
+        let mut lignes = CAMILLE.to_vec();
+        lignes.push("item1.URL:https://exemple.org");
+        lignes.push("item1.X-ABLabel:Blog");
+        monde.referentiel.synchroniser(
+            monde.depart,
+            &[copie("3.0", "a", &lignes), copie("3.0", "b", &DOMINIQUE)],
+            date(2),
+        )?;
+        monde.retirer(Sort::Retirer, &[(camille, Sort::Affecter(arrivee))])?;
+
+        let ecrites = cartes(&monde.synchroniser_arrivee(&[])?).join("");
+
+        assert_eq!(
+            (
+                ecrites.matches("X-ABLabel:Blog").count()
+                    + ecrites.matches("X-ABLABEL:Blog").count(),
+                ecrites.contains(".URL:https://exemple.org")
+            ),
+            (1, true),
+            "{ecrites}"
+        );
+        Ok(())
+    }
+
     #[test]
     fn la_photo_change_d_ecriture_vers_une_source_en_vcard_4() -> Resultat {
         let mut monde = Monde::nouveau(Version::V4)?;
@@ -319,6 +349,32 @@ mod affecter {
             (uids, rapport.decisions.len(), rapport.ecritures.len()),
             (vec!["deja-la".to_owned()], 0, 0)
         );
+        Ok(())
+    }
+
+    #[test]
+    fn un_doublon_probable_se_tranche_avant_toute_creation() -> Resultat {
+        let mut monde = Monde::nouveau(Version::V3)?;
+        let dominique = monde.fiche("Dominique Fictif")?;
+        let arrivee = monde.arrivee;
+        monde.retirer(Sort::Retirer, &[(dominique, Sort::Affecter(arrivee))])?;
+        let presente = copie("3.0", "z", &["FN:Dominique Fictif", "TEL:+33639980009"]);
+
+        let rapport = monde.synchroniser_arrivee(&[presente])?;
+        assert_eq!((cartes(&rapport).len(), rapport.decisions.len()), (0, 1));
+
+        let decision = *rapport.decisions.first().ok_or("décision attendue")?;
+        monde.referentiel.resoudre(
+            decision,
+            Resolution::Doublon(IssueDoublon::Fusionner),
+            date(4),
+        )?;
+        let uid = monde
+            .referentiel
+            .fiche(dominique)
+            .and_then(|f| f.lien(arrivee))
+            .map(|l| l.uid.clone());
+        assert_eq!(uid.as_deref(), Some("z"));
         Ok(())
     }
 

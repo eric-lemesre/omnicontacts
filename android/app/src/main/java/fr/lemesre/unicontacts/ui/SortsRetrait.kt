@@ -14,6 +14,22 @@ private const val NOMS_CITES = 5
 fun sorts(contacts: List<ResumeFicheFfi>, commun: SortFfi, exceptions: Map<String, SortFfi>): Map<String, SortFfi> =
     contacts.associate { it.id to (exceptions[it.id] ?: commun) }
 
+private const val AFFECTER = "affecter:"
+
+/** Écriture d'un sort, pour le retrouver après une rotation. */
+fun codeDe(sort: SortFfi): String = when (sort) {
+    SortFfi.Garder -> "garder"
+    SortFfi.Retirer -> "retirer"
+    is SortFfi.Affecter -> AFFECTER + sort.source
+}
+
+/** Sort d'une écriture de [codeDe] ; ce qui ne se reconnaît pas garde le contact. */
+fun sortDe(code: String): SortFfi = when {
+    code == "retirer" -> SortFfi.Retirer
+    code.startsWith(AFFECTER) -> SortFfi.Affecter(code.removePrefix(AFFECTER))
+    else -> SortFfi.Garder
+}
+
 /** Libellé d'un sort. */
 fun libelle(sort: SortFfi, arrivees: List<SourceFfi>): String = when (sort) {
     SortFfi.Garder -> "Garder, sans serveur"

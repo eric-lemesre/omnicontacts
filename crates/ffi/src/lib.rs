@@ -83,10 +83,16 @@ struct Etat {
 }
 
 impl Etat {
+    /// Enregistre le référentiel. En cas d'échec, il redevient ce que porte
+    /// la base : une modification annoncée refusée ne doit pas s'enregistrer
+    /// avec la suivante.
     fn enregistrer(&mut self) -> Result<(), ErreurFfi> {
-        self.stockage
-            .enregistrer(&self.referentiel)
-            .map_err(|e| ErreurFfi::Stockage(e.to_string()))
+        self.stockage.enregistrer(&self.referentiel).map_err(|e| {
+            if let Ok(relu) = self.stockage.charger() {
+                self.referentiel = relu;
+            }
+            ErreurFfi::Stockage(e.to_string())
+        })
     }
 }
 
@@ -263,11 +269,8 @@ impl Coeur {
             None => essai.ajouter(Fiche::nouvelle()),
         };
         saisie::appliquer(&mut essai, fiche, &saisie, Horodatage::maintenant())?;
-        let precedent = std::mem::replace(&mut etat.referentiel, essai);
-        if let Err(erreur) = etat.enregistrer() {
-            etat.referentiel = precedent;
-            return Err(erreur);
-        }
+        etat.referentiel = essai;
+        etat.enregistrer()?;
         Ok(fiche.to_string())
     }
 
@@ -1251,7 +1254,6 @@ mod tests {
         Ok(id)
     }
 
-    // [utest->req~relations-sans-fiche~1]
     #[test]
     fn un_code_de_relation_s_affiche_traduit_et_garde_son_code() -> Essai {
         let base = Base::new();
@@ -1491,6 +1493,7 @@ mod tests {
     fn saisie_complete() -> SaisieFicheFfi {
         let champ = |champ, texte: &str, types: &[&str]| ChampSaisiFfi {
             champ,
+            initiales: Vec::new(),
             valeurs: vec![ValeurSaisieFfi {
                 texte: texte.to_owned(),
                 types: types.iter().map(|t| (*t).to_owned()).collect(),
@@ -1501,7 +1504,7 @@ mod tests {
                 champ(ChampFfi::NomAffiche, "Camille Exemple", &[]),
                 champ(ChampFfi::Telephone, "+33639980000", &["work"]),
             ],
-            groupes: Some(vec!["Travail".to_owned()]),
+            groupes_ajoutes: vec!["Travail".to_owned()],
             ..SaisieFicheFfi::default()
         }
     }
@@ -1529,6 +1532,53 @@ mod tests {
                 vec!["work".to_owned()],
                 vec!["Travail".to_owned()]
             )
+        );
+        Ok(())
+    }
+
+    // [utest->req~edition-par-blocs~1]
+    #[test]
+    fn une_saisie_garde_ce_qu_une_synchronisation_a_ajoute_entre_temps() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = coeur.enregistrer_fiche(None, saisie_complete())?;
+        let valeur = |texte: &str, types: &[&str]| ValeurSaisieFfi {
+            texte: texte.to_owned(),
+            types: types.iter().map(|t| (*t).to_owned()).collect(),
+        };
+        let ouverte = vec![valeur("+33639980000", &["work"])];
+        coeur.modifier_fiche(
+            id.clone(),
+            ChampFfi::Telephone,
+            vec!["+33639980000".to_owned(), "+33639980001".to_owned()],
+        )?;
+
+        coeur.enregistrer_fiche(
+            Some(id.clone()),
+            SaisieFicheFfi {
+                champs: vec![ChampSaisiFfi {
+                    champ: ChampFfi::Telephone,
+                    initiales: ouverte,
+                    valeurs: vec![valeur("+33639980000", &["cell"])],
+                }],
+                ..SaisieFicheFfi::default()
+            },
+        )?;
+
+        let telephones: Vec<(String, Vec<String>)> = coeur
+            .fiche(id)?
+            .champs
+            .into_iter()
+            .filter(|c| c.champ == ChampFfi::Telephone)
+            .flat_map(|c| c.valeurs)
+            .map(|v| (v.texte, v.types))
+            .collect();
+        assert_eq!(
+            telephones,
+            [
+                ("+33639980000".to_owned(), vec!["cell".to_owned()]),
+                ("+33639980001".to_owned(), Vec::new())
+            ]
         );
         Ok(())
     }

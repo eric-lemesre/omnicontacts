@@ -4,3 +4,27 @@
 
 | État | Sévérité | Revue | # | Constat | Verdict |
 | --- | --- | --- | --- | --- | --- |
+| soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 1 | `decouverte.rs` : l'adresse d'un carnet annoncée par le serveur n'était pas contrôlée ; elle aurait reçu le mot de passe à chaque synchronisation, même sur un autre domaine ou en clair | Corrigé |
+| soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 2 | `fusion.rs` : au premier rattachement d'une fiche, un numéro sans type effaçait le type du serveur | Corrigé |
+| soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 3 | `fusion.rs` : un type changé des deux côtés écrasait celui du serveur au tour suivant, sans décision | Corrigé |
+| soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 4 | `saisie.rs`, `EcranEdition.kt` : enregistrer une saisie ouverte avant une synchronisation effaçait ce qu'elle avait apporté | Corrigé |
+| soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 5 | `EcranEdition.kt` : changer le nom détaillé laissait l'ancien nom affiché | Corrigé |
+| soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 10 | `EcranListe.kt`, `EcranDates.kt` : filtre perdu en ouvrant une fiche | Corrigé |
+| soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 11 | `EcranRetrait.kt` et dialogues de « Modifier » : choix perdus à la rotation | Corrigé |
+| soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 12 | `EcranGroupes.kt` : un groupe écrit sans toucher « Ajouter » était perdu à l'enregistrement | Corrigé |
+| soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 6 | `decouverte.rs` : deux hôtes de `duckdns.org` ou de `co.uk` passaient pour un même domaine ; une adresse `http` saisie partait en clair | Corrigé |
+| soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 7 | `synchronisation.rs` : un contact affecté à une source y était créé alors qu'un doublon probable attendait une décision | Corrigé |
+| soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 8 | `reliure.rs` : retirer un lien relié à la main, ou supprimer la fiche liée, effaçait la relation d'origine sur le serveur | Corrigé |
+| soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 9 | `EcranFiche.kt` : adresses et organisations montrées avec leurs échappements | Corrigé |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 13 | `transposer` perdait le libellé personnalisé d'une valeur | Corrigé |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 14 | `transposer` régénère les propriétés interprétées sans leurs autres paramètres | Rejeté |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 15 | `ffi/src/lib.rs` : un enregistrement refusé laissait la modification en mémoire, écrite avec la suivante | Corrigé |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 16 | `EcranRelations.kt` : choix de la fiche signalé par le gras seul, homonymes indistincts | Corrigé |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 17 | `EcranFiche.kt` : refus du cœur non pris (supprimer, désigner la fiche « moi ») | Corrigé |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 18 | `EcranEdition.kt` : une rotation pendant l'enregistrement pouvait mener à un doublon | Corrigé |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 19 | `CarteSim.kt` : une SIM illisible sur deux passait pour une lecture complète | Corrigé |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 20 | « Origine des valeurs » montrait les numéros sans espaces | Corrigé |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 21 | Tests : `saisieInitiale` jamais éprouvée avec une fiche du cœur | Corrigé |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 22 | Tests : `Numeros.lisible` et la lecture des portraits non éprouvées sur la JVM | Rejeté |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 23 | Exigences : « Là où » employé pour un état ou un événement ; étiquettes de `req~relations-sans-fiche~1` posées sur la traduction des codes | Corrigé |
+| soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 24 | `req~edition-par-blocs~1` réunit plusieurs obligations | Rejeté |

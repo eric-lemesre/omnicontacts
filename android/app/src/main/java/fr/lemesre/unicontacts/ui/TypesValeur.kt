@@ -35,9 +35,19 @@ fun typesProposes(champ: ChampFfi): List<TypeValeur> = when (champ) {
     else -> emptyList()
 }
 
-/** Nom du type qui décrit le mieux ces mots : celui qui en reprend le plus. */
+/** Début d'un type personnalisé dans les mots d'une valeur, suivi de son libellé (convention du cœur). */
+private const val LIBELLE = "libelle:"
+
+/** Libellé d'un type personnalisé, s'il y en a un parmi ces mots. */
+fun libellePersonnalise(mots: List<String>): String? = mots.firstOrNull { it.startsWith(LIBELLE) }?.removePrefix(LIBELLE)
+
+/** Type personnalisé portant ce libellé. */
+fun typePersonnalise(libelle: String): TypeValeur = libelle.trim().let { TypeValeur(it, listOf(LIBELLE + it)) }
+
+/** Nom du type d'une valeur : son libellé personnalisé, sinon le type proposé qui reprend le plus de ses mots. */
 fun nomDuType(champ: ChampFfi, mots: List<String>): String? =
-    typesProposes(champ).filter { mots.containsAll(it.mots) }.maxByOrNull { it.mots.size }?.nom
+    libellePersonnalise(mots) ?: typesProposes(champ).filter { mots.containsAll(it.mots) }.maxByOrNull { it.mots.size }?.nom
 
 /** Mots d'une valeur une fois rangée sous [type]. */
-fun changerType(mots: List<String>, type: TypeValeur): List<String> = (mots.filter { it !in REMPLACES } + type.mots).sorted()
+fun changerType(mots: List<String>, type: TypeValeur): List<String> = 
+    (mots.filter { it !in REMPLACES && !it.startsWith(LIBELLE) } + type.mots).sorted()

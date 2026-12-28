@@ -173,7 +173,16 @@ impl Referentiel {
                 .fiche(fiche)
                 .and_then(|f| f.lien(source))
                 .is_some_and(|l| l.uid == uid);
-            if encore_liee && !vues.contains(&uid) {
+            // Une fiche affectée à la source y a peut-être déjà sa copie : la
+            // créer avant la décision laisserait un doublon sur le serveur.
+            let en_doute =
+                self.fiche(fiche)
+                    .and_then(|f| f.lien(source))
+                    .is_some_and(Lien::est_a_creer) && self.ouvertes().any(|d| {
+                    d.source == source
+                        && matches!(d.nature, Nature::DoublonProbable { autre } if autre == fiche)
+                });
+            if encore_liee && !en_doute && !vues.contains(&uid) {
                 self.traiter_disparition(fiche, &contexte, &mut rapport);
             }
         }
@@ -321,12 +330,16 @@ impl Referentiel {
                 accords.push(champ);
             }
             let mut valeurs = fusion.referentiel;
-            if !fusion.divergence && porte_des_types(champ) {
+            if !fusion.divergence && champ.porte_des_types() {
                 let connues = connues.get_or_insert_with(|| {
-                    valeurs_de(lien.carte.as_deref(), contexte, &lien.memoire)
+                    // Sans base, la copie n'a jamais été synchronisée : sa
+                    // carte vient d'être reçue et ne prouve aucun changement.
+                    let carte = lien.carte.as_deref().filter(|_| !lien.base.is_empty());
+                    valeurs_de(carte, contexte, &lien.memoire)
                 });
                 let connues = connues.get(&champ).map_or(&[][..], Vec::as_slice);
-                a_ecrire |= fusionner_types(champ, &mut valeurs, recu, connues, contexte.lit);
+                a_ecrire |=
+                    fusionner_types(champ, &mut valeurs, recu, connues, gagnant, contexte.lit);
             }
             valeurs.extend(hors_source);
             fiche.definir(champ, valeurs)?;
@@ -561,14 +574,6 @@ fn portees(
                 .annuaire
                 .peut_porter(&v.texte, contexte.source.version)
     })
-}
-
-/// Vrai si les valeurs du champ se rangent sous un type (domicile, mobile…).
-const fn porte_des_types(champ: Champ) -> bool {
-    matches!(
-        champ,
-        Champ::Telephone | Champ::Email | Champ::Adresse | Champ::Url
-    )
 }
 
 /// Valeurs d'une carte connue de la source ; aucune si elle manque.

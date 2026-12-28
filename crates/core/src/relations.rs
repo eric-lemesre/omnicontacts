@@ -445,7 +445,11 @@ impl Referentiel {
         }
     }
 
+    /// Retire des relations d'une fiche. Celles qu'une source n'écrit que par
+    /// un nom où la fiche liée ne se reconnaît pas y redeviennent des
+    /// relations sans fiche : la source garde la ligne qu'elle portait.
     fn retirer_relations(&mut self, fiche: FicheId, retirer: impl Fn(&Relation) -> bool) {
+        self.oublier_reliures(fiche, &retirer);
         let Some(porteuse) = self.fiches.get_mut(&fiche) else {
             return;
         };

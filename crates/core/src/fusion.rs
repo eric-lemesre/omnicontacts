@@ -95,12 +95,18 @@ pub fn fusionner(
 /// Fusionne les types (domicile, mobile…) des valeurs que les deux côtés
 /// portent, et dit si la source doit recevoir ceux du référentiel.
 ///
-/// `base` porte les valeurs de la dernière carte connue de la source. Un type
-/// changé sur la seule source est repris si `adopter` le permet ; un type
-/// changé dans l'application repart vers la source. Deux sources qui rangent
-/// une même valeur sous des types différents gardent chacune le leur. Une
-/// valeur présente en double d'un côté est laissée telle quelle : rien ne dit
-/// laquelle a changé.
+/// `base` porte les valeurs de la dernière carte connue de la source, vide à
+/// son premier rattachement ; `lit` dit si le référentiel suit cette source.
+///
+/// - Une valeur sans type n'en impose jamais : elle prend celui de la source.
+/// - Un type changé d'un seul côté s'applique à l'autre.
+/// - Changé des deux côtés, ou sans base pour en juger, celui de la source
+///   l'emporte, sauf si les réglages désignent le référentiel : un type
+///   s'écrase sans bruit, le serveur ne doit pas en faire les frais.
+/// - Deux sources qui rangent une même valeur sous des types différents
+///   gardent chacune le leur.
+/// - Une valeur présente en double d'un côté est laissée telle quelle : rien
+///   ne dit laquelle a changé.
 // [impl->req~type-d-une-valeur-propage~1]
 #[must_use]
 pub fn fusionner_types(
@@ -108,7 +114,8 @@ pub fn fusionner_types(
     referentiel: &mut [Valeur],
     source: &[Valeur],
     base: &[Valeur],
-    adopter: bool,
+    gagnant: Gagnant,
+    lit: bool,
 ) -> bool {
     let mut ecrire_source = false;
     for valeur in referentiel {
@@ -119,18 +126,27 @@ pub fn fusionner_types(
                 .filter(|v| cle(champ, &v.texte) == cle_valeur);
             memes.next().filter(|_| memes.next().is_none()).cloned()
         };
-        let (Some(recue), Some(connue)) = (seule(source), seule(base)) else {
+        let Some(recue) = seule(source) else {
             continue;
         };
         if valeur.types == recue.types {
             continue;
         }
-        if valeur.types == connue.types {
-            if adopter {
-                valeur.types = recue.types;
-                valeur.provenance = recue.provenance;
-            }
-        } else if recue.types == connue.types && valeur.provenance.origine == Origine::Referentiel {
+        let connue = seule(base);
+        let inchangee = |v: &Valeur| connue.as_ref().is_some_and(|c| c.types == v.types);
+        let saisie = valeur.provenance.origine == Origine::Referentiel;
+        let suit = valeur.provenance.origine == recue.provenance.origine
+            || (lit
+                && (valeur.types.is_empty()
+                    || inchangee(valeur)
+                    || (saisie && !inchangee(&recue) && gagnant != Gagnant::Referentiel)));
+        if suit {
+            valeur.types = recue.types;
+            valeur.provenance = recue.provenance;
+        } else if saisie
+            && !valeur.types.is_empty()
+            && (inchangee(&recue) || (lit && gagnant == Gagnant::Referentiel))
+        {
             ecrire_source = true;
         }
     }

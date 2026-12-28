@@ -275,7 +275,7 @@ private fun rangTouche(y: Float, hauteur: Int, nombre: Int): Int =
 fun EcranRecherche(app: UnicontactsApp, filtrer: Boolean, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var fiches by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
     var recherche by rememberSaveable { mutableStateOf("") }
-    var filtre by remember { mutableStateOf(FILTRE_VIDE) }
+    var filtre by rememberSaveable(stateSaver = FILTRE_GARDE) { mutableStateOf(FILTRE_VIDE) }
     var choixFiltre by rememberSaveable { mutableStateOf(filtrer) }
     val complet = filtre.copy(recherche = recherche)
     val foyer = remember { FocusRequester() }

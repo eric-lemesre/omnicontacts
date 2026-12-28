@@ -231,7 +231,11 @@ private fun typeDe(fiche: FicheFfi, canaux: List<CanalFfi>): String? {
     for (champ in listOf(ChampFfi.TELEPHONE, ChampFfi.EMAIL)) {
         val valeur = fiche.champs.filter { it.champ == champ }.flatMap { it.valeurs }.firstOrNull { it.texte in identifiants } ?: continue
         val nom = nomDuType(champ, valeur.types)?.takeIf { it != "Autre" } ?: return null
-        return if (champ == ChampFfi.EMAIL) "E-mail ${nom.lowercase()}" else nom
+        return when {
+            champ != ChampFfi.EMAIL -> nom
+            libellePersonnalise(valeur.types) != null -> "E-mail — $nom"
+            else -> "E-mail ${nom.lowercase()}"
+        }
     }
     return null
 }

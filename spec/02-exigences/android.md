@@ -117,10 +117,10 @@ Needs: impl, utest, mtest
 
 **Statut : approuvée**
 
-L'écran de modification DOIT présenter chaque valeur sous son type, permettre
-de changer ce type, de retirer la valeur ou d'en ajouter une, réunir groupes,
-dates et relations à la même saisie, et enregistrer le tout en une seule
-opération.
+Quand l'utilisateur modifie une fiche, le système DOIT présenter chaque valeur
+sous son type, permettre de changer ce type, de retirer la valeur ou d'en
+ajouter une, réunir groupes, dates et relations à la même saisie, et
+enregistrer le tout en une seule opération.
 
 Rationale:
 D-2026-12-10. Disposition relevée sur l'application Contacts de Samsung. Une
@@ -133,6 +133,12 @@ Critères d'acceptation :
   types sont gardés.
 - Étant donné une adresse, quand l'utilisateur en change la ville, alors les
   autres parties restent inchangées.
+- Étant donné une date ou une relation, quand l'utilisateur la touche, alors
+  il peut en changer le type et la valeur, et elle garde sa place.
+- Étant donné une saisie ouverte, quand une synchronisation ajoute un numéro à
+  la fiche avant l'enregistrement, alors ce numéro demeure.
+- Étant donné un nom affiché formé du prénom et du nom, quand l'utilisateur
+  change le nom de famille, alors le nom affiché suit ; un surnom demeure.
 - Étant donné une saisie dont une date est invalide, quand l'utilisateur
   enregistre, alors rien n'est écrit et le motif s'affiche.
 
@@ -148,7 +154,7 @@ Needs: impl, utest, mtest
 
 **Statut : approuvée**
 
-Là où le téléphone a une photo pour un contact qu'il réunit à une fiche, le
+Tant que le téléphone a une photo pour un contact qu'il réunit à une fiche, le
 système DOIT la montrer comme portrait de cette fiche, sans émettre aucune
 requête réseau.
 

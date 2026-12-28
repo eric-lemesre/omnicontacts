@@ -47,7 +47,7 @@ impl Annuaire {
     }
 
     /// Fiche d'un nom affiché, s'il n'est porté que par elle.
-    fn fiche_de_nom(&self, nom: &str) -> Option<FicheId> {
+    pub(crate) fn fiche_de_nom(&self, nom: &str) -> Option<FicheId> {
         match self.par_nom.get(nom.trim()).map(Vec::as_slice) {
             Some([fiche]) => Some(*fiche),
             _ => None,

@@ -393,7 +393,12 @@ impl Referentiel {
         };
         reunir(existante, &importee)?;
         for lien in importee.liens() {
-            if existante.lien(lien.source).is_some() {
+            // Un lien encore à créer n'a pas de copie : celle de la fiche
+            // importée en tient lieu.
+            if existante
+                .lien(lien.source)
+                .is_some_and(|l| !l.est_a_creer())
+            {
                 // La source a déjà sa copie de la fiche existante : l'autre
                 // copie n'est plus importée, sans être supprimée.
                 self.ignorees.insert((lien.source, lien.uid.clone()));

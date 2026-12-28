@@ -84,7 +84,7 @@ Needs: impl, utest
 `req~relations-sans-fiche~1`
 **Statut : approuvée**
 
-Là où une source donne à une fiche une relation par un nom qu'aucune fiche ne
+Quand une source donne à une fiche une relation par un nom qu'aucune fiche ne
 porte seule, le système DOIT afficher cette relation, avec son type et ce
 nom, parmi les relations de la fiche.
 
@@ -132,6 +132,9 @@ Critères d'acceptation :
   réécrite pour elle.
 - Étant donné un type qui a un inverse, quand la relation est reliée, alors
   la fiche liée porte la réciproque.
+- Étant donné une relation reliée à la main, quand le lien est retiré ou la
+  fiche liée supprimée, alors la source garde sa relation, de nouveau sans
+  fiche.
 
 Covers:
 

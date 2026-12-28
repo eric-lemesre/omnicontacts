@@ -4,7 +4,10 @@ package fr.lemesre.unicontacts.ui
 
 import fr.lemesre.unicontacts.coeur.ChampFfi
 import fr.lemesre.unicontacts.coeur.ChampSaisiFfi
+import fr.lemesre.unicontacts.coeur.ChampValeursFfi
 import fr.lemesre.unicontacts.coeur.DateSaisieFfi
+import fr.lemesre.unicontacts.coeur.FicheFfi
+import fr.lemesre.unicontacts.coeur.ValeurFfi
 import fr.lemesre.unicontacts.coeur.ValeurSaisieFfi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -68,8 +71,9 @@ class SaisieFicheTest {
 
         val apres = avant.changer(telephone, 0) { it.copy(types = changerType(it.types, pro)) }
 
+        val initiales = listOf(ValeurSaisieFfi("01", listOf("home", "pref")), ValeurSaisieFfi("02", listOf("cell")))
         val attendues = listOf(ValeurSaisieFfi("01", listOf("pref", "work")), ValeurSaisieFfi("02", listOf("cell")))
-        assertEquals(listOf(ChampSaisiFfi(telephone, attendues)), changements(avant, apres)?.champs)
+        assertEquals(listOf(ChampSaisiFfi(telephone, initiales, attendues)), changements(avant, apres)?.champs)
     }
 
     @Test
@@ -77,7 +81,7 @@ class SaisieFicheTest {
         val avant = avec(telephone, "01" to emptyList())
 
         assertEquals(
-            listOf(ChampSaisiFfi(telephone, emptyList())),
+            listOf(ChampSaisiFfi(telephone, listOf(ValeurSaisieFfi("01", emptyList())), emptyList())),
             changements(avant, avant.changer(telephone, 0) { it.avec(0, " ") })?.champs,
         )
     }
@@ -94,10 +98,107 @@ class SaisieFicheTest {
         )
     }
 
+    // [utest->req~type-personnalise~1]
+    @Test
+    fun `un type personnalise remplace le type ordinaire puis lui rend la place`() {
+        val nice = changerType(listOf("home", "pref"), typePersonnalise(" Maison de Nice "))
+        val mobile = changerType(nice, typesProposes(telephone).first())
+
+        assertEquals("Maison de Nice", nomDuType(telephone, nice))
+        assertEquals(listOf("cell", "pref"), mobile)
+    }
+
+    @Test
+    fun `une date se modifie a sa place`() {
+        val mariage = DateSaisie("mariage", "Mariage", "2005-06-11", "11 juin 2005")
+        val fete = DateSaisie("fete", "Fête", "--05-17", "17 mai")
+        val nouvelle = mariage.copy(texte = "12/06/2005", lisible = "12/06/2005")
+
+        val apres = saisieInitiale(null).copy(dates = listOf(mariage, fete)).avecDate(mariage, nouvelle)
+
+        assertEquals(listOf(nouvelle, fete), apres.dates)
+    }
+
+    @Test
+    fun `une seconde date de naissance remplace la premiere`() {
+        val ancienne = DateSaisie("naissance", "Anniversaire", "1980-05-17", "17 mai 1980")
+        val nouvelle = ancienne.copy(texte = "18/05/1980", lisible = "18/05/1980")
+
+        assertEquals(listOf(nouvelle), saisieInitiale(null).copy(dates = listOf(ancienne)).avecDate(null, nouvelle).dates)
+    }
+
+    @Test
+    fun `changer le type d une relation retire l ancienne et ajoute la nouvelle`() {
+        val amie = RelationSaisie("ami", "Ami", null, "b", "Basile")
+        val conjoint = amie.copy(code = "conjoint", libelle = "Conjoint")
+        val avant = saisieInitiale(null).copy(relations = listOf(amie))
+
+        val change = changements(avant, avant.avecRelation(amie, conjoint))
+
+        assertEquals(listOf("ami") to listOf("conjoint"), change?.relationsRetirees?.map { it.code } to change?.relationsAjoutees?.map { it.code })
+    }
+
+    @Test
+    fun `une date enregistree se montre comme on la saisit`() {
+        assertEquals("17/05/1980", dateSaisissable("1980-05-17"))
+        assertEquals("17/05", dateSaisissable("--05-17"))
+        assertEquals("vers 1980", dateSaisissable("vers 1980"))
+    }
+
     @Test
     fun `un fax professionnel n est pas pris pour un numero professionnel`() {
         assertEquals("Fax pro.", nomDuType(telephone, listOf("fax", "work")))
         assertEquals("Mobile", nomDuType(telephone, listOf("cell", "voice")))
         assertEquals("Autre", nomDuType(ChampFfi.EMAIL, listOf("internet")))
+    }
+
+    private fun nomme(affiche: String): Saisie =
+        avec(nom, "Martin;Alice;;Dr;" to emptyList()).avec(ChampFfi.NOM_AFFICHE, listOf(LigneSaisie(listOf(affiche), emptyList(), affiche)))
+
+    @Test
+    fun `le nom affiche suit le nom detaille dans l ordre ou il etait ecrit`() {
+        val noms = listOf("Alice Martin", "Martin Alice", "Dr Alice Martin").map { affiche ->
+            val avant = nomme(affiche)
+            changements(avant, avant.changer(nom, 0) { it.avec(0, "Durand") })?.champs
+                ?.firstOrNull { it.champ == ChampFfi.NOM_AFFICHE }?.valeurs?.map { it.texte }
+        }
+
+        assertEquals(listOf(listOf("Alice Durand"), listOf("Durand Alice"), listOf("Dr Alice Durand")), noms)
+    }
+
+    @Test
+    fun `un surnom affiche ne suit pas le nom detaille`() {
+        val avant = nomme("Lili")
+
+        assertEquals(listOf("Durand;Alice;;Dr"), textes(avant, avant.changer(nom, 0) { it.avec(0, "Durand") }))
+    }
+
+    @Test
+    fun `une fiche lue du coeur s ouvre avec tout ce qu elle porte`() {
+        val fiche = FicheFfi(
+            id = "a",
+            nom = "Alice",
+            champs = listOf(ChampValeursFfi(telephone, listOf(ValeurFfi("01", listOf("cell"), "Serveur", 0L)))),
+            sources = emptyList(),
+            relations = emptyList(),
+            relationsSansFiche = emptyList(),
+            estMoi = false,
+            groupes = listOf("Amis"),
+            dates = emptyList(),
+            canaux = emptyList(),
+            classementPro = emptyList(),
+            classementPerso = emptyList(),
+        )
+
+        val saisie = saisieInitiale(fiche)
+
+        assertEquals(listOf(LigneSaisie(listOf("01"), listOf("cell"), "01")), saisie.lignes(telephone))
+        assertEquals(listOf("Amis"), saisie.groupes)
+        assertNull(changements(saisie, saisie))
+    }
+
+    @Test
+    fun `une adresse se lit sans ses echappements`() {
+        assertEquals("1 rue du Port, bâtiment B, Lille", partiesLisibles(adresse, ";;1 rue du Port\\, bâtiment B;Lille;;;"))
     }
 }

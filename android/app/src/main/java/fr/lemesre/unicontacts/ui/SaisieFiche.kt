@@ -62,6 +62,12 @@ data class LigneSaisie(val parties: List<String>, val types: List<String>, val o
 /** Date de la fiche ; [lisible] est ce qu'on en montre. */
 data class DateSaisie(val code: String, val libelle: String, val texte: String, val lisible: String) : Serializable
 
+/** Date telle qu'on la saisit (JJ/MM/AAAA, ou JJ/MM sans année) ; un texte qui n'est pas une date reste tel quel. */
+fun dateSaisissable(texte: String): String =
+    Regex("(\\d{4}|-)-(\\d{2})-(\\d{2})").matchEntire(texte)?.destructured?.let { (annee, mois, jour) ->
+        if (annee == "-") "$jour/$mois" else "$jour/$mois/$annee"
+    } ?: texte
+
 /** Relation de la fiche ; [inverse] se déclare avec un type nouveau. */
 data class RelationSaisie(val code: String, val libelle: String, val inverse: String?, val ficheId: String, val nom: String) :
     Serializable
@@ -77,8 +83,27 @@ data class Saisie(
 
     fun avec(champ: ChampFfi, nouvelles: List<LigneSaisie>): Saisie = copy(lignes = lignes + (champ to nouvelles))
 
+    /** Pose une date : à la place de [ancienne], ou à la fin. Une fiche n'a qu'une date de naissance : la nouvelle remplace l'autre. */
+    fun avecDate(ancienne: DateSaisie?, nouvelle: DateSaisie): Saisie = copy(
+        dates = remplacer(dates, ancienne, nouvelle) { it == nouvelle || (it.code == nouvelle.code && it.code == NAISSANCE) },
+    )
+
+    /** Pose une relation : à la place de [ancienne], ou à la fin ; la même relation ne se répète pas. */
+    fun avecRelation(ancienne: RelationSaisie?, nouvelle: RelationSaisie): Saisie = copy(
+        relations = remplacer(relations, ancienne, nouvelle) { it.code == nouvelle.code && it.ficheId == nouvelle.ficheId },
+    )
+
     /** Vrai si le champ porte au moins une valeur. */
     fun renseigne(champ: ChampFfi): Boolean = lignes(champ).any { texteDe(champ, it).isNotEmpty() }
+}
+
+private const val NAISSANCE = "naissance"
+
+/** Liste où [nouvelle] prend la place de [ancienne], ou la dernière ; ce qu'elle [supplante] disparaît. */
+private fun <T> remplacer(liste: List<T>, ancienne: T?, nouvelle: T, supplante: (T) -> Boolean): List<T> {
+    val placees = if (ancienne in liste) liste.map { if (it == ancienne) nouvelle else it } else liste + nouvelle
+    val place = placees.indexOfFirst { it === nouvelle }
+    return placees.filterIndexed { rang, element -> rang == place || !supplante(element) }
 }
 
 /** Ligne vide d'un champ, sous le premier type proposé. */
@@ -120,20 +145,45 @@ fun saisieInitiale(fiche: FicheFfi?): Saisie = Saisie(
 private fun valeurs(champ: ChampFfi, lignes: List<LigneSaisie>): List<ValeurSaisieFfi> =
     lignes.map { ValeurSaisieFfi(texteDe(champ, it), it.types) }.filter { it.texte.isNotEmpty() }
 
+/** Manières usuelles d'écrire un nom affiché à partir de ses parties, rangs du nom structuré. */
+private val COMPOSITIONS = listOf(listOf(3, 1, 2, 0, 4), listOf(1, 2, 0), listOf(1, 0), listOf(0, 1), listOf(0, 1, 2))
+
+private fun composer(ligne: LigneSaisie?, rangs: List<Int>): String =
+    rangs.mapNotNull { ligne?.parties?.getOrNull(it)?.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+
+/**
+ * Saisie dont le nom affiché suit le nom détaillé, si l'utilisateur n'a changé
+ * que ce dernier. Un nom affiché qui ne venait pas des parties (un surnom)
+ * reste tel quel.
+ */
+private fun avecNomAffiche(avant: Saisie, apres: Saisie): Saisie {
+    val affiche = valeurs(ChampFfi.NOM_AFFICHE, avant.lignes(ChampFfi.NOM_AFFICHE))
+    val (ancien, nouveau) = listOf(avant, apres).map { it.lignes(ChampFfi.NOM_STRUCTURE).firstOrNull() }
+    if (affiche != valeurs(ChampFfi.NOM_AFFICHE, apres.lignes(ChampFfi.NOM_AFFICHE)) || ancien?.parties == nouveau?.parties) return apres
+    val texte = affiche.firstOrNull()?.texte?.trim().orEmpty()
+    val rangs = COMPOSITIONS.firstOrNull { composer(ancien, it) == texte } ?: return apres
+    val compose = composer(nouveau, rangs)
+    if (compose.isEmpty()) return apres
+    return apres.avec(ChampFfi.NOM_AFFICHE, listOf(ligneVide(ChampFfi.NOM_AFFICHE).avec(0, compose)))
+}
+
 /** Ce que la saisie change ; `null` si elle ne change rien. */
 fun changements(avant: Saisie, apres: Saisie): SaisieFicheFfi? {
+    val voulue = avecNomAffiche(avant, apres)
     val champs = CHAMPS_SAISIS.mapNotNull { champ ->
-        val nouvelles = valeurs(champ, apres.lignes(champ))
-        if (nouvelles == valeurs(champ, avant.lignes(champ))) null else ChampSaisiFfi(champ, nouvelles)
+        val initiales = valeurs(champ, avant.lignes(champ))
+        val nouvelles = valeurs(champ, voulue.lignes(champ))
+        if (nouvelles == initiales) null else ChampSaisiFfi(champ, initiales, nouvelles)
     }
     val saisie = SaisieFicheFfi(
         champs = champs,
-        groupes = apres.groupes.takeIf { it.toSet() != avant.groupes.toSet() },
+        groupesAjoutes = apres.groupes - avant.groupes.toSet(),
+        groupesRetires = avant.groupes - apres.groupes.toSet(),
         datesRetirees = (avant.dates - apres.dates.toSet()).map { DateSaisieFfi(it.code, it.texte) },
         datesAjoutees = (apres.dates - avant.dates.toSet()).map { DateSaisieFfi(it.code, it.texte) },
         relationsRetirees = (avant.relations - apres.relations.toSet()).map { RelationSaisieFfi(it.code, null, it.ficheId) },
         relationsAjoutees = (apres.relations - avant.relations.toSet()).map { RelationSaisieFfi(it.code, it.inverse, it.ficheId) },
     )
-    val vide = saisie == SaisieFicheFfi(emptyList(), null, emptyList(), emptyList(), emptyList(), emptyList())
+    val vide = saisie == SaisieFicheFfi(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
     return saisie.takeUnless { vide }
 }

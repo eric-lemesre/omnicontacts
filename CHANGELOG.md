@@ -83,6 +83,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Écran de modification par blocs : type de chaque valeur, « − » et « Ajouter »,
   adresse en parties, groupes, dates et relations, le tout enregistré d'un
   coup ; le type d'une valeur se synchronise (D-2026-12-10).
+- Dates et relations modifiables sur place ; types personnalisés des numéros,
+  e-mails et adresses, synchronisés (D-2026-12-11).
 - Portraits en photo : celle que le téléphone a déjà pour le contact, sans
   requête réseau (D-2026-12-09).
 - Numéros de téléphone affichés par groupes, « +33 6 39 98 00 00 » ; la valeur
@@ -121,6 +123,12 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Corrigé
 
+- Suites de la revue de la PR 16 (`docs/revues/`) : le mot de passe ne part
+  plus vers un carnet annoncé sur un autre domaine ; un type du serveur n'est
+  plus effacé par une valeur sans type ; une saisie n'écrase plus ce qu'une
+  synchronisation a apporté entre-temps ; le nom affiché suit le nom détaillé ;
+  une relation déliée reste sur sa source ; une SIM illisible sur deux
+  n'efface plus ses contacts.
 - Porte de journalisation reprise d'alm-forge (D-2026-12-01 du gabarit) :
   elle voit les attributs sur plusieurs lignes, un secret sous un conteneur,
   une erreur en `Debug` dans le texte d'un message et le code placé après un

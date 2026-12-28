@@ -24,6 +24,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -33,7 +34,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,10 +46,12 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fr.lemesre.unicontacts.Enregistrement
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.ChampFfi
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.compte.Compte
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 /** Champs montrés seulement sous « Plus », sauf s'ils sont renseignés. */
@@ -85,10 +87,19 @@ fun EcranEdition(app: UnicontactsApp, id: String?, retour: () -> Unit, onEnregis
     // La saisie survit à une rotation : elle n'est pas encore écrite.
     var initiale by rememberSaveable { mutableStateOf(if (id == null) saisieInitiale(null) else null) }
     var saisie by rememberSaveable { mutableStateOf(initiale) }
-    var abandon by remember { mutableStateOf(false) }
-    var enCours by remember { mutableStateOf(false) }
+    var abandon by rememberSaveable { mutableStateOf(false) }
+    // Reconnaît l'enregistrement de cette saisie, même après une rotation.
+    val cle = rememberSaveable { UUID.randomUUID().toString() }
+    val enregistrement = app.enregistrement?.takeIf { it.saisie == cle }
+    val enCours = enregistrement != null && enregistrement.refus == null
     var message by remember { mutableStateOf<String?>(null) }
-    val portee = rememberCoroutineScope()
+    LaunchedEffect(enregistrement) {
+        enregistrement?.refus?.let { message = it }
+        enregistrement?.fiche?.let {
+            app.enregistrement = null
+            onEnregistree(it)
+        }
+    }
     LaunchedEffect(id) {
         if (id != null && initiale == null) {
             try {
@@ -100,20 +111,26 @@ fun EcranEdition(app: UnicontactsApp, id: String?, retour: () -> Unit, onEnregis
         }
     }
     val changements = initiale?.let { avant -> saisie?.let { changements(avant, it) } }
-    val quitter = { if (changements == null) retour() else abandon = true }
+    val quitter = {
+        when {
+            enCours -> Unit
+            changements == null -> retour()
+            else -> abandon = true
+        }
+    }
     BackHandler(onBack = quitter)
 
     fun enregistrer() {
         val aEcrire = changements ?: return retour()
-        enCours = true
-        portee.launch {
-            try {
+        message = null
+        app.enregistrement = Enregistrement(cle)
+        app.portee.launch {
+            app.enregistrement = try {
                 val enregistree = horsInterface { app.coeur.enregistrerFiche(id, aEcrire) }
                 Compte.synchroniser()
-                onEnregistree(enregistree)
+                Enregistrement(cle, fiche = enregistree)
             } catch (erreur: ErreurFfi) {
-                message = erreur.message
-                enCours = false
+                Enregistrement(cle, refus = erreur.message)
             }
         }
     }
@@ -257,6 +274,7 @@ private fun ChoixType(champ: ChampFfi, ligne: LigneSaisie, changer: (LigneSaisie
     val proposes = typesProposes(champ)
     if (proposes.isEmpty()) return
     var ouvert by remember { mutableStateOf(false) }
+    var personnalisation by rememberSaveable { mutableStateOf(false) }
     Box {
         Row(
             Modifier.heightIn(min = 48.dp).clickable(role = Role.DropdownList, onClickLabel = "Changer le type") { ouvert = true }
@@ -278,9 +296,40 @@ private fun ChoixType(champ: ChampFfi, ligne: LigneSaisie, changer: (LigneSaisie
         }
         EntreesMenu(
             ouvert,
-            proposes.map { type -> type.nom to { changer(ligne.copy(types = changerType(ligne.types, type))) } },
+            proposes.map { type -> type.nom to { changer(ligne.copy(types = changerType(ligne.types, type))) } } +
+                ("Personnalisé…" to { personnalisation = true }),
         ) { ouvert = false }
     }
+    if (personnalisation) {
+        DialogueLibelle(libellePersonnalise(ligne.types).orEmpty(), onAnnuler = { personnalisation = false }) { libelle ->
+            personnalisation = false
+            changer(ligne.copy(types = changerType(ligne.types, typePersonnalise(libelle))))
+        }
+    }
+}
+
+/** Saisie du libellé d'un type personnalisé. */
+// [impl->req~type-personnalise~1]
+@Composable
+private fun DialogueLibelle(initial: String, onAnnuler: () -> Unit, onConfirmer: (String) -> Unit) {
+    var libelle by rememberSaveable { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onAnnuler,
+        title = { Text("Type personnalisé") },
+        text = {
+            OutlinedTextField(
+                libelle,
+                { libelle = it },
+                label = { Text("Libellé") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = libelle.isNotBlank(), onClick = { onConfirmer(libelle) }) { Text("Valider") }
+        },
+        dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
+    )
 }
 
 /** Champs de texte d'une valeur : un seul, ou un par partie. Une partie de détail renseignée se montre toujours. */
@@ -310,7 +359,7 @@ private fun ChampsLigne(champ: ChampFfi, ligne: LigneSaisie, nom: String, detail
 
 @Composable
 private fun BlocGroupes(app: UnicontactsApp, saisie: Saisie, changer: (Saisie) -> Unit) {
-    var choix by remember { mutableStateOf(false) }
+    var choix by rememberSaveable { mutableStateOf(false) }
     BlocSaisie(Icones.Groupe) {
         if (saisie.groupes.isEmpty()) {
             LigneAction("Choisir les groupes", icone = null) { choix = true }
@@ -333,45 +382,62 @@ private fun BlocGroupes(app: UnicontactsApp, saisie: Saisie, changer: (Saisie) -
 
 @Composable
 private fun BlocDates(saisie: Saisie, changer: (Saisie) -> Unit) {
-    var ajout by remember { mutableStateOf(false) }
+    var ajout by rememberSaveable { mutableStateOf(false) }
+    var modifiee by rememberSaveable { mutableStateOf<DateSaisie?>(null) }
     BlocSaisie(Icones.Calendrier) {
         saisie.dates.forEach { date ->
-            LigneRetirable(date.libelle, date.lisible) { changer(saisie.copy(dates = saisie.dates - date)) }
+            LigneRetirable(date.libelle, date.lisible, modifier = { modifiee = date }) { changer(saisie.copy(dates = saisie.dates - date)) }
         }
         LigneAction("Ajouter une date importante") { ajout = true }
     }
-    if (ajout) {
-        DialogueDate(onAnnuler = { ajout = false }) { code, libelle, texte ->
+    if (ajout || modifiee != null) {
+        val fermer = {
             ajout = false
-            val nouvelle = DateSaisie(code, libelle, texte, texte)
-            if (nouvelle !in saisie.dates) changer(saisie.copy(dates = saisie.dates + nouvelle))
+            modifiee = null
+        }
+        DialogueDate(onAnnuler = fermer, initiale = modifiee) { code, libelle, texte ->
+            val avant = modifiee
+            fermer()
+            val inchangee = avant != null && avant.code == code && dateSaisissable(avant.texte) == texte
+            if (!inchangee) changer(saisie.avecDate(avant, DateSaisie(code, libelle, texte, texte)))
         }
     }
 }
 
 @Composable
 private fun BlocRelations(app: UnicontactsApp, id: String, saisie: Saisie, changer: (Saisie) -> Unit) {
-    var ajout by remember { mutableStateOf(false) }
+    var ajout by rememberSaveable { mutableStateOf(false) }
+    var modifiee by rememberSaveable { mutableStateOf<RelationSaisie?>(null) }
     BlocSaisie(Icones.Relation) {
         saisie.relations.forEach { relation ->
-            LigneRetirable(relation.libelle, relation.nom) { changer(saisie.copy(relations = saisie.relations - relation)) }
+            LigneRetirable(relation.libelle, relation.nom, modifier = { modifiee = relation }) {
+                changer(saisie.copy(relations = saisie.relations - relation)) }
         }
         LigneAction("Ajouter une relation") { ajout = true }
     }
-    if (ajout) {
-        DialogueRelation(app, id, onAnnuler = { ajout = false }) { nouvelle ->
+    if (ajout || modifiee != null) {
+        val fermer = {
             ajout = false
-            val deja = saisie.relations.any { it.code == nouvelle.code && it.ficheId == nouvelle.ficheId }
-            if (!deja) changer(saisie.copy(relations = saisie.relations + nouvelle))
+            modifiee = null
+        }
+        DialogueRelation(app, id, onAnnuler = fermer, initiale = modifiee) { nouvelle ->
+            val avant = modifiee
+            fermer()
+            val inchangee = avant != null && avant.code == nouvelle.code && avant.ficheId == nouvelle.ficheId &&
+                nouvelle.inverse == null
+            if (!inchangee) changer(saisie.avecRelation(avant, nouvelle))
         }
     }
 }
 
-/** Date ou relation : sa nature, sa valeur, et de quoi la retirer. */
+/** Date ou relation : sa nature et sa valeur, à toucher pour les modifier, et de quoi la retirer. */
 @Composable
-private fun LigneRetirable(nature: String, valeur: String, retirer: () -> Unit) {
+private fun LigneRetirable(nature: String, valeur: String, modifier: () -> Unit, retirer: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(start = 16.dp, top = 10.dp, bottom = 10.dp)) {
+        Column(
+            Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Modifier", onClick = modifier)
+                .padding(start = 16.dp, top = 10.dp, bottom = 10.dp),
+        ) {
             Text(nature, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
             Text(valeur, fontSize = 17.sp)
         }
