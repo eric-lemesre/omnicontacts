@@ -154,6 +154,9 @@ object LignesContacts {
 
     /** Types de téléphone : 2 mobile, 3 travail, 1 domicile, 7 autre. */
     fun typeTelephone(types: List<String>): String = when {
+        "fax" in types -> if ("work" in types) "4" else "5"
+        "pager" in types -> "6"
+        "main" in types -> "12"
         "cell" in types -> "2"
         "work" in types -> "3"
         "home" in types -> "1"

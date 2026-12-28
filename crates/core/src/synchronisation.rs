@@ -15,7 +15,7 @@ use crate::champ::{Champ, Valeur};
 use crate::decisions::{Nature, Versions};
 use crate::doublons::{self, Certitude};
 use crate::fiche::{ErreurFiche, Fiche, Lien};
-use crate::fusion::{Fusion, fusionner};
+use crate::fusion::{Fusion, fusionner, fusionner_types};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
 use crate::normalisation::cle;
 use crate::referentiel::Referentiel;
@@ -276,6 +276,8 @@ impl Referentiel {
         };
         let recues = carte.valeurs_avec(source, contexte.date, &contexte.annuaire, &lien.memoire);
         let mut a_ecrire = lien.a_restaurer;
+        // Dernière carte connue de la source, relue au premier besoin.
+        let mut connues = None;
         let mut base = BTreeMap::new();
         let mut divergences = Vec::new();
         let mut en_attente = Vec::new();
@@ -319,6 +321,13 @@ impl Referentiel {
                 accords.push(champ);
             }
             let mut valeurs = fusion.referentiel;
+            if !fusion.divergence && porte_des_types(champ) {
+                let connues = connues.get_or_insert_with(|| {
+                    valeurs_de(lien.carte.as_deref(), contexte, &lien.memoire)
+                });
+                let connues = connues.get(&champ).map_or(&[][..], Vec::as_slice);
+                a_ecrire |= fusionner_types(champ, &mut valeurs, recu, connues, contexte.lit);
+            }
             valeurs.extend(hors_source);
             fiche.definir(champ, valeurs)?;
             if !nouvelle_base.is_empty() {
@@ -552,6 +561,34 @@ fn portees(
                 .annuaire
                 .peut_porter(&v.texte, contexte.source.version)
     })
+}
+
+/// Vrai si les valeurs du champ se rangent sous un type (domicile, mobile…).
+const fn porte_des_types(champ: Champ) -> bool {
+    matches!(
+        champ,
+        Champ::Telephone | Champ::Email | Champ::Adresse | Champ::Url
+    )
+}
+
+/// Valeurs d'une carte connue de la source ; aucune si elle manque.
+fn valeurs_de(
+    carte: Option<&str>,
+    contexte: &Contexte,
+    memoire: &Memoire,
+) -> BTreeMap<Champ, Vec<Valeur>> {
+    carte
+        .and_then(|texte| lire(texte).ok())
+        .and_then(|cartes| cartes.into_iter().next())
+        .map(|carte| {
+            carte.valeurs_avec(
+                contexte.source.id,
+                contexte.date,
+                &contexte.annuaire,
+                memoire,
+            )
+        })
+        .unwrap_or_default()
 }
 
 /// Mémoire des relations d'une carte écrite ou reçue.

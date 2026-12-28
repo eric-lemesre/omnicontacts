@@ -140,11 +140,11 @@ fun SectionRelations(app: UnicontactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Un
         }
     }
     if (ajout) {
-        DialogueRelation(app, fiche.id, onAnnuler = { ajout = false }) { type, inverse, liee ->
+        DialogueRelation(app, fiche.id, onAnnuler = { ajout = false }) { nouvelle ->
             ajout = false
             modifier {
-                if (!inverse.isNullOrBlank()) app.coeur.declarerInverse(type, inverse.trim())
-                app.coeur.lier(fiche.id, type, liee)
+                nouvelle.inverse?.let { app.coeur.declarerInverse(nouvelle.code, it) }
+                app.coeur.lier(fiche.id, nouvelle.code, nouvelle.ficheId)
             }
         }
     }
@@ -239,11 +239,11 @@ private fun DialogueGestion(
  * inverse facultatif ; puis la fiche liée, cherchée par son nom.
  */
 @Composable
-private fun DialogueRelation(
+fun DialogueRelation(
     app: UnicontactsApp,
     porteuse: String,
     onAnnuler: () -> Unit,
-    onConfirmer: (type: String, inverse: String?, liee: String) -> Unit,
+    onConfirmer: (RelationSaisie) -> Unit,
 ) {
     var types by remember { mutableStateOf(emptyList<TypeRelationFfi>()) }
     var fiches by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
@@ -305,7 +305,9 @@ private fun DialogueRelation(
                 onClick = {
                     val choisi = typeRetenu ?: return@TextButton
                     val fiche = liee ?: return@TextButton
-                    onConfirmer(choisi, if (autreChoisi) inverse else null, fiche.id)
+                    val libelle = types.firstOrNull { it.code == choisi }?.libelle ?: choisi
+                    val declare = inverse.trim().takeIf { autreChoisi && it.isNotEmpty() }
+                    onConfirmer(RelationSaisie(choisi, libelle, declare, fiche.id, fiche.nom))
                 },
             ) { Text("Lier") }
         },

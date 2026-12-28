@@ -69,13 +69,15 @@ object ContactsLocaux {
         else -> "Autre"
     }
 
-    /** Types de téléphone : 1 domicile, 2 mobile, 3 travail, 4 et 5 fax, 17 mobile pro. */
+    /** Types de téléphone : 1 domicile, 2 mobile, 3 travail, 4 et 5 fax, 6 pager, 12 principal, 17 mobile pro. */
     fun typesTelephone(type: String?): List<String> = when (type) {
         "1" -> listOf("home")
         "2" -> listOf("cell")
         "3" -> listOf("work")
         "4" -> listOf("fax", "work")
         "5" -> listOf("fax", "home")
+        "6" -> listOf("pager")
+        "12" -> listOf("main")
         "17" -> listOf("cell", "work")
         else -> emptyList()
     }

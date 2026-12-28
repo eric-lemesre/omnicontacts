@@ -129,6 +129,22 @@ ouvre sa fiche ; rien n'est coupé ni illisible.
 Covers:
 - req~presentation-des-contacts~1
 
+## L'écran de modification enregistre tout d'un coup
+
+`mtest~edition-par-blocs-sur-l-appareil~1`
+
+**Geste** — ouvrir « Nouveau contact », saisir un nom, deux numéros de types
+différents, une adresse, un groupe et une date `31/02/1980` ; enregistrer,
+corriger la date, enregistrer. Rouvrir « Modifier », changer le type d'un
+numéro, retirer l'autre par « − », enregistrer.
+
+**Critère** — la date invalide est refusée, aucune fiche n'apparaît et la
+saisie reste à l'écran ; corrigée, la fiche porte tout ce qui a été saisi ;
+la seconde saisie ne change que le numéro et son type.
+
+Covers:
+- req~edition-par-blocs~1
+
 ## Les portraits montrent la photo du téléphone
 
 `mtest~portrait-du-telephone-sur-l-appareil~1`

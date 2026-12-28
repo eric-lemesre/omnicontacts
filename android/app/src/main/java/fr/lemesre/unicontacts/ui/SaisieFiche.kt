@@ -1,49 +1,139 @@
-// Saisie d'une fiche : ce que le formulaire montre d'un champ, et ce qu'il
-// faut en enregistrer. Un champ laissé tel quel n'est jamais réécrit, pour
-// garder sa provenance. Sans Android : éprouvé sur la JVM.
+// Saisie d'une fiche : ce que le formulaire montre, et ce qu'il faut en
+// enregistrer. Un champ laissé tel quel n'est jamais réécrit, pour garder sa
+// provenance. Sans Android : éprouvé sur la JVM.
 // [impl->req~consultation-avant-edition~1]
+// [impl->req~edition-par-blocs~1]
 package fr.lemesre.unicontacts.ui
 
 import fr.lemesre.unicontacts.coeur.ChampFfi
+import fr.lemesre.unicontacts.coeur.ChampSaisiFfi
+import fr.lemesre.unicontacts.coeur.DateSaisieFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
+import fr.lemesre.unicontacts.coeur.RelationSaisieFfi
+import fr.lemesre.unicontacts.coeur.SaisieFicheFfi
+import fr.lemesre.unicontacts.coeur.ValeurSaisieFfi
+import fr.lemesre.unicontacts.stockage.ContactsLocaux
+import fr.lemesre.unicontacts.synchro.LignesContacts
+import java.io.Serializable
 
-/** Parties du nom structuré, dans l'ordre du vCard. */
-val PARTIES_NOM = listOf("Nom de famille", "Prénom", "Autres prénoms", "Titre", "Suffixe")
+/** Partie d'un champ structuré : son rang dans la valeur, et si elle ne se montre qu'à la demande. */
+data class Partie(val rang: Int, val nom: String, val detail: Boolean = false)
 
-/** Lignes de saisie d'un champ : ses valeurs, puis une ligne libre s'il en accepte plusieurs. */
-fun lignesSaisie(champ: ChampFfi, valeurs: List<String>): List<String> = when {
-    champ == ChampFfi.NOM_STRUCTURE -> {
-        val parties = valeurs.firstOrNull().orEmpty().split(';')
-        parties + List((PARTIES_NOM.size - parties.size).coerceAtLeast(0)) { "" }
+private val PARTIES_NOM = listOf(
+    Partie(3, "Titre"),
+    Partie(1, "Prénom"),
+    Partie(2, "Autres prénoms"),
+    Partie(0, "Nom de famille"),
+    Partie(4, "Suffixe"),
+)
+private val PARTIES_ADRESSE = listOf(
+    Partie(0, "Boîte postale", detail = true),
+    Partie(1, "Complément", detail = true),
+    Partie(2, "Rue"),
+    Partie(5, "Code postal"),
+    Partie(3, "Ville"),
+    Partie(4, "Région", detail = true),
+    Partie(6, "Pays"),
+)
+private val PARTIES_ORGANISATION = listOf(Partie(0, "Société"), Partie(1, "Service"))
+
+/** Parties d'un champ structuré, dans l'ordre où on les saisit ; aucune pour un texte simple. */
+fun parties(champ: ChampFfi): List<Partie> = when (champ) {
+    ChampFfi.NOM_STRUCTURE -> PARTIES_NOM
+    ChampFfi.ADRESSE -> PARTIES_ADRESSE
+    ChampFfi.ORGANISATION -> PARTIES_ORGANISATION
+    else -> emptyList()
+}
+
+/** Vrai pour un champ multivalué : une ligne par valeur. */
+fun multivalue(champ: ChampFfi): Boolean =
+    champ in setOf(ChampFfi.TELEPHONE, ChampFfi.EMAIL, ChampFfi.ADRESSE, ChampFfi.URL)
+
+/** Champs saisis comme du texte : tous, sauf les relations, les groupes et les dates. */
+val CHAMPS_SAISIS: List<ChampFfi> = ChampFfi.entries.filter {
+    it !in setOf(ChampFfi.RELATION, ChampFfi.GROUPES, ChampFfi.DATES, ChampFfi.ANNIVERSAIRE)
+}
+
+/** Valeur en cours de saisie : ses parties (une seule pour un texte simple), ses types, et le texte dont elle part. */
+data class LigneSaisie(val parties: List<String>, val types: List<String>, val origine: String?) : Serializable {
+    fun avec(rang: Int, texte: String): LigneSaisie = copy(parties = parties.mapIndexed { place, p -> if (place == rang) texte else p })
+}
+
+/** Date de la fiche ; [lisible] est ce qu'on en montre. */
+data class DateSaisie(val code: String, val libelle: String, val texte: String, val lisible: String) : Serializable
+
+/** Relation de la fiche ; [inverse] se déclare avec un type nouveau. */
+data class RelationSaisie(val code: String, val libelle: String, val inverse: String?, val ficheId: String, val nom: String) :
+    Serializable
+
+/** Tout ce que montre le formulaire. */
+data class Saisie(
+    val lignes: Map<ChampFfi, List<LigneSaisie>>,
+    val groupes: List<String>,
+    val dates: List<DateSaisie>,
+    val relations: List<RelationSaisie>,
+) : Serializable {
+    fun lignes(champ: ChampFfi): List<LigneSaisie> = lignes[champ].orEmpty()
+
+    fun avec(champ: ChampFfi, nouvelles: List<LigneSaisie>): Saisie = copy(lignes = lignes + (champ to nouvelles))
+
+    /** Vrai si le champ porte au moins une valeur. */
+    fun renseigne(champ: ChampFfi): Boolean = lignes(champ).any { texteDe(champ, it).isNotEmpty() }
+}
+
+/** Ligne vide d'un champ, sous le premier type proposé. */
+fun ligneVide(champ: ChampFfi): LigneSaisie = LigneSaisie(
+    parties = List(maxOf(parties(champ).size, 1)) { "" },
+    types = typesProposes(champ).firstOrNull()?.mots.orEmpty(),
+    origine = null,
+)
+
+private fun ligne(champ: ChampFfi, texte: String, types: List<String>): LigneSaisie =
+    LigneSaisie(decouper(champ, texte), types, texte)
+
+private fun decouper(champ: ChampFfi, texte: String): List<String> {
+    val attendues = parties(champ).size
+    if (attendues == 0) return listOf(texte)
+    val lues = LignesContacts.composantes(texte)
+    return lues + List((attendues - lues.size).coerceAtLeast(0)) { "" }
+}
+
+/** Valeur que dit une ligne ; vide si rien n'y est saisi. Une ligne intacte garde son texte d'origine, à la lettre. */
+private fun texteDe(champ: ChampFfi, ligne: LigneSaisie): String {
+    if (ligne.origine != null && ligne.parties == decouper(champ, ligne.origine)) return ligne.origine
+    val nettes = ligne.parties.map { it.trim() }
+    return if (parties(champ).isEmpty()) nettes.first() else ContactsLocaux.structure(nettes).orEmpty()
+}
+
+/** Formulaire d'une fiche ; `null` : fiche nouvelle. */
+fun saisieInitiale(fiche: FicheFfi?): Saisie = Saisie(
+    lignes = CHAMPS_SAISIS.associateWith { champ ->
+        val valeurs = fiche?.champs?.firstOrNull { it.champ == champ }?.valeurs.orEmpty().map { ligne(champ, it.texte, it.types) }
+        // Un champ unique a toujours sa ligne ; un multiple s'ouvre par « Ajouter ».
+        if (valeurs.isEmpty() && !multivalue(champ)) listOf(ligneVide(champ)) else valeurs
+    },
+    groupes = fiche?.groupes.orEmpty(),
+    dates = fiche?.dates.orEmpty().map { DateSaisie(it.code, it.libelle, it.texte, dateLisible(it)) },
+    relations = fiche?.relations.orEmpty().map { RelationSaisie(it.code, it.libelle, null, it.ficheId, it.nom) },
+)
+
+private fun valeurs(champ: ChampFfi, lignes: List<LigneSaisie>): List<ValeurSaisieFfi> =
+    lignes.map { ValeurSaisieFfi(texteDe(champ, it), it.types) }.filter { it.texte.isNotEmpty() }
+
+/** Ce que la saisie change ; `null` si elle ne change rien. */
+fun changements(avant: Saisie, apres: Saisie): SaisieFicheFfi? {
+    val champs = CHAMPS_SAISIS.mapNotNull { champ ->
+        val nouvelles = valeurs(champ, apres.lignes(champ))
+        if (nouvelles == valeurs(champ, avant.lignes(champ))) null else ChampSaisiFfi(champ, nouvelles)
     }
-    multivalue(champ) -> valeurs.filter { it.isNotBlank() } + ""
-    else -> listOf(valeurs.firstOrNull().orEmpty())
+    val saisie = SaisieFicheFfi(
+        champs = champs,
+        groupes = apres.groupes.takeIf { it.toSet() != avant.groupes.toSet() },
+        datesRetirees = (avant.dates - apres.dates.toSet()).map { DateSaisieFfi(it.code, it.texte) },
+        datesAjoutees = (apres.dates - avant.dates.toSet()).map { DateSaisieFfi(it.code, it.texte) },
+        relationsRetirees = (avant.relations - apres.relations.toSet()).map { RelationSaisieFfi(it.code, null, it.ficheId) },
+        relationsAjoutees = (apres.relations - avant.relations.toSet()).map { RelationSaisieFfi(it.code, it.inverse, it.ficheId) },
+    )
+    val vide = saisie == SaisieFicheFfi(emptyList(), null, emptyList(), emptyList(), emptyList(), emptyList())
+    return saisie.takeUnless { vide }
 }
-
-/** Lignes après la saisie de [texte] au [rang] donné ; une ligne libre reste toujours en fin de champ multiple. */
-fun saisir(champ: ChampFfi, lignes: List<String>, rang: Int, texte: String): List<String> {
-    // Le point-virgule sépare les parties du nom : saisi, il en décalerait la suite.
-    val net = if (champ == ChampFfi.NOM_STRUCTURE) texte.replace(';', ',') else texte
-    val saisies = lignes.mapIndexed { place, ligne -> if (place == rang) net else ligne }
-    return if (multivalue(champ) && saisies.last().isNotBlank()) saisies + "" else saisies
-}
-
-/** Valeurs à enregistrer d'après les lignes saisies ; vide : le champ s'efface. */
-private fun valeurs(champ: ChampFfi, lignes: List<String>): List<String> {
-    val nettes = lignes.map { it.trim() }
-    if (champ != ChampFfi.NOM_STRUCTURE) return nettes.filter { it.isNotEmpty() }
-    return if (nettes.all { it.isEmpty() }) emptyList() else listOf(nettes.joinToString(";"))
-}
-
-/** Lignes du formulaire pour chaque champ éditable d'une fiche ; `null` : fiche nouvelle. */
-fun saisiesInitiales(fiche: FicheFfi?): Map<ChampFfi, List<String>> = champsEditables.associateWith { champ ->
-    lignesSaisie(champ, fiche?.champs?.firstOrNull { it.champ == champ }?.valeurs.orEmpty().map { it.texte })
-}
-
-/** Champs que la saisie a changés, avec leurs nouvelles valeurs. */
-fun modifications(
-    initiales: Map<ChampFfi, List<String>>,
-    saisies: Map<ChampFfi, List<String>>,
-): Map<ChampFfi, List<String>> = saisies
-    .filter { (champ, lignes) -> valeurs(champ, lignes) != valeurs(champ, initiales[champ].orEmpty()) }
-    .mapValues { (champ, lignes) -> valeurs(champ, lignes) }

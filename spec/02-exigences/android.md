@@ -111,6 +111,37 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Édition par blocs
+
+`req~edition-par-blocs~1`
+
+**Statut : approuvée**
+
+L'écran de modification DOIT présenter chaque valeur sous son type, permettre
+de changer ce type, de retirer la valeur ou d'en ajouter une, réunir groupes,
+dates et relations à la même saisie, et enregistrer le tout en une seule
+opération.
+
+Rationale:
+D-2026-12-10. Disposition relevée sur l'application Contacts de Samsung. Une
+fiche à moitié enregistrée partirait vers les sources.
+
+Critères d'acceptation :
+
+- Étant donné un numéro rangé « Perso. », quand l'utilisateur le passe à
+  « Pro. » et enregistre, alors la fiche le porte sous ce type, et ses autres
+  types sont gardés.
+- Étant donné une adresse, quand l'utilisateur en change la ville, alors les
+  autres parties restent inchangées.
+- Étant donné une saisie dont une date est invalide, quand l'utilisateur
+  enregistre, alors rien n'est écrit et le motif s'affiche.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Portraits en photo
 
 `req~portrait-du-telephone~1`

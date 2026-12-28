@@ -205,7 +205,7 @@ fun SectionGroupes(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -
 }
 
 @Composable
-private fun DialogueChoixGroupes(
+fun DialogueChoixGroupes(
     app: UnicontactsApp,
     actuels: List<String>,
     onAnnuler: () -> Unit,

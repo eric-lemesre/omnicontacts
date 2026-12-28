@@ -20,7 +20,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::champ::{Champ, Valeur};
+use crate::champ::{Champ, Origine, Valeur};
 use crate::normalisation::cle;
 use crate::reglages::Gagnant;
 
@@ -90,6 +90,51 @@ pub fn fusionner(
             divergence: true,
         },
     }
+}
+
+/// Fusionne les types (domicile, mobile…) des valeurs que les deux côtés
+/// portent, et dit si la source doit recevoir ceux du référentiel.
+///
+/// `base` porte les valeurs de la dernière carte connue de la source. Un type
+/// changé sur la seule source est repris si `adopter` le permet ; un type
+/// changé dans l'application repart vers la source. Deux sources qui rangent
+/// une même valeur sous des types différents gardent chacune le leur. Une
+/// valeur présente en double d'un côté est laissée telle quelle : rien ne dit
+/// laquelle a changé.
+// [impl->req~type-d-une-valeur-propage~1]
+#[must_use]
+pub fn fusionner_types(
+    champ: Champ,
+    referentiel: &mut [Valeur],
+    source: &[Valeur],
+    base: &[Valeur],
+    adopter: bool,
+) -> bool {
+    let mut ecrire_source = false;
+    for valeur in referentiel {
+        let cle_valeur = cle(champ, &valeur.texte);
+        let seule = |valeurs: &[Valeur]| -> Option<Valeur> {
+            let mut memes = valeurs
+                .iter()
+                .filter(|v| cle(champ, &v.texte) == cle_valeur);
+            memes.next().filter(|_| memes.next().is_none()).cloned()
+        };
+        let (Some(recue), Some(connue)) = (seule(source), seule(base)) else {
+            continue;
+        };
+        if valeur.types == recue.types {
+            continue;
+        }
+        if valeur.types == connue.types {
+            if adopter {
+                valeur.types = recue.types;
+                valeur.provenance = recue.provenance;
+            }
+        } else if recue.types == connue.types && valeur.provenance.origine == Origine::Referentiel {
+            ecrire_source = true;
+        }
+    }
+    ecrire_source
 }
 
 /// Les deux côtés portent les mêmes valeurs.

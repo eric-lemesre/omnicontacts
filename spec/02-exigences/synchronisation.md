@@ -447,6 +447,36 @@ Covers:
 
 Needs: impl, utest
 
+## Type d'une valeur propagé
+
+`req~type-d-une-valeur-propage~1`
+
+**Statut : approuvée**
+
+Quand le type d'un téléphone, d'un e-mail, d'une adresse ou d'un site
+(domicile, mobile, travail…) a changé d'un seul côté depuis la dernière
+synchronisation, le système DOIT l'appliquer à l'autre côté, dans les limites
+de la direction réglée.
+
+Rationale:
+D-2026-12-10. La fusion compare les valeurs, pas leurs types : un numéro
+rangé « Pro. » dans l'application restait « Perso. » sur le serveur.
+
+Critères d'acceptation :
+
+- Étant donné un numéro rangé `home` des deux côtés, quand il passe à `work`
+  dans l'application, alors la synchronisation l'écrit `work` sur la source.
+- Étant donné le même numéro, quand il passe à `work` sur la source, alors la
+  fiche le reprend sans rien écrire.
+- Étant donné une source qui rétablit l'ancien type, quand elle est
+  synchronisée de nouveau, alors le type ne lui est pas renvoyé sans fin.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest
+
 ## Synchronisation jamais suspendue par une décision
 
 `req~synchronisation-non-bloquante~1`

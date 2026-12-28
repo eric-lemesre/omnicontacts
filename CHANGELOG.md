@@ -80,6 +80,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Relations vers une personne sans fiche : la fiche les montre, avec le nom
   que donne la source et un portrait neutre (D-2026-12-06). Les codes de
   Google, tel `DOMESTIC_PARTNER`, s'affichent en français.
+- Écran de modification par blocs : type de chaque valeur, « − » et « Ajouter »,
+  adresse en parties, groupes, dates et relations, le tout enregistré d'un
+  coup ; le type d'une valeur se synchronise (D-2026-12-10).
 - Portraits en photo : celle que le téléphone a déjà pour le contact, sans
   requête réseau (D-2026-12-09).
 - Numéros de téléphone affichés par groupes, « +33 6 39 98 00 00 » ; la valeur

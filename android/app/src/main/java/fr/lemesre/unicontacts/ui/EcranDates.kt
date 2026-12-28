@@ -109,7 +109,7 @@ fun SectionDates(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> 
     }
 
     if (ajout) {
-        DialogueDate(onAnnuler = { ajout = false }) { code, texte ->
+        DialogueDate(onAnnuler = { ajout = false }) { code, _, texte ->
             ajout = false
             modifier { app.coeur.ajouterDate(fiche.id, code, texte) }
         }
@@ -118,7 +118,7 @@ fun SectionDates(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> 
 
 /** Ajout d'une date : type, libellé d'une date personnalisée, date. */
 @Composable
-private fun DialogueDate(onAnnuler: () -> Unit, onConfirmer: (code: String, date: String) -> Unit) {
+fun DialogueDate(onAnnuler: () -> Unit, onConfirmer: (code: String, libelle: String, date: String) -> Unit) {
     val types = listOf("naissance" to "Anniversaire", "mariage" to "Anniversaire de mariage", "fete" to "Fête du prénom")
     var code by remember { mutableStateOf("naissance") }
     var libelle by remember { mutableStateOf("") }
@@ -149,7 +149,10 @@ private fun DialogueDate(onAnnuler: () -> Unit, onConfirmer: (code: String, date
         confirmButton = {
             TextButton(
                 enabled = texte.isNotBlank() && (!autre || libelle.isNotBlank()),
-                onClick = { onConfirmer(if (autre) libelle.trim() else code, texte.trim()) },
+                onClick = {
+                    val nom = if (autre) libelle.trim() else types.first { it.first == code }.second
+                    onConfirmer(if (autre) nom else code, nom, texte.trim())
+                },
             ) { Text("Ajouter") }
         },
         dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },

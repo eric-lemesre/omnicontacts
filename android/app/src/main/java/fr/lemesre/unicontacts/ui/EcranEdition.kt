@@ -1,16 +1,20 @@
-// Saisie d'une fiche, existante ou nouvelle : un bloc par champ, les champs
-// rares sous « Plus ». Rien n'est écrit avant « Enregistrer » ; une fiche
-// nouvelle abandonnée n'existe pas.
+// Saisie d'une fiche, existante ou nouvelle : un bloc par nature
+// d'information, chaque valeur sous son type, « − » pour la retirer et
+// « Ajouter » pour une autre. Rien n'est écrit avant « Enregistrer », et tout
+// s'écrit d'un coup ; une fiche nouvelle abandonnée n'existe pas.
 // [impl->req~consultation-avant-edition~1]
+// [impl->req~edition-par-blocs~1]
 package fr.lemesre.unicontacts.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,25 +52,8 @@ import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.compte.Compte
 import kotlinx.coroutines.launch
 
-/** Champs édités comme du texte : tous, sauf ceux qui ont leur section (relations, groupes, dates). */
-val champsEditables: List<ChampFfi> = ChampFfi.entries.filter {
-    it !in setOf(ChampFfi.RELATION, ChampFfi.GROUPES, ChampFfi.DATES, ChampFfi.ANNIVERSAIRE)
-}
-
-/** Vrai pour un champ multivalué : une ligne par valeur. */
-fun multivalue(champ: ChampFfi): Boolean =
-    champ in setOf(ChampFfi.TELEPHONE, ChampFfi.EMAIL, ChampFfi.ADRESSE, ChampFfi.URL)
-
-/** Champs montrés d'emblée ; les autres viennent sous « Plus », sauf s'ils sont renseignés. */
-private val COURANTS = listOf(ChampFfi.NOM_AFFICHE, ChampFfi.TELEPHONE, ChampFfi.EMAIL)
-private val RARES = listOf(ChampFfi.ORGANISATION, ChampFfi.FONCTION, ChampFfi.ADRESSE, ChampFfi.URL, ChampFfi.NOTE)
-
-private fun etiquette(champ: ChampFfi): String = when (champ) {
-    ChampFfi.NOM_AFFICHE -> "Nom"
-    ChampFfi.ORGANISATION -> "Organisation ; service"
-    ChampFfi.ADRESSE -> "Adresse (parties séparées par ;)"
-    else -> nomCourt(champ)
-}
+/** Champs montrés seulement sous « Plus », sauf s'ils sont renseignés. */
+private val RARES = listOf(ChampFfi.ORGANISATION, ChampFfi.FONCTION, ChampFfi.URL, ChampFfi.NOTE)
 
 private fun icone(champ: ChampFfi): ImageVector = when (champ) {
     ChampFfi.TELEPHONE -> Icones.Telephone
@@ -74,6 +63,13 @@ private fun icone(champ: ChampFfi): ImageVector = when (champ) {
     ChampFfi.URL -> Icones.Lien
     ChampFfi.NOTE -> Icones.Note
     else -> Icones.Personne
+}
+
+private fun ajouter(champ: ChampFfi): String = when (champ) {
+    ChampFfi.TELEPHONE -> "Ajouter un numéro"
+    ChampFfi.EMAIL -> "Ajouter une adresse e-mail"
+    ChampFfi.ADRESSE -> "Ajouter une adresse"
+    else -> "Ajouter un site web"
 }
 
 private fun clavier(champ: ChampFfi): KeyboardOptions = when (champ) {
@@ -87,34 +83,32 @@ private fun clavier(champ: ChampFfi): KeyboardOptions = when (champ) {
 @Composable
 fun EcranEdition(app: UnicontactsApp, id: String?, retour: () -> Unit, onEnregistree: (String) -> Unit) {
     // La saisie survit à une rotation : elle n'est pas encore écrite.
-    var initiales by rememberSaveable { mutableStateOf(if (id == null) saisiesInitiales(null) else emptyMap()) }
-    var saisies by rememberSaveable { mutableStateOf(initiales) }
-    var nomDetaille by rememberSaveable { mutableStateOf(false) }
-    var tout by rememberSaveable { mutableStateOf(false) }
+    var initiale by rememberSaveable { mutableStateOf(if (id == null) saisieInitiale(null) else null) }
+    var saisie by rememberSaveable { mutableStateOf(initiale) }
     var abandon by remember { mutableStateOf(false) }
     var enCours by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val portee = rememberCoroutineScope()
     LaunchedEffect(id) {
-        if (id != null && initiales.isEmpty()) {
+        if (id != null && initiale == null) {
             try {
-                initiales = saisiesInitiales(horsInterface { app.coeur.fiche(id) })
-                saisies = initiales
+                initiale = saisieInitiale(horsInterface { app.coeur.fiche(id) })
+                saisie = initiale
             } catch (erreur: ErreurFfi) {
                 message = erreur.message
             }
         }
     }
-    val changements = modifications(initiales, saisies)
-    val quitter = { if (changements.isEmpty()) retour() else abandon = true }
+    val changements = initiale?.let { avant -> saisie?.let { changements(avant, it) } }
+    val quitter = { if (changements == null) retour() else abandon = true }
     BackHandler(onBack = quitter)
 
     fun enregistrer() {
-        if (changements.isEmpty()) return retour()
+        val aEcrire = changements ?: return retour()
         enCours = true
         portee.launch {
             try {
-                val enregistree = horsInterface { enregistrer(app, id, changements) }
+                val enregistree = horsInterface { app.coeur.enregistrerFiche(id, aEcrire) }
                 Compte.synchroniser()
                 onEnregistree(enregistree)
             } catch (erreur: ErreurFfi) {
@@ -133,51 +127,18 @@ fun EcranEdition(app: UnicontactsApp, id: String?, retour: () -> Unit, onEnregis
                 TextButton(onClick = quitter, Modifier.weight(1f)) {
                     Text("Annuler", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 }
-                TextButton(onClick = ::enregistrer, Modifier.weight(1f), enabled = !enCours && initiales.isNotEmpty()) {
+                TextButton(onClick = ::enregistrer, Modifier.weight(1f), enabled = !enCours && initiale != null) {
                     Text("Enregistrer", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         },
     ) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            if (saisies.isEmpty()) return@Column
-            Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Portrait(id.orEmpty(), saisies[ChampFfi.NOM_AFFICHE].orEmpty().firstOrNull().orEmpty(), 100.dp)
+        Column(Modifier.fillMaxSize()) {
+            // Hors du défilement : un refus se voit où qu'on soit dans la fiche.
+            message?.let {
+                Text(it, Modifier.padding(horizontal = MARGE_CONTENU, vertical = 8.dp), color = MaterialTheme.colorScheme.error)
             }
-            message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
-            val montres = COURANTS + RARES.filter { tout || initiales[it].orEmpty().any(String::isNotBlank) }
-            montres.forEach { champ ->
-                BlocChamp(
-                    champ,
-                    saisies[champ].orEmpty(),
-                    onSaisie = { rang, texte -> saisies = saisies + (champ to saisir(champ, saisies[champ].orEmpty(), rang, texte)) },
-                    complement = {
-                        if (champ == ChampFfi.NOM_AFFICHE) {
-                            BoutonIcone(
-                                if (nomDetaille) Icones.Replier else Icones.Deplier,
-                                if (nomDetaille) "Masquer le nom détaillé" else "Afficher le nom détaillé",
-                            ) { nomDetaille = !nomDetaille }
-                        }
-                    },
-                )
-                if (champ == ChampFfi.NOM_AFFICHE && nomDetaille) {
-                    val structure = ChampFfi.NOM_STRUCTURE
-                    BlocChamp(structure, saisies[structure].orEmpty(), onSaisie = { rang, texte ->
-                        saisies = saisies + (structure to saisir(structure, saisies[structure].orEmpty(), rang, texte))
-                    })
-                }
-            }
-            if (!montres.containsAll(RARES)) BoutonPilule("Plus de champs") { tout = true }
-            if (id == null) {
-                Text(
-                    "Groupes, relations et dates s'ajoutent sur la fiche, une fois enregistrée.",
-                    Modifier.padding(horizontal = MARGE_CONTENU),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            saisie?.let { courante -> Formulaire(app, id, courante) { saisie = it } }
         }
     }
 
@@ -196,48 +157,245 @@ fun EcranEdition(app: UnicontactsApp, id: String?, retour: () -> Unit, onEnregis
     }
 }
 
-/** Écrit les champs changés ; une fiche nouvelle refusée en chemin est retirée, pour n'en laisser aucune trace. */
-private fun enregistrer(app: UnicontactsApp, id: String?, changements: Map<ChampFfi, List<String>>): String {
-    val cible = id ?: app.coeur.creerFiche()
-    try {
-        changements.forEach { (champ, valeurs) -> app.coeur.modifierFiche(cible, champ, valeurs) }
-    } catch (erreur: ErreurFfi) {
-        if (id == null) app.coeur.supprimerFiche(cible, emptyList())
-        throw erreur
-    }
-    return cible
-}
-
-/** Champ et ses lignes, dans un bloc. */
 @Composable
-private fun BlocChamp(
-    champ: ChampFfi,
-    lignes: List<String>,
-    onSaisie: (rang: Int, texte: String) -> Unit,
-    complement: @Composable () -> Unit = {},
-) {
-    Bloc {
-        lignes.forEachIndexed { rang, ligne ->
-            Row(Modifier.padding(start = MARGE_CONTENU, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(24.dp)) {
-                    if (rang == 0) Icon(icone(champ), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                TextField(
-                    ligne,
-                    { onSaisie(rang, it) },
-                    label = { Text(if (champ == ChampFfi.NOM_STRUCTURE) PARTIES_NOM.getOrElse(rang) { "" } else etiquette(champ)) },
-                    singleLine = champ != ChampFfi.NOTE,
-                    keyboardOptions = clavier(champ),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                    modifier = Modifier.weight(1f),
-                )
-                if (rang == 0) complement()
+private fun Formulaire(app: UnicontactsApp, id: String?, saisie: Saisie, changer: (Saisie) -> Unit) {
+    var nomDetaille by rememberSaveable { mutableStateOf(false) }
+    // Champs rares ouverts : ils le restent si on les vide en cours de saisie.
+    var tout by rememberSaveable { mutableStateOf(false) }
+    val renseignes = remember(id) { RARES.filter(saisie::renseigne) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+            Portrait(id.orEmpty(), saisie.lignes(ChampFfi.NOM_AFFICHE).firstOrNull()?.parties?.firstOrNull().orEmpty(), 100.dp)
+        }
+        BlocSaisie(Icones.Personne) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { ChampUnique(ChampFfi.NOM_AFFICHE, saisie, changer) }
+                BoutonIcone(
+                    if (nomDetaille) Icones.Replier else Icones.Deplier,
+                    if (nomDetaille) "Masquer le nom détaillé" else "Afficher le nom détaillé",
+                ) { nomDetaille = !nomDetaille }
+            }
+            if (nomDetaille) ChampUnique(ChampFfi.NOM_STRUCTURE, saisie, changer)
+        }
+        BlocValeurs(ChampFfi.TELEPHONE, saisie, changer)
+        BlocValeurs(ChampFfi.EMAIL, saisie, changer)
+        BlocGroupes(app, saisie, changer)
+        BlocValeurs(ChampFfi.ADRESSE, saisie, changer)
+        BlocDates(saisie, changer)
+        BlocRelations(app, id.orEmpty(), saisie, changer)
+        RARES.filter { tout || it in renseignes }.forEach { champ ->
+            if (multivalue(champ)) {
+                BlocValeurs(champ, saisie, changer)
+            } else {
+                BlocSaisie(icone(champ)) { ChampUnique(champ, saisie, changer) }
             }
         }
+        if (!tout && renseignes.size < RARES.size) BoutonPilule("Plus de champs") { tout = true }
+    }
+}
+
+/** Bloc du formulaire : son icône à gauche, son contenu aligné à droite d'elle. */
+@Composable
+private fun BlocSaisie(icone: ImageVector, contenu: @Composable () -> Unit) {
+    Bloc {
+        Row(Modifier.padding(start = MARGE_CONTENU, end = 8.dp)) {
+            Icon(
+                icone,
+                contentDescription = null,
+                Modifier.padding(top = 16.dp).size(24.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Column(Modifier.weight(1f).padding(vertical = 4.dp)) { contenu() }
+        }
+    }
+}
+
+/** Champ à une seule valeur, en une ou plusieurs parties. */
+@Composable
+private fun ChampUnique(champ: ChampFfi, saisie: Saisie, changer: (Saisie) -> Unit) {
+    val ligne = saisie.lignes(champ).firstOrNull() ?: ligneVide(champ)
+    ChampsLigne(champ, ligne, if (champ == ChampFfi.NOM_AFFICHE) "Nom" else nomCourt(champ), detaille = true) {
+        changer(saisie.avec(champ, listOf(it)))
+    }
+}
+
+/** Valeurs d'un champ multiple, chacune sous son type, puis de quoi en ajouter une. */
+@Composable
+private fun BlocValeurs(champ: ChampFfi, saisie: Saisie, changer: (Saisie) -> Unit) {
+    val lignes = saisie.lignes(champ)
+    var detaille by rememberSaveable { mutableStateOf(false) }
+    BlocSaisie(icone(champ)) {
+        lignes.forEachIndexed { rang, ligne ->
+            fun remplacer(nouvelle: LigneSaisie) =
+                changer(saisie.avec(champ, lignes.mapIndexed { place, l -> if (place == rang) nouvelle else l }))
+            if (rang > 0) Filet(debut = 16.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    ChoixType(champ, ligne) { remplacer(it) }
+                    ChampsLigne(champ, ligne, nomCourt(champ), detaille) { remplacer(it) }
+                }
+                BoutonRetirer("Retirer ${nomCourt(champ).lowercase()} ${rang + 1}") {
+                    changer(saisie.avec(champ, lignes.filterIndexed { place, _ -> place != rang }))
+                }
+            }
+        }
+        if (lignes.isNotEmpty() && parties(champ).any { it.detail }) {
+            LigneAction(if (detaille) "Moins de détails" else "Plus de détails", if (detaille) Icones.Replier else Icones.Deplier) {
+                detaille = !detaille
+            }
+        }
+        LigneAction(ajouter(champ)) { changer(saisie.avec(champ, lignes + ligneVide(champ))) }
+    }
+}
+
+/** Type d'une valeur, à toucher pour en changer. */
+@Composable
+private fun ChoixType(champ: ChampFfi, ligne: LigneSaisie, changer: (LigneSaisie) -> Unit) {
+    val proposes = typesProposes(champ)
+    if (proposes.isEmpty()) return
+    var ouvert by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.heightIn(min = 48.dp).clickable(role = Role.DropdownList, onClickLabel = "Changer le type") { ouvert = true }
+                .padding(start = 16.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                nomDuType(champ, ligne.types).orEmpty(),
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Icon(
+                Icones.Deplier,
+                contentDescription = null,
+                Modifier.padding(start = 6.dp).size(14.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        EntreesMenu(
+            ouvert,
+            proposes.map { type -> type.nom to { changer(ligne.copy(types = changerType(ligne.types, type))) } },
+        ) { ouvert = false }
+    }
+}
+
+/** Champs de texte d'une valeur : un seul, ou un par partie. Une partie de détail renseignée se montre toujours. */
+@Composable
+private fun ChampsLigne(champ: ChampFfi, ligne: LigneSaisie, nom: String, detaille: Boolean, changer: (LigneSaisie) -> Unit) {
+    val parties = parties(champ).ifEmpty { listOf(Partie(0, nom)) }
+    val sousType = parties.size == 1 && typesProposes(champ).isNotEmpty()
+    parties.filter { detaille || !it.detail || ligne.parties[it.rang].isNotEmpty() }.forEach { partie ->
+        TextField(
+            ligne.parties[partie.rang],
+            { changer(ligne.avec(partie.rang, it)) },
+            // Le type dit déjà ce qu'est une valeur simple : son nom ne sert que tant qu'elle est vide.
+            label = if (sousType) null else ({ Text(partie.nom) }),
+            placeholder = if (sousType) ({ Text(partie.nom) }) else null,
+            singleLine = champ != ChampFfi.NOTE,
+            keyboardOptions = clavier(champ),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun BlocGroupes(app: UnicontactsApp, saisie: Saisie, changer: (Saisie) -> Unit) {
+    var choix by remember { mutableStateOf(false) }
+    BlocSaisie(Icones.Groupe) {
+        if (saisie.groupes.isEmpty()) {
+            LigneAction("Choisir les groupes", icone = null) { choix = true }
+        } else {
+            Text(
+                saisie.groupes.joinToString(", ") { it.replace("/", " › ") },
+                fontSize = 17.sp,
+                modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Choisir les groupes") { choix = true }
+                    .padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
+            )
+        }
+    }
+    if (choix) {
+        DialogueChoixGroupes(app, saisie.groupes, onAnnuler = { choix = false }) {
+            choix = false
+            changer(saisie.copy(groupes = it))
+        }
+    }
+}
+
+@Composable
+private fun BlocDates(saisie: Saisie, changer: (Saisie) -> Unit) {
+    var ajout by remember { mutableStateOf(false) }
+    BlocSaisie(Icones.Calendrier) {
+        saisie.dates.forEach { date ->
+            LigneRetirable(date.libelle, date.lisible) { changer(saisie.copy(dates = saisie.dates - date)) }
+        }
+        LigneAction("Ajouter une date importante") { ajout = true }
+    }
+    if (ajout) {
+        DialogueDate(onAnnuler = { ajout = false }) { code, libelle, texte ->
+            ajout = false
+            val nouvelle = DateSaisie(code, libelle, texte, texte)
+            if (nouvelle !in saisie.dates) changer(saisie.copy(dates = saisie.dates + nouvelle))
+        }
+    }
+}
+
+@Composable
+private fun BlocRelations(app: UnicontactsApp, id: String, saisie: Saisie, changer: (Saisie) -> Unit) {
+    var ajout by remember { mutableStateOf(false) }
+    BlocSaisie(Icones.Relation) {
+        saisie.relations.forEach { relation ->
+            LigneRetirable(relation.libelle, relation.nom) { changer(saisie.copy(relations = saisie.relations - relation)) }
+        }
+        LigneAction("Ajouter une relation") { ajout = true }
+    }
+    if (ajout) {
+        DialogueRelation(app, id, onAnnuler = { ajout = false }) { nouvelle ->
+            ajout = false
+            val deja = saisie.relations.any { it.code == nouvelle.code && it.ficheId == nouvelle.ficheId }
+            if (!deja) changer(saisie.copy(relations = saisie.relations + nouvelle))
+        }
+    }
+}
+
+/** Date ou relation : sa nature, sa valeur, et de quoi la retirer. */
+@Composable
+private fun LigneRetirable(nature: String, valeur: String, retirer: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(start = 16.dp, top = 10.dp, bottom = 10.dp)) {
+            Text(nature, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
+            Text(valeur, fontSize = 17.sp)
+        }
+        BoutonRetirer("Retirer $nature $valeur", retirer)
+    }
+}
+
+@Composable
+private fun BoutonRetirer(libelle: String, retirer: () -> Unit) {
+    IconButton(onClick = retirer) {
+        Icon(Icones.Retirer, contentDescription = libelle, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.error)
+    }
+}
+
+/** Action d'un bloc, sur toute sa largeur. */
+@Composable
+private fun LigneAction(texte: String, icone: ImageVector? = Icones.Ajouter, action: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = action).padding(start = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        icone?.let {
+            Icon(it, contentDescription = null, Modifier.padding(end = 10.dp).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(texte, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

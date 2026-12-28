@@ -1374,3 +1374,92 @@ mod dates {
         Ok(())
     }
 }
+
+// [utest->req~type-d-une-valeur-propage~1]
+mod types {
+    use super::*;
+
+    const NUMERO: &str = "+33639980000";
+
+    fn portee(types: &str) -> CopieDistante {
+        copie("a", &["FN:Camille", &format!("TEL;TYPE={types}:{NUMERO}")])
+    }
+
+    fn types_de(referentiel: &Referentiel, fiche: FicheId) -> Vec<String> {
+        referentiel
+            .fiche(fiche)
+            .and_then(|f| f.valeurs(Champ::Telephone).first())
+            .map(|v| v.types.clone())
+            .unwrap_or_default()
+    }
+
+    /// Fiche au numéro reçu « home », rangé « work » dans l'application.
+    fn requalifiee(
+        reglages: Reglages,
+    ) -> Result<(Referentiel, SourceId, FicheId), Box<dyn std::error::Error>> {
+        let (mut referentiel, source) = importe(reglages, &[portee("home")])?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        if let Some(f) = referentiel.fiche_mut(fiche) {
+            f.modifier_avec_types(Champ::Telephone, &[(NUMERO, &["work".to_owned()])], date(2))?;
+        }
+        Ok((referentiel, source, fiche))
+    }
+
+    #[test]
+    fn un_type_change_dans_l_application_part_vers_la_source() -> Resultat {
+        let (mut referentiel, source, _) = requalifiee(Reglages::default())?;
+
+        let rapport = referentiel.synchroniser(source, &[portee("home")], date(3))?;
+
+        let ecrite = ecrit(&rapport, "a").ok_or("écriture attendue")?;
+        assert!(
+            ecrite.contains(&format!("TEL;TYPE=work:{NUMERO}")),
+            "{ecrite}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn un_type_change_sur_la_source_rejoint_la_fiche_sans_ecriture() -> Resultat {
+        let (mut referentiel, source) = importe(Reglages::default(), &[portee("home")])?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+
+        let rapport = referentiel.synchroniser(source, &[portee("work")], date(2))?;
+
+        assert_eq!(
+            (types_de(&referentiel, fiche), rapport.ecritures.len()),
+            (vec!["work".to_owned()], 0)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn une_source_qui_refuse_le_type_ne_le_recoit_pas_sans_fin() -> Resultat {
+        let (mut referentiel, source, _) = requalifiee(Reglages::default())?;
+        let mut ecritures = Vec::new();
+
+        for tour in 3..7 {
+            let rapport = referentiel.synchroniser(source, &[portee("home")], date(tour))?;
+            ecritures.push(rapport.ecritures.len());
+        }
+
+        assert_eq!(ecritures, [1, 0, 0, 0]);
+        Ok(())
+    }
+
+    #[test]
+    fn une_source_en_lecture_seule_ne_recoit_rien_et_la_fiche_garde_son_type() -> Resultat {
+        let (mut referentiel, source, fiche) = requalifiee(Reglages {
+            direction: Direction::LectureSeule,
+            ..Reglages::default()
+        })?;
+
+        let rapport = referentiel.synchroniser(source, &[portee("home")], date(3))?;
+
+        assert_eq!(
+            (types_de(&referentiel, fiche), rapport.ecritures.len()),
+            (vec!["work".to_owned()], 0)
+        );
+        Ok(())
+    }
+}
