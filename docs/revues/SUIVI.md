@@ -6,6 +6,7 @@
 | --- | --- | --- | --- | --- | --- |
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 1 | `decouverte.rs` : l'adresse d'un carnet annoncée par le serveur n'était pas contrôlée ; elle aurait reçu le mot de passe à chaque synchronisation, même sur un autre domaine ou en clair | Corrigé |
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 2 | `fusion.rs` : au premier rattachement d'une fiche, un numéro sans type effaçait le type du serveur | Corrigé |
+| soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 25 | `decouverte.rs` (relevé après la correction du constat 6) : dans une adresse mal formée (`voleur.example:x.exemple.org`), le contrôle du domaine et le client HTTP pouvaient lire deux hôtes différents | Corrigé |
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 3 | `fusion.rs` : un type changé des deux côtés écrasait celui du serveur au tour suivant, sans décision | Corrigé |
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 4 | `saisie.rs`, `EcranEdition.kt` : enregistrer une saisie ouverte avant une synchronisation effaçait ce qu'elle avait apporté | Corrigé |
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 5 | `EcranEdition.kt` : changer le nom détaillé laissait l'ancien nom affiché | Corrigé |

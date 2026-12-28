@@ -6,7 +6,7 @@
 //! en clair.
 // [impl->req~decouverte-du-carnet~1]
 
-use std::net::IpAddr;
+use std::net::{IpAddr, Ipv6Addr};
 use std::time::Duration;
 
 use quick_xml::NsReader;
@@ -255,10 +255,40 @@ fn origine(url: &str) -> Result<String, ErreurCardDav> {
     let invalide = || ErreurCardDav::Url(url.to_owned());
     let (schema, reste) = url.split_once("://").ok_or_else(invalide)?;
     let autorite = reste.split(['/', '?', '#']).next().unwrap_or_default();
-    if !matches!(schema, "http" | "https") || autorite.is_empty() || autorite.contains('@') {
+    if !matches!(schema, "http" | "https") || !autorite_stricte(autorite) {
         return Err(invalide());
     }
     Ok(format!("{schema}://{autorite}"))
+}
+
+/// Vrai pour `hôte[:port]` sans rien d'ambigu : lettres, chiffres, `-`, `_` et
+/// `.`, ou une adresse IPv6 entre crochets, puis un port numérique. Le contrôle
+/// du domaine et le client HTTP doivent y lire le même hôte : dans
+/// `voleur.example:x.exemple.org`, l'un verrait `exemple.org`, l'autre non.
+pub(crate) fn autorite_stricte(autorite: &str) -> bool {
+    let (hote, port) = if let Some(ipv6) = autorite.strip_prefix('[') {
+        let Some((ip, reste)) = ipv6.split_once(']') else {
+            return false;
+        };
+        if ip.parse::<Ipv6Addr>().is_err() {
+            return false;
+        }
+        (None, reste)
+    } else {
+        let fin = autorite.find(':').unwrap_or(autorite.len());
+        let (hote, reste) = autorite.split_at(fin);
+        (Some(hote), reste)
+    };
+    let hote_valide = hote.is_none_or(|h| {
+        !h.is_empty()
+            && h.bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+    });
+    let port_valide = port.is_empty()
+        || port
+            .strip_prefix(':')
+            .is_some_and(|p| p.bytes().all(|c| c.is_ascii_digit()) && p.parse::<u16>().is_ok());
+    hote_valide && port_valide
 }
 
 /// Vrai si le mot de passe confié à l'origine `demandee` peut partir vers

@@ -39,6 +39,7 @@
 | 22 | basse | Tests : `Numeros.lisible` et la lecture des portraits non éprouvées sur la JVM | Rejeté | elles délèguent à Android (`PhoneNumberUtils`, fournisseur de contacts), absent de la JVM ; couvertes par les procédures sur l'appareil |
 | 23 | basse | Exigences : « Là où » employé pour un état ou un événement ; étiquettes de `req~relations-sans-fiche~1` posées sur la traduction des codes | Corrigé | formulations reprises, étiquettes retirées |
 | 24 | basse | `req~edition-par-blocs~1` réunit plusieurs obligations | Rejeté | elles forment une seule saisie, enregistrée d'un coup : c'est ce que l'exigence demande ; son sujet est corrigé |
+| 25 | haute | `decouverte.rs` (relevé après la correction du constat 6) : dans une adresse mal formée (`voleur.example:x.exemple.org`), le contrôle du domaine et le client HTTP pouvaient lire deux hôtes différents | Corrigé | hôte et port validés strictement, dans la découverte comme dans le client du carnet ; essais |
 
 ## Points vérifiés hors constats
 

@@ -611,10 +611,10 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, itest
 - Couvertures réelles (19) :
-  - `impl` — crates/carddav/src/client.rs:103
-  - `impl` — crates/carddav/src/client.rs:273
-  - `impl` — crates/carddav/src/client.rs:287
-  - `impl` — crates/carddav/src/client.rs:313
+  - `impl` — crates/carddav/src/client.rs:104
+  - `impl` — crates/carddav/src/client.rs:274
+  - `impl` — crates/carddav/src/client.rs:288
+  - `impl` — crates/carddav/src/client.rs:314
   - `impl` — crates/carddav/src/lib.rs:11
   - `impl` — crates/carddav/src/multistatus.rs:53
   - `impl` — crates/carddav/src/synchro.rs:89
@@ -640,12 +640,12 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/sources/RetourGoogle.kt:6
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/synchro/AdaptateurSynchro.kt:7
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/SectionGoogle.kt:4
-  - `impl` — crates/carddav/src/client.rs:119
-  - `impl` — crates/carddav/src/client.rs:142
-  - `impl` — crates/carddav/src/client.rs:206
-  - `utest` — crates/carddav/src/client.rs:445
-  - `utest` — crates/carddav/src/client.rs:457
-  - `utest` — crates/carddav/src/client.rs:467
+  - `impl` — crates/carddav/src/client.rs:120
+  - `impl` — crates/carddav/src/client.rs:143
+  - `impl` — crates/carddav/src/client.rs:207
+  - `utest` — crates/carddav/src/client.rs:446
+  - `utest` — crates/carddav/src/client.rs:458
+  - `utest` — crates/carddav/src/client.rs:468
   - `impl` — crates/carddav/src/multistatus.rs:74
   - `utest` — crates/carddav/src/multistatus.rs:230
   - `impl` — crates/carddav/src/oauth.rs:137

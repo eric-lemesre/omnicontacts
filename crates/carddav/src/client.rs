@@ -6,6 +6,7 @@ use std::time::Duration;
 use ureq::Agent;
 use ureq::http::{Request, Response, StatusCode};
 
+use crate::decouverte::autorite_stricte;
 use crate::multistatus::{self, Ressource};
 use crate::oauth::Jeton;
 use crate::{Carnet, ErreurCardDav, Precondition};
@@ -163,7 +164,7 @@ impl ClientCardDav {
             return Err(invalide());
         }
         let autorite = reste.split('/').next().unwrap_or_default();
-        if autorite.is_empty() || autorite.contains('@') {
+        if !autorite_stricte(autorite) {
             return Err(invalide());
         }
         let mut carnet = carnet.to_owned();
@@ -478,6 +479,13 @@ mod tests {
     #[test]
     fn une_url_qui_porte_des_identifiants_est_refusee() {
         let resultat = ClientCardDav::new(&compte("https://camille:s3cret@exemple.org/carnet/"));
+
+        assert!(matches!(resultat, Err(ErreurCardDav::Url(_))));
+    }
+
+    #[test]
+    fn une_url_ou_deux_hotes_se_lisent_est_refusee() {
+        let resultat = ClientCardDav::new(&compte("https://voleur.example:x.exemple.org/carnet/"));
 
         assert!(matches!(resultat, Err(ErreurCardDav::Url(_))));
     }

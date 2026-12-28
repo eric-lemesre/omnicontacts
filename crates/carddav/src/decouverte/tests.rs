@@ -295,3 +295,27 @@ fn une_adresse_en_clair_est_refusee_avant_tout_envoi() {
 
     assert!(matches!(refus, Err(ErreurCardDav::Url(_))), "{refus:?}");
 }
+
+#[test]
+fn une_adresse_ou_deux_hotes_se_lisent_est_refusee() {
+    let refusees: Vec<bool> = [
+        "https://voleur.example:x.exemple.org/",
+        "https://voleur.example\\.exemple.org/",
+        "https://voleur.example:443:.exemple.org/",
+        "https://voleur.example%2f.exemple.org/",
+        "https://exemple.org:99999/",
+        "https://[::1].exemple.org/",
+    ]
+    .into_iter()
+    .map(|url| confiee("https://exemple.org", url) || origine(url).is_ok())
+    .collect();
+
+    assert_eq!(refusees, [false; 6]);
+}
+
+#[test]
+fn une_adresse_ipv6_ou_un_port_restent_admis() {
+    let admises = ["https://[2001:db8::1]:8443/x", "https://exemple.org:8443/x"];
+
+    assert!(admises.iter().all(|url| origine(url).is_ok()));
+}
