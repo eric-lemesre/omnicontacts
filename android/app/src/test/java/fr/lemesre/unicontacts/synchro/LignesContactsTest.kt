@@ -96,6 +96,13 @@ class LignesContactsTest {
     }
 
     @Test
+    fun unNomPonctueEchappeAuDecoupageDAndroid() {
+        val lignes = LignesContacts.lignes(fiche().copy(nom = ".00 Urgence"))
+
+        assertEquals(mapOf("data1" to ".00 Urgence", "data2" to ".00 Urgence"), lignes.first { it.mimetype == Mime.NOM }.colonnes)
+    }
+
+    @Test
     fun unMobileEstDeTypeMobile() {
         val lignes = LignesContacts.lignes(fiche(ChampFfi.TELEPHONE to listOf(valeur("+33639980000", "cell"))))
 

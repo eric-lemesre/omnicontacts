@@ -114,6 +114,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Premier lancement : ouverte aussitôt installée, avant que le téléphone ait
   enregistré son type de compte, l'application ne s'arrête plus ; elle
   redemande le compte jusqu'à l'obtenir.
+- Nom comportant un point ou une virgule : l'application Contacts le montre
+  tel quel, sans l'espace qu'Android y ajoutait.
 - Nom d'un contact modifié dans unicontacts : le téléphone montre le nom
   affiché, au lieu de l'ancien recomposé du nom structuré.
 - Écrans : la liste, les décisions et les sources se rechargent à la fin de
