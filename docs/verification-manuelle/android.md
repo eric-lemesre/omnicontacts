@@ -62,6 +62,19 @@ serveur (vérifié depuis l'interface web du carnet) au tour suivant.
 Covers:
 - req~synchronisation-directe~1
 
+## Un carnet s'ajoute en lecture seule, sauf choix contraire
+
+`mtest~ajout-en-lecture-seule-sur-l-appareil~1`
+
+**Geste** — ajouter un carnet CardDAV sans toucher à la case « Lecture
+seule », modifier une de ses fiches dans l'application et synchroniser.
+
+**Critère** — la case est cochée d'avance ; la source affiche « Lecture
+seule » ; les contacts arrivent et la carte du serveur reste inchangée.
+
+Covers:
+- req~ajout-en-lecture-seule~1
+
 ## Une source se retire, contact par contact au besoin
 
 `mtest~retrait-d-une-source-sur-l-appareil~1`

@@ -157,6 +157,36 @@ Covers:
 
 Needs: impl, utest
 
+## Ajout d'un carnet en lecture seule
+
+`req~ajout-en-lecture-seule~1`
+
+**Statut : approuvée**
+
+Quand l'utilisateur ajoute un carnet CardDAV, le système DOIT lui proposer la
+lecture seule, choisie d'avance, et l'appliquer dès l'enregistrement de la
+source, avant toute synchronisation.
+
+Rationale:
+D-2026-12-04. Le premier tour porte sur un carnet entier que l'application
+n'a jamais lu : il ne doit rien pouvoir y modifier tant que l'utilisateur
+n'a pas vérifié le résultat. Les valeurs par défaut du cœur
+(`req~reglages-par-source~1`) ne changent pas : elles valent pour une source
+ajoutée sans ce choix.
+
+Critères d'acceptation :
+
+- Étant donné un carnet ajouté sans toucher à la case, quand la source est
+  enregistrée, alors elle est en lecture seule.
+- Étant donné un carnet ajouté après avoir décoché la case, quand la source
+  est enregistrée, alors elle se synchronise dans les deux sens.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest, mtest
+
 ## Retrait d'une source, contact par contact
 
 `req~retrait-d-une-source~1`

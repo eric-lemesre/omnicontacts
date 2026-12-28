@@ -70,7 +70,7 @@ class RetourGoogle : ComponentActivity() {
         val renouvellement = app.coeur.googleEchanger(attente.client, code, attente.verificateur())
         val sources = app.coeur.sources()
         val existante = app.configurations.sourceGoogle(sources, attente.adresse)
-        val id = existante ?: app.coeur.ajouterSource("Google (${attente.adresse})", false)
+        val id = existante ?: app.coeur.ajouterSource("Google (${attente.adresse})", false, false)
         app.configurations.enregistrerGoogle(id, attente.adresse, attente.client, renouvellement)
         app.echecs.remove("Google (${attente.adresse})")
         Compte.synchroniser()

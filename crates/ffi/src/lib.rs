@@ -26,6 +26,7 @@ use unicontacts_carddav::{
 use unicontacts_core::canaux::{Contexte, TypeCanal};
 use unicontacts_core::dates::{Date, DateDeFiche, TypeDate};
 use unicontacts_core::referentiel::Referentiel;
+use unicontacts_core::reglages::{Direction, Reglages};
 use unicontacts_core::relations::TypeRelation;
 use unicontacts_core::retrait::Sort;
 use unicontacts_core::stockage::Stockage;
@@ -679,15 +680,31 @@ impl Coeur {
 
     /// Ajoute une source, aux réglages par défaut, et rend son identifiant.
     /// Les paramètres de connexion (URL, identifiant, mot de passe) restent
-    /// côté Android : le cœur ne les garde pas.
+    /// côté Android : le cœur ne les garde pas. En lecture seule, la source
+    /// l'est dès son enregistrement : aucun tour ne peut y écrire avant.
     ///
     /// # Errors
     ///
+    /// [`ErreurFfi::Refuse`] si le réglage ne s'applique pas ;
     /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
-    pub fn ajouter_source(&self, nom: String, vcard4: bool) -> Result<String, ErreurFfi> {
+    // [impl->req~ajout-en-lecture-seule~1]
+    pub fn ajouter_source(
+        &self,
+        nom: String,
+        vcard4: bool,
+        lecture_seule: bool,
+    ) -> Result<String, ErreurFfi> {
         let mut etat = self.verrou()?;
         let version = if vcard4 { Version::V4 } else { Version::V3 };
-        let id = etat.referentiel.sources_mut().ajouter(nom, version);
+        let sources = etat.referentiel.sources_mut();
+        let id = sources.ajouter(nom, version);
+        if lecture_seule {
+            let reglages = Reglages {
+                direction: Direction::LectureSeule,
+                ..Reglages::default()
+            };
+            sources.regler(id, reglages).map_err(ErreurFfi::refuse)?;
+        }
         etat.enregistrer()?;
         Ok(id.to_string())
     }
@@ -1180,6 +1197,30 @@ mod tests {
         Ok(())
     }
 
+    // [utest->req~ajout-en-lecture-seule~1]
+    #[test]
+    fn une_source_s_ajoute_en_lecture_seule_ou_dans_les_deux_sens_au_choix() -> Essai {
+        let base = Base::new();
+        {
+            let coeur = Coeur::ouvrir(base.chemin())?;
+            coeur.ajouter_source("Murena".to_owned(), false, true)?;
+            coeur.ajouter_source("Nextcloud".to_owned(), false, false)?;
+        }
+
+        let relues: BTreeMap<_, _> = Coeur::ouvrir(base.chemin())?
+            .sources()?
+            .into_iter()
+            .map(|s| (s.nom, s.reglages.direction))
+            .collect();
+
+        let attendues = [
+            ("Murena".to_owned(), DirectionFfi::LectureSeule),
+            ("Nextcloud".to_owned(), DirectionFfi::Bidirectionnelle),
+        ];
+        assert_eq!(relues, BTreeMap::from(attendues));
+        Ok(())
+    }
+
     // [utest->req~reglages-par-source~1]
     #[test]
     fn les_reglages_d_une_source_survivent_a_la_reouverture() -> Essai {
@@ -1192,7 +1233,7 @@ mod tests {
         };
         {
             let coeur = Coeur::ouvrir(base.chemin())?;
-            let id = coeur.ajouter_source("Nextcloud".to_owned(), false)?;
+            let id = coeur.ajouter_source("Nextcloud".to_owned(), false, false)?;
             coeur.regler_source(id, reglages, vec![ChampFfi::Telephone])?;
         }
 
@@ -1211,8 +1252,8 @@ mod tests {
     fn une_seconde_source_de_reference_est_refusee_en_nommant_la_premiere() -> Essai {
         let base = Base::new();
         let coeur = Coeur::ouvrir(base.chemin())?;
-        let a = coeur.ajouter_source("Murena".to_owned(), false)?;
-        let b = coeur.ajouter_source("Nextcloud".to_owned(), false)?;
+        let a = coeur.ajouter_source("Murena".to_owned(), false, false)?;
+        let b = coeur.ajouter_source("Nextcloud".to_owned(), false, false)?;
         let reference = ReglagesFfi {
             direction: DirectionFfi::Bidirectionnelle,
             fait_foi: true,
@@ -1492,7 +1533,7 @@ mod tests {
         let base = Base::new();
         let coeur = Coeur::ouvrir(base.chemin())?;
 
-        let id = coeur.ajouter_source("Murena".to_owned(), false)?;
+        let id = coeur.ajouter_source("Murena".to_owned(), false, false)?;
 
         assert_eq!(
             coeur.sources()?,
@@ -1592,7 +1633,7 @@ mod tests {
     fn une_adresse_google_invalide_laisse_le_referentiel_intact() -> Essai {
         let base = Base::new();
         let coeur = Coeur::ouvrir(base.chemin())?;
-        let source = coeur.ajouter_source("Google".to_owned(), false)?;
+        let source = coeur.ajouter_source("Google".to_owned(), false, false)?;
         let resultat = coeur.synchroniser_google(
             source,
             "pas-une-adresse".to_owned(),
@@ -1608,7 +1649,7 @@ mod tests {
     fn un_carnet_injoignable_laisse_le_referentiel_intact() -> Essai {
         let base = Base::new();
         let coeur = Coeur::ouvrir(base.chemin())?;
-        let source = coeur.ajouter_source("Murena".to_owned(), false)?;
+        let source = coeur.ajouter_source("Murena".to_owned(), false, false)?;
 
         let refus = coeur.synchroniser_carddav(
             source,

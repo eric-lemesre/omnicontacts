@@ -2,6 +2,7 @@
 // d'application chiffré au coffre), synchronisation à la demande, et import
 // des contacts du téléphone, carte SIM en lecture seule, compte Google.
 // [impl->req~synchronisation-directe~1]
+// [impl->req~ajout-en-lecture-seule~1]
 // [impl->req~source-sim-lecture-seule~1]
 package fr.lemesre.unicontacts.ui
 
@@ -45,6 +46,7 @@ fun EcranSources(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Uni
     var utilisateur by remember { mutableStateOf("") }
     var motDePasse by remember { mutableStateOf("") }
     var vcard4 by remember { mutableStateOf(false) }
+    var lectureSeule by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf<String?>(null) }
     var aRegler by remember { mutableStateOf<SourceFfi?>(null) }
     var aReconnecter by remember { mutableStateOf<SourceFfi?>(null) }
@@ -117,6 +119,11 @@ fun EcranSources(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Uni
                 Checkbox(checked = vcard4, onCheckedChange = { vcard4 = it })
                 Text("Le serveur sert du vCard 4.0", Modifier.padding(top = 12.dp))
             }
+            Case("Lecture seule : ne rien modifier sur le serveur", lectureSeule) { lectureSeule = it }
+            Text(
+                "À garder le temps de vérifier le résultat ; « Régler » permet ensuite de synchroniser dans les deux sens.",
+                style = MaterialTheme.typography.bodySmall,
+            )
             message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(onClick = {
                 val refus = ConfigurationsSources.refusCarnet(carnet)
@@ -126,9 +133,9 @@ fun EcranSources(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Uni
                     return@Button
                 }
                 portee.launch {
-                    val id = horsInterface { app.coeur.ajouterSource(nom.trim(), vcard4) }
+                    val id = horsInterface { app.coeur.ajouterSource(nom.trim(), vcard4, lectureSeule) }
                     horsInterface { app.configurations.enregistrer(id, carnet.trim(), utilisateur.trim(), motDePasse) }
-                    nom = ""; carnet = ""; utilisateur = ""; motDePasse = ""; message = null
+                    nom = ""; carnet = ""; utilisateur = ""; motDePasse = ""; lectureSeule = true; message = null
                     charger()
                     Compte.synchroniser()
                 }

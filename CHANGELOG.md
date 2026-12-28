@@ -77,6 +77,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   Play ; jeton de renouvellement chiffré par le Keystore ; carnet lu par
   PROPFIND puis `addressbook-multiget` ; autorisation révoquée signalée
   sans rien modifier.
+- Ajout d'un carnet CardDAV en lecture seule, case cochée d'avance : le
+  premier tour ne peut rien modifier sur le serveur (D-2026-12-04).
 
 ### Modifié
 
