@@ -38,6 +38,7 @@ au reste du téléphone.
 - `req~decouverte-du-carnet~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~ajout-en-lecture-seule~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~retrait-d-une-source~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
+- `req~portrait-du-telephone~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~numeros-lisibles~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~presentation-des-contacts~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~consultation-avant-edition~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)

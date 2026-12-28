@@ -111,6 +111,36 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Portraits en photo
+
+`req~portrait-du-telephone~1`
+
+**Statut : approuvée**
+
+Là où le téléphone a une photo pour un contact qu'il réunit à une fiche, le
+système DOIT la montrer comme portrait de cette fiche, sans émettre aucune
+requête réseau.
+
+Rationale:
+D-2026-12-09. Les cartes venues de Google ne portent qu'un lien vers la
+photo : le suivre dirait à Google quels contacts sont regardés, et depuis où.
+Android a déjà ces photos quand le compte Google y est synchronisé.
+
+Critères d'acceptation :
+
+- Étant donné un contact qui a une photo sous un autre compte du téléphone,
+  quand la liste, la fiche ou une relation le montre, alors son portrait est
+  cette photo.
+- Étant donné un contact sans photo sur le téléphone, quand sa carte porte un
+  lien vers une photo, alors le portrait est son initiale et le lien n'est
+  pas suivi.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Numéros faciles à lire
 
 `req~numeros-lisibles~1`

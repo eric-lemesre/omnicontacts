@@ -61,6 +61,15 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/Theme.kt:4
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/ElementsListeTest.kt:1
 
+#### `req~portrait-du-telephone~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (3) :
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/photos/PhotosTelephone.kt:4
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/Composants.kt:211
+  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/photos/PhotosTelephoneTest.kt:1
+
 #### `req~numeros-lisibles~1`
 
 - Niveau normatif : DOIT
@@ -845,7 +854,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-61/69 exigence(s) testable(s) couverte(s) par au moins une trace réelle (88.4 %) — 8 à couvrir.
+62/70 exigence(s) testable(s) couverte(s) par au moins une trace réelle (88.6 %) — 8 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

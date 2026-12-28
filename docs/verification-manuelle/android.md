@@ -129,6 +129,20 @@ ouvre sa fiche ; rien n'est coupé ni illisible.
 Covers:
 - req~presentation-des-contacts~1
 
+## Les portraits montrent la photo du téléphone
+
+`mtest~portrait-du-telephone-sur-l-appareil~1`
+
+**Geste** — sur un téléphone dont un autre compte a une photo pour un contact
+que porte aussi unicontacts, ouvrir la liste, puis la fiche de ce contact et
+celle d'une personne liée ; faire défiler vite la liste.
+
+**Critère** — la photo remplace l'initiale partout, nette sur la fiche ; un
+contact sans photo garde son initiale ; le défilement reste fluide.
+
+Covers:
+- req~portrait-du-telephone~1
+
 ## Les numéros se lisent par groupes
 
 `mtest~numeros-lisibles-sur-l-appareil~1`
