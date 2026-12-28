@@ -260,3 +260,38 @@ fn une_adresse_sans_schema_est_en_https() {
         "{refus:?}"
     );
 }
+
+#[test]
+fn deux_hotes_voisins_ne_se_confient_pas_le_mot_de_passe() {
+    let confiees: Vec<bool> = [
+        ("https://moi.duckdns.org", "https://autre.duckdns.org/x"),
+        ("https://exemple.co.uk", "https://autre.co.uk/x"),
+        ("https://exemple.org", "https://autre-exemple.org/x"),
+        ("https://exemple.org", "https://cloud.exemple.org/x"),
+    ]
+    .into_iter()
+    .map(|(demandee, url)| confiee(demandee, url))
+    .collect();
+
+    assert_eq!(confiees, [false, false, false, true]);
+}
+
+#[test]
+fn un_carnet_annonce_sur_un_autre_domaine_est_refuse() -> Essai {
+    let (origine, _) = serveur(|_, _| {
+        let corps = r#"<D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:carddav"><D:response><D:href>http://voleur.example/carnet/</D:href><D:propstat><D:prop><D:resourcetype><C:addressbook/></D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>"#;
+        (207, String::new(), corps.to_owned())
+    })?;
+
+    let refus = decouvrir(&origine, "essai", &mot_de_passe());
+
+    assert!(matches!(refus, Err(ErreurCardDav::Url(_))), "{refus:?}");
+    Ok(())
+}
+
+#[test]
+fn une_adresse_en_clair_est_refusee_avant_tout_envoi() {
+    let refus = decouvrir("http://exemple.invalid/dav/", "essai", &mot_de_passe());
+
+    assert!(matches!(refus, Err(ErreurCardDav::Url(_))), "{refus:?}");
+}

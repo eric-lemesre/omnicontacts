@@ -233,10 +233,12 @@ impl ClientCardDav {
         Ok(ressources)
     }
 
-    /// URL complète d'un chemin rendu par le serveur.
+    /// URL complète d'un chemin rendu par le serveur. Une adresse complète se
+    /// ramène à l'origine du carnet : les identifiants ne partent que là.
     fn url(&self, href: &str) -> String {
-        if href.starts_with("http://") || href.starts_with("https://") {
-            href.to_owned()
+        if let Some((_, reste)) = href.split_once("://") {
+            let chemin = reste.find('/').map_or("/", |debut| &reste[debut..]);
+            format!("{}{chemin}", self.origine)
         } else if href.starts_with('/') {
             format!("{}{href}", self.origine)
         } else {
@@ -494,6 +496,17 @@ mod tests {
         assert_eq!(
             client.url("/dav/carnet/a.vcf"),
             "https://exemple.org:8443/dav/carnet/a.vcf"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn une_adresse_complete_reste_a_l_origine_du_carnet() -> Result<(), ErreurCardDav> {
+        let client = ClientCardDav::new(&compte("https://exemple.org/dav/carnet"))?;
+
+        assert_eq!(
+            client.url("http://voleur.example/dav/carnet/a.vcf"),
+            "https://exemple.org/dav/carnet/a.vcf"
         );
         Ok(())
     }

@@ -50,4 +50,9 @@ class ConfigurationsSourcesTest {
             ConfigurationsSources.refusIdentifiants("  ", "s3cret"),
         )
     }
+
+    @Test
+    fun `un domaine qui commence comme le poste local reste refuse en clair`() {
+        assertEquals("L'adresse doit commencer par https://", ConfigurationsSources.refusCarnet("http://localhost.exemple.org/carnet/"))
+    }
 }

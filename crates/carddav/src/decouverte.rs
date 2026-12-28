@@ -64,6 +64,11 @@ pub fn decouvrir(
         format!("https://{adresse}")
     };
     let origine = origine(&adresse)?;
+    if origine.starts_with("http://") && !est_locale(&origine) {
+        return Err(ErreurCardDav::Url(format!(
+            "{adresse} : le mot de passe y partirait en clair ; l'adresse doit commencer par https://"
+        )));
+    }
     let explorateur = Explorateur {
         agent: Agent::config_builder()
             .http_status_as_error(false)
@@ -129,7 +134,7 @@ impl Explorateur {
     fn depuis(&self, depart: &str) -> Result<Vec<CarnetTrouve>, ErreurCardDav> {
         let (url, lues) = self.proprietes(depart, "0")?;
         if let Some(carnet) = lues.iter().find(|p| p.est_carnet) {
-            return Ok(vec![carnet_trouve(&url, carnet)]);
+            return Ok(vec![self.carnet_trouve(&url, carnet)?]);
         }
         let mut dossiers = dossiers(&url, &lues);
         if dossiers.is_empty()
@@ -141,13 +146,26 @@ impl Explorateur {
         let mut carnets = Vec::new();
         for dossier in dossiers {
             let (url, lues) = self.proprietes(&dossier, "1")?;
-            carnets.extend(
-                lues.iter()
-                    .filter(|p| p.est_carnet && !est_engendree(&p.href))
-                    .map(|p| carnet_trouve(&url, p)),
-            );
+            for lu in lues
+                .iter()
+                .filter(|p| p.est_carnet && !est_engendree(&p.href))
+            {
+                carnets.push(self.carnet_trouve(&url, lu)?);
+            }
         }
         Ok(carnets)
+    }
+
+    /// Carnet lu dans la réponse de `url`. Le mot de passe partira vers son
+    /// adresse à chaque synchronisation : elle se contrôle comme une
+    /// redirection.
+    fn carnet_trouve(&self, url: &str, lu: &Proprietes) -> Result<CarnetTrouve, ErreurCardDav> {
+        let trouve = carnet_trouve(url, lu);
+        if confiee(&self.origine, &trouve.url) {
+            Ok(trouve)
+        } else {
+            Err(hors_domaine(&trouve.url))
+        }
     }
 
     /// `PROPFIND` d'une adresse, redirections suivies ; rend aussi l'adresse
@@ -160,9 +178,7 @@ impl Explorateur {
         let mut url = url.to_owned();
         for _ in 0..=REDIRECTIONS_MAX {
             if !confiee(&self.origine, &url) {
-                return Err(ErreurCardDav::Url(format!(
-                    "{url} : le serveur renvoie vers un autre domaine, ou en clair"
-                )));
+                return Err(hors_domaine(&url));
             }
             let requete = Request::builder()
                 .method("PROPFIND")
@@ -204,6 +220,12 @@ impl Explorateur {
     }
 }
 
+fn hors_domaine(url: &str) -> ErreurCardDav {
+    ErreurCardDav::Url(format!(
+        "{url} : le serveur renvoie vers un autre domaine, ou en clair"
+    ))
+}
+
 fn dossiers(url: &str, lues: &[Proprietes]) -> Vec<String> {
     lues.iter()
         .flat_map(|p| &p.dossiers)
@@ -240,8 +262,9 @@ fn origine(url: &str) -> Result<String, ErreurCardDav> {
 }
 
 /// Vrai si le mot de passe confié à l'origine `demandee` peut partir vers
-/// `url` : même origine, ou même domaine en https (iCloud, GMX répartissent
-/// leurs comptes sur plusieurs hôtes d'un même domaine).
+/// `url` : même origine ; ou, en https, un sous-domaine de l'hôte demandé, ou
+/// un hôte du même fournisseur. Deux hôtes voisins ne suffisent pas : sous
+/// `duckdns.org` ou `co.uk`, ils appartiennent à des personnes différentes.
 fn confiee(demandee: &str, url: &str) -> bool {
     let Ok(cible) = origine(url) else {
         return false;
@@ -249,27 +272,49 @@ fn confiee(demandee: &str, url: &str) -> bool {
     if cible.eq_ignore_ascii_case(demandee) {
         return true;
     }
-    cible.starts_with("https://") && domaine(&cible).is_some_and(|d| Some(d) == domaine(demandee))
+    if !cible.starts_with("https://") {
+        return false;
+    }
+    let (demande, vise) = (hote(demandee), hote(&cible));
+    dans_domaine(&vise, &demande)
+        || REPARTIS
+            .iter()
+            .any(|d| dans_domaine(&vise, d) && dans_domaine(&demande, d))
 }
 
-/// Deux derniers noms de l'hôte d'une origine ; l'hôte entier d'une adresse
-/// IP, dont les derniers nombres ne désignent pas un domaine.
-fn domaine(origine: &str) -> Option<String> {
-    let autorite = origine.split_once("://")?.1;
-    let hote = match autorite.rsplit_once(':') {
+/// Fournisseurs qui répartissent leurs comptes sur plusieurs hôtes d'un
+/// domaine qu'ils sont seuls à servir.
+const REPARTIS: [&str; 3] = ["icloud.com", "gmx.net", "gmx.com"];
+
+/// Vrai si `hote` est `domaine` ou l'un de ses sous-domaines ; une adresse IP
+/// n'a pas de sous-domaine.
+fn dans_domaine(hote: &str, domaine: &str) -> bool {
+    hote == domaine
+        || (domaine.parse::<IpAddr>().is_err()
+            && hote
+                .strip_suffix(domaine)
+                .is_some_and(|reste| reste.ends_with('.')))
+}
+
+/// Hôte d'une origine, sans port, en minuscules.
+fn hote(origine: &str) -> String {
+    let autorite = origine.split_once("://").map_or(origine, |(_, a)| a);
+    match autorite.rsplit_once(':') {
         Some((hote, port)) if port.bytes().all(|c| c.is_ascii_digit()) => hote,
         _ => autorite,
     }
-    .to_ascii_lowercase();
-    if hote.starts_with('[') || hote.parse::<IpAddr>().is_ok() {
-        return Some(hote);
-    }
-    let mut noms = hote.rsplit('.');
-    let dernier = noms.next()?;
-    Some(
-        noms.next()
-            .map_or_else(|| dernier.to_owned(), |avant| format!("{avant}.{dernier}")),
-    )
+    .to_ascii_lowercase()
+}
+
+/// Vrai si l'origine est ce poste même : un serveur d'essai, que rien ne
+/// sépare du client.
+fn est_locale(origine: &str) -> bool {
+    let hote = hote(origine);
+    hote == "localhost"
+        || hote
+            .trim_matches(['[', ']'])
+            .parse::<IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
 }
 
 /// Adresse désignée par `href` dans une réponse de `base`.

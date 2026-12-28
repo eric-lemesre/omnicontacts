@@ -612,9 +612,9 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, itest
 - Couvertures réelles (19) :
   - `impl` — crates/carddav/src/client.rs:103
-  - `impl` — crates/carddav/src/client.rs:271
-  - `impl` — crates/carddav/src/client.rs:285
-  - `impl` — crates/carddav/src/client.rs:311
+  - `impl` — crates/carddav/src/client.rs:273
+  - `impl` — crates/carddav/src/client.rs:287
+  - `impl` — crates/carddav/src/client.rs:313
   - `impl` — crates/carddav/src/lib.rs:11
   - `impl` — crates/carddav/src/multistatus.rs:53
   - `impl` — crates/carddav/src/synchro.rs:89
@@ -643,9 +643,9 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/carddav/src/client.rs:119
   - `impl` — crates/carddav/src/client.rs:142
   - `impl` — crates/carddav/src/client.rs:206
-  - `utest` — crates/carddav/src/client.rs:443
-  - `utest` — crates/carddav/src/client.rs:455
-  - `utest` — crates/carddav/src/client.rs:465
+  - `utest` — crates/carddav/src/client.rs:445
+  - `utest` — crates/carddav/src/client.rs:457
+  - `utest` — crates/carddav/src/client.rs:467
   - `impl` — crates/carddav/src/multistatus.rs:74
   - `utest` — crates/carddav/src/multistatus.rs:230
   - `impl` — crates/carddav/src/oauth.rs:137

@@ -182,14 +182,11 @@ class ConfigurationsSources(context: Context) {
          */
         fun refusCarnet(url: String): String? {
             val adresse = url.trim()
-            val reste = when {
-                adresse.startsWith("https://") -> adresse.removePrefix("https://")
-                adresse.startsWith("http://localhost") || adresse.startsWith("http://127.0.0.1") ->
-                    adresse.removePrefix("http://")
-                else -> return "L'adresse doit commencer par https://"
-            }
-            val hote = reste.substringBefore('/')
+            val hote = adresse.substringAfter("://", "").substringBefore('/')
+            val chiffree = adresse.startsWith("https://")
+            val locale = adresse.startsWith("http://") && hote.substringBefore(':') in setOf("localhost", "127.0.0.1")
             return when {
+                !chiffree && !locale -> "L'adresse doit commencer par https://"
                 hote.isEmpty() -> "L'adresse doit nommer un serveur"
                 '@' in hote -> "L'identifiant se saisit à part, pas dans l'adresse"
                 else -> null
