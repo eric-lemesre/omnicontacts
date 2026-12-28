@@ -109,7 +109,7 @@ private fun Connexion(app: UnicontactsApp, fournisseur: Fournisseur, retour: () 
             try {
                 action()
             } catch (_: ErreurFfi.Autorisation) {
-                message = "Identifiant ou mot de passe refusé par le serveur. ${fournisseur.aide}"
+                message = "Identifiant ou mot de passe refusé par le serveur"
             } catch (erreur: ErreurFfi) {
                 message = erreur.message
             } catch (erreur: GeneralSecurityException) {

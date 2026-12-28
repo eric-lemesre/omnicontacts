@@ -139,7 +139,7 @@ enregistrer. Toucher « + »,
 saisir un nom, abandonner ; recommencer et enregistrer.
 
 **Critère** — l'abandon demande confirmation et ne change rien ; la saisie
-survit à la rotation ; le second
+survit à la rotation ; une nouvelle création s'ouvre vide ; le second
 téléphone enregistré figure sur la fiche ; seul le contact enregistré existe.
 
 Covers:

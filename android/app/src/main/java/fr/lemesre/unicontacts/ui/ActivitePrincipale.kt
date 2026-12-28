@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -44,6 +45,14 @@ sealed interface Ecran : Serializable {
     data object Decisions : Ecran
     data class Decision(val id: String) : Ecran
 }
+
+/**
+ * Ouverture d'un écran. Son numéro, jamais réutilisé, est la clé de son état :
+ * l'état d'un écran quitté peut survivre dans le conteneur (il y est copié
+ * quand l'application passe en arrière-plan), et une saisie abandonnée
+ * reparaissait à l'ouverture suivante.
+ */
+private data class Visite(val numero: Int, val ecran: Ecran) : Serializable
 
 /** Exécute un appel au cœur hors du fil de l'interface. */
 suspend fun <T> horsInterface(appel: () -> T): T = withContext(Dispatchers.IO) { appel() }
@@ -93,20 +102,25 @@ private fun DemandePermissions() {
 
 @Composable
 private fun Navigation(app: UnicontactsApp) {
-    var pile by rememberSaveable { mutableStateOf(listOf<Ecran>(Ecran.Liste)) }
-    val ouvrir: (Ecran) -> Unit = { pile = pile + it }
+    var pile by rememberSaveable { mutableStateOf(listOf(Visite(0, Ecran.Liste))) }
+    var visites by rememberSaveable { mutableIntStateOf(1) }
+    val visiter = { ecran: Ecran -> Visite(visites++, ecran) }
+    val ouvrir: (Ecran) -> Unit = { pile = pile + visiter(it) }
     // Chaque écran de la pile garde son état : la liste se retrouve où on l'a laissée.
     val etats = rememberSaveableStateHolder()
-    val cle = { place: Int, ecran: Ecran -> "$place $ecran" }
-    val retour: () -> Unit = {
-        if (pile.size > 1) {
-            etats.removeState(cle(pile.lastIndex, pile.last()))
-            pile = pile.dropLast(1)
+    val quitter = {
+        etats.removeState(pile.last().numero)
+        pile = pile.dropLast(1)
+    }
+    val retour: () -> Unit = { if (pile.size > 1) quitter() }
+    BackHandler(enabled = pile.size > 1, onBack = retour)
+    val visite = pile.last()
+    etats.SaveableStateProvider(visite.numero) {
+        Affichage(app, visite.ecran, ouvrir, retour) {
+            quitter()
+            ouvrir(it)
         }
     }
-    BackHandler(enabled = pile.size > 1, onBack = retour)
-    val ecran = pile.last()
-    etats.SaveableStateProvider(cle(pile.lastIndex, ecran)) { Affichage(app, ecran, ouvrir, retour) { pile = pile.dropLast(1) + it } }
 }
 
 @Composable
