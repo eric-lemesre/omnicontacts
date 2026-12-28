@@ -1177,6 +1177,31 @@ mod tests {
         Ok(id)
     }
 
+    // [utest->req~relations-sans-fiche~1]
+    #[test]
+    fn un_code_de_relation_s_affiche_traduit_et_garde_son_code() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let (alix, basile) = (
+            fiche_nommee(&coeur, "Alix")?,
+            fiche_nommee(&coeur, "Basile")?,
+        );
+
+        coeur.lier(alix.clone(), "DOMESTIC_PARTNER".to_owned(), basile)?;
+
+        let relations: Vec<(String, String)> = coeur
+            .fiche(alix)?
+            .relations
+            .into_iter()
+            .map(|r| (r.code, r.libelle))
+            .collect();
+        assert_eq!(
+            relations,
+            [("DOMESTIC_PARTNER".to_owned(), "Partenaire".to_owned())]
+        );
+        Ok(())
+    }
+
     #[test]
     fn une_relation_se_presente_par_le_nom_de_la_fiche_liee_et_survit_a_la_reouverture() -> Essai {
         let base = Base::new();

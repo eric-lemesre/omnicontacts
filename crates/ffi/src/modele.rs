@@ -718,7 +718,7 @@ pub(crate) fn fiche(fiche: &Fiche, referentiel: &Referentiel) -> FicheFfi {
             .map(|r| RelationSansFicheFfi {
                 libelle: r
                     .type_relation
-                    .map_or_else(|| "Relation".to_owned(), |t| t.libelle().to_owned()),
+                    .map_or_else(|| "Relation".to_owned(), |t| libelle_relation(&t)),
                 nom: r.nom,
             })
             .collect(),
@@ -759,12 +759,30 @@ fn canaux(fiche: &Fiche, referentiel: &Referentiel) -> Vec<CanalFfi> {
         .collect()
 }
 
+/// Libellé à afficher d'un type de relation.
+///
+/// Google et Apple nomment certains types par un code (`DOMESTIC_PARTNER`) :
+/// il se traduit ici seulement, pour que la source garde le sien.
+// [impl->req~relations-sans-fiche~1]
+fn libelle_relation(type_relation: &TypeRelation) -> String {
+    let libelle = type_relation.libelle();
+    match libelle.to_lowercase().replace(['_', ' ', '-'], "").as_str() {
+        "domesticpartner" => "Partenaire",
+        "relative" => "Famille",
+        "manager" => "Responsable",
+        "assistant" => "Assistant",
+        "referredby" => "Recommandé par",
+        _ => libelle,
+    }
+    .to_owned()
+}
+
 /// Relation traduite, avec le nom de la fiche liée.
 // [impl->req~synchronisation-relations~1]
 pub(crate) fn relation(relation: &Relation, referentiel: &Referentiel) -> RelationFfi {
     RelationFfi {
         code: relation.type_relation.jeton().to_owned(),
-        libelle: relation.type_relation.libelle().to_owned(),
+        libelle: libelle_relation(&relation.type_relation),
         fiche_id: relation.fiche.to_string(),
         nom: referentiel
             .fiche(relation.fiche)
@@ -807,8 +825,8 @@ pub(crate) fn types_relation(referentiel: &Referentiel) -> Vec<TypeRelationFfi> 
         .chain(autres)
         .map(|t| TypeRelationFfi {
             code: t.jeton().to_owned(),
-            libelle: t.libelle().to_owned(),
-            inverse: inverses.inverse(&t).map(|i| i.libelle().to_owned()),
+            libelle: libelle_relation(&t),
+            inverse: inverses.inverse(&t).map(|i| libelle_relation(&i)),
             predefini: !matches!(t, TypeRelation::Personnalise(_)),
         })
         .collect()
