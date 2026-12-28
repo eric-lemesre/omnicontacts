@@ -3,9 +3,11 @@
 // l'affaire du cœur : cet écran ne fait que demander.
 // [impl->req~liens-types~1]
 // [impl->req~reciproques-automatiques~1]
+// [impl->req~relations-sans-fiche~1]
 package fr.lemesre.unicontacts.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +50,7 @@ import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.coeur.RelationFfi
+import fr.lemesre.unicontacts.coeur.RelationSansFicheFfi
 import fr.lemesre.unicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.unicontacts.coeur.TypeRelationFfi
 import fr.lemesre.unicontacts.compte.Compte
@@ -57,6 +61,9 @@ private const val FICHES_PROPOSEES = 8
 
 /** Agrandissement du texte au-delà duquel un rang perd un portrait. */
 private const val GRANDE_POLICE = 1.3f
+
+private val PORTRAIT = 61.dp
+private val FORME_CASE = RoundedCornerShape(16.dp)
 
 @Composable
 fun SectionRelations(app: UnicontactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Unit, recharger: suspend () -> Unit) {
@@ -82,16 +89,23 @@ fun SectionRelations(app: UnicontactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Un
     TitreBloc("Relations")
     Bloc {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            // Une dernière case, « Gérer », ferme la grille : elle ajoute et retire.
+            // Les personnes sans fiche suivent celles qui en ont une ; une dernière
+            // case, « Gérer », ferme la grille : elle ajoute et retire.
             val parRang = if (LocalDensity.current.fontScale > GRANDE_POLICE) 3 else 4
-            val cases: List<RelationFfi?> = fiche.relations + null
+            val cases: List<Any?> = fiche.relations + fiche.relationsSansFiche + null
             cases.chunked(parRang).forEach { rang ->
                 Row(Modifier.fillMaxWidth()) {
                     rang.forEach { relation ->
-                        if (relation != null) {
-                            CaseRelation(relation, Modifier.weight(1f)) { ouvrir(Ecran.Fiche(relation.ficheId)) }
-                        } else {
-                            CaseGerer(vide = fiche.relations.isEmpty(), Modifier.weight(1f)) {
+                        when (relation) {
+                            is RelationFfi -> CaseRelation(
+                                relation.libelle,
+                                relation.nom,
+                                Modifier.weight(1f).clip(FORME_CASE).clickable { ouvrir(Ecran.Fiche(relation.ficheId)) },
+                            ) { Portrait(relation.ficheId, relation.nom, PORTRAIT) }
+                            is RelationSansFicheFfi -> CaseRelation(relation.libelle, relation.nom, Modifier.weight(1f)) {
+                                PortraitSansFiche()
+                            }
+                            else -> CaseGerer(vide = fiche.relations.isEmpty(), Modifier.weight(1f)) {
                                 if (fiche.relations.isEmpty()) ajout = true else gestion = true
                             }
                         }
@@ -124,16 +138,16 @@ fun SectionRelations(app: UnicontactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Un
     }
 }
 
-/** Personne liée : son portrait, le lien, puis son nom ; la toucher ouvre sa fiche. */
+/** Personne liée : son portrait, le lien, puis son nom. */
 @Composable
-private fun CaseRelation(relation: RelationFfi, modifier: Modifier, onClick: () -> Unit) {
+private fun CaseRelation(libelle: String, nom: String, modifier: Modifier, portrait: @Composable () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(4.dp),
+        modifier.semantics(mergeDescendants = true) {}.padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Portrait(relation.ficheId, relation.nom, 61.dp)
+        portrait()
         Text(
-            relation.libelle,
+            libelle,
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -142,7 +156,7 @@ private fun CaseRelation(relation: RelationFfi, modifier: Modifier, onClick: () 
         )
         // Deux lignes : coupés à une seule, les prénoms d'une même famille se confondent.
         Text(
-            relation.nom,
+            nom,
             fontSize = 14.sp,
             lineHeight = 17.sp,
             textAlign = TextAlign.Center,
@@ -152,14 +166,30 @@ private fun CaseRelation(relation: RelationFfi, modifier: Modifier, onClick: () 
     }
 }
 
+/** Portrait neutre : la personne n'a pas de fiche à ouvrir. Décoratif. */
+@Composable
+private fun PortraitSansFiche() {
+    Box(
+        Modifier.size(PORTRAIT).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            Icones.Personne,
+            contentDescription = null,
+            Modifier.size(PORTRAIT * 0.55f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun CaseGerer(vide: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick).padding(4.dp),
+        modifier.clip(FORME_CASE).clickable(role = Role.Button, onClick = onClick).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(61.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            Modifier.size(PORTRAIT).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) { Icon(if (vide) Icones.Ajouter else Icones.Modifier, contentDescription = null, Modifier.size(24.dp)) }
         Text(if (vide) "Ajouter" else "Gérer", fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))

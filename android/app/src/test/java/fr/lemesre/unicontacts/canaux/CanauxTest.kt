@@ -18,6 +18,7 @@ class CanauxTest {
         champs = listOf(ChampValeursFfi(ChampFfi.TELEPHONE, numeros.map { ValeurFfi(it, emptyList(), "Nextcloud", 0L) })),
         sources = emptyList(),
         relations = emptyList(),
+        relationsSansFiche = emptyList(),
         estMoi = false,
         groupes = emptyList(),
         dates = emptyList(),

@@ -142,6 +142,8 @@ pub struct FicheFfi {
     pub sources: Vec<String>,
     /// Relations vers d'autres fiches, dans leur ordre.
     pub relations: Vec<RelationFfi>,
+    /// Relations connues par un simple nom, sans fiche liée.
+    pub relations_sans_fiche: Vec<RelationSansFicheFfi>,
     /// Vrai pour la fiche du propriétaire.
     pub est_moi: bool,
     /// Groupes de la fiche, par leur chemin.
@@ -272,6 +274,15 @@ pub struct RelationFfi {
     /// Identifiant de la fiche liée.
     pub fiche_id: String,
     /// Nom de la fiche liée.
+    pub nom: String,
+}
+
+/// Relation vers une personne qui n'a pas de fiche.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RelationSansFicheFfi {
+    /// Libellé du type ; « Relation » si la source n'en donne pas.
+    pub libelle: String,
+    /// Nom de la personne, tel que la source l'écrit.
     pub nom: String,
 }
 
@@ -699,6 +710,17 @@ pub(crate) fn fiche(fiche: &Fiche, referentiel: &Referentiel) -> FicheFfi {
             .relations(fiche.id())
             .iter()
             .map(|r| relation(r, referentiel))
+            .collect(),
+        // [impl->req~relations-sans-fiche~1]
+        relations_sans_fiche: referentiel
+            .relations_sans_fiche(fiche.id())
+            .into_iter()
+            .map(|r| RelationSansFicheFfi {
+                libelle: r
+                    .type_relation
+                    .map_or_else(|| "Relation".to_owned(), |t| t.libelle().to_owned()),
+                nom: r.nom,
+            })
             .collect(),
         est_moi: referentiel.moi() == Some(fiche.id()),
         groupes: fiche.textes(Champ::Groupes),

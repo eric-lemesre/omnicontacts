@@ -79,6 +79,35 @@ Covers:
 
 Needs: impl, utest
 
+## Relations sans fiche
+
+`req~relations-sans-fiche~1`
+**Statut : approuvée**
+
+Là où une source donne à une fiche une relation par un nom qu'aucune fiche ne
+porte seule, le système DOIT afficher cette relation, avec son type et ce
+nom, parmi les relations de la fiche.
+
+Rationale:
+D-2026-12-06. La relation était conservée pour la source, mais l'utilisateur
+ne la voyait pas : il la croyait perdue.
+
+Critères d'acceptation :
+
+- Étant donné une carte « mère : Basile » sans fiche « Basile », quand la
+  fiche est affichée, alors « Parent, Basile » y figure sans mener à une
+  fiche.
+- Étant donné deux fiches « Basile », quand la fiche est affichée, alors la
+  relation y figure sans être reliée à l'une d'elles.
+- Étant donné une relation qui ne porte qu'un identifiant inconnu, quand la
+  fiche est affichée, alors elle n'y figure pas.
+
+Covers:
+
+- feat~relations-entre-contacts~1
+
+Needs: impl, utest, mtest
+
 ## Section « Proches »
 
 `req~section-proches~1`

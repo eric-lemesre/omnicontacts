@@ -23,6 +23,7 @@ class LignesContactsTest {
         champs = champs.map { ChampValeursFfi(it.first, it.second) },
         sources = listOf("Nextcloud", "Google"),
         relations = emptyList(),
+        relationsSansFiche = emptyList(),
         estMoi = false,
         groupes = emptyList(),
         dates = emptyList(),

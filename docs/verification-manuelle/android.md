@@ -129,6 +129,20 @@ ouvre sa fiche ; rien n'est coupé ni illisible.
 Covers:
 - req~presentation-des-contacts~1
 
+## Une relation sans fiche s'affiche par son nom
+
+`mtest~relations-sans-fiche-sur-l-appareil~1`
+
+**Geste** — synchroniser un carnet dont une carte porte une relation vers une
+personne absente du carnet et une autre vers une personne présente ; ouvrir
+la fiche, toucher chacune des deux.
+
+**Critère** — les deux figurent dans la grille, lien puis nom ; la personne
+absente a un portrait neutre et ne s'ouvre pas, l'autre ouvre sa fiche.
+
+Covers:
+- req~relations-sans-fiche~1
+
 ## Une fiche se consulte, puis se modifie à part
 
 `mtest~consultation-avant-edition-sur-l-appareil~1`
