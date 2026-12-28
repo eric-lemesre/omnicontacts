@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.canaux.DetectionCanaux
 import fr.lemesre.unicontacts.canaux.LecteurMessageries
+import fr.lemesre.unicontacts.canaux.Lieux
 import fr.lemesre.unicontacts.canaux.Numeros.lisible
 import fr.lemesre.unicontacts.coeur.CanalFfi
 import fr.lemesre.unicontacts.coeur.ChampFfi
@@ -47,6 +49,8 @@ import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.coeur.SourceFfi
 import fr.lemesre.unicontacts.compte.Compte
+import fr.lemesre.unicontacts.partage.Partage
+import fr.lemesre.unicontacts.partage.Raccourci
 import fr.lemesre.unicontacts.synchro.LignesContacts
 import kotlinx.coroutines.launch
 
@@ -77,6 +81,8 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
     var suppression by remember { mutableStateOf<List<SourceFfi>?>(null) }
     var origines by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var partage by remember { mutableStateOf(false) }
+    var raccourci by remember { mutableStateOf(false) }
     val portee = rememberCoroutineScope()
     val contexte = LocalContext.current
 
@@ -116,11 +122,27 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
             BarreBasse {
                 ActionBasse(Icones.Modifier, "Modifier") { ouvrir(Ecran.Edition(id)) }
                 Box(Modifier.weight(1f)) {
+                    Row { ActionBasse(Icones.Partager, "Partager") { partage = true } }
+                    EntreesMenu(
+                        partage,
+                        listOf<Pair<String, () -> Unit>>(
+                            "Fichier vCard (VCF)" to {
+                                agir {
+                                    val fichier = horsInterface { Partage.ecrire(contexte, lue.nom, app.coeur.carteAPartager(id)) }
+                                    Partage.partagerCarte(contexte, fichier)
+                                }
+                            },
+                            "Texte" to { Partage.partagerTexte(contexte, Partage.texte(lue)) },
+                        ),
+                    ) { partage = false }
+                }
+                Box(Modifier.weight(1f)) {
                     Row { ActionBasse(Icones.Plus, "Plus") { menu = true } }
                     EntreesMenu(
                         menu,
                         listOf<Pair<String, () -> Unit>>(
                             "Supprimer" to { agir { suppression = horsInterface { app.coeur.sourcesDeSuppression(id) } } },
+                            "Ajouter à l'écran d'accueil" to { raccourci = true },
                             (if (lue.estMoi) "Ce n'est pas moi" else "C'est moi") to {
                                 agir {
                                     horsInterface { app.coeur.designerMoi(if (lue.estMoi) null else id) }
@@ -163,15 +185,23 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                     }
                 }
             }
-            SectionCanaux(app, lue, detectes, recharger = { charger() })
+            SectionCanaux(app, lue, detectes, onPreferes = { ouvrir(Ecran.MoyensPreferes(id)) }, recharger = { charger() })
             SectionRelations(app, lue, ouvrir, recharger = { charger() })
-            SectionInformations(lue)
+            SectionInformations(lue) { message = it }
             SectionGroupes(app, lue, recharger = { charger() })
             SectionDates(app, lue, recharger = { charger() })
             BoutonPilule("Sources et origine des valeurs") { origines = true }
         }
     }
 
+    if (raccourci) fiche?.let { lue ->
+        DialogueRaccourci(lue, onAnnuler = { raccourci = false }) { canal ->
+            raccourci = false
+            agir {
+                if (!horsInterface { Raccourci.demander(app, lue, canal) }) message = "L'écran d'accueil n'accepte pas de raccourci"
+            }
+        }
+    }
     if (origines) fiche?.let { DialogueOrigines(it) { origines = false } }
     suppression?.let { possibles ->
         DialogueSuppression(possibles, onAnnuler = { suppression = null }) { choisies ->
@@ -186,21 +216,58 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
 }
 
 @Composable
-private fun SectionInformations(fiche: FicheFfi) {
+private fun SectionInformations(fiche: FicheFfi, signaler: (String?) -> Unit) {
+    val contexte = LocalContext.current
     val lignes = INFORMATIONS.flatMap { (champ, nom) ->
-        fiche.champs.filter { it.champ == champ }.flatMap { it.valeurs }.map { nom to partiesLisibles(champ, it.texte) }
+        fiche.champs.filter { it.champ == champ }.flatMap { it.valeurs }.map { Triple(champ, nom, it) }
     }
     if (lignes.isEmpty()) return
     TitreBloc("Informations")
     Bloc {
-        lignes.forEachIndexed { rang, (nom, texte) ->
+        lignes.forEachIndexed { rang, (champ, nom, valeur) ->
             if (rang > 0) Filet()
-            Column(Modifier.padding(horizontal = MARGE_CONTENU, vertical = 14.dp)) {
-                Text(nom, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SelectionContainer { Text(texte, fontSize = 18.sp) }
+            val texte = partiesLisibles(champ, valeur.texte)
+            val type = nomDuType(champ, valeur.types)?.takeIf { it != "Autre" }
+            Row(Modifier.padding(start = MARGE_CONTENU, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(vertical = 14.dp)) {
+                    Text(listOfNotNull(nom, type).joinToString(" · "), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SelectionContainer { Text(texte, fontSize = 18.sp) }
+                }
+                if (champ == ChampFfi.ADRESSE) {
+                    val carte = Lieux.carte(valeur.texte)
+                    BoutonRond(Icones.Lieu, BLEU, "Voir $texte sur une carte") { signaler(Lieux.ouvrir(contexte, carte)) }
+                    BoutonRond(Icones.Itineraire, VERT, "Itinéraire vers $texte") {
+                        // Sans application de guidage, la carte du lieu.
+                        signaler(Lieux.ouvrir(contexte, Lieux.itineraire(valeur.texte), carte))
+                    }
+                }
             }
         }
     }
+}
+
+/** Ce que fera le raccourci : ouvrir la fiche, ou un numéro pour l'appeler ou lui écrire. */
+@Composable
+private fun DialogueRaccourci(fiche: FicheFfi, onAnnuler: () -> Unit, onChoix: (CanalFfi?) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onAnnuler,
+        title = { Text("Raccourci à ajouter") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                val choix = listOf("Ouvrir la fiche" to null) + Raccourci.canaux(fiche).map { canal ->
+                    (if (canal.code == "appel") "Appeler " else "Écrire à ") + lisible(canal.identifiant) to canal
+                }
+                choix.forEach { (nom, canal) ->
+                    Text(
+                        nom,
+                        fontSize = 17.sp,
+                        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onChoix(canal) }.padding(vertical = 14.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
+    )
 }
 
 /** Sources de la fiche, et provenance de chaque valeur. */

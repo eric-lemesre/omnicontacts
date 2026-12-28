@@ -202,7 +202,7 @@ private val TEINTES = listOf(
 )
 
 /** Teinte stable d'une fiche, tirée de son identifiant. */
-private fun teinte(id: String): Color = TEINTES[Math.floorMod(id.hashCode(), TEINTES.size)]
+fun teinte(id: String): Color = TEINTES[Math.floorMod(id.hashCode(), TEINTES.size)]
 
 /** Application dont les portraits montrent les photos ; sans elle, ils portent l'initiale. */
 val LocalApplication = staticCompositionLocalOf<UnicontactsApp?> { null }

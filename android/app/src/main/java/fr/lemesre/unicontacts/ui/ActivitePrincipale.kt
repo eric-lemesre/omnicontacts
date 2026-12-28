@@ -24,11 +24,12 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.compte.Compte
+import fr.lemesre.unicontacts.partage.Raccourci
+import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.Serializable
 
 /** Écran affiché ; sérialisable, pour survivre à une rotation. */
 sealed interface Ecran : Serializable {
@@ -38,6 +39,7 @@ sealed interface Ecran : Serializable {
 
     /** Saisie d'une fiche ; sans identifiant, d'une fiche nouvelle. */
     data class Edition(val id: String?) : Ecran
+    data class MoyensPreferes(val id: String) : Ecran
     data object Sources : Ecran
     data object AjoutCarnet : Ecran
     data class Retrait(val id: String, val nom: String) : Ecran
@@ -70,7 +72,7 @@ class ActivitePrincipale : ComponentActivity() {
         setContent {
             ThemeUnicontacts {
                 DemandePermissions()
-                CompositionLocalProvider(LocalApplication provides app) { Navigation(app) }
+                CompositionLocalProvider(LocalApplication provides app) { Navigation(app, intent.getStringExtra(Raccourci.FICHE)) }
             }
         }
     }
@@ -101,10 +103,11 @@ private fun DemandePermissions() {
     }
 }
 
+/** Pile d'écrans ; [fiche] : celle qu'un raccourci demande d'ouvrir. */
 @Composable
-private fun Navigation(app: UnicontactsApp) {
-    var pile by rememberSaveable { mutableStateOf(listOf(Visite(0, Ecran.Liste))) }
-    var visites by rememberSaveable { mutableIntStateOf(1) }
+private fun Navigation(app: UnicontactsApp, fiche: String?) {
+    var pile by rememberSaveable { mutableStateOf(listOfNotNull(Visite(0, Ecran.Liste), fiche?.let { Visite(1, Ecran.Fiche(it)) })) }
+    var visites by rememberSaveable { mutableIntStateOf(2) }
     val visiter = { ecran: Ecran -> Visite(visites++, ecran) }
     val ouvrir: (Ecran) -> Unit = { pile = pile + visiter(it) }
     // Chaque écran de la pile garde son état : la liste se retrouve où on l'a laissée.
@@ -133,6 +136,7 @@ private fun Affichage(app: UnicontactsApp, ecran: Ecran, ouvrir: (Ecran) -> Unit
         is Ecran.Edition -> EcranEdition(app, ecran.id, retour) { cree ->
             if (ecran.id == null) remplacer(Ecran.Fiche(cree)) else retour()
         }
+        is Ecran.MoyensPreferes -> EcranMoyensPreferes(app, ecran.id, retour)
         Ecran.Sources -> EcranSources(app, ouvrir, retour)
         Ecran.AjoutCarnet -> EcranAjoutCarnet(app, retour)
         is Ecran.Retrait -> EcranRetrait(app, ecran.id, ecran.nom, retour)

@@ -4,7 +4,6 @@
 // [impl->req~actions-triees-par-preference~2]
 // [impl->req~detection-assistee-canaux~2]
 // [impl->req~note-par-canal~1]
-// [impl->req~classements-pro-perso~2]
 package fr.lemesre.unicontacts.ui
 
 import android.content.ActivityNotFoundException
@@ -18,11 +17,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -35,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -74,11 +71,10 @@ private val MESSAGERIES = listOf("whatsapp" to "WhatsApp", "signal" to "Signal",
 val CANAUX_FILTRABLES = listOf("appel" to "Appel", "sms" to "SMS", "email" to "E-mail") + MESSAGERIES
 
 @Composable
-fun SectionCanaux(app: UnicontactsApp, fiche: FicheFfi, detectes: List<CanalFfi>, recharger: suspend () -> Unit) {
+fun SectionCanaux(app: UnicontactsApp, fiche: FicheFfi, detectes: List<CanalFfi>, onPreferes: () -> Unit, recharger: suspend () -> Unit) {
     val contexte = LocalContext.current
     val portee = rememberCoroutineScope()
     var ajout by remember { mutableStateOf(false) }
-    var classement by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<CanalFfi?>(null) }
     var details by remember { mutableStateOf<List<CanalFfi>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -108,7 +104,7 @@ fun SectionCanaux(app: UnicontactsApp, fiche: FicheFfi, detectes: List<CanalFfi>
         message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
         FlowRow(Modifier.padding(horizontal = 12.dp)) {
             TextButton(onClick = { ajout = true }) { Text("Ajouter une messagerie") }
-            TextButton(onClick = { classement = true }, enabled = fiche.canaux.isNotEmpty()) { Text("Moyens préférés") }
+            TextButton(onClick = onPreferes, enabled = fiche.canaux.isNotEmpty()) { Text("Moyens préférés") }
         }
     }
 
@@ -140,15 +136,6 @@ fun SectionCanaux(app: UnicontactsApp, fiche: FicheFfi, detectes: List<CanalFfi>
         DialogueNote(canal, onAnnuler = { note = null }) { texte ->
             note = null
             modifier { app.coeur.annoterCanal(fiche.id, canal.cle, texte) }
-        }
-    }
-    if (classement) {
-        DialogueClassements(fiche, onAnnuler = { classement = false }) { pro, perso ->
-            classement = false
-            modifier {
-                app.coeur.classerCanaux(fiche.id, true, pro)
-                app.coeur.classerCanaux(fiche.id, false, perso)
-            }
         }
     }
 }
@@ -183,10 +170,27 @@ fun ouvrirCanal(contexte: Context, canal: CanalFfi): String? {
     }
 }
 
+/** Fonds des boutons ronds, assez soutenus pour une icône blanche. */
+val VERT = Color(0xFF14804A)
+val BLEU = Color(0xFF1F6FC2)
+
+/** Bouton rond d'une action, à la taille de ceux des canaux. */
+@Composable
+fun BoutonRond(icone: ImageVector, fond: Color, libelle: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = libelle },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(36.dp).clip(CircleShape).background(fond), contentAlignment = Alignment.Center) {
+            Icon(icone, contentDescription = null, Modifier.size(18.dp), tint = Color.White)
+        }
+    }
+}
+
 /** Fond du bouton d'un canal ; l'icône y est blanche. */
 private fun couleur(canal: CanalFfi): Color = when (canal.code) {
-    "appel" -> Color(0xFF14804A)
-    "sms" -> Color(0xFF1F6FC2)
+    "appel" -> VERT
+    "sms" -> BLEU
     "email" -> Color(0xFF6B6B70)
     else -> Color(0xFF7059BF)
 }
@@ -194,9 +198,6 @@ private fun couleur(canal: CanalFfi): Color = when (canal.code) {
 /** Bouton rond d'un canal ; une messagerie porte l'icône de son application, à défaut son initiale. */
 @Composable
 fun BoutonCanal(canal: CanalFfi, taille: Dp, onClick: () -> Unit) {
-    val paquets = LocalContext.current.packageManager
-    val cote = with(LocalDensity.current) { taille.roundToPx() }
-    val application = remember(canal.code, cote) { ApplicationsMessageries.icone(paquets, canal.code, cote)?.asImageBitmap() }
     Box(
         Modifier.size(48.dp).clip(CircleShape).clickable(
             role = Role.Button,
@@ -204,7 +205,16 @@ fun BoutonCanal(canal: CanalFfi, taille: Dp, onClick: () -> Unit) {
             onClick = onClick,
         ).semantics { contentDescription = "${canal.libelle} ${lisible(canal.identifiant)}" },
         contentAlignment = Alignment.Center,
-    ) {
+    ) { PastilleCanal(canal, taille) }
+}
+
+/** Icône ronde d'un canal, décorative : le canal est toujours nommé à côté ou par son bouton. */
+@Composable
+fun PastilleCanal(canal: CanalFfi, taille: Dp) {
+    val paquets = LocalContext.current.packageManager
+    val cote = with(LocalDensity.current) { taille.roundToPx() }
+    val application = remember(canal.code, cote) { ApplicationsMessageries.icone(paquets, canal.code, cote)?.asImageBitmap() }
+    Box(contentAlignment = Alignment.Center) {
         if (application != null) {
             Image(application, contentDescription = null, Modifier.size(taille).clip(CircleShape))
             return@Box
@@ -226,7 +236,7 @@ fun BoutonCanal(canal: CanalFfi, taille: Dp, onClick: () -> Unit) {
 }
 
 /** Type sous lequel la fiche range un numéro ou un e-mail : « Mobile », « E-mail pro. »… ; null s'il n'en dit rien. */
-private fun typeDe(fiche: FicheFfi, canaux: List<CanalFfi>): String? {
+fun typeDe(fiche: FicheFfi, canaux: List<CanalFfi>): String? {
     val identifiants = canaux.map { it.identifiant }
     for (champ in listOf(ChampFfi.TELEPHONE, ChampFfi.EMAIL)) {
         val valeur = fiche.champs.filter { it.champ == champ }.flatMap { it.valeurs }.firstOrNull { it.texte in identifiants } ?: continue
@@ -364,45 +374,6 @@ private fun DialogueNote(canal: CanalFfi, onAnnuler: () -> Unit, onConfirmer: (S
         title = { Text("Note — ${canal.libelle} ${lisible(canal.identifiant)}") },
         text = { OutlinedTextField(texte, { texte = it }, label = { Text("Note (vide : aucune)") }) },
         confirmButton = { TextButton(onClick = { onConfirmer(texte) }) { Text("Enregistrer") } },
-        dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
-    )
-}
-
-/**
- * Classements pro et perso : on touche les canaux dans l'ordre de
- * préférence ; un classement vide laisse l'autre valoir pour les deux.
- */
-@Composable
-private fun DialogueClassements(fiche: FicheFfi, onAnnuler: () -> Unit, onConfirmer: (List<String>, List<String>) -> Unit) {
-    val pro = remember { mutableStateListOf<String>().apply { addAll(fiche.classementPro) } }
-    val perso = remember { mutableStateListOf<String>().apply { addAll(fiche.classementPerso) } }
-    AlertDialog(
-        onDismissRequest = onAnnuler,
-        title = { Text("Moyens préférés") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    "Comment préférez-vous joindre cette personne ? Le premier choix porte une étoile ★ sur sa fiche. " +
-                        "Si une liste reste vide, l'autre vaut pour les deux.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                )
-                listOf("Pour le travail" to pro, "En privé" to perso).forEach { (titre, ordre) ->
-                    Text("$titre : touchez dans l'ordre", style = MaterialTheme.typography.titleSmall)
-                    fiche.canaux.forEach { canal ->
-                        val rang = ordre.indexOf(canal.cle)
-                        Text(
-                            (if (rang >= 0) "${rang + 1}. " else "—  ") + "${canal.libelle} ${lisible(canal.identifiant)}",
-                            // 48 dp au moins : plus serrées, on touche la ligne voisine.
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                if (rang >= 0) ordre.remove(canal.cle) else ordre.add(canal.cle)
-                            }.heightIn(min = 48.dp).wrapContentHeight(),
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = { onConfirmer(pro.toList(), perso.toList()) }) { Text("Enregistrer") } },
         dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
     )
 }

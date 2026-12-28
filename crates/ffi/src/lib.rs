@@ -31,7 +31,7 @@ use unicontacts_core::reglages::{Direction, Reglages};
 use unicontacts_core::relations::{RelationSansFiche, TypeRelation};
 use unicontacts_core::retrait::Sort;
 use unicontacts_core::stockage::Stockage;
-use unicontacts_core::vcard::Version;
+use unicontacts_core::vcard::{Carte, Version};
 use unicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 
 pub use modele::{
@@ -203,6 +203,22 @@ impl Coeur {
             .fiche(identifiant(&id, "fiche")?)
             .ok_or_else(|| ErreurFfi::Introuvable(format!("fiche {id}")))?;
         Ok(modele::fiche(fiche, &etat.referentiel))
+    }
+
+    /// Carte vCard d'une fiche, à remettre à un tiers : sans note, groupes,
+    /// relations ni identifiant.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas.
+    // [impl->req~partage-d-un-contact~1]
+    pub fn carte_a_partager(&self, id: String) -> Result<String, ErreurFfi> {
+        let etat = self.verrou()?;
+        let fiche = etat
+            .referentiel
+            .fiche(identifiant(&id, "fiche")?)
+            .ok_or_else(|| ErreurFfi::Introuvable(format!("fiche {id}")))?;
+        Ok(Carte::a_partager(fiche).ecrire())
     }
 
     /// Crée une fiche vide et rend son identifiant.
@@ -1579,6 +1595,31 @@ mod tests {
                 ("+33639980000".to_owned(), vec!["cell".to_owned()]),
                 ("+33639980001".to_owned(), Vec::new())
             ]
+        );
+        Ok(())
+    }
+
+    // [utest->req~partage-d-un-contact~1]
+    #[test]
+    fn une_carte_partagee_tait_ce_qui_est_au_proprietaire() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = fiche_nommee(&coeur, "Alix")?;
+        let amie = fiche_nommee(&coeur, "Basile")?;
+        coeur.modifier_fiche(
+            id.clone(),
+            ChampFfi::Telephone,
+            vec!["+33639980000".to_owned()],
+        )?;
+        coeur.modifier_fiche(id.clone(), ChampFfi::Note, vec!["code 1234".to_owned()])?;
+        coeur.ranger(id.clone(), vec!["Travail".to_owned()])?;
+        coeur.lier(id.clone(), "ami".to_owned(), amie)?;
+
+        let carte = coeur.carte_a_partager(id)?;
+
+        assert_eq!(
+            carte,
+            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Alix\r\nTEL:+33639980000\r\nN:;;;;\r\nEND:VCARD\r\n"
         );
         Ok(())
     }

@@ -1,0 +1,58 @@
+// [utest->req~partage-d-un-contact~1]
+// [utest->req~raccourci-d-accueil~1]
+package fr.lemesre.unicontacts.partage
+
+import fr.lemesre.unicontacts.coeur.CanalFfi
+import fr.lemesre.unicontacts.coeur.ChampFfi
+import fr.lemesre.unicontacts.coeur.ChampValeursFfi
+import fr.lemesre.unicontacts.coeur.FicheFfi
+import fr.lemesre.unicontacts.coeur.ValeurFfi
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class PartageTest {
+    private fun champ(champ: ChampFfi, texte: String, vararg types: String) =
+        ChampValeursFfi(champ, listOf(ValeurFfi(texte, types.toList(), "Serveur", 0L)))
+
+    private fun canal(code: String) = CanalFfi("$code:01", code, code, "01", null, false, false, false)
+
+    private val fiche = FicheFfi(
+        id = "a",
+        nom = "Alix Exemple",
+        champs = listOf(
+            champ(ChampFfi.NOTE, "code 1234"),
+            champ(ChampFfi.TELEPHONE, "+33639980000", "cell"),
+            champ(ChampFfi.ADRESSE, ";;1 rue du Port\\, B;Lille;;59000;", "home"),
+        ),
+        sources = emptyList(),
+        relations = emptyList(),
+        relationsSansFiche = emptyList(),
+        estMoi = false,
+        groupes = listOf("Travail"),
+        dates = emptyList(),
+        canaux = listOf(canal("appel"), canal("sms"), canal("signal")),
+        classementPro = emptyList(),
+        classementPerso = emptyList(),
+    )
+
+    @Test
+    fun `le texte partage porte les coordonnees sans la note ni les groupes`() {
+        assertEquals(
+            "Alix Exemple\nMobile : +33639980000\nPerso. : 1 rue du Port, B, Lille, 59000",
+            Partage.texte(fiche) { it },
+        )
+    }
+
+    @Test
+    fun `un nom de fichier ne sort pas de son dossier`() {
+        assertEquals(listOf("Élodie D Arc.vcf", "etc passwd.vcf", "contact.vcf"), listOf("Élodie D'Arc", "../etc/passwd", "//").map(Partage::nomFichier))
+    }
+
+    @Test
+    fun `seuls l appel et le sms ont un raccourci, chacun sous sa cle`() {
+        val canaux = Raccourci.canaux(fiche)
+
+        assertEquals(listOf("appel", "sms"), canaux.map { it.code })
+        assertEquals(3, (canaux + null).map { Raccourci.cle("a", it) }.toSet().size)
+    }
+}

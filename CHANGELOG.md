@@ -7,6 +7,10 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Adresse d'une fiche ouverte sur une carte ou en itinéraire, dans l'application
+  de cartes du téléphone (D-2026-12-15).
+- Partage d'un contact en vCard ou en texte, sans note, groupes ni relations, et
+  raccourci d'un contact sur l'écran d'accueil (D-2026-12-14).
 - Fichiers repris d'alm-forge déclarés dans `tools/gabarit.txt` et vérifiés
   par la porte `tools/gabarit.sh` : une copie identique ne se modifie plus sur
   place, les corrections arrivent du gabarit (ADR-0024 du gabarit).
@@ -125,6 +129,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 - Une date se choisit par des roulettes (jour, mois, année facultative) au lieu
   de se taper, et son type se change au-dessus d'elle (D-2026-12-13).
+- « Moyens préférés » devient un écran bâti comme « Modifier » : une liste pour
+  le travail, une pour le privé, avec icônes et types.
 - Suites de la revue de la PR 16 (`docs/revues/`) : le mot de passe ne part
   plus vers un carnet annoncé sur un autre domaine ; un type du serveur n'est
   plus effacé par une valeur sans type ; une saisie n'écrase plus ce qu'une

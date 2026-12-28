@@ -216,7 +216,7 @@ private fun Formulaire(app: UnicontactsApp, id: String?, saisie: Saisie, changer
 
 /** Bloc du formulaire : son icône à gauche, son contenu aligné à droite d'elle. */
 @Composable
-private fun BlocSaisie(icone: ImageVector, contenu: @Composable () -> Unit) {
+fun BlocSaisie(icone: ImageVector, contenu: @Composable () -> Unit) {
     Bloc {
         Row(Modifier.padding(start = MARGE_CONTENU, end = 8.dp)) {
             Icon(
@@ -451,7 +451,7 @@ private fun LigneRetirable(nature: String, valeur: String, modifier: () -> Unit,
 }
 
 @Composable
-private fun BoutonRetirer(libelle: String, retirer: () -> Unit) {
+fun BoutonRetirer(libelle: String, retirer: () -> Unit) {
     IconButton(onClick = retirer) {
         Icon(Icones.Retirer, contentDescription = libelle, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.error)
     }
@@ -459,7 +459,7 @@ private fun BoutonRetirer(libelle: String, retirer: () -> Unit) {
 
 /** Action d'un bloc, sur toute sa largeur. */
 @Composable
-private fun LigneAction(texte: String, icone: ImageVector? = Icones.Ajouter, action: () -> Unit) {
+fun LigneAction(texte: String, icone: ImageVector? = Icones.Ajouter, action: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = action).padding(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

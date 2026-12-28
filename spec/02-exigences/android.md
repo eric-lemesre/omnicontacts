@@ -231,3 +231,90 @@ Covers:
 - feat~integration-android~1
 
 Needs: impl, utest, mtest
+
+## Partager un contact
+
+`req~partage-d-un-contact~1`
+
+**Statut : approuvée**
+
+Quand l'utilisateur partage une fiche, le système DOIT remettre à
+l'application qu'il choisit une carte vCard ou un texte portant les
+coordonnées de cette fiche, sans sa note, ses groupes ni ses
+relations.
+
+Rationale:
+D-2026-12-14. Le destinataire a besoin des coordonnées ; la note, les groupes
+et les relations disent ce que le propriétaire pense ou sait d'autres
+personnes.
+
+Critères d'acceptation :
+
+- Étant donné une fiche avec un numéro, une note et un groupe, quand elle est
+  partagée en vCard, alors la carte porte le numéro, et ni la note ni le
+  groupe.
+- Étant donné la même fiche, quand elle est partagée en texte, alors chaque
+  coordonnée se lit sur une ligne, avec son type ; les dates restent à la
+  carte.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
+## Raccourci sur l'écran d'accueil
+
+`req~raccourci-d-accueil~1`
+
+**Statut : approuvée**
+
+Quand l'utilisateur ajoute une fiche à l'écran d'accueil, le système DOIT lui
+laisser choisir ce que fera le raccourci : ouvrir la fiche, préparer un appel
+ou préparer un message vers un de ses numéros.
+
+Rationale:
+D-2026-12-14. L'appel passe par le composeur : un toucher involontaire
+n'appelle personne.
+
+Critères d'acceptation :
+
+- Étant donné une fiche à deux numéros, quand l'utilisateur ajoute un
+  raccourci, alors chaque numéro se propose pour l'appel et pour le message.
+- Étant donné un raccourci d'appel, quand l'utilisateur le touche, alors le
+  composeur s'ouvre sur le numéro sans appeler.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
+## Voir une adresse sur une carte
+
+`req~adresse-sur-une-carte~1`
+
+**Statut : approuvée**
+
+Quand l'utilisateur touche l'action « carte » ou « itinéraire » d'une adresse,
+le système DOIT ouvrir une application de cartes du téléphone sur cette
+adresse, ou sur l'itinéraire qui y mène.
+
+Rationale:
+D-2026-12-15. L'application est celle que l'utilisateur choisit ; unicontacts
+ne transmet l'adresse à aucun service de lui-même.
+
+Critères d'acceptation :
+
+- Étant donné une adresse avec rue, code postal, ville et complément, quand
+  elle s'ouvre sur une carte, alors la recherche porte la rue, le code postal
+  et la ville, sans le complément.
+- Étant donné un téléphone sans application de guidage, quand l'itinéraire est
+  demandé, alors la carte du lieu s'ouvre ; sans application de cartes, un
+  message le dit.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
