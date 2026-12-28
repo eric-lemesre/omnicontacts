@@ -19,9 +19,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.compte.Compte
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.Serializable
 
@@ -44,6 +47,10 @@ sealed interface Ecran : Serializable {
 /** Exécute un appel au cœur hors du fil de l'interface. */
 suspend fun <T> horsInterface(appel: () -> T): T = withContext(Dispatchers.IO) { appel() }
 
+/** Création du compte : nombre d'essais, et attente entre deux, en millisecondes. */
+private const val ESSAIS_COMPTE = 20
+private const val DELAI_COMPTE = 500L
+
 class ActivitePrincipale : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -60,11 +67,18 @@ class ActivitePrincipale : ComponentActivity() {
     /**
      * Le compte est assuré à chaque retour au premier plan, et pas seulement
      * au démarrage du processus : supprimé dans les réglages pendant que
-     * l'application vivait encore, il est recréé dès sa réouverture.
+     * l'application vivait encore, il est recréé dès sa réouverture. Refusé
+     * juste après l'installation, il est redemandé quelques secondes.
      */
     override fun onStart() {
         super.onStart()
-        Compte.assurer(this)
+        lifecycleScope.launch {
+            var essais = 1
+            while (!Compte.assurer(this@ActivitePrincipale) && essais < ESSAIS_COMPTE) {
+                essais++
+                delay(DELAI_COMPTE)
+            }
+        }
     }
 }
 

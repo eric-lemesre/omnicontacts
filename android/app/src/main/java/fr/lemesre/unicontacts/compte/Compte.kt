@@ -23,18 +23,26 @@ object Compte {
     /**
      * Crée le compte s'il n'existe pas, et le rend synchronisable pour les
      * contacts, automatiquement et périodiquement.
+     *
+     * Rend faux si le système refuse encore le type de compte : juste après
+     * l'installation, l'application peut démarrer avant qu'il ait enregistré
+     * son authentificateur. L'appelant réessaie.
      */
-    fun assurer(context: Context): Account {
+    fun assurer(context: Context): Boolean {
         val gestionnaire = AccountManager.get(context)
         val compte = compte
         if (gestionnaire.getAccountsByType(TYPE).none { it.name == NOM }) {
-            gestionnaire.addAccountExplicitly(compte, null, null)
+            try {
+                gestionnaire.addAccountExplicitly(compte, null, null)
+            } catch (_: SecurityException) {
+                return false
+            }
         }
         val autorite = ContactsContract.AUTHORITY
         ContentResolver.setIsSyncable(compte, autorite, 1)
         ContentResolver.setSyncAutomatically(compte, autorite, true)
         ContentResolver.addPeriodicSync(compte, autorite, Bundle.EMPTY, PERIODE)
-        return compte
+        return true
     }
 
     /** Demande une synchronisation immédiate. */

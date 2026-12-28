@@ -21,10 +21,11 @@ un second carnet.
 
 `mtest~compte-unicontacts-visible~1`
 
-**Geste** — ouvrir l'application une première fois, puis Paramètres →
-Comptes (ou Mots de passe et comptes).
+**Geste** — ouvrir l'application une première fois, dès la fin de son
+installation, puis Paramètres → Comptes (ou Mots de passe et comptes).
 
-**Critère** — un compte « unicontacts » y figure, avec la synchronisation
+**Critère** — l'application s'ouvre sans s'arrêter ; un compte
+« unicontacts » figure dans les réglages, avec la synchronisation
 des contacts proposée ; le supprimer puis rouvrir l'application le recrée.
 
 Covers:

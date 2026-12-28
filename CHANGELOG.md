@@ -111,6 +111,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Compte d'unicontacts : supprimé dans les réglages, il est recréé dès la
   réouverture de l'application, et non plus seulement au redémarrage de
   son processus.
+- Premier lancement : ouverte aussitôt installée, avant que le téléphone ait
+  enregistré son type de compte, l'application ne s'arrête plus ; elle
+  redemande le compte jusqu'à l'obtenir.
 - Nom d'un contact modifié dans unicontacts : le téléphone montre le nom
   affiché, au lieu de l'ancien recomposé du nom structuré.
 - Écrans : la liste, les décisions et les sources se rechargent à la fin de
