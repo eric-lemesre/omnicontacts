@@ -509,7 +509,7 @@ impl Coeur {
     /// [`ErreurFfi::Refuse`] : fiche inconnue, identifiant vide ou absent de
     /// la fiche.
     // [impl->req~canaux-par-identifiant~1]
-    // [impl->req~detection-assistee-canaux~1]
+    // [impl->req~detection-assistee-canaux~2]
     pub fn declarer_canal(
         &self,
         id: String,

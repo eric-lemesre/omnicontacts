@@ -61,6 +61,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/Theme.kt:4
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/ElementsListeTest.kt:1
 
+#### `req~numeros-lisibles~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (2) :
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/canaux/Numeros.kt:3
+  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/canaux/CanauxTest.kt:4
+
 #### `req~consultation-avant-edition~1`
 
 - Niveau normatif : DOIT
@@ -111,11 +119,12 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/canaux/tests.rs:228
   - `impl` — crates/ffi/src/lib.rs:545
 
-#### `req~detection-assistee-canaux~1`
+#### `req~detection-assistee-canaux~2`
 
 - Niveau normatif : DOIT
 - Needs: impl, mtest
-- Couvertures réelles (5) :
+- Couvertures réelles (6) :
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/canaux/ApplicationsMessageries.kt:4
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/canaux/DetectionCanaux.kt:5
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/canaux/LecteurMessageries.kt:3
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranCanaux.kt:5
@@ -414,7 +423,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest
 - Couvertures réelles (9) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranFiche.kt:188
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranFiche.kt:197
   - `impl` — crates/core/src/champ.rs:117
   - `impl` — crates/core/src/fiche.rs:135
   - `impl` — crates/core/src/fiche.rs:178
@@ -836,7 +845,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-60/68 exigence(s) testable(s) couverte(s) par au moins une trace réelle (88.2 %) — 8 à couvrir.
+61/69 exigence(s) testable(s) couverte(s) par au moins une trace réelle (88.4 %) — 8 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

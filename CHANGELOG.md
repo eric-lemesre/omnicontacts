@@ -80,6 +80,10 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Relations vers une personne sans fiche : la fiche les montre, avec le nom
   que donne la source et un portrait neutre (D-2026-12-06). Les codes de
   Google, tel `DOMESTIC_PARTNER`, s'affichent en français.
+- Numéros de téléphone affichés par groupes, « +33 6 39 98 00 00 » ; la valeur
+  enregistrée ne change pas.
+- Messageries détectées (WhatsApp, Signal, Telegram) : leur icône figure à
+  côté du numéro et ouvre la conversation, sans confirmation (D-2026-12-08).
 - Relier à une fiche une relation qui n'en a pas : la toucher propose les noms
   ressemblants (D-2026-12-07).
 - Ajout d'un carnet CardDAV par son fournisseur, choisi dans une liste, ou

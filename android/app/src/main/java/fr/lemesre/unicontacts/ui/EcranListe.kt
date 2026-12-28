@@ -59,6 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
+import fr.lemesre.unicontacts.canaux.Numeros.lisible
 import fr.lemesre.unicontacts.coeur.ResumeFicheFfi
 import kotlinx.coroutines.launch
 
@@ -319,7 +320,7 @@ fun EcranRecherche(app: UnicontactsApp, filtrer: Boolean, ouvrir: (Ecran) -> Uni
                     Modifier.clip(formeLigne(rang == 0, rang == fiches.lastIndex))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
-                    LigneContact(fiche.id, fiche.nom, fiche.telephone ?: fiche.email, filet = rang != fiches.lastIndex) {
+                    LigneContact(fiche.id, fiche.nom, fiche.telephone?.let { lisible(it) } ?: fiche.email, filet = rang != fiches.lastIndex) {
                         ouvrir(Ecran.Fiche(fiche.id))
                     }
                 }

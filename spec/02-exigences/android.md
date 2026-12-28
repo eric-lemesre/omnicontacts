@@ -111,6 +111,29 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Numéros faciles à lire
+
+`req~numeros-lisibles~1`
+
+**Statut : approuvée**
+
+Quand un numéro de téléphone est affiché, le système DOIT en grouper les
+chiffres selon l'usage de son pays, sans modifier la valeur enregistrée ni
+celle qui est synchronisée.
+
+Critères d'acceptation :
+
+- Étant donné « +33639980000 », quand la fiche s'affiche, alors on lit
+  « +33 6 39 98 00 00 ».
+- Étant donné une adresse ou un pseudonyme qui contient des chiffres, quand
+  il s'affiche, alors il reste tel quel.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Consulter une fiche avant de la modifier
 
 `req~consultation-avant-edition~1`

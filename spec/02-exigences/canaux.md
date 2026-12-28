@@ -68,12 +68,27 @@ Needs: impl, utest
 
 ## Détection assistée des messageries
 
-`req~detection-assistee-canaux~1`
+`req~detection-assistee-canaux~2`
 **Statut : approuvée**
 
 Quand une messagerie installée a déclaré dans Android un contact
-correspondant à un identifiant d'une fiche, le système DOIT suggérer le canal
-correspondant, et NE DOIT l'ajouter qu'après confirmation de l'utilisateur.
+correspondant à un identifiant d'une fiche, le système DOIT présenter le canal
+correspondant à côté de cet identifiant, par l'icône de l'application
+installée, et NE DOIT l'enregistrer dans la fiche qu'à la demande de
+l'utilisateur.
+
+Rationale:
+Révision 2 (2026-12-28, D-2026-12-08) : une ligne « WhatsApp détecté pour… »
+par numéro, avec « Ajouter » et « Ignorer », encombrait chaque fiche ; une
+icône suffit à voir et à ouvrir la conversation.
+
+Critères d'acceptation :
+
+- Étant donné un numéro que WhatsApp et Signal connaissent, quand la fiche
+  est affichée, alors leurs deux icônes figurent sur la ligne du numéro, sans
+  texte ni confirmation.
+- Étant donné un canal détecté, quand l'utilisateur ne demande rien, alors il
+  n'entre ni dans les préférences ni dans le filtre par canal.
 
 Covers:
 
