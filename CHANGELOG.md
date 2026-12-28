@@ -80,6 +80,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Relations vers une personne sans fiche : la fiche les montre, avec le nom
   que donne la source et un portrait neutre (D-2026-12-06). Les codes de
   Google, tel `DOMESTIC_PARTNER`, s'affichent en français.
+- Relier à une fiche une relation qui n'en a pas : la toucher propose les noms
+  ressemblants (D-2026-12-07).
 - Ajout d'un carnet CardDAV par son fournisseur, choisi dans une liste, ou
   par l'adresse de son serveur : l'identifiant et le mot de passe suffisent,
   le carnet se trouve seul (D-2026-12-05). Les gestionnaires de mots de passe

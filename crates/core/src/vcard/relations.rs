@@ -149,9 +149,10 @@ fn ecrite(carte: &Carte, indice: usize) -> Option<Ecrite> {
 }
 
 /// Relations écrites par un nom qui n'a mené à aucune fiche : elles sont
-/// absentes de la mémoire de la copie.
+/// absentes de la mémoire de la copie. Chacune vient avec son écriture, clé
+/// de cette mémoire.
 // [impl->req~relations-sans-fiche~1]
-pub(super) fn sans_fiche(carte: &Carte, memoire: &Memoire) -> Vec<RelationSansFiche> {
+pub(super) fn sans_fiche(carte: &Carte, memoire: &Memoire) -> Vec<(String, RelationSansFiche)> {
     (0..carte.proprietes.len())
         .filter_map(|indice| {
             let ecrite = ecrite(carte, indice)?;
@@ -165,10 +166,11 @@ pub(super) fn sans_fiche(carte: &Carte, memoire: &Memoire) -> Vec<RelationSansFi
                 let types = carte.proprietes.get(indice)?.types();
                 type_apple(&format!("_$!<{}>!$_", types.first()?))
             });
-            Some(RelationSansFiche {
+            let relation = RelationSansFiche {
                 type_relation,
                 nom: nom.to_owned(),
-            })
+            };
+            Some((ecrite.rendu, relation))
         })
         .collect()
 }
@@ -188,7 +190,8 @@ pub(super) fn lire(
         compagnon,
         rendu,
     } = ecrite(carte, indice)?;
-    let type_relation = type_relation?;
+    // La mémoire d'abord : une relation reliée à la main peut être d'un type
+    // que l'écriture ne donne pas.
     if let Some(texte) = memoire.get(&rendu) {
         return Some(Lue {
             texte: texte.clone(),
@@ -196,6 +199,7 @@ pub(super) fn lire(
             rendu,
         });
     }
+    let type_relation = type_relation?;
     let fiche = if par_nom {
         annuaire.fiche_de_nom(&valeur)?
     } else {

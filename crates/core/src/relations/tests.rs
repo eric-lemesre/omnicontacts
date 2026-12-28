@@ -380,3 +380,55 @@ mod proches {
         Ok(())
     }
 }
+
+mod ressemblance {
+    use super::*;
+
+    /// Noms proposés pour une relation portée par la première fiche.
+    fn proposes(nom: &str, noms: &[&str]) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+        let (referentiel, fiches) = referentiel(noms)?;
+        let porteuse = *fiches.first().ok_or("une fiche attendue")?;
+        Ok(referentiel
+            .fiches_ressemblantes(porteuse, nom)
+            .into_iter()
+            .filter_map(|id| referentiel.fiche(id))
+            .flat_map(|f| f.textes(Champ::NomAffiche))
+            .collect())
+    }
+
+    // [utest->req~relier-une-relation~1]
+    #[test]
+    fn un_nom_se_propose_malgre_l_ordre_la_casse_les_accents_et_une_faute() -> Resultat {
+        let noms = ["Alix", "Zoé Fictive", "Élodie FICTIFE", "Basile Autre"];
+
+        assert_eq!(
+            proposes("fictive elodie", &noms)?,
+            ["Élodie FICTIFE", "Zoé Fictive"]
+        );
+        Ok(())
+    }
+
+    // [utest->req~relier-une-relation~1]
+    #[test]
+    fn un_prenom_seul_propose_les_noms_qui_le_contiennent_sauf_la_porteuse() -> Resultat {
+        let noms = [
+            "Marine Porteuse",
+            "Marine De La Fictive",
+            "Marin Fictif",
+            "Paul",
+        ];
+
+        assert_eq!(
+            proposes("Marine", &noms)?,
+            ["Marin Fictif", "Marine De La Fictive"]
+        );
+        Ok(())
+    }
+
+    // [utest->req~relier-une-relation~1]
+    #[test]
+    fn deux_mots_courts_ne_se_rejoignent_pas_a_une_lettre_pres() -> Resultat {
+        assert!(proposes("Léa", &["Alix", "Léo"])?.is_empty());
+        Ok(())
+    }
+}

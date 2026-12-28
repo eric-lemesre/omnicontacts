@@ -8,6 +8,8 @@
 // [impl->req~liens-types~1]
 // [impl->req~lien-par-identifiant-maitre~1]
 
+mod reliure;
+
 use std::collections::BTreeMap;
 
 use crate::champ::{Champ, Provenance, Valeur};
@@ -182,6 +184,9 @@ pub enum ErreurRelation {
     /// Le libellé d'un type personnalisé est vide.
     #[error("le libellé d'un type de relation ne peut être vide")]
     LibelleVide,
+    /// Aucune source ne donne cette relation sans fiche.
+    #[error("la relation vers « {0} » n'est plus à relier")]
+    DejaReliee(String),
     /// Ce type a déjà un inverse fixé.
     #[error("le type « {0} » a déjà un inverse fixé")]
     InverseFixe(String),
@@ -317,6 +322,7 @@ impl Referentiel {
                 .flatten()
                 .take(1)
                 .flat_map(|carte| carte.relations_sans_fiche(&lien.memoire))
+                .map(|(_, relation)| relation)
             {
                 if !vues.contains(&relation) {
                     vues.push(relation);

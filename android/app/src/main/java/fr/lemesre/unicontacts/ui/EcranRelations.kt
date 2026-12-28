@@ -4,6 +4,7 @@
 // [impl->req~liens-types~1]
 // [impl->req~reciproques-automatiques~1]
 // [impl->req~relations-sans-fiche~1]
+// [impl->req~relier-une-relation~1]
 package fr.lemesre.unicontacts.ui
 
 import androidx.compose.foundation.background
@@ -70,6 +71,7 @@ fun SectionRelations(app: UnicontactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Un
     val portee = rememberCoroutineScope()
     var ajout by remember { mutableStateOf(false) }
     var gestion by remember { mutableStateOf(false) }
+    var aRelier by remember { mutableStateOf<RelationSansFicheFfi?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
     /** Appel au cœur qui modifie des relations, puis rechargement. */
@@ -102,9 +104,12 @@ fun SectionRelations(app: UnicontactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Un
                                 relation.nom,
                                 Modifier.weight(1f).clip(FORME_CASE).clickable { ouvrir(Ecran.Fiche(relation.ficheId)) },
                             ) { Portrait(relation.ficheId, relation.nom, PORTRAIT) }
-                            is RelationSansFicheFfi -> CaseRelation(relation.libelle, relation.nom, Modifier.weight(1f)) {
-                                PortraitSansFiche()
-                            }
+                            is RelationSansFicheFfi -> CaseRelation(
+                                relation.libelle,
+                                relation.nom,
+                                Modifier.weight(1f).clip(FORME_CASE)
+                                    .clickable(onClickLabel = "Relier à une fiche") { aRelier = relation },
+                            ) { PortraitSansFiche() }
                             else -> CaseGerer(vide = fiche.relations.isEmpty(), Modifier.weight(1f)) {
                                 if (fiche.relations.isEmpty()) ajout = true else gestion = true
                             }
@@ -126,6 +131,12 @@ fun SectionRelations(app: UnicontactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Un
                 ajout = true
             },
         ) { modifier { app.coeur.delier(fiche.id, it.code, it.ficheId) } }
+    }
+    aRelier?.let { relation ->
+        DialogueReliure(app, fiche.id, relation, onAnnuler = { aRelier = null }) { liee ->
+            aRelier = null
+            modifier { app.coeur.relier(fiche.id, relation.code, relation.nom, liee) }
+        }
     }
     if (ajout) {
         DialogueRelation(app, fiche.id, onAnnuler = { ajout = false }) { type, inverse, liee ->
@@ -166,7 +177,7 @@ private fun CaseRelation(libelle: String, nom: String, modifier: Modifier, portr
     }
 }
 
-/** Portrait neutre : la personne n'a pas de fiche à ouvrir. Décoratif. */
+/** Portrait neutre : la personne n'a pas encore de fiche reliée. Décoratif. */
 @Composable
 private fun PortraitSansFiche() {
     Box(
@@ -296,6 +307,63 @@ private fun DialogueRelation(
                     onConfirmer(choisi, if (autreChoisi) inverse else null, fiche.id)
                 },
             ) { Text("Lier") }
+        },
+        dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
+    )
+}
+
+/**
+ * Fiche à laquelle relier une personne que la source ne donne que par son
+ * nom : les noms ressemblants d'abord, ou une recherche parmi toutes.
+ */
+@Composable
+private fun DialogueReliure(
+    app: UnicontactsApp,
+    porteuse: String,
+    relation: RelationSansFicheFfi,
+    onAnnuler: () -> Unit,
+    onConfirmer: (liee: String) -> Unit,
+) {
+    var ressemblantes by remember { mutableStateOf<List<ResumeFicheFfi>?>(null) }
+    var fiches by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
+    var recherche by remember { mutableStateOf("") }
+    var liee by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(porteuse, relation) {
+        ressemblantes = horsInterface { app.coeur.fichesRessemblantes(porteuse, relation.nom) }
+        fiches = horsInterface { app.coeur.fiches() }.filter { it.id != porteuse }
+    }
+    val proposees = if (recherche.isBlank()) {
+        ressemblantes.orEmpty()
+    } else {
+        fiches.filter { it.nom.contains(recherche.trim(), ignoreCase = true) }
+    }.take(FICHES_PROPOSEES)
+
+    AlertDialog(
+        onDismissRequest = onAnnuler,
+        title = { Text("Relier « ${relation.nom} »") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("${relation.libelle} : choisissez sa fiche. Le nom reste tel quel dans la source.")
+                OutlinedTextField(
+                    recherche,
+                    {
+                        recherche = it
+                        liee = null
+                    },
+                    label = { Text("Chercher une autre fiche") },
+                    singleLine = true,
+                    modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth(),
+                )
+                proposees.forEach { proposee ->
+                    // Deux fiches peuvent porter le même nom : le numéro ou l'e-mail les distingue.
+                    val detail = proposee.telephone ?: proposee.email
+                    LigneChoix(proposee.nom + (detail?.let { "\n$it" } ?: ""), liee == proposee.id) { liee = proposee.id }
+                }
+                if (proposees.isEmpty() && ressemblantes != null) Text("Aucune fiche de ce nom")
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = liee != null, onClick = { liee?.let(onConfirmer) }) { Text("Relier") }
         },
         dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
     )

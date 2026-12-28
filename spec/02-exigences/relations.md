@@ -108,6 +108,37 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Rattachement d'une relation sans fiche
+
+`req~relier-une-relation~1`
+**Statut : approuvée**
+
+Quand l'utilisateur touche une relation sans fiche, le système DOIT lui
+proposer les fiches au nom ressemblant et une recherche parmi toutes, puis
+relier la relation à la fiche qu'il confirme, sans réécrire la relation dans
+la source qui la donne.
+
+Rationale:
+D-2026-12-07. Un nom inversé ou fautif suffit à perdre le lien ; le
+rapprochement d'office pourrait désigner la mauvaise personne.
+
+Critères d'acceptation :
+
+- Étant donné une relation vers « fictive elodie » et une fiche « Élodie
+  FICTIFE », quand l'utilisateur touche la relation, alors cette fiche est
+  proposée.
+- Étant donné une relation reliée, quand la source est synchronisée puis que
+  sa carte y change, alors la relation reste reliée et la carte n'est pas
+  réécrite pour elle.
+- Étant donné un type qui a un inverse, quand la relation est reliée, alors
+  la fiche liée porte la réciproque.
+
+Covers:
+
+- feat~relations-entre-contacts~1
+
+Needs: impl, utest, mtest
+
 ## Section « Proches »
 
 `req~section-proches~1`

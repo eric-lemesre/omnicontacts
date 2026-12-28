@@ -138,10 +138,26 @@ personne absente du carnet et une autre vers une personne présente ; ouvrir
 la fiche, toucher chacune des deux.
 
 **Critère** — les deux figurent dans la grille, lien puis nom ; la personne
-absente a un portrait neutre et ne s'ouvre pas, l'autre ouvre sa fiche.
+absente a un portrait neutre et n'ouvre aucune fiche, l'autre ouvre la
+sienne.
 
 Covers:
 - req~relations-sans-fiche~1
+
+## Une relation sans fiche se relie à la fiche choisie
+
+`mtest~relier-une-relation-sur-l-appareil~1`
+
+**Geste** — sur une fiche dont une relation porte un nom inversé ou fautif,
+toucher cette relation, choisir la fiche proposée, « Relier » ; synchroniser,
+puis ouvrir la fiche reliée.
+
+**Critère** — la bonne fiche est proposée en tête ; une fois reliée, la
+personne a son portrait et ouvre sa fiche, qui porte la réciproque ; la
+relation reste reliée après la synchronisation.
+
+Covers:
+- req~relier-une-relation~1
 
 ## Une fiche se consulte, puis se modifie à part
 

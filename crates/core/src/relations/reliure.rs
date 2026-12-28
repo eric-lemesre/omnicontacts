@@ -1,0 +1,140 @@
+//! Rattachement d'une relation sans fiche à la fiche que l'utilisateur
+//! désigne, et fiches à lui proposer.
+//!
+//! Le choix se retient dans la mémoire de chaque copie (ADR-0011) : la carte
+//! de la source n'est pas réécrite, et la relation reste reliée aux
+//! synchronisations suivantes.
+// [impl->req~relier-une-relation~1]
+
+use super::{ErreurRelation, Relation, RelationSansFiche, TypeRelation};
+use crate::champ::Champ;
+use crate::identifiants::FicheId;
+use crate::normalisation::mots_plies;
+use crate::referentiel::Referentiel;
+use crate::temps::Horodatage;
+use crate::vcard::lire;
+
+/// Longueur à partir de laquelle deux mots se rejoignent à une lettre près.
+const MOT_LONG: usize = 4;
+
+/// Type d'une relation à laquelle la source n'en donne aucun.
+const TYPE_PAR_DEFAUT: &str = "Relation";
+
+impl Referentiel {
+    /// Relie une relation sans fiche à une fiche, dans toutes les sources qui
+    /// la donnent, et crée la réciproque comme [`Referentiel::lier`].
+    ///
+    /// # Errors
+    ///
+    /// Celles de [`Referentiel::lier`], et [`ErreurRelation::DejaReliee`] si
+    /// aucune source ne donne plus cette relation ; rien n'est alors modifié.
+    pub fn relier(
+        &mut self,
+        fiche: FicheId,
+        relation: &RelationSansFiche,
+        liee: FicheId,
+        date: Horodatage,
+    ) -> Result<(), ErreurRelation> {
+        let Some(porteuse) = self.fiches.get(&fiche) else {
+            return Err(ErreurRelation::FicheInconnue(fiche));
+        };
+        let ecritures: Vec<_> = porteuse
+            .liens()
+            .flat_map(|lien| {
+                let cartes = lien.carte.as_deref().and_then(|c| lire(c).ok());
+                cartes
+                    .into_iter()
+                    .flatten()
+                    .take(1)
+                    .flat_map(|carte| carte.relations_sans_fiche(&lien.memoire))
+                    .filter(|(_, vue)| vue == relation)
+                    .map(|(rendu, _)| (lien.source, rendu))
+            })
+            .collect();
+        if ecritures.is_empty() {
+            return Err(ErreurRelation::DejaReliee(relation.nom.clone()));
+        }
+        let type_relation = relation
+            .type_relation
+            .clone()
+            .unwrap_or_else(|| TypeRelation::depuis_texte(TYPE_PAR_DEFAUT));
+        self.lier(fiche, type_relation.clone(), liee, date)?;
+        let texte = Relation {
+            type_relation,
+            fiche: liee,
+        }
+        .texte();
+        let Some(porteuse) = self.fiches.get_mut(&fiche) else {
+            return Err(ErreurRelation::FicheInconnue(fiche));
+        };
+        for (source, rendu) in ecritures {
+            if let Some(lien) = porteuse.lien_mut(source) {
+                lien.memoire.insert(rendu, texte.clone());
+                // La copie porte déjà cette relation : rien à lui écrire.
+                let base = lien.base.entry(Champ::Relation).or_default();
+                if !base.contains(&texte) {
+                    base.push(texte.clone());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Fiches dont le nom ressemble à celui d'une relation, de la plus
+    /// ressemblante à la moins, hors la fiche qui la porte.
+    #[must_use]
+    pub fn fiches_ressemblantes(&self, porteuse: FicheId, nom: &str) -> Vec<FicheId> {
+        let cherches = mots_plies(nom);
+        let mut trouvees: Vec<(usize, FicheId)> = self
+            .fiches
+            .values()
+            .filter(|f| f.id() != porteuse)
+            .filter_map(|f| {
+                let affiche = f.valeurs(Champ::NomAffiche).first()?;
+                let note = ressemblance(&cherches, &mots_plies(&affiche.texte))?;
+                Some((note, f.id()))
+            })
+            .collect();
+        trouvees.sort_by_key(|(note, _)| std::cmp::Reverse(*note));
+        trouvees.into_iter().map(|(_, id)| id).collect()
+    }
+}
+
+/// Ressemblance de deux noms, sur 100, quel que soit l'ordre des mots ;
+/// aucune si moins de la moitié des mots se rejoignent, à moins que l'un des
+/// noms ne soit contenu dans l'autre (« Marine » et « Marine Dupont »).
+fn ressemblance(a: &[String], b: &[String]) -> Option<usize> {
+    let (court, long) = if a.len() <= b.len() { (a, b) } else { (b, a) };
+    let mut libres: Vec<&String> = long.iter().collect();
+    let (mut communs, mut note) = (0, 0);
+    for mot in court {
+        let exact = libres.iter().position(|l| *l == mot);
+        let position = exact.or_else(|| libres.iter().position(|l| a_une_lettre_pres(l, mot)));
+        if let Some(position) = position {
+            libres.remove(position);
+            communs += 1;
+            note += if exact.is_some() { 100 } else { 90 };
+        }
+    }
+    let retenue = communs > 0 && (communs == court.len() || communs * 2 >= long.len());
+    retenue.then(|| note / long.len())
+}
+
+/// Vrai si deux mots longs ne diffèrent que d'une lettre, changée, ajoutée
+/// ou retirée.
+fn a_une_lettre_pres(a: &str, b: &str) -> bool {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    let court = a.len().min(b.len());
+    if court < MOT_LONG {
+        return false;
+    }
+    let debut = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let fin = a
+        .iter()
+        .rev()
+        .zip(b.iter().rev())
+        .take_while(|(x, y)| x == y)
+        .count()
+        .min(court - debut);
+    a.len().max(b.len()) - debut - fin <= 1
+}

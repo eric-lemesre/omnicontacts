@@ -144,9 +144,10 @@ pub struct Carte {
 }
 
 impl Carte {
-    /// Relations que la carte écrit par un nom sans fiche connue.
+    /// Relations que la carte écrit par un nom sans fiche connue, chacune
+    /// avec son écriture, clé de la mémoire.
     #[must_use]
-    pub fn relations_sans_fiche(&self, memoire: &Memoire) -> Vec<RelationSansFiche> {
+    pub fn relations_sans_fiche(&self, memoire: &Memoire) -> Vec<(String, RelationSansFiche)> {
         relations::sans_fiche(self, memoire)
     }
 

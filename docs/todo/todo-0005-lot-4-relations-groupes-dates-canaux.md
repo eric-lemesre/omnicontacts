@@ -31,6 +31,7 @@ Les fonctions qui font d'un carnet synchronisé un carnet utile
 ## Vérifications manuelles à élever
 
 - `req~relations-sans-fiche~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
+- `req~relier-une-relation~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~section-proches~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~vue-a-venir~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~detection-assistee-canaux~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)

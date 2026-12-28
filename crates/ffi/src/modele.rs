@@ -280,6 +280,8 @@ pub struct RelationFfi {
 /// Relation vers une personne qui n'a pas de fiche.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct RelationSansFicheFfi {
+    /// Code du type, si la source en donne un.
+    pub code: Option<String>,
     /// Libellé du type ; « Relation » si la source n'en donne pas.
     pub libelle: String,
     /// Nom de la personne, tel que la source l'écrit.
@@ -716,6 +718,7 @@ pub(crate) fn fiche(fiche: &Fiche, referentiel: &Referentiel) -> FicheFfi {
             .relations_sans_fiche(fiche.id())
             .into_iter()
             .map(|r| RelationSansFicheFfi {
+                code: r.type_relation.as_ref().map(|t| t.jeton().to_owned()),
                 libelle: r
                     .type_relation
                     .map_or_else(|| "Relation".to_owned(), |t| libelle_relation(&t)),

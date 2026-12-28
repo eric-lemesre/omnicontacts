@@ -27,7 +27,7 @@ use unicontacts_core::canaux::{Contexte, TypeCanal};
 use unicontacts_core::dates::{Date, DateDeFiche, TypeDate};
 use unicontacts_core::referentiel::Referentiel;
 use unicontacts_core::reglages::{Direction, Reglages};
-use unicontacts_core::relations::TypeRelation;
+use unicontacts_core::relations::{RelationSansFiche, TypeRelation};
 use unicontacts_core::retrait::Sort;
 use unicontacts_core::stockage::Stockage;
 use unicontacts_core::vcard::Version;
@@ -281,6 +281,57 @@ impl Coeur {
             .delier(fiche, &TypeRelation::depuis_texte(&type_relation), liee)
             .map_err(ErreurFfi::refuse)?;
         etat.enregistrer()
+    }
+
+    /// Relie une relation sans fiche (son code, son nom) à une fiche, et crée
+    /// la réciproque si le type a un inverse.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] pour un identifiant mal formé ;
+    /// [`ErreurFfi::Refuse`] si une fiche est inconnue, pour un lien d'une
+    /// fiche vers elle-même, ou si la relation n'est plus à relier.
+    // [impl->req~relier-une-relation~1]
+    pub fn relier(
+        &self,
+        id: String,
+        code: Option<String>,
+        nom: String,
+        liee: String,
+    ) -> Result<(), ErreurFfi> {
+        let (fiche, liee) = (identifiant(&id, "fiche")?, identifiant(&liee, "fiche")?);
+        let relation = RelationSansFiche {
+            type_relation: code.as_deref().map(TypeRelation::depuis_texte),
+            nom,
+        };
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .relier(fiche, &relation, liee, Horodatage::maintenant())
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Fiches dont le nom ressemble à celui d'une relation sans fiche, de la
+    /// plus ressemblante à la moins.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] pour un identifiant mal formé.
+    // [impl->req~relier-une-relation~1]
+    pub fn fiches_ressemblantes(
+        &self,
+        id: String,
+        nom: String,
+    ) -> Result<Vec<ResumeFicheFfi>, ErreurFfi> {
+        let fiche = identifiant(&id, "fiche")?;
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .fiches_ressemblantes(fiche, &nom)
+            .into_iter()
+            .filter_map(|id| etat.referentiel.fiche(id))
+            .map(modele::resume)
+            .collect())
     }
 
     /// Désigne la fiche du propriétaire, ou retire la désignation.

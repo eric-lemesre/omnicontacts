@@ -19,13 +19,10 @@
 
 use std::collections::BTreeSet;
 
-use unicode_normalization::UnicodeNormalization;
-use unicode_normalization::char::is_combining_mark;
-
 use crate::champ::Champ;
 use crate::fiche::Fiche;
 use crate::identifiants::FicheId;
-use crate::normalisation::{cle, composantes};
+use crate::normalisation::{cle, composantes, mots_plies};
 
 /// Degré de certitude d'un doublon.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -109,13 +106,7 @@ fn nom_plie(fiche: &Fiche) -> Option<String> {
                 .first()
                 .map(|v| composantes(&v.texte).join(" "))
         })?;
-    let plie: String = nom
-        .nfd()
-        .filter(|c| !is_combining_mark(*c))
-        .flat_map(char::to_lowercase)
-        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
-        .collect();
-    let mut mots: Vec<&str> = plie.split_whitespace().collect();
+    let mut mots = mots_plies(&nom);
     mots.sort_unstable();
     (!mots.is_empty()).then(|| mots.join(" "))
 }

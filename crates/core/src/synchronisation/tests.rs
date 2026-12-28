@@ -1047,6 +1047,63 @@ mod relations {
         Ok(())
     }
 
+    // [utest->req~relier-une-relation~1]
+    #[test]
+    fn une_relation_reliee_le_reste_sans_rien_ecrire_de_la_carte_qui_la_porte() -> Resultat {
+        for ligne in ["item1.X-ABLabel:_$!<Friend>!$_", "NOTE:sans type"] {
+            let mut copies = vec![
+                copie("a", &["FN:Alix", "item1.X-ABRELATEDNAMES:Basil", ligne]),
+                copie("b", &["FN:Basile"]),
+            ];
+            let (mut referentiel, source) = source_en(Version::V3, &copies)?;
+            let (a, b) = (
+                fiche_de(&referentiel, source, "a")?,
+                fiche_de(&referentiel, source, "b")?,
+            );
+            let vue = referentiel
+                .relations_sans_fiche(a)
+                .pop()
+                .ok_or("une relation sans fiche attendue")?;
+
+            referentiel.relier(a, &vue, b, date(2))?;
+            let premier = referentiel.synchroniser(source, &copies, date(3))?;
+            // La carte change ensuite sur le serveur : le choix tient.
+            if let Some(carte) = copies.first_mut() {
+                carte.etag = Some("etag-a-2".to_owned());
+                carte.contenu = carte.contenu.replace("FN:Alix", "FN:Alix\r\nTITLE:Essai");
+            }
+            let second = referentiel.synchroniser(source, &copies, date(4))?;
+
+            assert_eq!((ecrit(&premier, "a"), ecrit(&second, "a")), (None, None));
+            assert!(premier.decisions.is_empty() && second.decisions.is_empty());
+            assert_eq!(
+                relations(&referentiel, a)
+                    .iter()
+                    .map(|r| r.fiche)
+                    .collect::<Vec<_>>(),
+                [b]
+            );
+            assert!(referentiel.relations_sans_fiche(a).is_empty());
+        }
+        Ok(())
+    }
+
+    // [utest->req~relier-une-relation~1]
+    #[test]
+    fn une_relation_que_nulle_source_ne_donne_ne_se_relie_pas() -> Resultat {
+        let copies = [copie("a", &["FN:Alix"]), copie("b", &["FN:Basile"])];
+        let (mut referentiel, source) = source_en(Version::V3, &copies)?;
+        let (a, b) = (
+            fiche_de(&referentiel, source, "a")?,
+            fiche_de(&referentiel, source, "b")?,
+        );
+
+        let refus = referentiel.relier(a, &vers(Some(TypeRelation::Ami), "Basil"), b, date(2));
+
+        assert!(refus.is_err() && relations(&referentiel, a).is_empty());
+        Ok(())
+    }
+
     // [utest->req~synchronisation-relations~1]
     #[test]
     fn une_relation_qu_on_ne_sait_resoudre_est_conservee_telle_quelle() -> Resultat {
