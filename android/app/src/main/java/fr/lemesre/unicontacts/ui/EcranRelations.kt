@@ -1,20 +1,26 @@
-// Relations d'une fiche : qualité de fiche « moi », liens typés vers
-// d'autres fiches, ajout et retrait. Les réciproques et les inverses sont
+// Relations d'une fiche : grille de portraits des personnes liées, ajout
+// et retrait. Les réciproques et les inverses sont
 // l'affaire du cœur : cet écran ne fait que demander.
-// [impl->req~fiche-moi~1]
 // [impl->req~liens-types~1]
 // [impl->req~reciproques-automatiques~1]
 package fr.lemesre.unicontacts.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -29,11 +35,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
+import fr.lemesre.unicontacts.coeur.RelationFfi
 import fr.lemesre.unicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.unicontacts.coeur.TypeRelationFfi
 import fr.lemesre.unicontacts.compte.Compte
@@ -42,10 +55,14 @@ import kotlinx.coroutines.launch
 /** Nombre de fiches proposées à la fois dans le choix de la fiche liée. */
 private const val FICHES_PROPOSEES = 8
 
+/** Agrandissement du texte au-delà duquel un rang perd un portrait. */
+private const val GRANDE_POLICE = 1.3f
+
 @Composable
 fun SectionRelations(app: UnicontactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Unit, recharger: suspend () -> Unit) {
     val portee = rememberCoroutineScope()
     var ajout by remember { mutableStateOf(false) }
+    var gestion by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
     /** Appel au cœur qui modifie des relations, puis rechargement. */
@@ -62,30 +79,40 @@ fun SectionRelations(app: UnicontactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Un
         }
     }
 
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(
-                checked = fiche.estMoi,
-                onCheckedChange = { coche -> modifier { app.coeur.designerMoi(if (coche) fiche.id else null) } },
-            )
-            Text("C'est moi")
-        }
-        Text("Relations", style = MaterialTheme.typography.titleMedium)
-        fiche.relations.forEach { relation ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "${relation.libelle} : ${relation.nom}",
-                    Modifier.weight(1f).clickable { ouvrir(Ecran.Fiche(relation.ficheId)) },
-                )
-                TextButton(onClick = { modifier { app.coeur.delier(fiche.id, relation.code, relation.ficheId) } }) {
-                    Text("Retirer")
+    TitreBloc("Relations")
+    Bloc {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            // Une dernière case, « Gérer », ferme la grille : elle ajoute et retire.
+            val parRang = if (LocalDensity.current.fontScale > GRANDE_POLICE) 3 else 4
+            val cases: List<RelationFfi?> = fiche.relations + null
+            cases.chunked(parRang).forEach { rang ->
+                Row(Modifier.fillMaxWidth()) {
+                    rang.forEach { relation ->
+                        if (relation != null) {
+                            CaseRelation(relation, Modifier.weight(1f)) { ouvrir(Ecran.Fiche(relation.ficheId)) }
+                        } else {
+                            CaseGerer(vide = fiche.relations.isEmpty(), Modifier.weight(1f)) {
+                                if (fiche.relations.isEmpty()) ajout = true else gestion = true
+                            }
+                        }
+                    }
+                    repeat(parRang - rang.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+            message?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 10.dp)) }
         }
-        message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        TextButton(onClick = { ajout = true }) { Text("Ajouter une relation") }
     }
 
+    if (gestion) {
+        DialogueGestion(
+            fiche.relations,
+            onFermer = { gestion = false },
+            onAjouter = {
+                gestion = false
+                ajout = true
+            },
+        ) { modifier { app.coeur.delier(fiche.id, it.code, it.ficheId) } }
+    }
     if (ajout) {
         DialogueRelation(app, fiche.id, onAnnuler = { ajout = false }) { type, inverse, liee ->
             ajout = false
@@ -95,6 +122,74 @@ fun SectionRelations(app: UnicontactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Un
             }
         }
     }
+}
+
+/** Personne liée : son portrait, le lien, puis son nom ; la toucher ouvre sa fiche. */
+@Composable
+private fun CaseRelation(relation: RelationFfi, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Portrait(relation.ficheId, relation.nom, 61.dp)
+        Text(
+            relation.libelle,
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        // Deux lignes : coupés à une seule, les prénoms d'une même famille se confondent.
+        Text(
+            relation.nom,
+            fontSize = 14.sp,
+            lineHeight = 17.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun CaseGerer(vide: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick).padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(61.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center,
+        ) { Icon(if (vide) Icones.Ajouter else Icones.Modifier, contentDescription = null, Modifier.size(24.dp)) }
+        Text(if (vide) "Ajouter" else "Gérer", fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** Relations d'une fiche, à retirer une à une, ou à compléter. */
+@Composable
+private fun DialogueGestion(
+    relations: List<RelationFfi>,
+    onFermer: () -> Unit,
+    onAjouter: () -> Unit,
+    onRetirer: (RelationFfi) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onFermer,
+        title = { Text("Relations") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                relations.forEach { relation ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${relation.libelle} : ${relation.nom}", Modifier.weight(1f))
+                        TextButton(onClick = { onRetirer(relation) }) { Text("Retirer") }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onAjouter) { Text("Ajouter") } },
+        dismissButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
+    )
 }
 
 /**

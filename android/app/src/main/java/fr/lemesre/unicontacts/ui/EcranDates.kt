@@ -8,6 +8,7 @@ package fr.lemesre.unicontacts.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,15 +18,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -86,26 +84,28 @@ fun SectionDates(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> 
         }
     }
 
-    Column {
-        Text("Dates", style = MaterialTheme.typography.titleMedium)
-        fiche.dates.forEach { date ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${date.libelle} : ${dateLisible(date)}", Modifier.weight(1f))
-                TextButton(onClick = { modifier { app.coeur.retirerDate(fiche.id, date.code, date.texte) } }) {
-                    Text("Retirer")
+    TitreBloc("Dates")
+    Bloc {
+        Column(Modifier.padding(start = MARGE_CONTENU, end = 12.dp, top = 8.dp, bottom = 8.dp)) {
+            fiche.dates.forEach { date ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${date.libelle} : ${dateLisible(date)}", Modifier.weight(1f))
+                    TextButton(onClick = { modifier { app.coeur.retirerDate(fiche.id, date.code, date.texte) } }) {
+                        Text("Retirer")
+                    }
                 }
             }
-        }
-        proposees.forEach { jour ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Fête proposée : ${jourLisible(jour)}", Modifier.weight(1f))
-                TextButton(onClick = { modifier { app.coeur.ajouterDate(fiche.id, "fete", jour) } }) {
-                    Text("Accepter")
+            proposees.forEach { jour ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Fête proposée : ${jourLisible(jour)}", Modifier.weight(1f))
+                    TextButton(onClick = { modifier { app.coeur.ajouterDate(fiche.id, "fete", jour) } }) {
+                        Text("Accepter")
+                    }
                 }
             }
+            message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            TextButton(onClick = { ajout = true }, contentPadding = PaddingValues(0.dp)) { Text("Ajouter une date") }
         }
-        message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        TextButton(onClick = { ajout = true }) { Text("Ajouter une date") }
     }
 
     if (ajout) {
@@ -167,27 +167,22 @@ private fun quand(date: DateAVenirFfi): String = when (date.dansJours) {
 }
 
 /** Dates à venir, de la plus proche à la plus lointaine, filtrables par groupe. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var dates by remember { mutableStateOf(emptyList<DateAVenirFfi>()) }
     var filtre by remember { mutableStateOf(FILTRE_VIDE) }
     var choixFiltre by remember { mutableStateOf(false) }
     LaunchedEffect(filtre) { dates = horsInterface { app.coeur.aVenir(filtre) } }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("À venir") },
-                navigationIcon = { TextButton(onClick = retour) { Text("Retour") } },
-                actions = {
-                    TextButton(onClick = { choixFiltre = true }) {
-                        Text(if (filtre.groupes.isEmpty()) "Groupes…" else "Groupes (${filtre.groupes.size})")
-                    }
-                },
-            )
+    Cadre(
+        titre = "À venir",
+        retour = retour,
+        actions = {
+            TextButton(onClick = { choixFiltre = true }) {
+                Text(if (filtre.groupes.isEmpty()) "Groupes…" else "Groupes (${filtre.groupes.size})")
+            }
         },
-    ) { marges ->
-        LazyColumn(Modifier.padding(marges).fillMaxSize()) {
+    ) {
+        LazyColumn(Modifier.fillMaxSize()) {
             items(dates, key = { it.ficheId + it.date.code + it.date.texte }) { date ->
                 Column(
                     Modifier.fillMaxWidth().clickable { ouvrir(Ecran.Fiche(date.ficheId)) }.padding(16.dp),

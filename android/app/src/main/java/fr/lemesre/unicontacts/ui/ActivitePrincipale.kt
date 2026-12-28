@@ -12,22 +12,27 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.compte.Compte
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.Serializable
 
-/** Écran affiché. */
-sealed interface Ecran {
+/** Écran affiché ; sérialisable, pour survivre à une rotation. */
+sealed interface Ecran : Serializable {
     data object Liste : Ecran
+    data class Recherche(val filtrer: Boolean) : Ecran
     data class Fiche(val id: String) : Ecran
+
+    /** Saisie d'une fiche ; sans identifiant, d'une fiche nouvelle. */
+    data class Edition(val id: String?) : Ecran
     data object Sources : Ecran
     data class Retrait(val id: String, val nom: String) : Ecran
     data object Groupes : Ecran
@@ -45,7 +50,7 @@ class ActivitePrincipale : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = application as UnicontactsApp
         setContent {
-            MaterialTheme {
+            ThemeUnicontacts {
                 DemandePermissions()
                 Navigation(app)
             }
@@ -73,13 +78,31 @@ private fun DemandePermissions() {
 
 @Composable
 private fun Navigation(app: UnicontactsApp) {
-    var pile by remember { mutableStateOf(listOf<Ecran>(Ecran.Liste)) }
+    var pile by rememberSaveable { mutableStateOf(listOf<Ecran>(Ecran.Liste)) }
     val ouvrir: (Ecran) -> Unit = { pile = pile + it }
-    val retour: () -> Unit = { if (pile.size > 1) pile = pile.dropLast(1) }
+    // Chaque écran de la pile garde son état : la liste se retrouve où on l'a laissée.
+    val etats = rememberSaveableStateHolder()
+    val cle = { place: Int, ecran: Ecran -> "$place $ecran" }
+    val retour: () -> Unit = {
+        if (pile.size > 1) {
+            etats.removeState(cle(pile.lastIndex, pile.last()))
+            pile = pile.dropLast(1)
+        }
+    }
     BackHandler(enabled = pile.size > 1, onBack = retour)
-    when (val ecran = pile.last()) {
+    val ecran = pile.last()
+    etats.SaveableStateProvider(cle(pile.lastIndex, ecran)) { Affichage(app, ecran, ouvrir, retour) { pile = pile.dropLast(1) + it } }
+}
+
+@Composable
+private fun Affichage(app: UnicontactsApp, ecran: Ecran, ouvrir: (Ecran) -> Unit, retour: () -> Unit, remplacer: (Ecran) -> Unit) {
+    when (ecran) {
         Ecran.Liste -> EcranListe(app, ouvrir)
+        is Ecran.Recherche -> EcranRecherche(app, ecran.filtrer, ouvrir, retour)
         is Ecran.Fiche -> EcranFiche(app, ecran.id, ouvrir, retour)
+        is Ecran.Edition -> EcranEdition(app, ecran.id, retour) { cree ->
+            if (ecran.id == null) remplacer(Ecran.Fiche(cree)) else retour()
+        }
         Ecran.Sources -> EcranSources(app, ouvrir, retour)
         is Ecran.Retrait -> EcranRetrait(app, ecran.id, ecran.nom, retour)
         Ecran.Groupes -> EcranGroupes(app, retour)

@@ -265,6 +265,21 @@ impl Coeur {
         etat.enregistrer()
     }
 
+    /// Résumé de la fiche du propriétaire, si elle est désignée.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~fiche-moi~1]
+    pub fn moi(&self) -> Result<Option<ResumeFicheFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .moi()
+            .and_then(|id| etat.referentiel.fiche(id))
+            .map(modele::resume))
+    }
+
     /// Fiches liées à la fiche « moi » : la section « Proches ».
     ///
     /// # Errors
@@ -1143,6 +1158,24 @@ mod tests {
                 true,
                 vec![camille]
             )
+        );
+        Ok(())
+    }
+
+    // [utest->req~fiche-moi~1]
+    #[test]
+    fn la_fiche_moi_se_resume_tant_qu_elle_est_designee() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let eric = fiche_nommee(&coeur, "Eric")?;
+        let avant = coeur.moi()?;
+        coeur.designer_moi(Some(eric))?;
+        let designee = coeur.moi()?.map(|f| f.nom);
+        coeur.designer_moi(None)?;
+
+        assert_eq!(
+            (avant, designee, coeur.moi()?),
+            (None, Some("Eric".to_owned()), None)
         );
         Ok(())
     }

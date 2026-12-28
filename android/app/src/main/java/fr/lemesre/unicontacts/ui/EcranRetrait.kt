@@ -18,15 +18,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,7 +43,6 @@ import fr.lemesre.unicontacts.coeur.SortFfi
 import fr.lemesre.unicontacts.compte.Compte
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EcranRetrait(app: UnicontactsApp, id: String, nom: String, retour: () -> Unit) {
     var apercu by remember { mutableStateOf<ApercuRetraitFfi?>(null) }
@@ -77,21 +73,17 @@ fun EcranRetrait(app: UnicontactsApp, id: String, nom: String, retour: () -> Uni
     val contacts = lu?.contacts.orEmpty()
     val arrivees = lu?.arrivees.orEmpty()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Retirer « $nom »") },
-                navigationIcon = { TextButton(onClick = retour) { Text("Retour") } },
-            )
-        },
-        bottomBar = {
+    Cadre(
+        titre = "Retirer « $nom »",
+        retour = retour,
+        barre = {
             Column(Modifier.fillMaxWidth().padding(16.dp)) {
                 message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Button(onClick = { aConfirmer = true }, enabled = lu != null && !enCours) { Text("Vérifier et retirer…") }
             }
         },
-    ) { marges ->
-        LazyColumn(Modifier.padding(marges).fillMaxSize()) {
+    ) {
+        LazyColumn(Modifier.fillMaxSize()) {
             if (contacts.isNotEmpty()) {
                 item(key = "commun") {
                     Column(Modifier.padding(horizontal = 16.dp)) {

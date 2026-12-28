@@ -88,6 +88,11 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Sources CardDAV et Google : direction, suppressions, conflits et autorité,
   générale ou par champ, se règlent depuis l'écran des sources ; une seconde
   source de référence au même niveau est refusée, en nommant la première.
+- Interface proche de l'application Contacts de Samsung (D-2026-12-03) :
+  titre repliable, blocs arrondis, thème clair et sombre, contacts rangés par
+  initiale avec index, filtre par groupe sur la liste, recherche à part,
+  relations en grille de portraits. Une fiche se consulte d'abord ; la saisie
+  a son écran, et une fiche nouvelle abandonnée n'est plus créée.
 - Retrait d'une source (OQ-008, D-2026-12-02) : un sort commun aux contacts
   venus d'elle seule (garder, retirer, affecter à un autre carnet), des
   exceptions contact par contact, un récapitulatif à confirmer. Le serveur
