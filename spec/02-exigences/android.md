@@ -135,6 +135,8 @@ Critères d'acceptation :
   autres parties restent inchangées.
 - Étant donné une date ou une relation, quand l'utilisateur la touche, alors
   il peut en changer le type et la valeur, et elle garde sa place.
+- Étant donné une date, quand l'utilisateur en choisit le jour, le mois et,
+  s'il le veut, l'année, alors aucune date impossible ne peut être composée.
 - Étant donné une saisie ouverte, quand une synchronisation ajoute un numéro à
   la fiche avant l'enregistrement, alors ce numéro demeure.
 - Étant donné un nom affiché formé du prénom et du nom, quand l'utilisateur

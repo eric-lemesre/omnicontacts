@@ -62,11 +62,9 @@ data class LigneSaisie(val parties: List<String>, val types: List<String>, val o
 /** Date de la fiche ; [lisible] est ce qu'on en montre. */
 data class DateSaisie(val code: String, val libelle: String, val texte: String, val lisible: String) : Serializable
 
-/** Date telle qu'on la saisit (JJ/MM/AAAA, ou JJ/MM sans année) ; un texte qui n'est pas une date reste tel quel. */
-fun dateSaisissable(texte: String): String =
-    Regex("(\\d{4}|-)-(\\d{2})-(\\d{2})").matchEntire(texte)?.destructured?.let { (annee, mois, jour) ->
-        if (annee == "-") "$jour/$mois" else "$jour/$mois/$annee"
-    } ?: texte
+/** Types à proposer pour une date, à côté des [autres] : une fiche n'a qu'une date de naissance. */
+fun typesDate(autres: List<DateSaisie>): List<Pair<String, String>> =
+    TYPES_DATE.filter { (code, _) -> code != NAISSANCE || autres.none { it.code == NAISSANCE } }
 
 /** Relation de la fiche ; [inverse] se déclare avec un type nouveau. */
 data class RelationSaisie(val code: String, val libelle: String, val inverse: String?, val ficheId: String, val nom: String) :

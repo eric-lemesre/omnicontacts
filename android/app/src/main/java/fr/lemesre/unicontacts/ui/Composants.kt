@@ -64,10 +64,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.unit.sp
 
 /** Hauteur du titre replié. */
 private val TITRE_REPLIE = 64.dp
@@ -259,6 +259,28 @@ fun Bloc(modifier: Modifier = Modifier, contenu: @Composable ColumnScope.() -> U
         modifier.fillMaxWidth().clip(FORME_BLOC).background(MaterialTheme.colorScheme.surfaceContainerLow),
         content = contenu,
     )
+}
+
+/** Type d'une valeur, au-dessus d'elle, à toucher pour en choisir un autre. */
+@Composable
+fun EtiquetteMenu(texte: String, entrees: List<Pair<String, () -> Unit>>) {
+    var ouvert by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.heightIn(min = 48.dp).clickable(role = Role.DropdownList, onClickLabel = "Changer le type") { ouvert = true }
+                .padding(start = 16.dp, end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(texte, color = MaterialTheme.colorScheme.primary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Icon(
+                Icones.Deplier,
+                contentDescription = null,
+                Modifier.padding(start = 6.dp).size(14.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        EntreesMenu(ouvert, entrees) { ouvert = false }
+    }
 }
 
 /** Filet entre deux lignes d'un bloc. */

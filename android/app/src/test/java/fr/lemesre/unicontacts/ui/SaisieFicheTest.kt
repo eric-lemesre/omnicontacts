@@ -139,10 +139,11 @@ class SaisieFicheTest {
     }
 
     @Test
-    fun `une date enregistree se montre comme on la saisit`() {
-        assertEquals("17/05/1980", dateSaisissable("1980-05-17"))
-        assertEquals("17/05", dateSaisissable("--05-17"))
-        assertEquals("vers 1980", dateSaisissable("vers 1980"))
+    fun `une seconde date ne se propose pas comme naissance`() {
+        val naissance = DateSaisie("naissance", "Anniversaire", "1980-05-17", "17 mai 1980")
+
+        assertEquals("mariage", typesDate(listOf(naissance)).first().first)
+        assertEquals("naissance", typesDate(emptyList()).first().first)
     }
 
     @Test

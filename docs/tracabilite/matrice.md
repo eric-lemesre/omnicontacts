@@ -65,10 +65,12 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
-- Couvertures réelles (9) :
+- Couvertures réelles (11) :
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranEdition.kt:6
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/RouesDate.kt:3
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/SaisieFiche.kt:5
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/TypesValeur.kt:3
+  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/RouesDateTest.kt:1
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/SaisieFicheTest.kt:2
   - `impl` — crates/ffi/src/lib.rs:259
   - `utest` — crates/ffi/src/lib.rs:1512
@@ -848,7 +850,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (9) :
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/stockage/ContactsLocaux.kt:74
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/synchro/LignesContacts.kt:157
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranEdition.kt:312
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranEdition.kt:291
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/SaisieFicheTest.kt:101
   - `utest` — crates/core/src/retrait/tests.rs:248
   - `utest` — crates/core/src/synchronisation/tests.rs:1473

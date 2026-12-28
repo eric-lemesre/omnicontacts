@@ -15,13 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -110,59 +106,36 @@ fun SectionDates(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> 
     }
 
     if (ajout) {
-        DialogueDate(onAnnuler = { ajout = false }) { code, _, texte ->
+        DialogueDate(onAnnuler = { ajout = false }) { code, texte ->
             ajout = false
             modifier { app.coeur.ajouterDate(fiche.id, code, texte) }
         }
     }
 }
 
+/** Types de date proposés : code et nom. */
+val TYPES_DATE = listOf("naissance" to "Anniversaire", "mariage" to "Anniversaire de mariage", "fete" to "Fête du prénom")
+
 /** Ajout d'une date : type, libellé d'une date personnalisée, date. */
 @Composable
-fun DialogueDate(
-    onAnnuler: () -> Unit,
-    initiale: DateSaisie? = null,
-    onConfirmer: (code: String, libelle: String, date: String) -> Unit,
-) {
-    val types = listOf("naissance" to "Anniversaire", "mariage" to "Anniversaire de mariage", "fete" to "Fête du prénom")
-    val connue = initiale == null || types.any { it.first == initiale.code }
-    var code by rememberSaveable { mutableStateOf(if (connue) initiale?.code ?: "naissance" else AUTRE_DATE) }
-    var libelle by rememberSaveable { mutableStateOf(if (connue) "" else initiale?.libelle.orEmpty()) }
-    var texte by rememberSaveable { mutableStateOf(initiale?.let { dateSaisissable(it.texte) }.orEmpty()) }
+private fun DialogueDate(onAnnuler: () -> Unit, onConfirmer: (code: String, date: String) -> Unit) {
+    var code by rememberSaveable { mutableStateOf("naissance") }
+    var libelle by rememberSaveable { mutableStateOf("") }
     val autre = code == AUTRE_DATE
-    AlertDialog(
-        onDismissRequest = onAnnuler,
-        title = { Text(if (initiale == null) "Ajouter une date" else "Modifier la date") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                (types + (AUTRE_DATE to "Autre…")).forEach { (valeur, nom) ->
-                    Row(Modifier.fillMaxWidth().clickable { code = valeur }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = code == valeur, onClick = { code = valeur })
-                        Text(nom)
-                    }
-                }
-                if (autre) {
-                    OutlinedTextField(libelle, { libelle = it }, label = { Text("Libellé") }, singleLine = true)
-                }
-                OutlinedTextField(
-                    texte,
-                    { texte = it },
-                    label = { Text("Date (JJ/MM/AAAA, ou JJ/MM sans année)") },
-                    singleLine = true,
-                )
+    DialogueRoues(
+        initial = null,
+        onAnnuler = onAnnuler,
+        valide = !autre || libelle.isNotBlank(),
+        entete = {
+            EtiquetteMenu(
+                TYPES_DATE.firstOrNull { it.first == code }?.second ?: "Personnalisé",
+                (TYPES_DATE + (AUTRE_DATE to "Personnalisé…")).map { (valeur, nom) -> nom to { code = valeur } },
+            )
+            if (autre) {
+                OutlinedTextField(libelle, { libelle = it }, label = { Text("Libellé") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
         },
-        confirmButton = {
-            TextButton(
-                enabled = texte.isNotBlank() && (!autre || libelle.isNotBlank()),
-                onClick = {
-                    val nom = if (autre) libelle.trim() else types.first { it.first == code }.second
-                    onConfirmer(if (autre) nom else code, nom, texte.trim())
-                },
-            ) { Text(if (initiale == null) "Ajouter" else "Valider") }
-        },
-        dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
-    )
+    ) { onConfirmer(if (autre) libelle.trim() else code, it.texte) }
 }
 
 /** Marqueur du choix « Autre… » : un libellé saisi. */

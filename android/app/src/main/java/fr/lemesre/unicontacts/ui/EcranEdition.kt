@@ -273,33 +273,12 @@ private fun BlocValeurs(champ: ChampFfi, saisie: Saisie, changer: (Saisie) -> Un
 private fun ChoixType(champ: ChampFfi, ligne: LigneSaisie, changer: (LigneSaisie) -> Unit) {
     val proposes = typesProposes(champ)
     if (proposes.isEmpty()) return
-    var ouvert by remember { mutableStateOf(false) }
     var personnalisation by rememberSaveable { mutableStateOf(false) }
-    Box {
-        Row(
-            Modifier.heightIn(min = 48.dp).clickable(role = Role.DropdownList, onClickLabel = "Changer le type") { ouvert = true }
-                .padding(start = 16.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                nomDuType(champ, ligne.types).orEmpty(),
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Icon(
-                Icones.Deplier,
-                contentDescription = null,
-                Modifier.padding(start = 6.dp).size(14.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
-        EntreesMenu(
-            ouvert,
-            proposes.map { type -> type.nom to { changer(ligne.copy(types = changerType(ligne.types, type))) } } +
-                ("Personnalisé…" to { personnalisation = true }),
-        ) { ouvert = false }
-    }
+    EtiquetteMenu(
+        nomDuType(champ, ligne.types).orEmpty(),
+        proposes.map { type -> type.nom to { changer(ligne.copy(types = changerType(ligne.types, type))) } } +
+            ("Personnalisé…" to { personnalisation = true }),
+    )
     if (personnalisation) {
         DialogueLibelle(libellePersonnalise(ligne.types).orEmpty(), onAnnuler = { personnalisation = false }) { libelle ->
             personnalisation = false
@@ -380,26 +359,52 @@ private fun BlocGroupes(app: UnicontactsApp, saisie: Saisie, changer: (Saisie) -
     }
 }
 
+/** Dates, chacune sous son type ; la date se choisit par des roulettes. */
 @Composable
 private fun BlocDates(saisie: Saisie, changer: (Saisie) -> Unit) {
     var ajout by rememberSaveable { mutableStateOf(false) }
     var modifiee by rememberSaveable { mutableStateOf<DateSaisie?>(null) }
+    var aNommer by rememberSaveable { mutableStateOf<DateSaisie?>(null) }
     BlocSaisie(Icones.Calendrier) {
-        saisie.dates.forEach { date ->
-            LigneRetirable(date.libelle, date.lisible, modifier = { modifiee = date }) { changer(saisie.copy(dates = saisie.dates - date)) }
+        saisie.dates.forEachIndexed { rang, date ->
+            if (rang > 0) Filet(debut = 16.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    EtiquetteMenu(
+                        date.libelle,
+                        typesDate(saisie.dates - date).map { (code, nom) ->
+                            nom to { changer(saisie.avecDate(date, date.copy(code = code, libelle = nom))) }
+                        } + ("Personnalisé…" to { aNommer = date }),
+                    )
+                    Text(
+                        date.lisible,
+                        fontSize = 17.sp,
+                        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Changer la date") { modifiee = date }
+                            .padding(start = 16.dp, top = 12.dp, bottom = 14.dp),
+                    )
+                }
+                BoutonRetirer("Retirer ${date.libelle} ${date.lisible}") { changer(saisie.copy(dates = saisie.dates - date)) }
+            }
         }
         LigneAction("Ajouter une date importante") { ajout = true }
     }
+    aNommer?.let { date ->
+        val connu = TYPES_DATE.any { it.first == date.code }
+        DialogueLibelle(if (connu) "" else date.libelle, onAnnuler = { aNommer = null }) { libelle ->
+            aNommer = null
+            changer(saisie.avecDate(date, date.copy(code = libelle.trim(), libelle = libelle.trim())))
+        }
+    }
     if (ajout || modifiee != null) {
+        val avant = modifiee
         val fermer = {
             ajout = false
             modifiee = null
         }
-        DialogueDate(onAnnuler = fermer, initiale = modifiee) { code, libelle, texte ->
-            val avant = modifiee
+        DialogueRoues(avant?.texte, onAnnuler = fermer) { choisie ->
             fermer()
-            val inchangee = avant != null && avant.code == code && dateSaisissable(avant.texte) == texte
-            if (!inchangee) changer(saisie.avecDate(avant, DateSaisie(code, libelle, texte, texte)))
+            val base = avant ?: typesDate(saisie.dates).first().let { (code, nom) -> DateSaisie(code, nom, "", "") }
+            if (choisie.texte != base.texte) changer(saisie.avecDate(avant, base.copy(texte = choisie.texte, lisible = choisie.lisible)))
         }
     }
 }

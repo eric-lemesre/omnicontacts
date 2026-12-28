@@ -123,6 +123,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Corrigé
 
+- Une date se choisit par des roulettes (jour, mois, année facultative) au lieu
+  de se taper, et son type se change au-dessus d'elle (D-2026-12-13).
 - Suites de la revue de la PR 16 (`docs/revues/`) : le mot de passe ne part
   plus vers un carnet annoncé sur un autre domaine ; un type du serveur n'est
   plus effacé par une valeur sans type ; une saisie n'écrase plus ce qu'une
