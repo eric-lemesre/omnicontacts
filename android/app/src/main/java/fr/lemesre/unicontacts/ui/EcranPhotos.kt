@@ -40,7 +40,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -93,7 +92,6 @@ fun EcranPhotos(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
     var message by rememberSaveable { mutableStateOf<String?>(null) }
     // Fichier que l'appareil photo remplit : l'application peut être arrêtée entre-temps.
     var prise by rememberSaveable { mutableStateOf<String?>(null) }
-    val portee = rememberCoroutineScope()
     val contexte = LocalContext.current
 
     LaunchedEffect(id, app.synchronisations) {
@@ -106,7 +104,8 @@ fun EcranPhotos(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
         }
     }
     fun agir(action: () -> Unit) {
-        portee.launch {
+        // Au-delà de l'écran : quitté aussitôt, le choix doit quand même partir.
+        app.portee.launch {
             message = try {
                 horsInterface(action)
                 app.photoChangee()
@@ -117,10 +116,7 @@ fun EcranPhotos(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
         }
     }
     val galerie = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { adresse ->
-        if (adresse != null) portee.launch {
-            val fichier = horsInterface { Images.copier(contexte, adresse) }
-            if (fichier == null) message = "Cette image n'a pas pu être lue" else ouvrir(Ecran.Cadrer(id, fichier.path, GALERIE))
-        }
+        if (adresse != null) app.preparerImage(adresse) { Ecran.Cadrer(id, it, GALERIE) }
     }
     val appareil = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { reussie ->
         prise?.let { fichier -> if (reussie) ouvrir(Ecran.Cadrer(id, fichier, PRISE_DE_VUE)) else File(fichier).delete() }
@@ -218,34 +214,21 @@ fun EcranCadrage(app: UnicontactsApp, id: String, fichier: String, provenance: S
     var image by remember { mutableStateOf<Bitmap?>(null) }
     var cadrage by rememberSaveable(stateSaver = CADRAGE_GARDE) { mutableStateOf(Cadrage()) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
-    var enCours by remember { mutableStateOf(false) }
-    val portee = rememberCoroutineScope()
+    val enregistrement = app.enregistrementPhoto?.takeIf { it.saisie == fichier }
     LaunchedEffect(fichier) {
+        if (enregistrement?.fiche != null) return@LaunchedEffect
         image = horsInterface { Images.lire(File(fichier)) }
-        if (image == null) message = "Cette image n'a pas pu être lue"
+        if (image == null && app.enregistrementPhoto?.saisie != fichier) message = "Cette image n'a pas pu être lue"
+    }
+    LaunchedEffect(enregistrement) {
+        if (enregistrement?.fiche != null) onFait()
+        enregistrement?.refus?.let { message = it }
     }
 
     // Couché, le téléphone laisse peu de hauteur : l'image y tient entière.
     val hauteur = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    fun enregistrer(lue: Bitmap) {
-        if (enCours) return
-        enCours = true
-        portee.launch {
-            try {
-                horsInterface {
-                    app.coeur.ajouterPhoto(id, Images.cadrer(lue, cadrage), provenance, true)
-                    File(fichier).delete()
-                }
-                app.photoChangee()
-                onFait()
-            } catch (erreur: ErreurFfi) {
-                message = erreur.message
-            }
-            enCours = false
-        }
-    }
     Cadre(titre = "Cadrer la photo", retour = retour, panneau = false, barre = {
-        image?.let { lue -> BoutonPilule("Enregistrer") { enregistrer(lue) } }
+        image?.let { lue -> BoutonPilule("Enregistrer") { app.enregistrerPhoto(id, fichier, lue, cadrage, provenance) } }
     }) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),

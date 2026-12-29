@@ -28,4 +28,10 @@ class CadrageTest {
     fun `reduire au dela de l image n a pas d effet`() {
         assertEquals(Cadrage(), Cadrage().deplace(dx = 0f, dy = 0f, facteur = 0.2f, largeur = 600, hauteur = 600))
     }
+
+    @Test
+    fun `une capture tres longue est reduite pour tenir en memoire`() {
+        assertEquals(2, echantillon(largeur = 1440, hauteur = 30000))
+        assertEquals(1, echantillon(largeur = 3000, hauteur = 2000))
+    }
 }

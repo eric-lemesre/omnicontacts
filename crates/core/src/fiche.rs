@@ -302,6 +302,11 @@ impl Fiche {
         self.liens.get_mut(&source)
     }
 
+    /// Liens de la fiche, modifiables.
+    pub(crate) fn liens_mut(&mut self) -> impl Iterator<Item = &mut Lien> {
+        self.liens.values_mut()
+    }
+
     /// Liens de la fiche vers ses sources.
     pub fn liens(&self) -> impl Iterator<Item = &Lien> {
         self.liens.values()

@@ -58,12 +58,21 @@ data class Cadrage(val x: Float = 0.5f, val y: Float = 0.5f, val zoom: Float = 1
     }
 }
 
+/** Côté minimal voulu pour l'image à cadrer, et points qu'elle ne dépasse jamais. */
+private const val COTE_CADRAGE = 1600
+private const val POINTS_MAX = 12_000_000L
+
+/** Réduction d'une image à cadrer : une capture très longue y perd en finesse plutôt que d'épuiser la mémoire. */
+fun echantillon(largeur: Int, hauteur: Int): Int {
+    var facteur = reduction(largeur, hauteur, COTE_CADRAGE)
+    while ((largeur / facteur).toLong() * (hauteur / facteur) > POINTS_MAX) facteur++
+    return facteur
+}
+
 object Images {
     /** Côté d'une photo de contact : au-delà, ni Android ni les carnets ne la montrent mieux. */
     const val COTE = 512
 
-    /** Côté minimal de l'image affichée au cadrage. */
-    private const val COTE_CADRAGE = 1600
     private const val QUALITE = 88
     private const val DOSSIER = "photos"
 
@@ -94,7 +103,7 @@ object Images {
      * du fil de l'interface.
      */
     fun copier(contexte: Context, adresse: Uri): File? {
-        val permise = adresse.scheme == "content" && adresse.authority?.startsWith(contexte.packageName) != true
+        val permise = adresse.scheme == "content" && adresse.host?.startsWith(contexte.packageName) != true
         if (!permise) return null
         val fichier = nouveau(contexte)
         val copiee = try {
@@ -124,7 +133,7 @@ object Images {
     fun lire(fichier: File): Bitmap? = try {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(fichier)) { decodeur, infos, _ ->
             decodeur.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            decodeur.setTargetSampleSize(reduction(infos.size.width, infos.size.height, COTE_CADRAGE))
+            decodeur.setTargetSampleSize(echantillon(infos.size.width, infos.size.height))
         }
     } catch (_: IOException) {
         null

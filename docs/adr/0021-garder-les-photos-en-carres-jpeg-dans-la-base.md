@@ -52,6 +52,8 @@ Plus riche (rotation, filtres), pour un geste que quelques lignes couvrent.
 - Ce que cela coûte : quelques dizaines de kilo-octets par photo dans la base ;
   un nouveau cadrage demande de reprendre l'image d'origine. Le cœur dépend
   directement de `base64`, déjà présent dans l'arbre des dépendances.
+- À surveiller : la dernière carte connue de chaque source, photo comprise,
+  reste réécrite à chaque enregistrement, comme pour toute photo déjà reçue.
 - Ce que cela ferme : aucune photo plus grande que 512 points.
 
 ## Vérification

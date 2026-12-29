@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -105,7 +104,9 @@ class ActivitePrincipale : ComponentActivity() {
             ThemeUnicontacts {
                 DemandePermissions()
                 CompositionLocalProvider(LocalApplication provides app) {
-                    Navigation(app, ecranDemande(intent), demande) { demande = null }
+                    Navigation(app, ecranDemande(intent), demande ?: app.ecranPret) {
+                        if (demande != null) demande = null else app.ecranPret = null
+                    }
                 }
             }
         }
@@ -122,14 +123,7 @@ class ActivitePrincipale : ComponentActivity() {
         val adresse = Images.recue(intention) ?: return
         val texte = listOf(Intent.EXTRA_SUBJECT, Intent.EXTRA_TITLE, Intent.EXTRA_TEXT)
             .mapNotNull { intention.getCharSequenceExtra(it) }.joinToString(" ").take(TEXTE_RECU)
-        lifecycleScope.launch {
-            val fichier = horsInterface { Images.copier(applicationContext, adresse) }
-            if (fichier == null) {
-                Toast.makeText(this@ActivitePrincipale, "Cette image n'a pas pu être lue", Toast.LENGTH_LONG).show()
-            } else {
-                demande = Ecran.Destinataire(fichier.path, texte)
-            }
-        }
+        (application as UnicontactsApp).preparerImage(adresse) { Ecran.Destinataire(it, texte) }
     }
 
     /**

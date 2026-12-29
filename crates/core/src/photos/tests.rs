@@ -1,5 +1,6 @@
 use super::*;
 use crate::fiche::Fiche;
+use crate::identifiants::SourceId;
 use crate::reglages::{Direction, Reglages};
 use crate::stockage::Stockage;
 use crate::synchronisation::{CopieDistante, Ecriture};
@@ -125,54 +126,74 @@ fn deux_fiches_reunies_gardent_le_choix_de_celle_qui_reste() -> Essai {
     Ok(())
 }
 
-/// Synchronise une copie déjà photographiée ; rend les cartes écrites avant
-/// tout choix, au choix d'une photo, puis une fois la carte revenue.
-fn cartes_ecrites(version: Version) -> Result<[Vec<String>; 3], Box<dyn std::error::Error>> {
-    let mut referentiel = Referentiel::new();
-    let source = referentiel.sources_mut().ajouter("Carnet", version);
-    let reglages = Reglages {
-        direction: Direction::Bidirectionnelle,
-        ..Reglages::default()
-    };
-    referentiel.sources_mut().regler(source, reglages)?;
-    let contenu = format!(
-        "BEGIN:VCARD\r\nVERSION:{}\r\nUID:a\r\nFN:Alix\r\nN:;Alix;;;\r\nPHOTO:https://exemple.org/a\r\nEND:VCARD\r\n",
-        version.texte()
-    );
-    let mut copie = CopieDistante {
-        uid: "a".to_owned(),
-        etag: None,
-        contenu,
-    };
-    referentiel.synchroniser(source, &[copie.clone()], DATE)?;
-    let passe = |referentiel: &mut Referentiel, copie: &CopieDistante| {
-        referentiel
-            .synchroniser(source, std::slice::from_ref(copie), DATE)
-            .map(|rapport| {
-                rapport
-                    .ecritures
-                    .into_iter()
-                    .filter_map(|e| match e {
-                        Ecriture::Carte { contenu, .. } => Some(contenu),
-                        Ecriture::Suppression { .. } => None,
-                    })
-                    .collect::<Vec<_>>()
-            })
-    };
-    let avant = passe(&mut referentiel, &copie)?;
-    let alix = referentiel
-        .fiches()
-        .next()
-        .map(Fiche::id)
-        .ok_or("aucune fiche")?;
-    let photo = referentiel.proposer_photo(alix, jpeg(1), "Galerie", DATE)?;
-    referentiel.retenir_photo(alix, Some(photo))?;
-    let au_choix = passe(&mut referentiel, &copie)?;
-    if let Some(carte) = au_choix.first() {
-        copie.contenu.clone_from(carte);
+/// Source d'une copie déjà photographiée, telle que l'application la voit.
+struct Echange {
+    referentiel: Referentiel,
+    source: SourceId,
+    copie: CopieDistante,
+    alix: FicheId,
+}
+
+impl Echange {
+    fn nouveau(version: Version) -> Result<Self, Box<dyn std::error::Error>> {
+        let mut referentiel = Referentiel::new();
+        let source = referentiel.sources_mut().ajouter("Carnet", version);
+        let reglages = Reglages {
+            direction: Direction::Bidirectionnelle,
+            ..Reglages::default()
+        };
+        referentiel.sources_mut().regler(source, reglages)?;
+        let contenu = format!(
+            "BEGIN:VCARD\r\nVERSION:{}\r\nUID:a\r\nFN:Alix\r\nN:;Alix;;;\r\nPHOTO:https://exemple.org/a\r\nEND:VCARD\r\n",
+            version.texte()
+        );
+        let copie = CopieDistante {
+            uid: "a".to_owned(),
+            etag: None,
+            contenu,
+        };
+        referentiel.synchroniser(source, std::slice::from_ref(&copie), DATE)?;
+        let alix = referentiel
+            .fiches()
+            .next()
+            .map(Fiche::id)
+            .ok_or("aucune fiche")?;
+        Ok(Self {
+            referentiel,
+            source,
+            copie,
+            alix,
+        })
     }
-    let ensuite = passe(&mut referentiel, &copie)?;
-    Ok([avant, au_choix, ensuite])
+
+    fn choisir(&mut self, fin: u8) -> Result<(), ErreurPhoto> {
+        let photo = self
+            .referentiel
+            .proposer_photo(self.alix, jpeg(fin), "Galerie", DATE)?;
+        self.referentiel.retenir_photo(self.alix, Some(photo))
+    }
+
+    /// Une synchronisation ; rend les cartes écrites, que la source prend si
+    /// elle les accepte.
+    fn passe(&mut self, acceptee: bool) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+        let rapport =
+            self.referentiel
+                .synchroniser(self.source, std::slice::from_ref(&self.copie), DATE)?;
+        let cartes: Vec<String> = rapport
+            .ecritures
+            .iter()
+            .filter_map(|e| match e {
+                Ecriture::Carte { contenu, .. } => Some(contenu.clone()),
+                Ecriture::Suppression { .. } => None,
+            })
+            .collect();
+        match cartes.first() {
+            Some(carte) if acceptee => self.copie.contenu.clone_from(carte),
+            Some(_) => self.referentiel.annuler_ecriture(&rapport, "a"),
+            None => {}
+        }
+        Ok(cartes)
+    }
 }
 
 fn lignes_photo(cartes: &[String]) -> Vec<&str> {
@@ -186,8 +207,13 @@ fn lignes_photo(cartes: &[String]) -> Vec<&str> {
 // [utest->req~photo-poussee-redimensionnee~1]
 #[test]
 fn la_photo_retenue_remplace_celle_de_la_source_une_seule_fois() -> Essai {
-    let [avant, au_choix, ensuite] = cartes_ecrites(Version::V3)?;
+    let mut echange = Echange::nouveau(Version::V3)?;
+    let avant = echange.passe(true)?;
+    echange.choisir(1)?;
 
+    let au_choix = echange.passe(true)?;
+
+    let ensuite = echange.passe(true)?;
     assert_eq!(
         (avant.len(), lignes_photo(&au_choix), ensuite.len()),
         (0, vec!["PHOTO;ENCODING=b;TYPE=JPEG:/9j/AQ=="], 0)
@@ -198,11 +224,39 @@ fn la_photo_retenue_remplace_celle_de_la_source_une_seule_fois() -> Essai {
 // [utest->req~photo-poussee-redimensionnee~1]
 #[test]
 fn une_carte_4_0_porte_la_photo_en_adresse_data() -> Essai {
-    let [_, au_choix, _] = cartes_ecrites(Version::V4)?;
+    let mut echange = Echange::nouveau(Version::V4)?;
+    echange.choisir(1)?;
 
     assert_eq!(
-        lignes_photo(&au_choix),
+        lignes_photo(&echange.passe(true)?),
         ["PHOTO:data:image/jpeg;base64,/9j/AQ=="]
     );
+    Ok(())
+}
+
+// [utest->req~photo-poussee-redimensionnee~1]
+#[test]
+fn une_photo_refusee_par_la_source_repart_a_la_synchronisation_suivante() -> Essai {
+    let mut echange = Echange::nouveau(Version::V3)?;
+    echange.choisir(1)?;
+    echange.passe(false)?;
+
+    assert_eq!(echange.passe(true)?.len(), 1);
+    Ok(())
+}
+
+// [utest->req~photo-poussee-redimensionnee~1]
+#[test]
+fn revenir_a_une_photo_deja_ecrite_la_reecrit() -> Essai {
+    let mut echange = Echange::nouveau(Version::V3)?;
+    let dorigine = echange.copie.contenu.clone();
+    echange.choisir(1)?;
+    echange.passe(true)?;
+    echange.referentiel.retenir_photo(echange.alix, None)?;
+    echange.copie.contenu = dorigine;
+    echange.passe(true)?;
+    echange.choisir(1)?;
+
+    assert_eq!(echange.passe(true)?.len(), 1);
     Ok(())
 }

@@ -151,7 +151,10 @@ impl Referentiel {
         {
             return Err(ErreurPhoto::PhotoInconnue(id));
         }
-        album.retenue = photo;
+        if album.retenue != photo {
+            album.retenue = photo;
+            self.oublier_photo_ecrite(fiche);
+        }
         Ok(())
     }
 
@@ -171,13 +174,27 @@ impl Referentiel {
         if album.candidates.len() == avant {
             return Err(inconnue);
         }
-        if album.retenue == Some(photo) {
+        let etait_retenue = album.retenue == Some(photo);
+        if etait_retenue {
             album.retenue = None;
         }
         if album.candidates.is_empty() {
             self.albums.remove(&fiche);
         }
+        if etait_retenue {
+            self.oublier_photo_ecrite(fiche);
+        }
         Ok(())
+    }
+
+    /// Un nouveau choix se réécrit partout, même s'il revient à une photo déjà
+    /// écrite : la source a pu en changer entre-temps.
+    fn oublier_photo_ecrite(&mut self, fiche: FicheId) {
+        if let Some(fiche) = self.fiches.get_mut(&fiche) {
+            for lien in fiche.liens_mut() {
+                lien.photo = None;
+            }
+        }
     }
 }
 
