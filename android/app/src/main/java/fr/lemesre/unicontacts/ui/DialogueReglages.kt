@@ -143,7 +143,7 @@ private fun <T> Choix(titre: String, valeurs: List<T>, choisie: T, nom: (T) -> S
 }
 
 @Composable
-private fun Case(nom: String, cochee: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Case(nom: String, cochee: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().toggleable(value = cochee, role = Role.Checkbox, onValueChange = onChange),
         verticalAlignment = Alignment.CenterVertically,

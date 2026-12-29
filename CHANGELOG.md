@@ -5,6 +5,22 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.6.0] - 2026-12-29
+
+### Ajouté
+
+- Ajout d'un carnet CardDAV par son fournisseur, choisi dans une liste, ou
+  par l'adresse de son serveur : l'identifiant et le mot de passe suffisent,
+  le carnet se trouve seul (D-2026-12-05). Les gestionnaires de mots de passe
+  remplissent ces deux champs et eux seuls.
+- Ajout d'un carnet CardDAV en lecture seule, case cochée d'avance : le
+  premier tour ne peut rien modifier sur le serveur (D-2026-12-04).
+
+### Corrigé
+
+- Écran de saisie : rouvert, il est vide, et ne montre plus la saisie
+  précédente, enregistrée ou abandonnée.
+
 ## [0.5.0] - 2026-12-29
 
 ### Modifié

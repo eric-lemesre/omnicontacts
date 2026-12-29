@@ -157,6 +157,71 @@ Covers:
 
 Needs: impl, utest
 
+## Ajout d'un carnet par son fournisseur
+
+`req~decouverte-du-carnet~1`
+
+**Statut : approuvée**
+
+Quand l'utilisateur ajoute un carnet CardDAV, le système DOIT lui proposer
+une liste de fournisseurs et une saisie libre de l'adresse du serveur, et
+trouver lui-même l'adresse du carnet à partir de l'identifiant et du mot de
+passe, sans envoyer ceux-ci hors du domaine du serveur désigné ni en clair.
+
+Rationale:
+D-2026-12-05. L'adresse d'un carnet (`https://…/addressbooks/users/…`) est
+longue, propre à chaque serveur et inconnue de l'utilisateur ; les serveurs
+CardDAV savent la donner (RFC 6764, RFC 6352 § 7.1).
+
+Critères d'acceptation :
+
+- Étant donné un serveur de test, un identifiant et un mot de passe, quand
+  l'utilisateur se connecte, alors le carnet est trouvé sans que son adresse
+  soit saisie.
+- Étant donné un compte à plusieurs carnets, quand ils sont trouvés, alors
+  les collections composées par le serveur en sont exclues et l'utilisateur
+  choisit.
+- Étant donné un serveur qui redirige vers un autre domaine, quand le carnet
+  est recherché, alors aucun identifiant n'y est envoyé.
+- Étant donné un gestionnaire de mots de passe, quand il remplit
+  l'identifiant et le mot de passe, alors les autres champs saisis demeurent.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest, itest, mtest
+
+## Ajout d'un carnet en lecture seule
+
+`req~ajout-en-lecture-seule~1`
+
+**Statut : approuvée**
+
+Quand l'utilisateur ajoute un carnet CardDAV, le système DOIT lui proposer la
+lecture seule, choisie d'avance, et l'appliquer dès l'enregistrement de la
+source, avant toute synchronisation.
+
+Rationale:
+D-2026-12-04. Le premier tour porte sur un carnet entier que l'application
+n'a jamais lu : il ne doit rien pouvoir y modifier tant que l'utilisateur
+n'a pas vérifié le résultat. Les valeurs par défaut du cœur
+(`req~reglages-par-source~1`) ne changent pas : elles valent pour une source
+ajoutée sans ce choix.
+
+Critères d'acceptation :
+
+- Étant donné un carnet ajouté sans toucher à la case, quand la source est
+  enregistrée, alors elle est en lecture seule.
+- Étant donné un carnet ajouté après avoir décoché la case, quand la source
+  est enregistrée, alors elle se synchronise dans les deux sens.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest, mtest
+
 ## Retrait d'une source, contact par contact
 
 `req~retrait-d-une-source~1`

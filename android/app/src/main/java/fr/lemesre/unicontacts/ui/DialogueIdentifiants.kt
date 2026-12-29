@@ -5,11 +5,8 @@ package fr.lemesre.unicontacts.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,9 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.SourceFfi
@@ -42,22 +36,8 @@ fun DialogueIdentifiants(app: UnicontactsApp, source: SourceFfi, onFermer: () ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(app.configurations.carnet(source.id).orEmpty(), style = MaterialTheme.typography.bodySmall)
                 message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                OutlinedTextField(
-                    utilisateur,
-                    { utilisateur = it },
-                    label = { Text("Identifiant") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    motDePasse,
-                    { motDePasse = it },
-                    label = { Text("Nouveau mot de passe d'application") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                ChampIdentifiant(utilisateur) { utilisateur = it }
+                ChampMotDePasse(motDePasse, "Nouveau mot de passe d'application") { motDePasse = it }
             }
         },
         confirmButton = {

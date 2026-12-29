@@ -102,10 +102,9 @@ impl ClientCardDav {
     /// par l'URL, qui peut finir dans un message d'erreur.
     // [impl->req~source-carddav~1]
     pub fn new(compte: &Compte) -> Result<Self, ErreurCardDav> {
-        let identifiants = format!("{}:{}", compte.utilisateur, compte.mot_de_passe.0);
         Self::construire(
             &compte.carnet,
-            format!("Basic {}", base64(identifiants.as_bytes())),
+            basic(&compte.utilisateur, &compte.mot_de_passe),
             Liste::Requete,
         )
     }
@@ -364,6 +363,12 @@ fn echapper_xml(texte: &str) -> String {
         .replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
+}
+
+/// En-tête `Authorization` d'un compte (RFC 7617).
+pub(crate) fn basic(utilisateur: &str, mot_de_passe: &MotDePasse) -> String {
+    let identifiants = format!("{utilisateur}:{}", mot_de_passe.0);
+    format!("Basic {}", base64(identifiants.as_bytes()))
 }
 
 /// Encodage base64 (RFC 4648, § 4), pour l'en-tête `Authorization`.
