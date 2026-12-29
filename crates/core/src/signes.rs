@@ -186,6 +186,18 @@ mod tests {
 
     // [utest->req~croisement-des-signes~1]
     #[test]
+    fn chaque_formule_est_un_texte_propre() {
+        let douteuses: Vec<_> = formules()
+            .filter(|(_, _, texte)| {
+                texte.is_empty() || texte.trim() != *texte || texte.contains('\t')
+            })
+            .collect();
+
+        assert!(douteuses.is_empty(), "{douteuses:?}");
+    }
+
+    // [utest->req~croisement-des-signes~1]
+    #[test]
     fn le_croisement_demande_les_deux_signes() {
         let lues = ["1970-04-01", "--04-01"].map(|t| Date::lire(t).and_then(croisement));
 

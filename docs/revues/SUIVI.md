@@ -94,6 +94,9 @@
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 6 | `synchronisation.rs` : l'échec d'une écriture n'était pas annulé sur une fiche supprimée entre-temps | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 7 | `groupes.rs` : un groupe renommé ou supprimé réapparaissait avec une fiche restaurée | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 8 | `lib.rs` du pont : les fiches échues ne s'effaçaient qu'à l'ouverture de la corbeille, et restaient dans les sauvegardes | Corrigé |
+| soldé | basse | [2026-12-29-croisement-des-signes.md](2026-12-29-croisement-des-signes.md) | 1 | Aucun test ne vérifiait que seule une naissance reçoit une formule | Corrigé |
+| soldé | basse | [2026-12-29-croisement-des-signes.md](2026-12-29-croisement-des-signes.md) | 2 | Le test des 144 paires acceptait un texte vide ou mal découpé | Corrigé |
+| soldé | basse | [2026-12-29-croisement-des-signes.md](2026-12-29-croisement-des-signes.md) | 3 | La procédure manuelle oubliait les dates autres qu'une naissance | Corrigé |
 | soldé | basse | [2026-12-29-favoris.md](2026-12-29-favoris.md) | 1 | `lib.rs`, `favoris` : tri par points de code, « Zoé » avant « Élise » | Corrigé |
 | soldé | basse | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 4 | `docs/verification-manuelle/android.md` attendait encore un compte « unicontacts » | Corrigé |
 | soldé | basse | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 10 | Une fiche supprimée comptait comme un échec du service | Corrigé |

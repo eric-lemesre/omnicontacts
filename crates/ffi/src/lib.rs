@@ -1827,6 +1827,33 @@ mod tests {
         Ok(id)
     }
 
+    // [utest->req~croisement-des-signes~1]
+    #[test]
+    fn seule_une_naissance_recoit_une_formule() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = fiche_nommee(&coeur, "Alix")?;
+        for (code, jour) in [("naissance", "1970-04-01"), ("mariage", "2001-06-02")] {
+            coeur.ajouter_date(id.clone(), code.to_owned(), jour.to_owned())?;
+        }
+
+        let avec_formule: Vec<_> = coeur
+            .fiche(id)?
+            .dates
+            .into_iter()
+            .map(|date| (date.code, date.croisement.is_some()))
+            .collect();
+
+        assert_eq!(
+            avec_formule,
+            [
+                ("naissance".to_owned(), true),
+                ("mariage".to_owned(), false)
+            ]
+        );
+        Ok(())
+    }
+
     #[test]
     fn un_code_de_relation_s_affiche_traduit_et_garde_son_code() -> Essai {
         let base = Base::new();
