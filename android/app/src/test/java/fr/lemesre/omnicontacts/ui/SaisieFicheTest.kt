@@ -218,4 +218,15 @@ class SaisieFicheTest {
     fun `une adresse se lit sans ses echappements`() {
         assertEquals("1 rue du Port, bâtiment B, Lille", partiesLisibles(adresse, ";;1 rue du Port\\, bâtiment B;Lille;;;"))
     }
+
+    // [utest->req~adresse-sans-repetition~1]
+    @Test
+    fun `une commune connue de la seule repetition survit a la correction de la rue`() {
+        val origine = ";;1 rue du Port;;;59000;;1 r. Port 59000 Lille"
+        val lue = fr.lemesre.omnicontacts.synchro.Adresses.aModifier(origine)
+        val avant = saisieInitiale(null).avec(adresse, listOf(LigneSaisie(lue, emptyList(), origine)))
+
+        assertEquals(listOf(";;2 rue du Port;;;59000;;1 r. Port 59000 Lille"), textes(avant, avant.changer(adresse, 0) { it.avec(2, "2 rue du Port") }))
+        assertEquals(listOf(";;1 rue du Port;Lille;;59000"), textes(avant, avant.changer(adresse, 0) { it.avec(3, "Lille") }))
+    }
 }

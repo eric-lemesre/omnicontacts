@@ -421,6 +421,9 @@ impl Carte {
         {
             n.valeur = format!(";{affiche};;;");
         }
+        for adresse in carte.proprietes.iter_mut().filter(|p| p.nom == "ADR") {
+            adresse.valeur = sans_repetition(&adresse.valeur);
+        }
         carte
     }
 
@@ -598,4 +601,19 @@ fn nom_de_repli(fiche: &Fiche) -> String {
         .or_else(|| fiche.valeurs(Champ::Email).first().map(|v| v.texte.clone()))
         .unwrap_or_default();
     encoder(Champ::NomAffiche, &repli)
+}
+
+/// Adresse sans la huitième partie que des exports ajoutent aux sept de la
+/// vCard et qui répète l'adresse entière ; gardée si la commune ou le code
+/// postal manque, car elle peut les porter seule.
+// [impl->req~adresse-sans-repetition~1]
+fn sans_repetition(adresse: &str) -> String {
+    let mut parties = composantes(adresse);
+    let connue = |rang: usize| parties.get(rang).is_some_and(|p| !p.trim().is_empty());
+    if connue(3) && connue(5) {
+        parties.truncate(7);
+        parties.join(";")
+    } else {
+        adresse.to_owned()
+    }
 }

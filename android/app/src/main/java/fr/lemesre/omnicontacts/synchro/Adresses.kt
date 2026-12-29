@@ -13,6 +13,7 @@ object Adresses {
     private const val NOMBRE = 7
     private val CODE = Regex("(?<!\\d)\\d{5}(?!\\d)")
     private val BLANCS = Regex("\\s+")
+    private val FRANCE = Regex("\\W+(France)$", RegexOption.IGNORE_CASE)
 
     /**
      * Les sept parties d'une adresse ; le code postal et la commune absents
@@ -33,11 +34,32 @@ object Adresses {
             }
         }
         if (parties[VILLE].isEmpty()) {
-            val commune = reste.replace(BLANCS, " ").trim { !it.isLetterOrDigit() }
+            var commune = reste.replace(BLANCS, " ").trim { !it.isLetterOrDigit() }
+            FRANCE.find(commune)?.takeIf { parties[PAYS].isEmpty() }?.let {
+                parties[PAYS] = it.groupValues[1]
+                commune = commune.removeRange(it.range)
+            }
             if (commune.any(Char::isLetter)) parties[VILLE] = commune
         }
         return parties
     }
+
+    /** Vrai si le code postal et la commune sont connus : la répétition n'apprend plus rien. */
+    fun complete(parties: List<String>): Boolean = parties[VILLE].isNotBlank() && parties[CODE_POSTAL].isNotBlank()
+
+    /**
+     * Les parties à modifier. La répétition ne suit que si elle porte
+     * peut-être seule la commune ou le code postal : la jeter les perdrait.
+     */
+    fun aModifier(texte: String): List<String> {
+        val parties = parties(texte)
+        val repetition = LignesContacts.composantes(texte).getOrElse(NOMBRE) { "" }
+        val inedite = (mots(repetition) - mots(parties.joinToString(" "))).isNotEmpty()
+        return if (inedite && !complete(parties)) parties + repetition else parties
+    }
+
+    private fun mots(texte: String): Set<String> =
+        texte.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filterTo(mutableSetOf()) { it.isNotEmpty() }
 
     /** Adresse sur une ligne : rue, code postal et commune, région, pays ; la boîte postale et le complément d'abord. */
     fun lisible(texte: String): String {

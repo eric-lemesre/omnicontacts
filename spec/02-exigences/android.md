@@ -323,6 +323,9 @@ Critères d'acceptation :
 - Étant donné une adresse suivie de sa répétition, quand l'utilisateur la
   modifie, alors la répétition est retirée ; quand il n'y touche pas, la valeur
   reste à la lettre.
+- Étant donné une répétition qui porte peut-être seule la commune ou le code
+  postal, quand l'utilisateur modifie l'adresse sans les saisir, alors la
+  répétition est gardée.
 
 Covers:
 

@@ -31,4 +31,17 @@ class AdressesTest {
         assertEquals("BP 12, Bât. A, 1 rue du Port, 59000 Lille, Nord, France", Adresses.lisible("BP 12;Bât. A;1 rue du Port;Lille;Nord;59000;France"))
         assertEquals("1 rue du Port", Adresses.lisible(";;1 rue du Port"))
     }
+
+    @Test
+    fun `la repetition suit une adresse sans commune, au lieu de se perdre`() {
+        val seule = ";;1 rue du Port;;;59000;;1 r. Port 59000 Lille"
+        assertEquals("1 r. Port 59000 Lille", Adresses.aModifier(seule).last())
+        assertEquals(7, Adresses.aModifier(";;1 rue du Port;;;59000;;1 rue du Port 59000").size)
+        assertEquals(7, Adresses.aModifier(";;1 rue du Port;;;59000;;1 rue du Port 59000 Lille").size)
+    }
+
+    @Test
+    fun `le pays en fin de repetition n'est pas la commune`() {
+        assertEquals("1 rue du Port, 59000 Lille, France", Adresses.lisible(";;1 rue du Port;;;59000;;1 rue du Port 59000 Lille France"))
+    }
 }
