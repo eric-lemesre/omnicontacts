@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
+fun EcranSources(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var sources by remember { mutableStateOf(emptyList<SourceFfi>()) }
     var nom by remember { mutableStateOf("") }
     var carnet by remember { mutableStateOf("") }
@@ -50,6 +50,8 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
     var motDePasse by remember { mutableStateOf("") }
     var vcard4 by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var aRegler by remember { mutableStateOf<SourceFfi?>(null) }
+    var aReconnecter by remember { mutableStateOf<SourceFfi?>(null) }
     val portee = rememberCoroutineScope()
 
     suspend fun charger() {
@@ -73,6 +75,17 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
                 Column {
                     Text(source.nom, style = MaterialTheme.typography.titleMedium)
                     Text(app.configurations.carnet(source.id) ?: "(sans paramètres de connexion)", style = MaterialTheme.typography.bodySmall)
+                    // Les sources d'import (téléphone, SIM) restent en lecture
+                    // seule (ADR-0015, ADR-0016) : rien à y régler.
+                    val reglable = app.configurations.carnet(source.id) != null
+                    if (reglable) Text(resume(source), style = MaterialTheme.typography.bodySmall)
+                    Row {
+                        if (reglable) TextButton(onClick = { aRegler = source }) { Text("Régler") }
+                        if (app.configurations.utilisateur(source.id) != null) {
+                            TextButton(onClick = { aReconnecter = source }) { Text("Identifiants") }
+                        }
+                        TextButton(onClick = { ouvrir(Ecran.Retrait(source.id, source.nom)) }) { Text("Retirer…") }
+                    }
                     app.echecs[source.nom]?.let {
                         Text("Dernier échec : $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
@@ -83,7 +96,7 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
             HorizontalDivider()
             SectionStockageLocal(app) { charger() }
             HorizontalDivider()
-            SectionCarteSim(app) { charger() }
+            SectionCarteSim(app, configuree = sources.any { it.id == app.configurations.sourceSim }) { charger() }
             HorizontalDivider()
             SectionGoogle(app)
             HorizontalDivider()
@@ -128,6 +141,19 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
                     Compte.synchroniser()
                 }
             }) { Text("Ajouter et synchroniser") }
+        }
+    }
+
+    aReconnecter?.let { source ->
+        DialogueIdentifiants(app, source, onFermer = { aReconnecter = null }) {
+            aReconnecter = null
+            Compte.synchroniser()
+        }
+    }
+    aRegler?.let { source ->
+        DialogueReglages(app, source, onFermer = { aRegler = null }) {
+            aRegler = null
+            charger()
         }
     }
 }

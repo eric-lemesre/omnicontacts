@@ -29,6 +29,7 @@ sealed interface Ecran {
     data object Liste : Ecran
     data class Fiche(val id: String) : Ecran
     data object Sources : Ecran
+    data class Retrait(val id: String, val nom: String) : Ecran
     data object Groupes : Ecran
     data object AVenir : Ecran
     data object Decisions : Ecran
@@ -79,7 +80,8 @@ private fun Navigation(app: UnicontactsApp) {
     when (val ecran = pile.last()) {
         Ecran.Liste -> EcranListe(app, ouvrir)
         is Ecran.Fiche -> EcranFiche(app, ecran.id, ouvrir, retour)
-        Ecran.Sources -> EcranSources(app, retour)
+        Ecran.Sources -> EcranSources(app, ouvrir, retour)
+        is Ecran.Retrait -> EcranRetrait(app, ecran.id, ecran.nom, retour)
         Ecran.Groupes -> EcranGroupes(app, retour)
         Ecran.AVenir -> EcranAVenir(app, ouvrir, retour)
         Ecran.Decisions -> EcranDecisions(app, ouvrir, retour)

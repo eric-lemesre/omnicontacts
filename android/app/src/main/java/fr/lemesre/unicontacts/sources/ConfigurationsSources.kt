@@ -53,6 +53,31 @@ class ConfigurationsSources(context: Context) {
         }
     }
 
+    /** Identifiant de connexion d'une source CardDAV ; null pour une autre source. */
+    fun utilisateur(id: String): String? = preferences.getString("$id.utilisateur", null)
+
+    /**
+     * Remplace l'identifiant et le mot de passe d'une source CardDAV. Son
+     * carnet ne change pas : les fiches liées absentes d'un autre carnet
+     * passeraient pour supprimées (OQ-008).
+     */
+    fun remplacerIdentifiants(id: String, utilisateur: String, motDePasse: String) {
+        val carnet = requireNotNull(preferences.getString("$id.carnet", null)) { "source sans carnet" }
+        enregistrer(id, carnet, utilisateur, motDePasse)
+    }
+
+    /** Oublie tout d'une source retirée : connexion, secrets, rôle d'import. */
+    // [impl->req~retrait-d-une-source~1]
+    fun oublier(id: String) {
+        val estLocale = sourceStockageLocal == id
+        val estSim = sourceSim == id
+        preferences.edit {
+            preferences.all.keys.filter { it.startsWith("$id.") }.forEach { remove(it) }
+            if (estLocale) remove("stockage-local.source")
+            if (estSim) remove("sim.source")
+        }
+    }
+
     /** Sources configurées dont les paramètres de connexion sont connus. */
     fun toutes(sources: List<SourceFfi>): List<SourceCardDav> = sources.mapNotNull { source ->
         val carnet = preferences.getString("${source.id}.carnet", null) ?: return@mapNotNull null
@@ -146,6 +171,10 @@ class ConfigurationsSources(context: Context) {
         set(id) = preferences.edit { putString("sim.source", id) }
 
     companion object {
+        /** Motif du refus d'identifiants saisis, ou null s'ils conviennent. */
+        fun refusIdentifiants(utilisateur: String, motDePasse: String): String? =
+            if (utilisateur.isBlank() || motDePasse.isEmpty()) "L'identifiant et le mot de passe sont requis" else null
+
         /**
          * Motif du refus d'une URL de carnet, ou null si elle convient :
          * https seulement (http pour un serveur local de test), sans

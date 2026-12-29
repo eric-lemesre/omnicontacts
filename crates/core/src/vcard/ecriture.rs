@@ -97,6 +97,59 @@ impl Propriete {
         }
     }
 
+    /// La propriété pour une carte d'une autre version : une image embarquée
+    /// change d'écriture entre 3.0 (`ENCODING=b`) et 4.0 (URI `data:`) ;
+    /// toute autre propriété reste telle quelle.
+    fn convertie(&self, de: Version, vers: Version) -> Self {
+        if de == vers || !matches!(self.nom.as_str(), "PHOTO" | "LOGO") {
+            return self.clone();
+        }
+        let (parametres, valeur) = match vers {
+            Version::V4 => {
+                let embarquee = self.parametres.iter().any(|p| {
+                    p.nom == "ENCODING"
+                        && p.valeurs.iter().any(|v| {
+                            v.eq_ignore_ascii_case("b") || v.eq_ignore_ascii_case("base64")
+                        })
+                });
+                if !embarquee {
+                    return self.clone();
+                }
+                let types = self.types();
+                let format = types.first().map_or("jpeg", String::as_str);
+                (
+                    Vec::new(),
+                    format!("data:image/{format};base64,{}", self.valeur.trim()),
+                )
+            }
+            Version::V3 => {
+                let Some((format, donnees)) = self
+                    .valeur
+                    .trim()
+                    .strip_prefix("data:image/")
+                    .and_then(|reste| reste.split_once(";base64,"))
+                else {
+                    return self.clone();
+                };
+                let parametre = |nom: &str, valeur: String| Parametre {
+                    nom: nom.to_owned(),
+                    valeurs: vec![valeur],
+                };
+                (
+                    vec![
+                        parametre("ENCODING", "b".to_owned()),
+                        parametre("TYPE", format.to_ascii_uppercase()),
+                    ],
+                    donnees.to_owned(),
+                )
+            }
+        };
+        Self {
+            groupe: self.groupe.clone(),
+            ..Self::nouvelle(&self.nom, parametres, valeur)
+        }
+    }
+
     /// Lignes physiques de la propriété, séparées par CRLF : celles
     /// d'origine si elle a été lue, sinon sa ligne logique repliée.
     fn lignes(&self) -> String {
@@ -264,27 +317,80 @@ impl Carte {
                 }
             }
         }
-        for nom in ["FN", "N"] {
-            let exigee = (nom == "FN" || version == Version::V3)
-                && precedente.is_none_or(|p| p.proprietes.iter().any(|q| q.nom == nom))
-                && !proprietes.iter().any(|q| q.nom == nom);
-            if exigee {
-                let valeur = if nom == "FN" {
-                    nom_de_repli(fiche)
-                } else {
-                    ";;;;".to_owned()
-                };
-                proprietes.push(Propriete::nouvelle(nom, Vec::new(), valeur));
-            }
-        }
+        completer_noms(&mut proprietes, version, fiche, |nom| {
+            precedente.is_none_or(|p| p.proprietes.iter().any(|q| q.nom == nom))
+        });
         Self {
             version,
             proprietes,
         }
     }
 
+    /// Carte à créer dans une autre source, d'après celle-ci : la fiche telle
+    /// que le référentiel la porte, et les propriétés non interprétées de
+    /// cette carte (photo comprise), sous l'UID donné. L'annuaire et la
+    /// mémoire sont ceux de la source de cette carte : ses relations, qui y
+    /// désignent des copies, ne suivent pas ; la synchronisation de la
+    /// nouvelle source les écrira selon son propre annuaire (ADR-0011).
+    // [impl->req~retrait-d-une-source~1]
+    #[must_use]
+    pub fn transposer(
+        &self,
+        version: Version,
+        uid: &str,
+        fiche: &Fiche,
+        annuaire: &Annuaire,
+        memoire: &Memoire,
+    ) -> Self {
+        let interpretees = self.interpreter(annuaire, memoire);
+        let compagnons: BTreeSet<usize> =
+            interpretees.values().filter_map(|i| i.compagnon).collect();
+        let reprises = self
+            .proprietes
+            .iter()
+            .enumerate()
+            .filter(|(indice, p)| {
+                !interpretees.contains_key(indice)
+                    && !compagnons.contains(indice)
+                    && !matches!(p.nom.as_str(), "UID" | "REV" | "PRODID")
+            })
+            .map(|(_, p)| p.convertie(self.version, version));
+        let depart = Self {
+            version,
+            proprietes: std::iter::once(Self::uid_produit(uid))
+                .chain(reprises)
+                .collect(),
+        };
+        let mut carte = Self::reecrire(Some(&depart), version, uid, fiche);
+        completer_noms(&mut carte.proprietes, version, fiche, |_| true);
+        carte
+    }
+
     fn uid_produit(uid: &str) -> Propriete {
         Propriete::nouvelle("UID", Vec::new(), uid.to_owned())
+    }
+}
+
+/// Ajoute `FN`, et `N` en 3.0, que ces versions exigent, si la carte ne les
+/// porte pas et que `voulue` les demande.
+fn completer_noms(
+    proprietes: &mut Vec<Propriete>,
+    version: Version,
+    fiche: &Fiche,
+    voulue: impl Fn(&str) -> bool,
+) {
+    for nom in ["FN", "N"] {
+        let exigee = (nom == "FN" || version == Version::V3)
+            && voulue(nom)
+            && !proprietes.iter().any(|q| q.nom == nom);
+        if exigee {
+            let valeur = if nom == "FN" {
+                nom_de_repli(fiche)
+            } else {
+                ";;;;".to_owned()
+            };
+            proprietes.push(Propriete::nouvelle(nom, Vec::new(), valeur));
+        }
     }
 }
 

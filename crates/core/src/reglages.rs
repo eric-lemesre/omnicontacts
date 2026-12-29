@@ -142,6 +142,13 @@ impl Sources {
         id
     }
 
+    /// Retire une source, et les désignations d'autorité qui la nomment.
+    // [impl->req~retrait-d-une-source~1]
+    pub(crate) fn retirer(&mut self, id: SourceId) {
+        self.sources.remove(&id);
+        self.par_champ.retain(|_, source| *source != id);
+    }
+
     /// Replace une source relue depuis le stockage, telle quelle.
     pub fn restaurer(&mut self, source: Source) {
         self.sources.insert(source.id, source);
@@ -193,6 +200,33 @@ impl Sources {
             .get_mut(&id)
             .ok_or(ErreurReglage::SourceInconnue(id))?;
         source.reglages = reglages;
+        Ok(())
+    }
+
+    /// Change d'un seul geste les réglages d'une source et les champs pour
+    /// lesquels elle fait foi : les champs absents de la liste cessent de lui
+    /// être désignés, ceux des autres sources ne bougent pas.
+    ///
+    /// # Errors
+    ///
+    /// Celles de [`Self::regler`] et de [`Self::designer_pour_champ`] ; rien
+    /// n'est alors changé.
+    // [impl->req~reglages-par-source~1]
+    // [impl->req~autorite-par-champ~1]
+    // [impl->req~source-de-reference-unique~2]
+    pub fn regler_avec_champs(
+        &mut self,
+        id: SourceId,
+        reglages: Reglages,
+        champs: &[Champ],
+    ) -> Result<(), ErreurReglage> {
+        let mut essai = self.clone();
+        essai.regler(id, reglages)?;
+        essai.par_champ.retain(|_, source| *source != id);
+        for champ in champs {
+            essai.designer_pour_champ(*champ, id)?;
+        }
+        *self = essai;
         Ok(())
     }
 
@@ -406,6 +440,37 @@ mod tests {
 
     mod autorite_par_champ {
         use super::*;
+
+        // [utest->req~autorite-par-champ~1]
+        #[test]
+        fn regler_les_champs_remplace_ceux_de_la_source_seule() -> Result<(), ErreurReglage> {
+            let (mut sources, nextcloud, google) = configuration()?;
+            sources.designer_pour_champ(Champ::Adresse, nextcloud)?;
+
+            sources.regler_avec_champs(google, Reglages::default(), &[Champ::Email])?;
+
+            assert_eq!(
+                sources.designations().collect::<Vec<_>>(),
+                [(Champ::Email, google), (Champ::Adresse, nextcloud)]
+            );
+            Ok(())
+        }
+
+        // [utest->req~source-de-reference-unique~2]
+        #[test]
+        fn un_champ_deja_pris_refuse_tout_le_reglage() -> Result<(), ErreurReglage> {
+            let (mut sources, nextcloud, _) = configuration()?;
+            let avant = sources.clone();
+
+            let refus = sources.regler_avec_champs(
+                nextcloud,
+                Reglages::default(),
+                &[Champ::Adresse, Champ::Telephone],
+            );
+
+            assert_eq!((refus.is_err(), sources), (true, avant));
+            Ok(())
+        }
 
         /// Nextcloud référence générale, Google désignée pour les téléphones.
         fn configuration() -> Result<(Sources, SourceId, SourceId), ErreurReglage> {

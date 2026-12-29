@@ -7,7 +7,9 @@ use unicontacts_core::decisions::{
     Action, Choix, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut,
 };
 use unicontacts_core::referentiel::Referentiel;
-use unicontacts_core::reglages::{Source, Sources};
+use unicontacts_core::reglages::{
+    Autorite, Conflits, Direction, Reglages, Source, Sources, Suppressions,
+};
 use unicontacts_core::vcard::Version;
 
 use unicontacts_core::canaux::Contexte;
@@ -19,6 +21,9 @@ use unicontacts_core::{Champ, Fiche, Origine, Valeur};
 
 /// Nom de l'origine « référentiel », tel que l'affiche l'application.
 const REFERENTIEL: &str = "unicontacts";
+
+/// Origine d'une valeur venue d'une source retirée depuis.
+const SOURCE_RETIREE: &str = "source retirée";
 
 /// Champ d'une fiche.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -287,6 +292,134 @@ pub struct ResumeFicheFfi {
     pub email: Option<String>,
 }
 
+/// Sens de synchronisation d'une source.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum DirectionFfi {
+    /// Lue et écrite.
+    Bidirectionnelle,
+    /// Lue seulement.
+    LectureSeule,
+    /// Écrite seulement.
+    EcritureSeule,
+}
+
+impl From<DirectionFfi> for Direction {
+    fn from(valeur: DirectionFfi) -> Self {
+        match valeur {
+            DirectionFfi::Bidirectionnelle => Self::Bidirectionnelle,
+            DirectionFfi::LectureSeule => Self::LectureSeule,
+            DirectionFfi::EcritureSeule => Self::EcritureSeule,
+        }
+    }
+}
+
+impl From<Direction> for DirectionFfi {
+    fn from(valeur: Direction) -> Self {
+        match valeur {
+            Direction::Bidirectionnelle => Self::Bidirectionnelle,
+            Direction::LectureSeule => Self::LectureSeule,
+            Direction::EcritureSeule => Self::EcritureSeule,
+        }
+    }
+}
+
+/// Traitement d'une suppression détectée sur une source.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum SuppressionsFfi {
+    /// Créer une décision.
+    Demander,
+    /// Supprimer la fiche partout.
+    Propager,
+    /// Détacher la fiche de la source.
+    Ignorer,
+}
+
+impl From<SuppressionsFfi> for Suppressions {
+    fn from(valeur: SuppressionsFfi) -> Self {
+        match valeur {
+            SuppressionsFfi::Demander => Self::Demander,
+            SuppressionsFfi::Propager => Self::Propager,
+            SuppressionsFfi::Ignorer => Self::Ignorer,
+        }
+    }
+}
+
+impl From<Suppressions> for SuppressionsFfi {
+    fn from(valeur: Suppressions) -> Self {
+        match valeur {
+            Suppressions::Demander => Self::Demander,
+            Suppressions::Propager => Self::Propager,
+            Suppressions::Ignorer => Self::Ignorer,
+        }
+    }
+}
+
+/// Traitement d'un conflit avec une source.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum ConflitsFfi {
+    /// Créer une décision.
+    Demander,
+    /// Retenir la valeur de qui fait foi.
+    AutoriteGagne,
+}
+
+impl From<ConflitsFfi> for Conflits {
+    fn from(valeur: ConflitsFfi) -> Self {
+        match valeur {
+            ConflitsFfi::Demander => Self::Demander,
+            ConflitsFfi::AutoriteGagne => Self::AutoriteGagne,
+        }
+    }
+}
+
+impl From<Conflits> for ConflitsFfi {
+    fn from(valeur: Conflits) -> Self {
+        match valeur {
+            Conflits::Demander => Self::Demander,
+            Conflits::AutoriteGagne => Self::AutoriteGagne,
+        }
+    }
+}
+
+/// Réglages d'une source.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct ReglagesFfi {
+    /// Sens de synchronisation.
+    pub direction: DirectionFfi,
+    /// Vrai si la source est la référence générale.
+    pub fait_foi: bool,
+    /// Traitement des suppressions.
+    pub suppressions: SuppressionsFfi,
+    /// Traitement des conflits.
+    pub conflits: ConflitsFfi,
+}
+
+impl From<ReglagesFfi> for Reglages {
+    fn from(reglages: ReglagesFfi) -> Self {
+        Self {
+            direction: reglages.direction.into(),
+            autorite: if reglages.fait_foi {
+                Autorite::CetteSource
+            } else {
+                Autorite::Referentiel
+            },
+            suppressions: reglages.suppressions.into(),
+            conflits: reglages.conflits.into(),
+        }
+    }
+}
+
+impl From<Reglages> for ReglagesFfi {
+    fn from(reglages: Reglages) -> Self {
+        Self {
+            direction: reglages.direction.into(),
+            fait_foi: reglages.autorite == Autorite::CetteSource,
+            suppressions: reglages.suppressions.into(),
+            conflits: reglages.conflits.into(),
+        }
+    }
+}
+
 /// Source configurée.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct SourceFfi {
@@ -296,6 +429,37 @@ pub struct SourceFfi {
     pub nom: String,
     /// Vrai si la source sert du vCard 4.0.
     pub vcard4: bool,
+    /// Réglages.
+    pub reglages: ReglagesFfi,
+    /// Champs pour lesquels la source est désignée comme faisant foi.
+    pub champs_autorite: Vec<ChampFfi>,
+}
+
+/// Sort d'un contact venu de la seule source que l'on retire.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum SortFfi {
+    /// Garder la fiche, sans copie sur un serveur.
+    Garder,
+    /// Retirer la fiche, sans toucher au serveur.
+    Retirer,
+    /// Créer la fiche dans une autre source.
+    Affecter {
+        /// Identifiant de la source d'arrivée.
+        source: String,
+    },
+}
+
+/// Ce qu'emporterait le retrait d'une source.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ApercuRetraitFfi {
+    /// Contacts venus de cette seule source, triés par nom.
+    pub contacts: Vec<ResumeFicheFfi>,
+    /// Nombre de contacts présents aussi dans une autre source.
+    pub partages: u32,
+    /// Nombre de décisions en attente ou reportées que le retrait clôt.
+    pub decisions: u32,
+    /// Sources auxquelles ces contacts peuvent être affectés.
+    pub arrivees: Vec<SourceFfi>,
 }
 
 /// Ce sur quoi porte une décision.
@@ -484,7 +648,7 @@ fn valeur(valeur: &Valeur, sources: &Sources) -> ValeurFfi {
         Origine::Referentiel => REFERENTIEL.to_owned(),
         Origine::Source(id) => sources
             .source(id)
-            .map_or_else(|| id.to_string(), |s| s.nom.clone()),
+            .map_or_else(|| SOURCE_RETIREE.to_owned(), |s| s.nom.clone()),
     };
     ValeurFfi {
         texte: valeur.texte.clone(),
@@ -619,11 +783,17 @@ pub(crate) fn types_relation(referentiel: &Referentiel) -> Vec<TypeRelationFfi> 
         .collect()
 }
 
-pub(crate) fn source(source: &Source) -> SourceFfi {
+pub(crate) fn source(sources: &Sources, source: &Source) -> SourceFfi {
     SourceFfi {
         id: source.id.to_string(),
         nom: source.nom.clone(),
         vcard4: source.version == Version::V4,
+        reglages: source.reglages.into(),
+        champs_autorite: sources
+            .designations()
+            .filter(|(_, id)| *id == source.id)
+            .map(|(champ, _)| champ.into())
+            .collect(),
     }
 }
 

@@ -8,6 +8,7 @@
 //! décision en attente ne suspend ni les autres champs, ni les autres
 //! fiches.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::champ::{Champ, Valeur};
@@ -166,7 +167,13 @@ impl Referentiel {
         }
 
         for (uid, fiche) in liees {
-            if !vues.contains(&uid) {
+            // Une fiche à créer a pu se rattacher, pendant l'import, à son
+            // doublon déjà présent : son ancienne copie n'a rien à écrire.
+            let encore_liee = self
+                .fiche(fiche)
+                .and_then(|f| f.lien(source))
+                .is_some_and(|l| l.uid == uid);
+            if encore_liee && !vues.contains(&uid) {
                 self.traiter_disparition(fiche, &contexte, &mut rapport);
             }
         }
@@ -190,8 +197,10 @@ impl Referentiel {
     /// lien de la copie redevient ce qu'il était avant la synchronisation.
     /// Le référentiel garde ses valeurs ; la synchronisation suivante
     /// retrouvera l'écart et le fusionnera de nouveau, sans rien perdre.
+    /// Sans effet si la source a été retirée entre-temps.
     pub fn annuler_ecriture(&mut self, rapport: &Rapport, uid: &str) {
         if let Some((fiche, lien)) = rapport.avant_ecriture.get(uid)
+            && self.sources.source(lien.source).is_some()
             && let Some(fiche) = self.fiches.get_mut(fiche)
         {
             fiche.lier(lien.clone());
@@ -199,9 +208,12 @@ impl Referentiel {
     }
 
     /// Reprogramme une suppression que la source n'a pu recevoir : elle
-    /// repartira à la synchronisation suivante.
+    /// repartira à la synchronisation suivante. Sans effet si la source a été
+    /// retirée entre-temps.
     pub fn reprogrammer_suppression(&mut self, source: SourceId, uid: &str) {
-        self.a_supprimer.insert((source, uid.to_owned()));
+        if self.sources.source(source).is_some() {
+            self.a_supprimer.insert((source, uid.to_owned()));
+        }
     }
 
     fn contexte(
@@ -229,7 +241,7 @@ impl Referentiel {
 
     /// Annuaire des fiches pour une source : nom affiché de chacune, et UID
     /// de sa copie dans la source.
-    fn annuaire(&self, source: SourceId) -> Annuaire {
+    pub(crate) fn annuaire(&self, source: SourceId) -> Annuaire {
         let mut annuaire = Annuaire::new();
         for fiche in self.fiches.values() {
             annuaire.ajouter(
@@ -266,6 +278,7 @@ impl Referentiel {
         let mut a_ecrire = lien.a_restaurer;
         let mut base = BTreeMap::new();
         let mut divergences = Vec::new();
+        let mut en_attente = Vec::new();
         let mut accords = Vec::new();
         for champ in Champ::TOUS {
             let recu = recues.get(&champ).map_or(&[][..], Vec::as_slice);
@@ -293,6 +306,7 @@ impl Referentiel {
                 }
             }
             if fusion.divergence {
+                en_attente.push((champ, [recu, &hors_source].concat()));
                 divergences.push((
                     champ,
                     Versions {
@@ -312,11 +326,18 @@ impl Referentiel {
             }
         }
         let contenu = if a_ecrire && contexte.ecrit {
+            // Un champ qui attend une décision s'écrit tel que la source le
+            // porte : la carte part entière, et la valeur du référentiel
+            // recouvrirait sinon celle que l'utilisateur peut encore choisir.
+            let mut a_rendre = Cow::Borrowed(&*fiche);
+            for (champ, valeurs) in en_attente {
+                a_rendre.to_mut().definir(champ, valeurs)?;
+            }
             let contenu = Carte::reecrire_avec(
                 Some(carte),
                 contexte.source.version,
                 &copie.uid,
-                fiche,
+                &a_rendre,
                 &contexte.annuaire,
                 &lien.memoire,
             )
@@ -380,7 +401,9 @@ impl Referentiel {
         lien.carte = Some(copie.contenu.clone());
         let doublon = doublons::detecter(
             &importee,
-            self.fiches.values().filter(|f| f.lien(source).is_none()),
+            self.fiches
+                .values()
+                .filter(|f| f.lien(source).is_none_or(Lien::est_a_creer)),
         );
         match doublon {
             Some(doublon) if doublon.certitude == Certitude::Certain => {

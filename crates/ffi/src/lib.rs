@@ -14,24 +14,29 @@ uniffi::setup_scaffolding!();
 
 mod modele;
 
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use unicontacts_carddav::oauth::{ClientOAuth, ErreurOAuth, Jeton, Points};
-use unicontacts_carddav::{ClientCardDav, Compte, MotDePasse, envoyer, lire_carnet, reporter};
+use unicontacts_carddav::{
+    ClientCardDav, Compte, ErreurCardDav, MotDePasse, envoyer, lire_carnet, reporter,
+};
 use unicontacts_core::canaux::{Contexte, TypeCanal};
 use unicontacts_core::dates::{Date, DateDeFiche, TypeDate};
 use unicontacts_core::referentiel::Referentiel;
 use unicontacts_core::relations::TypeRelation;
+use unicontacts_core::retrait::Sort;
 use unicontacts_core::stockage::Stockage;
 use unicontacts_core::vcard::Version;
-use unicontacts_core::{DecisionId, Fiche, Horodatage, SourceId};
+use unicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 
 pub use modele::{
-    BilanFfi, CanalFfi, ChampFfi, ChoixFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi,
-    DecisionFfi, DemandeGoogleFfi, FicheFfi, FiltreFfi, ImportFfi, NatureFfi, RelationFfi,
-    ResolutionFfi, ResumeFicheFfi, SourceFfi, StatutFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
+    ApercuRetraitFfi, BilanFfi, CanalFfi, ChampFfi, ChoixFfi, ConflitsFfi, ContactLuFfi,
+    DateAVenirFfi, DateFfi, DateLueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi,
+    FiltreFfi, ImportFfi, NatureFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi,
+    SortFfi, SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
 };
 
 /// Erreur rendue à Kotlin.
@@ -50,8 +55,9 @@ pub enum ErreurFfi {
     /// Le carnet CardDAV n'a pu être lu.
     #[error("carnet : {0}")]
     Carnet(String),
-    /// L'autorisation OAuth est refusée, révoquée ou expirée : l'utilisateur
-    /// doit autoriser à nouveau l'application (ADR-0017).
+    /// Les identifiants sont refusés, ou l'autorisation OAuth est refusée,
+    /// révoquée ou expirée : l'utilisateur doit les ressaisir (ADR-0010) ou
+    /// autoriser à nouveau l'application (ADR-0017).
     #[error("autorisation à renouveler : {0}")]
     Autorisation(String),
     /// État interne inutilisable : un fil a échoué en tenant le verrou.
@@ -594,7 +600,7 @@ impl Coeur {
         Ok(ids
             .into_iter()
             .filter_map(|s| sources.source(s))
-            .map(modele::source)
+            .map(|s| modele::source(sources, s))
             .collect())
     }
 
@@ -623,12 +629,37 @@ impl Coeur {
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     pub fn sources(&self) -> Result<Vec<SourceFfi>, ErreurFfi> {
         let etat = self.verrou()?;
-        Ok(etat
-            .referentiel
-            .sources()
+        let sources = etat.referentiel.sources();
+        Ok(sources
             .toutes()
-            .map(modele::source)
+            .map(|s| modele::source(sources, s))
             .collect())
+    }
+
+    /// Change les réglages d'une source et les champs pour lesquels elle fait
+    /// foi, d'un seul geste : un refus ne change rien.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si une autre source, que le message nomme, fait
+    /// déjà foi au même niveau ; [`ErreurFfi::Stockage`] si
+    /// l'enregistrement échoue.
+    // [impl->req~reglages-par-source~1]
+    // [impl->req~autorite-par-champ~1]
+    pub fn regler_source(
+        &self,
+        id: String,
+        reglages: ReglagesFfi,
+        champs: Vec<ChampFfi>,
+    ) -> Result<(), ErreurFfi> {
+        let id: SourceId = identifiant(&id, "source")?;
+        let champs: Vec<Champ> = champs.into_iter().map(Champ::from).collect();
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .sources_mut()
+            .regler_avec_champs(id, reglages.into(), &champs)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
     }
 
     /// Ajoute une source, aux réglages par défaut, et rend son identifiant.
@@ -662,6 +693,74 @@ impl Coeur {
             .map_err(ErreurFfi::refuse)?;
         etat.enregistrer()?;
         Ok(id.to_string())
+    }
+
+    /// Ce qu'emporterait le retrait d'une source, sans rien changer.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la source n'est pas configurée.
+    // [impl->req~retrait-d-une-source~1]
+    pub fn apercu_retrait(&self, id: String) -> Result<ApercuRetraitFfi, ErreurFfi> {
+        let id: SourceId = identifiant(&id, "source")?;
+        let etat = self.verrou()?;
+        let apercu = etat
+            .referentiel
+            .apercu_retrait(id)
+            .map_err(ErreurFfi::refuse)?;
+        let mut contacts: Vec<ResumeFicheFfi> = apercu
+            .seules
+            .iter()
+            .filter_map(|id| etat.referentiel.fiche(*id))
+            .map(modele::resume)
+            .collect();
+        contacts.sort_by_key(|f| f.nom.to_lowercase());
+        let sources = etat.referentiel.sources();
+        Ok(ApercuRetraitFfi {
+            contacts,
+            partages: modele::compte(apercu.partagees),
+            decisions: modele::compte(apercu.decisions),
+            arrivees: apercu
+                .arrivees
+                .iter()
+                .filter_map(|id| sources.source(*id))
+                .map(|s| modele::source(sources, s))
+                .collect(),
+        })
+    }
+
+    /// Retire une source ; `sorts` donne le sort de chaque contact venu
+    /// d'elle seule, par identifiant de fiche. Rien n'est écrit ni supprimé
+    /// sur son serveur.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la source est inconnue, si une arrivée ne
+    /// convient pas ou si un contact n'a pas de sort : rien n'est alors
+    /// changé ; [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~retrait-d-une-source~1]
+    pub fn retirer_source(
+        &self,
+        id: String,
+        sorts: HashMap<String, SortFfi>,
+    ) -> Result<(), ErreurFfi> {
+        let id: SourceId = identifiant(&id, "source")?;
+        let sorts: BTreeMap<FicheId, Sort> = sorts
+            .into_iter()
+            .map(|(fiche, sort)| {
+                let sort = match sort {
+                    SortFfi::Garder => Sort::Garder,
+                    SortFfi::Retirer => Sort::Retirer,
+                    SortFfi::Affecter { source } => Sort::Affecter(identifiant(&source, "source")?),
+                };
+                Ok((identifiant(&fiche, "fiche")?, sort))
+            })
+            .collect::<Result<_, ErreurFfi>>()?;
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .retirer_source(id, &sorts)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
     }
 
     /// Importe la liste complète des contacts lus d'une source d'import :
@@ -814,6 +913,7 @@ impl Coeur {
     ///
     /// # Errors
     ///
+    /// [`ErreurFfi::Autorisation`] si le serveur refuse les identifiants ;
     /// [`ErreurFfi::Carnet`] si le carnet ne peut être lu ;
     /// [`ErreurFfi::Introuvable`] si la source n'est pas configurée.
     // [impl->req~synchronisation-directe~1]
@@ -921,6 +1021,16 @@ fn client_google(identifiant: String) -> ClientOAuth {
     }
 }
 
+/// Échec de lecture traduit : un 401 dit que le serveur refuse les
+/// identifiants, que seul l'utilisateur peut renouveler.
+fn erreur_lecture(erreur: ErreurCardDav) -> ErreurFfi {
+    if matches!(erreur, ErreurCardDav::Statut { code: 401, .. }) {
+        ErreurFfi::Autorisation(erreur.to_string())
+    } else {
+        ErreurFfi::Carnet(erreur.to_string())
+    }
+}
+
 /// Erreur d'autorisation traduite : un refus demande une nouvelle
 /// autorisation, le reste est un échec d'échange.
 fn erreur_oauth(erreur: ErreurOAuth) -> ErreurFfi {
@@ -940,7 +1050,7 @@ impl Coeur {
         source: SourceId,
         client: &ClientCardDav,
     ) -> Result<BilanFfi, ErreurFfi> {
-        let lecture = lire_carnet(client).map_err(|e| ErreurFfi::Carnet(e.to_string()))?;
+        let lecture = lire_carnet(client).map_err(erreur_lecture)?;
         let rapport = {
             let mut etat = self.verrou()?;
             etat.referentiel
@@ -963,6 +1073,8 @@ impl Coeur {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
 
     type Essai = Result<(), Box<dyn std::error::Error>>;
@@ -1032,6 +1144,53 @@ mod tests {
                 vec![camille]
             )
         );
+        Ok(())
+    }
+
+    // [utest->req~reglages-par-source~1]
+    #[test]
+    fn les_reglages_d_une_source_survivent_a_la_reouverture() -> Essai {
+        let base = Base::new();
+        let reglages = ReglagesFfi {
+            direction: DirectionFfi::LectureSeule,
+            fait_foi: true,
+            suppressions: SuppressionsFfi::Ignorer,
+            conflits: ConflitsFfi::AutoriteGagne,
+        };
+        {
+            let coeur = Coeur::ouvrir(base.chemin())?;
+            let id = coeur.ajouter_source("Nextcloud".to_owned(), false)?;
+            coeur.regler_source(id, reglages, vec![ChampFfi::Telephone])?;
+        }
+
+        let relus: Vec<_> = Coeur::ouvrir(base.chemin())?
+            .sources()?
+            .into_iter()
+            .map(|s| (s.reglages, s.champs_autorite))
+            .collect();
+
+        assert_eq!(relus, [(reglages, vec![ChampFfi::Telephone])]);
+        Ok(())
+    }
+
+    // [utest->req~source-de-reference-unique~2]
+    #[test]
+    fn une_seconde_source_de_reference_est_refusee_en_nommant_la_premiere() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let a = coeur.ajouter_source("Murena".to_owned(), false)?;
+        let b = coeur.ajouter_source("Nextcloud".to_owned(), false)?;
+        let reference = ReglagesFfi {
+            direction: DirectionFfi::Bidirectionnelle,
+            fait_foi: true,
+            suppressions: SuppressionsFfi::Demander,
+            conflits: ConflitsFfi::Demander,
+        };
+        coeur.regler_source(a, reference, Vec::new())?;
+
+        let refus = coeur.regler_source(b, reference, Vec::new());
+
+        assert!(matches!(refus, Err(ErreurFfi::Refuse(m)) if m.contains("Murena")));
         Ok(())
     }
 
@@ -1224,6 +1383,77 @@ mod tests {
         Ok(())
     }
 
+    /// Source d'un contact importé ; rend le cœur et les identifiants de la
+    /// source et de la fiche.
+    fn source_d_un_contact(
+        base: &Base,
+    ) -> Result<(Arc<Coeur>, String, String), Box<dyn std::error::Error>> {
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let source = coeur.ajouter_source_import("Stockage local".to_owned())?;
+        coeur.importer(
+            source.clone(),
+            vec![contact_local("l1", "Camille Exemple", "0639980001")],
+        )?;
+        let fiche = coeur
+            .apercu_retrait(source.clone())?
+            .contacts
+            .first()
+            .map(|c| c.id.clone())
+            .ok_or("aucun contact annoncé")?;
+        Ok((coeur, source, fiche))
+    }
+
+    #[test]
+    fn un_retrait_de_source_est_enregistre() -> Essai {
+        let base = Base::new();
+        let (coeur, source, fiche) = source_d_un_contact(&base)?;
+
+        coeur.retirer_source(source, HashMap::from([(fiche, SortFfi::Garder)]))?;
+        drop(coeur);
+
+        let rouvert = Coeur::ouvrir(base.chemin())?;
+        assert_eq!((rouvert.sources()?.len(), rouvert.fiches()?.len()), (0, 1));
+        Ok(())
+    }
+
+    #[test]
+    fn une_valeur_venue_d_une_source_retiree_le_dit() -> Essai {
+        let base = Base::new();
+        let (coeur, source, fiche) = source_d_un_contact(&base)?;
+
+        coeur.retirer_source(source, HashMap::from([(fiche, SortFfi::Garder)]))?;
+
+        let origines: BTreeSet<String> = coeur
+            .fiches_completes()?
+            .into_iter()
+            .flat_map(|f| f.champs)
+            .flat_map(|c| c.valeurs)
+            .map(|v| v.origine)
+            .collect();
+        assert_eq!(origines, BTreeSet::from(["source retirée".to_owned()]));
+        Ok(())
+    }
+
+    #[test]
+    fn un_statut_401_demande_de_nouveaux_identifiants() {
+        let erreur = erreur_lecture(ErreurCardDav::Statut {
+            methode: "REPORT",
+            code: 401,
+        });
+
+        assert!(matches!(erreur, ErreurFfi::Autorisation(_)), "{erreur:?}");
+    }
+
+    #[test]
+    fn un_autre_statut_reste_un_echec_du_carnet() {
+        let erreur = erreur_lecture(ErreurCardDav::Statut {
+            methode: "REPORT",
+            code: 503,
+        });
+
+        assert!(matches!(erreur, ErreurFfi::Carnet(_)), "{erreur:?}");
+    }
+
     #[test]
     fn une_source_ajoutee_est_listee() -> Essai {
         let base = Base::new();
@@ -1236,7 +1466,14 @@ mod tests {
             [SourceFfi {
                 id,
                 nom: "Murena".to_owned(),
-                vcard4: false
+                vcard4: false,
+                reglages: ReglagesFfi {
+                    direction: DirectionFfi::Bidirectionnelle,
+                    fait_foi: false,
+                    suppressions: SuppressionsFfi::Demander,
+                    conflits: ConflitsFfi::Demander,
+                },
+                champs_autorite: Vec::new(),
             }]
         );
         Ok(())

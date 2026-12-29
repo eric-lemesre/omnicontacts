@@ -18,11 +18,15 @@ au reste du téléphone.
   écriture des fiches dans les contacts Android ; écrans (liste et
   compteur, fiche, sources, décisions et vue comparée) ; mots de passe au
   Keystore (ADR-0010).
-- Limites assumées : l'application n'a pas encore tourné sur un appareil
-  (l'émulateur ne démarre pas dans l'environnement de développement de
-  l'agent) ; réglages des sources (direction, autorité, suppressions,
-  conflits) non exposés dans les écrans ; icône et nom provisoires
-  (OQ-007).
+- Fait le 2026-12-27 : réglages des sources (direction, autorité générale et
+  par champ, suppressions, conflits) dans l'écran des sources ; premier
+  essai dans un émulateur Android 16 contre Radicale : deux carnets au
+  contact partagé, modification renvoyée au serveur, divergence soumise à
+  décision. Cet essai ne vaut pas la vérification sur le Fairphone.
+- Limites assumées : icône et nom provisoires (OQ-007) ; le carnet
+  d'une source ne se change pas, il faut la retirer puis ajouter l'autre ;
+  Google n'est pas offert à l'arrivée des contacts d'une source retirée,
+  faute d'essai (D-2026-12-02).
 
 ## Vérifications manuelles à élever
 
@@ -31,6 +35,7 @@ au reste du téléphone.
 - `req~synchronisation-directe~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~boite-de-decisions~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 - `req~vue-comparee~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
+- `req~retrait-d-une-source~1` (à élever : vérification sur l'appareil faute de tests instrumentés en CI, ADR-0009)
 
 ## Renvois
 

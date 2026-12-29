@@ -170,7 +170,7 @@ impl Referentiel {
     }
 
     /// Clôt toutes les décisions ouvertes d'une fiche qui disparaît.
-    fn clore_decisions_de(&mut self, fiche: FicheId) {
+    pub(crate) fn clore_decisions_de(&mut self, fiche: FicheId) {
         for decision in self
             .decisions
             .iter_mut()

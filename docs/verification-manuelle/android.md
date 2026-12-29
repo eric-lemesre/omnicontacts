@@ -61,6 +61,25 @@ serveur (vérifié depuis l'interface web du carnet) au tour suivant.
 Covers:
 - req~synchronisation-directe~1
 
+## Une source se retire, contact par contact au besoin
+
+`mtest~retrait-d-une-source-sur-l-appareil~1`
+
+**Geste** — avec deux carnets de test dont un contact commun, écran
+Sources, « Retirer… » sur le premier : choisir « Affecter à » l'autre
+carnet, donner à un contact l'exception « Retirer d'unicontacts » et à un
+autre « Garder, sans serveur », toucher « Vérifier et retirer… », lire le
+récapitulatif, confirmer. Attendre la synchronisation, puis ouvrir Contacts
+et les deux carnets sur leur serveur.
+
+**Critère** — le récapitulatif annonce chaque sort et son nombre de
+contacts ; la source a disparu ; le contact retiré a quitté Contacts, les
+autres y sont ; les contacts affectés figurent dans l'autre carnet, photo
+comprise, sans doublon ; le carnet retiré est intact sur son serveur.
+
+Covers:
+- req~retrait-d-une-source~1
+
 ## Le compteur de décisions ouvre leur liste
 
 `mtest~compteur-de-decisions~1`
@@ -243,5 +262,10 @@ Covers:
 
 ## Journal des exécutions
 
+Une exécution en émulateur éprouve le geste, sans valoir la vérification sur
+l'appareil de référence.
+
 | Date | Exécutant | Version | Verdict |
 | --- | --- | --- | --- |
+| 2026-12-27 | émulateur Android 16 (API 36), deux carnets Radicale | 0.1.0 + correctifs à paraître | concluant : compte, contact unique, synchronisation directe, compteur, vue comparée, Proches, À venir, import et retrait ; concluant sous réserve : détection d'une messagerie (déclaration Signal simulée), boutons d'action (Signal non installé : le lien s'ouvre au navigateur), SIM (simulée, lue par le contrat). Non joués : Google, et la SIM par le fournisseur historique (ADR-0018) |
+| 2026-12-28 | émulateur Android 16 (API 36), trois carnets Radicale | 0.1.0 + correctifs à paraître | concluant : retrait d'une source (affectation avec photo, rattachement d'un contact déjà présent, un retiré, un gardé, un partagé ; carnet retiré inchangé) |

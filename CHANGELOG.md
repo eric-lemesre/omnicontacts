@@ -5,6 +5,36 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.4.0] - 2026-12-29
+
+### Modifié
+
+- Sources CardDAV et Google : direction, suppressions, conflits et autorité,
+  générale ou par champ, se règlent depuis l'écran des sources ; une seconde
+  source de référence au même niveau est refusée, en nommant la première.
+- Retrait d'une source (OQ-008, D-2026-12-02) : un sort commun aux contacts
+  venus d'elle seule (garder, retirer, affecter à un autre carnet), des
+  exceptions contact par contact, un récapitulatif à confirmer. Le serveur
+  de la source retirée n'est pas modifié ; un contact affecté emporte sa
+  photo et ses propriétés non interprétées.
+
+### Corrigé
+
+- Nom d'un contact modifié dans unicontacts : le téléphone montre le nom
+  affiché, au lieu de l'ancien recomposé du nom structuré.
+- Écrans : la liste, les décisions et les sources se rechargent à la fin de
+  chaque synchronisation ; l'échec d'une source s'efface quand elle se
+  synchronise de nouveau.
+- Écrans : une seule barre de titre, celle de l'application.
+- Sources CardDAV : l'identifiant et le mot de passe se ressaisissent depuis
+  l'écran des sources, sans recréer la source ; un refus du serveur (401) le
+  demande en clair. Son carnet ne se change pas : retirer la source, puis
+  ajouter l'autre.
+- Divergence en attente : écrire un autre champ de la même fiche ne recouvre
+  plus, sur la source, la valeur que l'utilisateur doit encore départager.
+- Préférences de canaux : lignes assez hautes pour ne plus toucher la
+  voisine.
+
 ## [0.3.0] - 2026-12-29
 
 ### Corrigé

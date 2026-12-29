@@ -21,6 +21,7 @@ pub mod normalisation;
 pub mod referentiel;
 pub mod reglages;
 pub mod relations;
+pub mod retrait;
 pub mod stockage;
 pub mod synchronisation;
 pub mod temps;

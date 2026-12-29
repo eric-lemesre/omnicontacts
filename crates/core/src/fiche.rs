@@ -57,6 +57,13 @@ impl Lien {
             a_restaurer: false,
         }
     }
+
+    /// Vrai si la copie n'a encore jamais existé dans la source : la
+    /// prochaine synchronisation doit l'y créer.
+    #[must_use]
+    pub fn est_a_creer(&self) -> bool {
+        self.a_restaurer && self.base.is_empty()
+    }
 }
 
 /// Fiche maître : la version de référence d'un contact.
