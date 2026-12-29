@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.12.0] - 2026-12-29
+
 ### Ajouté
 
 - Toute relation se montre des deux côtés, avec le type inverse, même quand le
