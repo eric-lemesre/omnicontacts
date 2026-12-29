@@ -31,3 +31,34 @@ Covers:
 - feat~agir-depuis-la-liste~1
 
 Needs: impl, utest, mtest
+
+## Balayer un contact
+
+`req~balayage~1`
+**Statut : approuvée**
+
+Quand l'utilisateur balaie un contact de la liste, le système DOIT ouvrir
+l'action qu'il a choisie pour ce sens : le composeur, un SMS, un e-mail, ou
+rien.
+
+Rationale:
+D-2026-12-24. À l'origine, vers la droite on appelle et vers la gauche on
+écrit, comme dans l'application de Samsung. L'appel passe par le composeur :
+un geste raté n'appelle personne.
+
+Critères d'acceptation :
+
+- Étant donné un geste plus court que le tiers de la ligne, ou presque, quand
+  il s'achève, alors la ligne revient en place et rien ne s'ouvre.
+- Étant donné une personne à plusieurs numéros, quand elle est balayée, alors
+  son moyen préféré l'emporte, sinon son premier numéro.
+- Étant donné un lecteur d'écran, quand un contact est annoncé, alors les mêmes
+  actions sont proposées sans geste.
+- Étant donné un contact sans numéro, quand il est balayé pour l'appeler, alors
+  un message le dit.
+
+Covers:
+
+- feat~agir-depuis-la-liste~1
+
+Needs: impl, utest, mtest

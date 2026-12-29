@@ -46,6 +46,7 @@ sealed interface Ecran : Serializable {
     data class MoyensPreferes(val id: String) : Ecran
     data object Sources : Ecran
     data object Noms : Ecran
+    data object Gestes : Ecran
     data object Sauvegarde : Ecran
     data object Corbeille : Ecran
     data object AjoutCarnet : Ecran
@@ -175,6 +176,7 @@ private fun Affichage(app: UnicontactsApp, ecran: Ecran, ouvrir: (Ecran) -> Unit
         }
         is Ecran.MoyensPreferes -> EcranMoyensPreferes(app, ecran.id, retour)
         Ecran.Noms -> EcranNoms(app, retour)
+        Ecran.Gestes -> EcranGestes(app, retour)
         Ecran.Sauvegarde -> EcranSauvegarde(app, retour)
         Ecran.Corbeille -> EcranCorbeille(app, retour)
         Ecran.Sources -> EcranSources(app, ouvrir, retour)

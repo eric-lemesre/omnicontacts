@@ -6,17 +6,11 @@ package fr.lemesre.unicontacts.ui
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,9 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
@@ -73,8 +65,8 @@ fun EcranNoms(app: UnicontactsApp, retour: () -> Unit) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            BlocOrdre("Afficher les noms", reglage.affichage) { regler(reglage.copy(affichage = it)) }
-            BlocOrdre("Trier les contacts par", reglage.tri, { if (it == OrdreNomFfi.PRENOM_NOM) "Prénom" else "Nom" }) {
+            BlocChoix("Afficher les noms", OrdreNomFfi.entries, reglage.affichage, ::libelle) { regler(reglage.copy(affichage = it)) }
+            BlocChoix("Trier les contacts par", OrdreNomFfi.entries, reglage.tri, { if (it == OrdreNomFfi.PRENOM_NOM) "Prénom" else "Nom" }) {
                 regler(reglage.copy(tri = it))
             }
             Text(
@@ -84,25 +76,6 @@ fun EcranNoms(app: UnicontactsApp, retour: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 15.sp,
             )
-        }
-    }
-}
-
-@Composable
-private fun BlocOrdre(titre: String, choisi: OrdreNomFfi, nom: (OrdreNomFfi) -> String = ::libelle, onChoix: (OrdreNomFfi) -> Unit) {
-    TitreBloc(titre)
-    Bloc(Modifier.selectableGroup()) {
-        OrdreNomFfi.entries.forEachIndexed { rang, ordre ->
-            if (rang > 0) Filet()
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                    .selectable(selected = ordre == choisi, role = Role.RadioButton) { onChoix(ordre) }
-                    .padding(horizontal = MARGE_CONTENU),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = ordre == choisi, onClick = null)
-                Text(nom(ordre), Modifier.padding(start = 16.dp), fontSize = 18.sp)
-            }
         }
     }
 }

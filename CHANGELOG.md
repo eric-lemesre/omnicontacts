@@ -10,6 +10,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Favoris (fiche, « Plus », « Ajouter aux favoris ») : les personnes choisies
   figurent dans une section « Favoris » en haut de la liste
   (`req~favoris~1`).
+- Balayer un contact de la liste : vers la droite pour l'appeler, vers la
+  gauche pour lui écrire ; gestes réglables, et proposés aux lecteurs d'écran
+  (`req~balayage~1`).
 
 ## [0.16.0] - 2026-12-29
 
