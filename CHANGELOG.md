@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.30.0] - 2026-12-29
+
 ### Ajouté
 
 - Sur la fiche, une formule pour le croisement du signe astrologique et du signe
