@@ -17,7 +17,7 @@ use unicontacts_core::canaux::Contexte;
 use unicontacts_core::dates::{DateDeFiche, TypeDate};
 use unicontacts_core::groupes::{Combinaison, Filtre};
 use unicontacts_core::import::{ContactLu, ValeurLue};
-use unicontacts_core::relations::{Relation, TypeRelation};
+use unicontacts_core::relations::{LiensRecus, Relation, TypeRelation};
 use unicontacts_core::{Champ, Fiche, Origine, Valeur};
 
 /// Nom de l'origine « référentiel », tel que l'affiche l'application.
@@ -153,9 +153,9 @@ pub struct FicheFfi {
     pub dates: Vec<DateFfi>,
     /// Canaux disponibles, dans leur ordre.
     pub canaux: Vec<CanalFfi>,
-    /// Classement pro effectif, par clés de canal.
+    /// Classement pro enregistré, par clés de canal ; vide, l'autre vaut.
     pub classement_pro: Vec<String>,
-    /// Classement perso effectif, par clés de canal.
+    /// Classement perso enregistré, par clés de canal ; vide, l'autre vaut.
     pub classement_perso: Vec<String>,
 }
 
@@ -725,9 +725,11 @@ pub(crate) fn resume(fiche: &Fiche, noms: ReglageNoms) -> ResumeFicheFfi {
 pub(crate) fn fiche(
     fiche: &Fiche,
     referentiel: &Referentiel,
+    recus: &LiensRecus,
     affichage: Option<OrdreNom>,
 ) -> FicheFfi {
     let sources = referentiel.sources();
+    let canaux_propres = referentiel.canaux_de(fiche.id());
     FicheFfi {
         id: fiche.id().to_string(),
         nom: nom(fiche, affichage),
@@ -745,7 +747,7 @@ pub(crate) fn fiche(
             .map(|s| s.nom.clone())
             .collect(),
         relations: referentiel
-            .relations_montrees(fiche.id())
+            .relations_montrees(fiche.id(), recus)
             .iter()
             .map(|r| relation(r, referentiel, affichage))
             .collect(),
@@ -765,8 +767,10 @@ pub(crate) fn fiche(
         groupes: fiche.textes(Champ::Groupes),
         dates: referentiel.dates(fiche.id()).iter().map(date).collect(),
         canaux: canaux(fiche, referentiel),
-        classement_pro: referentiel.classement(fiche.id(), Contexte::Pro),
-        classement_perso: referentiel.classement(fiche.id(), Contexte::Perso),
+        // Tels qu'enregistrés : un classement emprunté à l'autre contexte se
+        // figerait à la première modification.
+        classement_pro: canaux_propres.map_or_else(Vec::new, |c| c.pro.clone()),
+        classement_perso: canaux_propres.map_or_else(Vec::new, |c| c.perso.clone()),
     }
 }
 

@@ -14,6 +14,7 @@ import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.ui.nomDuType
 import fr.lemesre.unicontacts.ui.partiesLisibles
 import java.io.File
+import java.util.UUID
 
 object Partage {
     private const val DOSSIER = "partage"
@@ -38,10 +39,17 @@ object Partage {
 
     /** Écrit la carte à partager ; celle du partage précédent disparaît. À appeler hors du fil de l'interface. */
     fun ecrire(contexte: Context, nom: String, carte: String): File {
-        val dossier = File(contexte.cacheDir, DOSSIER)
-        dossier.deleteRecursively()
+        purger(contexte)
+        // Un dossier par partage : deux homonymes n'ont pas la même adresse, et le droit de lire l'un ne vaut pas pour l'autre.
+        val dossier = File(File(contexte.cacheDir, DOSSIER), UUID.randomUUID().toString())
         dossier.mkdirs()
         return File(dossier, nomFichier(nom)).apply { writeText(carte) }
+    }
+
+    /** Efface les cartes partagées, sauf celles qui ont moins de [age] millisecondes. */
+    fun purger(contexte: Context, age: Long = 0) {
+        val limite = System.currentTimeMillis() - age
+        File(contexte.cacheDir, DOSSIER).listFiles().orEmpty().filter { it.lastModified() <= limite }.forEach { it.deleteRecursively() }
     }
 
     fun partagerCarte(contexte: Context, fichier: File) {

@@ -207,11 +207,12 @@ impl Coeur {
     // [impl->req~ecriture-sous-compte-unique~1]
     pub fn fiches_completes(&self) -> Result<Vec<FicheFfi>, ErreurFfi> {
         let etat = self.verrou()?;
+        let recus = etat.referentiel.liens_recus();
         Ok(etat
             .referentiel
             .fiches()
             // Le nom tel quel : l'ordre choisi ne vaut que pour nos écrans.
-            .map(|f| modele::fiche(f, &etat.referentiel, None))
+            .map(|f| modele::fiche(f, &etat.referentiel, &recus, None))
             .collect())
     }
 
@@ -226,7 +227,12 @@ impl Coeur {
             .referentiel
             .fiche(identifiant(&id, "fiche")?)
             .ok_or_else(|| ErreurFfi::Introuvable(format!("fiche {id}")))?;
-        Ok(modele::fiche(fiche, &etat.referentiel, etat.noms.affichage))
+        Ok(modele::fiche(
+            fiche,
+            &etat.referentiel,
+            &etat.referentiel.liens_recus(),
+            etat.noms.affichage,
+        ))
     }
 
     /// Carte vCard d'une fiche, à remettre à un tiers : sans note, groupes,
@@ -1517,8 +1523,13 @@ mod tests {
             vec!["signal:+33639980000".to_owned()],
         )?;
 
-        let preferes: Vec<(String, bool, bool)> = coeur
-            .fiche(camille)?
+        let fiche = coeur.fiche(camille)?;
+        // Le classement pro reste vide : emprunté au perso, il ne s'y fige pas.
+        assert_eq!(
+            (fiche.classement_pro.len(), fiche.classement_perso.len()),
+            (0, 1)
+        );
+        let preferes: Vec<(String, bool, bool)> = fiche
             .canaux
             .into_iter()
             .filter(|c| c.prefere_pro || c.prefere_perso)

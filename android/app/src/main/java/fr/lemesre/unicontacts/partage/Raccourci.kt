@@ -17,6 +17,7 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.canaux.ActionsCanaux
+import fr.lemesre.unicontacts.canaux.Numeros
 import fr.lemesre.unicontacts.coeur.CanalFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.ui.ActivitePrincipale
@@ -31,11 +32,38 @@ object Raccourci {
     private const val COTE = 324
     private const val VISIBLE = 216
 
+    private val IDENTIFIANT = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
     /** Canaux qui ont un raccourci : l'appel et le SMS. */
     fun canaux(fiche: FicheFfi): List<CanalFfi> = fiche.canaux.filter { it.code == "appel" || it.code == "sms" }
 
     /** Clé stable d'un raccourci : le demander deux fois ne crée pas deux raccourcis distincts pour Android. */
     fun cle(fiche: String, canal: CanalFfi?): String = if (canal == null) "fiche-$fiche" else "${canal.code}-$fiche-${canal.identifiant}"
+
+    /** Fiche que désigne la clé d'un raccourci. */
+    fun ficheDe(cle: String): String? = IDENTIFIANT.find(cle)?.value
+
+    /** Nom du raccourci : ceux d'une même personne se distinguent par leur action. */
+    fun libelle(nom: String, canal: CanalFfi?): String = nom.ifBlank { "Contact" }.let {
+        when (canal?.code) {
+            "appel" -> "Appeler $it"
+            "sms" -> "Écrire à $it"
+            else -> it
+        }
+    }
+
+    /**
+     * Désactive les raccourcis dont la fiche n'existe plus, supprimée ou
+     * réunie à une autre : ils appelleraient encore son numéro. À appeler
+     * hors du fil de l'interface.
+     */
+    fun nettoyer(app: UnicontactsApp) {
+        val epingles = ShortcutManagerCompat.getShortcuts(app, ShortcutManagerCompat.FLAG_MATCH_PINNED).filter { it.isEnabled }
+        if (epingles.isEmpty()) return
+        val fiches = app.coeur.fiches().map { it.id }.toSet()
+        val perimes = epingles.map { it.id }.filter { cle -> ficheDe(cle)?.let { it !in fiches } == true }
+        if (perimes.isNotEmpty()) ShortcutManagerCompat.disableShortcuts(app, perimes, "Cette fiche n'existe plus")
+    }
 
     /**
      * Demande au lanceur d'ajouter le raccourci, ce qu'il fait confirmer ;
@@ -45,7 +73,8 @@ object Raccourci {
     fun demander(app: UnicontactsApp, fiche: FicheFfi, canal: CanalFfi?): Boolean {
         if (!ShortcutManagerCompat.isRequestPinShortcutSupported(app)) return false
         val raccourci = ShortcutInfoCompat.Builder(app, cle(fiche.id, canal))
-            .setShortLabel(fiche.nom.ifBlank { "Contact" })
+            .setShortLabel(libelle(fiche.nom, canal))
+            .setLongLabel(listOfNotNull(libelle(fiche.nom, canal), canal?.let { Numeros.lisible(it.identifiant) }).joinToString(" · "))
             .setIcon(IconCompat.createWithAdaptiveBitmap(icone(app, fiche)))
             .setIntent(intention(app, fiche.id, canal) ?: return false)
             .build()

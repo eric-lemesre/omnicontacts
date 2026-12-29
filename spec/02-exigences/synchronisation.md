@@ -460,7 +460,8 @@ ou une adresse électronique présents sous plusieurs écritures équivalentes.
 
 Rationale:
 D-2026-12-16. `06…` et `+336…` désignent le même numéro. L'écriture gardée est
-la plus complète : avec un type, puis au format international.
+la plus complète : avec un type, puis au format international. Elle reçoit les
+types de l'autre (D-2026-12-18).
 
 Critères d'acceptation :
 
@@ -470,6 +471,8 @@ Critères d'acceptation :
   synchronisée, alors rien n'est écrit vers la source.
 - Étant donné la même carte, quand la fiche est modifiée et que la source
   s'écrit, alors la carte écrite ne porte plus ce numéro qu'une fois.
+- Étant donné deux postes d'un même numéro (`;ext=12`, `;ext=34`), quand la
+  carte est importée, alors la fiche porte les deux.
 
 Covers:
 

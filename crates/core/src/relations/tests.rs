@@ -354,6 +354,10 @@ mod identifiant_maitre {
 mod reciproques_deduites {
     use super::*;
 
+    fn montrees(referentiel: &Referentiel, fiche: FicheId) -> Vec<Relation> {
+        referentiel.relations_montrees(fiche, &referentiel.liens_recus())
+    }
+
     /// Deux fiches, A et B, où seule A déclare un lien vers B, comme le fait
     /// un carnet qui ne l'écrit que d'un côté.
     fn a_sens_unique(
@@ -380,7 +384,7 @@ mod reciproques_deduites {
             let (referentiel, a, b) = a_sens_unique(declare)?;
 
             assert_eq!(
-                referentiel.relations_montrees(b),
+                montrees(&referentiel, b),
                 [Relation {
                     type_relation: deduit,
                     fiche: a
@@ -405,8 +409,7 @@ mod reciproques_deduites {
         ] {
             let (referentiel, _, b) = a_sens_unique(TypeRelation::depuis_texte(declare))?;
 
-            let types: Vec<String> = referentiel
-                .relations_montrees(b)
+            let types: Vec<String> = montrees(&referentiel, b)
                 .iter()
                 .map(|r| r.type_relation.libelle().to_owned())
                 .collect();
@@ -424,9 +427,9 @@ mod reciproques_deduites {
             .inverses_mut()
             .declarer(&TypeRelation::Medecin, &client)?;
 
-        let montrees = referentiel.relations_montrees(b);
+        let vues = montrees(&referentiel, b);
 
-        assert_eq!(montrees.first().map(|r| &r.type_relation), Some(&client));
+        assert_eq!(vues.first().map(|r| &r.type_relation), Some(&client));
         Ok(())
     }
 
@@ -437,8 +440,8 @@ mod reciproques_deduites {
         let partenaire = TypeRelation::depuis_texte("DOMESTIC_PARTNER");
         referentiel.ajouter_relation(b, partenaire, a, date(3));
 
-        assert_eq!(referentiel.relations_montrees(b), referentiel.relations(b));
-        assert_eq!(referentiel.relations_montrees(a), referentiel.relations(a));
+        assert_eq!(montrees(&referentiel, b), referentiel.relations(b));
+        assert_eq!(montrees(&referentiel, a), referentiel.relations(a));
         Ok(())
     }
 
@@ -448,13 +451,54 @@ mod reciproques_deduites {
         let (mut referentiel, a, b) = a_sens_unique(TypeRelation::Parent)?;
         referentiel.ajouter_relation(b, TypeRelation::Collegue, a, date(3));
 
-        let types: Vec<TypeRelation> = referentiel
-            .relations_montrees(b)
+        let types: Vec<TypeRelation> = montrees(&referentiel, b)
             .into_iter()
             .map(|r| r.type_relation)
             .collect();
 
         assert_eq!(types, [TypeRelation::Collegue, TypeRelation::Enfant]);
+        Ok(())
+    }
+
+    // [utest->req~reciproques-deduites~1]
+    #[test]
+    fn deux_types_de_meme_inverse_ne_montrent_pas_le_lien_deux_fois() -> Resultat {
+        for (aller, retour) in [
+            ("Marraine", "Filleul"),
+            ("Tante", "Neveu ou nièce"),
+            ("Responsable", "Collaborateur"),
+            ("Assistant", "Manager"),
+        ] {
+            let (mut referentiel, a, b) = a_sens_unique(TypeRelation::depuis_texte(aller))?;
+            referentiel.ajouter_relation(b, TypeRelation::depuis_texte(retour), a, date(3));
+
+            assert_eq!(
+                montrees(&referentiel, a),
+                referentiel.relations(a),
+                "{aller}"
+            );
+            assert_eq!(
+                montrees(&referentiel, b),
+                referentiel.relations(b),
+                "{aller}"
+            );
+        }
+        Ok(())
+    }
+
+    // [utest->req~reciproques-deduites~1]
+    #[test]
+    fn retirer_un_lien_garde_la_reciproque_qu_un_autre_justifie() -> Resultat {
+        let (mut referentiel, a, b) = a_sens_unique(TypeRelation::Conjoint)?;
+        let partenaire = TypeRelation::depuis_texte("PARTNER");
+        referentiel.ajouter_relation(a, partenaire.clone(), b, date(3));
+        referentiel.ajouter_relation(b, TypeRelation::Conjoint, a, date(3));
+
+        referentiel.delier(a, &partenaire, b)?;
+
+        assert_eq!(referentiel.relations(b).len(), 1);
+        referentiel.delier(a, &TypeRelation::Conjoint, b)?;
+        assert!(referentiel.relations(b).is_empty());
         Ok(())
     }
 
@@ -469,13 +513,13 @@ mod reciproques_deduites {
             "Témoin",
         ] {
             let (mut referentiel, a, b) = a_sens_unique(TypeRelation::depuis_texte(declare))?;
-            let montrees = referentiel.relations_montrees(b);
-            let deduite = montrees.first().ok_or("réciproque attendue")?;
+            let vues = montrees(&referentiel, b);
+            let deduite = vues.first().ok_or("réciproque attendue")?;
 
             referentiel.delier(b, &deduite.type_relation, a)?;
 
             assert!(referentiel.relations(a).is_empty(), "{declare}");
-            assert!(referentiel.relations_montrees(b).is_empty(), "{declare}");
+            assert!(montrees(&referentiel, b).is_empty(), "{declare}");
         }
         Ok(())
     }

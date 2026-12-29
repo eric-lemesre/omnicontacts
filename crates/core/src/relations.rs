@@ -258,6 +258,11 @@ impl Relation {
     }
 }
 
+/// Liens que chaque fiche reçoit d'autres fiches : pour chacun, la fiche qui
+/// le porte et son type.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct LiensRecus(BTreeMap<FicheId, Vec<Relation>>);
+
 /// Erreur d'une opération sur les relations.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ErreurRelation {
@@ -308,6 +313,14 @@ impl Inverses {
     fn inverse_ou_naturel(&self, type_relation: &TypeRelation) -> TypeRelation {
         self.inverse(type_relation)
             .unwrap_or_else(|| type_relation.inverse_naturel())
+    }
+
+    /// Vrai si `aller`, d'une fiche vers une autre, et `retour`, de l'autre
+    /// vers elle, disent le même lien. L'inverse se cherche des deux côtés :
+    /// marraine et parrain ont tous deux pour inverse filleul.
+    fn meme_lien(&self, aller: &TypeRelation, retour: &TypeRelation) -> bool {
+        self.inverse_ou_naturel(aller).equivaut(retour)
+            || self.inverse_ou_naturel(retour).equivaut(aller)
     }
 
     /// Déclare deux types inverses l'un de l'autre ; un type peut être son
@@ -386,35 +399,48 @@ impl Referentiel {
         })
     }
 
+    /// Liens reçus par chaque fiche, relevés en un seul passage : à garder
+    /// pour montrer beaucoup de fiches.
+    #[must_use]
+    pub fn liens_recus(&self) -> LiensRecus {
+        let mut recus: BTreeMap<FicheId, Vec<Relation>> = BTreeMap::new();
+        for porteuse in self.fiches.keys() {
+            for lien in self.relations(*porteuse) {
+                recus.entry(lien.fiche).or_default().push(Relation {
+                    type_relation: lien.type_relation,
+                    fiche: *porteuse,
+                });
+            }
+        }
+        LiensRecus(recus)
+    }
+
     /// Relations d'une fiche à montrer : les siennes, puis celles que
     /// d'autres fiches déclarent envers elle, prises dans l'autre sens. Un
     /// carnet n'écrit souvent le lien que d'un côté.
     ///
     /// Une réciproque se déduit à la lecture : elle n'est ni enregistrée ni
-    /// écrite dans une source. Elle ne double pas un lien équivalent que la
-    /// fiche porte déjà vers la même personne.
+    /// écrite dans une source. Elle ne double pas un lien que la fiche porte
+    /// déjà vers la même personne.
     // [impl->req~reciproques-deduites~1]
     #[must_use]
-    pub fn relations_montrees(&self, fiche: FicheId) -> Vec<Relation> {
+    pub fn relations_montrees(&self, fiche: FicheId, recus: &LiensRecus) -> Vec<Relation> {
         let mut relations = self.relations(fiche);
         if !self.fiches.contains_key(&fiche) {
             return relations;
         }
-        for autre in self.fiches.keys().filter(|autre| **autre != fiche) {
-            for envers in self.relations(*autre) {
-                if envers.fiche != fiche {
-                    continue;
-                }
-                let type_relation = self.inverses.inverse_ou_naturel(&envers.type_relation);
-                let deja = relations
-                    .iter()
-                    .any(|r| r.fiche == *autre && r.type_relation.equivaut(&type_relation));
-                if !deja {
-                    relations.push(Relation {
-                        type_relation,
-                        fiche: *autre,
-                    });
-                }
+        for recu in recus.0.get(&fiche).into_iter().flatten() {
+            let deja = relations.iter().any(|r| {
+                r.fiche == recu.fiche
+                    && self
+                        .inverses
+                        .meme_lien(&r.type_relation, &recu.type_relation)
+            });
+            if recu.fiche != fiche && !deja {
+                relations.push(Relation {
+                    type_relation: self.inverses.inverse_ou_naturel(&recu.type_relation),
+                    fiche: recu.fiche,
+                });
             }
         }
         relations
@@ -467,7 +493,7 @@ impl Referentiel {
             return Vec::new();
         };
         let mut proches = Vec::new();
-        for relation in self.relations_montrees(moi) {
+        for relation in self.relations_montrees(moi, &self.liens_recus()) {
             if self.fiches.contains_key(&relation.fiche) && !proches.contains(&relation.fiche) {
                 proches.push(relation.fiche);
             }
@@ -521,15 +547,21 @@ impl Referentiel {
             r.type_relation == *type_relation && r.fiche == liee
         });
         // La réciproque, et tout lien d'où celui-ci se déduisait : resté là,
-        // il le ferait reparaître.
+        // il le ferait reparaître. Un autre lien de la fiche peut encore le
+        // justifier : il demeure alors.
         let inverses = self.inverses.clone();
-        let inverse = inverses.inverse_ou_naturel(type_relation);
+        let restants: Vec<TypeRelation> = self
+            .relations(fiche)
+            .into_iter()
+            .filter(|r| r.fiche == liee)
+            .map(|r| r.type_relation)
+            .collect();
         self.retirer_relations(liee, |r| {
             r.fiche == fiche
-                && (r.type_relation.equivaut(&inverse)
-                    || inverses
-                        .inverse_ou_naturel(&r.type_relation)
-                        .equivaut(type_relation))
+                && inverses.meme_lien(type_relation, &r.type_relation)
+                && !restants
+                    .iter()
+                    .any(|reste| inverses.meme_lien(reste, &r.type_relation))
         });
         Ok(())
     }

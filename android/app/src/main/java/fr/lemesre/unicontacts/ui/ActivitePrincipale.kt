@@ -7,6 +7,7 @@ package fr.lemesre.unicontacts.ui
 import android.Manifest
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,7 +25,9 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import fr.lemesre.unicontacts.UnicontactsApp
+import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.compte.Compte
+import fr.lemesre.unicontacts.partage.Partage
 import fr.lemesre.unicontacts.partage.Raccourci
 import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +69,9 @@ suspend fun <T> horsInterface(appel: () -> T): T = withContext(Dispatchers.IO) {
 private const val ESSAIS_COMPTE = 20
 private const val DELAI_COMPTE = 500L
 
+/** Âge, en millisecondes, d'une carte partagée que son destinataire a eu le temps de lire. */
+private const val AGE_PARTAGE = 24 * 60 * 60 * 1000L
+
 class ActivitePrincipale : ComponentActivity() {
     /** Fiche demandée par un raccourci alors que l'application était déjà ouverte. */
     private var demandee by mutableStateOf<String?>(null)
@@ -97,6 +103,14 @@ class ActivitePrincipale : ComponentActivity() {
      */
     override fun onStart() {
         super.onStart()
+        lifecycleScope.launch(Dispatchers.IO) {
+            Partage.purger(applicationContext, AGE_PARTAGE)
+            try {
+                Raccourci.nettoyer(application as UnicontactsApp)
+            } catch (erreur: ErreurFfi) {
+                Log.w("unicontacts", "raccourcis non vérifiés : ${erreur.javaClass.simpleName}")
+            }
+        }
         lifecycleScope.launch {
             var essais = 1
             while (!Compte.assurer(this@ActivitePrincipale) && essais < ESSAIS_COMPTE) {

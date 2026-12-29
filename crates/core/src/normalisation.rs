@@ -51,12 +51,21 @@ fn telephone(texte: &str) -> String {
         .strip_prefix("tel:")
         .or_else(|| sans_schema.strip_prefix("TEL:"))
         .unwrap_or(sans_schema);
-    // Une URI tel: peut porter des paramètres (`;ext=…`) : ils ne font pas
-    // partie du numéro.
-    let numero = sans_schema.split(';').next().unwrap_or_default();
+    // Une URI tel: peut porter des paramètres : seul le poste (`;ext=…`)
+    // distingue deux numéros.
+    let mut parties = sans_schema.split(';');
+    let numero = parties.next().unwrap_or_default();
+    let poste = parties
+        .filter_map(|p| p.trim().split_once('='))
+        .find(|(nom, _)| nom.eq_ignore_ascii_case("ext"))
+        .map_or_else(String::new, |(_, poste)| format!(";ext={}", poste.trim()));
     let international = numero.trim_start().starts_with('+');
     let chiffres: String = numero.chars().filter(char::is_ascii_digit).collect();
-    if international {
+    if chiffres.is_empty() {
+        // Sans chiffre, deux textes différents ne sont pas le même numéro.
+        return sans_schema.to_lowercase();
+    }
+    let cle = if international {
         format!("+{chiffres}")
     } else if let Some(reste) = chiffres.strip_prefix("00") {
         format!("+{reste}")
@@ -64,7 +73,8 @@ fn telephone(texte: &str) -> String {
         format!("+{INDICATIF_PAR_DEFAUT}{reste}")
     } else {
         chiffres
-    }
+    };
+    cle + &poste
 }
 
 fn email(texte: &str) -> String {
@@ -151,10 +161,20 @@ mod tests {
         }
 
         #[test]
-        fn une_uri_tel_perd_son_schema_et_ses_parametres() {
-            assert_eq!(
-                cle(Champ::Telephone, "tel:+33-6-39-98-00-00;ext=12"),
-                "+33639980000"
+        fn une_uri_tel_perd_son_schema_et_ses_parametres_sauf_le_poste() {
+            for (texte, attendue) in [
+                ("tel:+33-6-39-98-00-00;phone-context=fr", "+33639980000"),
+                ("tel:+33-6-39-98-00-00;ext=12", "+33639980000;ext=12"),
+            ] {
+                assert_eq!(cle(Champ::Telephone, texte), attendue);
+            }
+        }
+
+        #[test]
+        fn deux_textes_sans_chiffre_restent_distincts() {
+            assert_ne!(
+                cle(Champ::Telephone, "accueil"),
+                cle(Champ::Telephone, "gardien")
             );
         }
 
