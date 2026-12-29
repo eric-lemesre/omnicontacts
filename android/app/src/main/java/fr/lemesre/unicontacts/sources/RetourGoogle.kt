@@ -1,5 +1,5 @@
 // Retour de l'autorisation Google (ADR-0017) : le navigateur rend la main
-// par `fr.lemesre.unicontacts:/oauth2redirect?code=…&state=…`. L'état doit
+// par `fr.lemesre.omnicontacts:/oauth2redirect?code=…&state=…`. L'état doit
 // être celui de la demande en attente ; le code s'échange alors contre le
 // jeton de renouvellement, gardé chiffré, et la source Google est créée ou
 // réautorisée.

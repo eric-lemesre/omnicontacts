@@ -15,12 +15,12 @@ android {
     }
 
     defaultConfig {
-        // Identifiant provisoire tant que OQ-007 (nom) n'est pas tranchée.
-        applicationId = "fr.lemesre.unicontacts"
+        // Identité de l'application (ADR-0020) ; l'espace de noms du code garde celui du dépôt.
+        applicationId = "fr.lemesre.omnicontacts"
         minSdk = 33
         targetSdk = 37
-        versionCode = 17
-        versionName = "0.15.0"
+        versionCode = 18
+        versionName = "0.16.0"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }

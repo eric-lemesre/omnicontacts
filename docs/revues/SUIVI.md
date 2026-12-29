@@ -11,6 +11,7 @@
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 4 | `saisie.rs`, `EcranEdition.kt` : enregistrer une saisie ouverte avant une synchronisation effaçait ce qu'elle avait apporté | Corrigé |
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 5 | `EcranEdition.kt` : changer le nom détaillé laissait l'ancien nom affiché | Corrigé |
 | soldé | haute | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 1 | `corbeille.rs` : une copie laissée sur une source, puis effacée là-bas, faisait supprimer de nouveau la fiche restaurée, et ses autres copies avec elle | Corrigé |
+| soldé | haute | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 1 | `Sauvegardes.kt` : une sauvegarde de la 0.15 ne portait pas l'identifiant du téléphone ; au passage, les fiches de la SIM auraient perdu leur lien | Corrigé |
 | soldé | haute | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 1 | `Sauvegardes.kt` : une seconde restauration écrasait l'état d'origine, comme une restauration refusée ou une écriture interrompue | Corrigé |
 | soldé | haute | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 2 | `Sauvegardes.kt` : l'élagage suivait l'heure inscrite dans les noms ; une horloge reculée retirait la copie à peine écrite, et un second téléphone évinçait les copies du premier | Corrigé |
 | soldé | haute | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 3 | Restauration sur un autre téléphone : les rangs de la SIM et les numéros de contacts locaux désignaient d'autres personnes, dont les valeurs entraient dans les fiches restaurées | Corrigé |
@@ -26,6 +27,8 @@
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 3 | `corbeille.rs` : une fiche restaurée se détachait d'une source en lecture seule qui l'avait toujours, et y revenait en double | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 4 | `reliure.rs` : une relation rattachée à la main revenait avec sa forme sans fiche à côté d'elle | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 5 | `relations.rs` : une fusion de doublons ignorait la corbeille, et la relation se perdait au retour | Corrigé |
+| soldé | moyenne | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 2 | La sauvegarde automatique ne suit pas dans la nouvelle application, sans que rien ne le dise | Corrigé |
+| soldé | moyenne | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 3 | Le client Google repris de l'ancienne application ne vaut pas pour le nouvel identifiant | Corrigé |
 | soldé | moyenne | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 4 | Annuler une restauration ne rendait pas les mots de passe des sources | Corrigé |
 | soldé | moyenne | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 5 | Une copie tronquée (processus tué, refus du fournisseur) comptait comme une sauvegarde | Corrigé |
 | soldé | moyenne | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 6 | `EcranSauvegarde.kt` : une rotation pendant une opération perdait son résultat et permettait d'en lancer une seconde | Corrigé |
@@ -51,6 +54,7 @@
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 6 | `synchronisation.rs` : l'échec d'une écriture n'était pas annulé sur une fiche supprimée entre-temps | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 7 | `groupes.rs` : un groupe renommé ou supprimé réapparaissait avec une fiche restaurée | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 8 | `lib.rs` du pont : les fiches échues ne s'effaçaient qu'à l'ouverture de la corbeille, et restaient dans les sauvegardes | Corrigé |
+| soldé | basse | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 4 | `docs/verification-manuelle/android.md` attendait encore un compte « unicontacts » | Corrigé |
 | soldé | basse | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 8 | Une sauvegarde pendant une restauration pouvait réunir la nouvelle base et les anciens réglages | Corrigé |
 | soldé | basse | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 9 | Un fichier choisi démesuré, ou une mémoire insuffisante, arrêtait l'application | Corrigé |
 | soldé | basse | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 10 | `Raccourci.kt` : les raccourcis d'une même personne portaient le même nom | Corrigé |

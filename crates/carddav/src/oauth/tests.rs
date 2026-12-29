@@ -11,7 +11,7 @@ type Essai = Result<(), Box<dyn std::error::Error>>;
 fn client(echange: &str) -> ClientOAuth {
     ClientOAuth {
         identifiant: "123-abc.apps.googleusercontent.com".to_owned(),
-        retour: "fr.lemesre.unicontacts:/oauth2redirect".to_owned(),
+        retour: "fr.lemesre.omnicontacts:/oauth2redirect".to_owned(),
         points: Points {
             autorisation: "https://accounts.example/auth".to_owned(),
             echange: echange.to_owned(),
@@ -80,7 +80,7 @@ fn la_demande_porte_le_client_le_retour_la_portee_le_defi_et_l_etat() -> Essai {
     let demande = client("http://localhost/token").demander(Some("alice@gmail.com"))?;
     let attendu = format!(
         "https://accounts.example/auth?client_id=123-abc.apps.googleusercontent.com\
-         &redirect_uri=fr.lemesre.unicontacts%3A%2Foauth2redirect&response_type=code\
+         &redirect_uri=fr.lemesre.omnicontacts%3A%2Foauth2redirect&response_type=code\
          &scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcarddav&access_type=offline\
          &prompt=consent&code_challenge_method=S256&state={}&code_challenge={}\
          &login_hint=alice%40gmail.com",

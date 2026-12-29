@@ -5,6 +5,17 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.16.0] - 2026-12-29
+
+### Modifié
+
+- **Rupture** : l'application prend l'identifiant `fr.lemesre.omnicontacts` et
+  son compte Android le nom « OmniContacts » (ADR-0020, D-2026-12-23). Android
+  y voit une nouvelle application : sauvegarder dans l'ancienne, restaurer
+  dans la nouvelle, y activer la sauvegarde, ressaisir les mots de passe des
+  carnets, puis désinstaller l'ancienne. Un client Google est à recréer pour
+  le nouvel identifiant.
+
 ## [0.15.0] - 2026-12-29
 
 ### Ajouté
