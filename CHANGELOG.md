@@ -5,6 +5,18 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.27.0] - 2026-12-29
+
+### Ajouté
+
+- Partage d'un contact par code QR, à scanner avec un autre téléphone ; les
+  informations se choisissent avant (`req~code-qr-d-un-contact~1`).
+
+### Corrigé
+
+- Un contact sans nom détaillé, partagé, n'arrive plus sans nom chez les
+  applications qui ne lisent que ce champ (`req~partage-d-un-contact~1`).
+
 ## [0.26.0] - 2026-12-29
 
 ### Ajouté

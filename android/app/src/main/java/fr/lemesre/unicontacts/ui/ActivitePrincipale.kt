@@ -49,6 +49,9 @@ sealed interface Ecran : Serializable {
     data class MoyensPreferes(val id: String) : Ecran
     data class Photos(val id: String) : Ecran
 
+    /** Code QR d'une carte dont les champs viennent d'être choisis. */
+    data class CodeQr(val nom: String, val carte: String) : Ecran
+
     /** Cadrage d'une image du dossier de travail pour une fiche. */
     data class Cadrer(val id: String, val fichier: String, val provenance: String) : Ecran
 
@@ -222,6 +225,7 @@ private fun Affichage(app: UnicontactsApp, ecran: Ecran, ouvrir: (Ecran) -> Unit
             if (ecran.id == null) remplacer(Ecran.Fiche(cree)) else retour()
         }
         is Ecran.MoyensPreferes -> EcranMoyensPreferes(app, ecran.id, retour)
+        is Ecran.CodeQr -> EcranCodeQr(ecran.nom, ecran.carte, retour)
         is Ecran.Photos -> EcranPhotos(app, ecran.id, ouvrir, retour)
         is Ecran.Cadrer -> EcranCadrage(app, ecran.id, ecran.fichier, ecran.provenance, retour) {
             if (ecran.provenance == PARTAGE) remplacer(Ecran.Fiche(ecran.id)) else retour()

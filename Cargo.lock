@@ -508,6 +508,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "qrcodegen"
+version = "1.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4339fc7a1021c9c1621d87f5e3505f2805c8c105420ba2f2a4df86814590c142"
+
+[[package]]
 name = "quick-xml"
 version = "0.42.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -908,7 +914,7 @@ checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 
 [[package]]
 name = "unicontacts-carddav"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "quick-xml",
  "ring",
@@ -920,7 +926,7 @@ dependencies = [
 
 [[package]]
 name = "unicontacts-core"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "base64",
  "rusqlite",
@@ -931,8 +937,9 @@ dependencies = [
 
 [[package]]
 name = "unicontacts-ffi"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
+ "qrcodegen",
  "thiserror",
  "unicontacts-carddav",
  "unicontacts-core",

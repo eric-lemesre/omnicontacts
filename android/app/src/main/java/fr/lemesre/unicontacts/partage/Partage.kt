@@ -25,6 +25,9 @@ data class Partageable(val libelle: String, val valeur: ValeurRetenueFfi? = null
     val cle: String get() = valeur?.let { "${it.champ}|${it.texte}" } ?: "date|${date?.code}|${date?.texte}"
 }
 
+/** Forme sous laquelle une fiche se partage. */
+enum class FormePartage { CODE_QR, CARTE, TEXTE }
+
 object Partage {
     private const val DOSSIER = "partage"
     private val CHAMPS = listOf(

@@ -32,6 +32,7 @@
 | soldé | moyenne | [2026-12-29-a-venir.md](2026-12-29-a-venir.md) | 2 | Écran laissé ouvert la veille : les échéances restaient celles d'hier | Corrigé |
 | soldé | moyenne | [2026-12-29-balayage.md](2026-12-29-balayage.md) | 2 | Un geste interrompu par le système ouvrait le composeur | Corrigé |
 | soldé | moyenne | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 3 | Une valeur arrivée pendant le choix partait sans avoir été montrée | Corrigé |
+| soldé | moyenne | [2026-12-29-code-qr.md](2026-12-29-code-qr.md) | 1 | Un nom structuré vide mais écrit autrement (`N:;;`) partait encore sans nom | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 2 | `synchronisation.rs` : une suppression refusée par la source se reprogrammait alors que la fiche venait d'être restaurée | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 3 | `corbeille.rs` : une fiche restaurée se détachait d'une source en lecture seule qui l'avait toujours, et y revenait en double | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 4 | `reliure.rs` : une relation rattachée à la main revenait avec sa forme sans fiche à côté d'elle | Corrigé |
@@ -80,6 +81,8 @@
 | soldé | basse | [2026-12-29-a-venir.md](2026-12-29-a-venir.md) | 6 | Changer de tri laissait la liste au milieu | Corrigé |
 | soldé | basse | [2026-12-29-balayage.md](2026-12-29-balayage.md) | 3 | Déplacement perdu lors d'un geste vif | Corrigé |
 | soldé | basse | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 4 | Deux champs au même libellé se cochaient ensemble | Corrigé |
+| soldé | basse | [2026-12-29-code-qr.md](2026-12-29-code-qr.md) | 2 | Les coins arrondis pouvaient rogner la marge claire d'un code dense | Corrigé |
+| soldé | basse | [2026-12-29-code-qr.md](2026-12-29-code-qr.md) | 3 | Le test ne voyait que la première ligne du code | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 6 | `synchronisation.rs` : l'échec d'une écriture n'était pas annulé sur une fiche supprimée entre-temps | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 7 | `groupes.rs` : un groupe renommé ou supprimé réapparaissait avec une fiche restaurée | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 8 | `lib.rs` du pont : les fiches échues ne s'effaçaient qu'à l'ouverture de la corbeille, et restaient dans les sauvegardes | Corrigé |

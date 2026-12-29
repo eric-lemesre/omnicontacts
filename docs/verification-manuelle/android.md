@@ -683,3 +683,18 @@ droite.
 
 Covers:
 - req~photo-manuelle~2
+
+## Un code QR se scanne
+
+`mtest~scanner-un-code-qr~1`
+
+**Geste** — sur une fiche fictive à deux numéros et un anniversaire, « Partager »,
+« Code QR » ; décocher un numéro ; scanner le code avec l'appareil photo d'un
+autre téléphone, en thème clair puis sombre.
+
+**Critère** — l'autre téléphone propose d'ajouter le contact, avec son nom, le
+numéro gardé et la date, sans le numéro décoché ; l'écran revient à sa clarté
+habituelle en quittant.
+
+Covers:
+- req~code-qr-d-un-contact~1

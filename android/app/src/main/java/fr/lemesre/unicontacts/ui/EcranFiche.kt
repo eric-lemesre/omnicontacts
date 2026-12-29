@@ -53,6 +53,7 @@ import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.coeur.SourceFfi
 import fr.lemesre.unicontacts.compte.Compte
+import fr.lemesre.unicontacts.partage.FormePartage
 import fr.lemesre.unicontacts.partage.Partage
 import fr.lemesre.unicontacts.partage.Raccourci
 import fr.lemesre.unicontacts.synchro.LignesContacts
@@ -86,8 +87,8 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
     var origines by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var partage by remember { mutableStateOf(false) }
-    // Partage en cours de choix : une carte, ou un texte ; null sinon.
-    var choixPartage by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    // Partage dont on choisit les champs ; null sinon.
+    var choixPartage by rememberSaveable { mutableStateOf<FormePartage?>(null) }
     var raccourci by remember { mutableStateOf(false) }
     val portee = rememberCoroutineScope()
     val contexte = LocalContext.current
@@ -140,8 +141,9 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                     EntreesMenu(
                         partage,
                         listOf<Pair<String, () -> Unit>>(
-                            "Fichier vCard (VCF)" to { choixPartage = true },
-                            "Texte" to { choixPartage = false },
+                            "Code QR" to { choixPartage = FormePartage.CODE_QR },
+                            "Fichier vCard (VCF)" to { choixPartage = FormePartage.CARTE },
+                            "Texte" to { choixPartage = FormePartage.TEXTE },
                         ),
                     ) { partage = false }
                 }
@@ -170,19 +172,18 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
             }
         },
     ) {
-        choixPartage?.let { carte ->
+        choixPartage?.let { forme ->
             val lue = fiche ?: return@let
-            DialoguePartage(Partage.elements(lue, carte), onAnnuler = { choixPartage = null }) { retenus ->
+            val action = if (forme == FormePartage.CODE_QR) "Afficher" else "Partager"
+            DialoguePartage(Partage.elements(lue, forme != FormePartage.TEXTE), action, onAnnuler = { choixPartage = null }) { retenus ->
                 choixPartage = null
+                fun carte() = app.coeur.carteAPartager(id, retenus.mapNotNull { it.valeur }, retenus.mapNotNull { it.date })
                 agir {
-                    if (carte) {
-                        val fichier = horsInterface {
-                            val carteEcrite = app.coeur.carteAPartager(id, retenus.mapNotNull { it.valeur }, retenus.mapNotNull { it.date })
-                            Partage.ecrire(contexte, Partage.nom(lue), carteEcrite)
-                        }
-                        Partage.partagerCarte(contexte, fichier)
-                    } else {
-                        Partage.partagerTexte(contexte, Partage.texte(Partage.nom(lue), retenus))
+                    when (forme) {
+                        FormePartage.CODE_QR -> ouvrir(Ecran.CodeQr(Partage.nom(lue), horsInterface { carte() }))
+                        FormePartage.CARTE ->
+                            Partage.partagerCarte(contexte, horsInterface { Partage.ecrire(contexte, Partage.nom(lue), carte()) })
+                        FormePartage.TEXTE -> Partage.partagerTexte(contexte, Partage.texte(Partage.nom(lue), retenus))
                     }
                 }
             }
