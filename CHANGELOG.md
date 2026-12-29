@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.5.0] - 2026-12-29
+
 ### Modifié
 
 - Interface proche de l'application Contacts de Samsung (D-2026-12-03) :
