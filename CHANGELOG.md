@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.4.0] - 2026-12-29
+
 ### Modifié
 
 - Sources CardDAV et Google : direction, suppressions, conflits et autorité,
