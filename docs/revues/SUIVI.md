@@ -11,6 +11,8 @@
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 4 | `saisie.rs`, `EcranEdition.kt` : enregistrer une saisie ouverte avant une synchronisation effaçait ce qu'elle avait apporté | Corrigé |
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 5 | `EcranEdition.kt` : changer le nom détaillé laissait l'ancien nom affiché | Corrigé |
 | soldé | haute | [2026-12-29-balayage.md](2026-12-29-balayage.md) | 1 | `Balayage.kt` : actions d'accessibilité posées hors de la ligne touchable, donc absentes du menu de TalkBack | Corrigé |
+| soldé | haute | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 1 | Mariage, fête et dates personnalisées partaient sans être proposés | Corrigé |
+| soldé | haute | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 2 | D'une fiche sans nom, la coordonnée décochée partait comme nom | Corrigé |
 | soldé | haute | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 1 | `corbeille.rs` : une copie laissée sur une source, puis effacée là-bas, faisait supprimer de nouveau la fiche restaurée, et ses autres copies avec elle | Corrigé |
 | soldé | haute | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 1 | `Sauvegardes.kt` : une sauvegarde de la 0.15 ne portait pas l'identifiant du téléphone ; au passage, les fiches de la SIM auraient perdu leur lien | Corrigé |
 | soldé | haute | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 1 | `Sauvegardes.kt` : une seconde restauration écrasait l'état d'origine, comme une restauration refusée ou une écriture interrompue | Corrigé |
@@ -26,6 +28,7 @@
 | soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 8 | `reliure.rs` : retirer un lien relié à la main, ou supprimer la fiche liée, effaçait la relation d'origine sur le serveur | Corrigé |
 | soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 9 | `EcranFiche.kt` : adresses et organisations montrées avec leurs échappements | Corrigé |
 | soldé | moyenne | [2026-12-29-balayage.md](2026-12-29-balayage.md) | 2 | Un geste interrompu par le système ouvrait le composeur | Corrigé |
+| soldé | moyenne | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 3 | Une valeur arrivée pendant le choix partait sans avoir été montrée | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 2 | `synchronisation.rs` : une suppression refusée par la source se reprogrammait alors que la fiche venait d'être restaurée | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 3 | `corbeille.rs` : une fiche restaurée se détachait d'une source en lecture seule qui l'avait toujours, et y revenait en double | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 4 | `reliure.rs` : une relation rattachée à la main revenait avec sa forme sans fiche à côté d'elle | Corrigé |
@@ -56,6 +59,7 @@
 | soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 23 | Exigences : « Là où » employé pour un état ou un événement ; étiquettes de `req~relations-sans-fiche~1` posées sur la traduction des codes | Corrigé |
 | soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 24 | `req~edition-par-blocs~1` réunit plusieurs obligations | Rejeté |
 | soldé | basse | [2026-12-29-balayage.md](2026-12-29-balayage.md) | 3 | Déplacement perdu lors d'un geste vif | Corrigé |
+| soldé | basse | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 4 | Deux champs au même libellé se cochaient ensemble | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 6 | `synchronisation.rs` : l'échec d'une écriture n'était pas annulé sur une fiche supprimée entre-temps | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 7 | `groupes.rs` : un groupe renommé ou supprimé réapparaissait avec une fiche restaurée | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 8 | `lib.rs` du pont : les fiches échues ne s'effaçaient qu'à l'ouverture de la corbeille, et restaient dans les sauvegardes | Corrigé |

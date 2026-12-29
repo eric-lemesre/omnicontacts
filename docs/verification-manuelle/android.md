@@ -575,3 +575,17 @@ numéros, après l'avertissement ; « Retour » quitte la sélection.
 
 Covers:
 - req~ecrire-a-plusieurs~1
+
+## Choisir ce qu'on partage
+
+`mtest~choisir-ce-qu-on-partage~1`
+
+**Geste** — ouvrir une fiche à deux numéros et une adresse postale,
+« Partager », « Fichier vCard » ; décocher un numéro et l'adresse, partager
+vers une application de notes ou de fichiers. Recommencer avec « Texte ».
+
+**Critère** — ce qui est décoché n'est ni dans la carte ni dans le texte ; la
+fiche n'a pas changé.
+
+Covers:
+- req~choix-des-champs-partages~1

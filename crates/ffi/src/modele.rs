@@ -130,6 +130,24 @@ pub struct ValeurFfi {
     pub date_millis: i64,
 }
 
+/// Valeur retenue pour un partage.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ValeurRetenueFfi {
+    /// Champ.
+    pub champ: ChampFfi,
+    /// Valeur, telle que la fiche la porte.
+    pub texte: String,
+}
+
+/// Date retenue pour un partage.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DateRetenueFfi {
+    /// Code du type ([`DateFfi::code`]).
+    pub code: String,
+    /// Date ([`DateFfi::texte`]).
+    pub texte: String,
+}
+
 /// Valeurs d'un champ.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ChampValeursFfi {

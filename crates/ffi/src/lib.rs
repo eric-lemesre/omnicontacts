@@ -25,7 +25,7 @@ use unicontacts_carddav::{
     ClientCardDav, Compte, ErreurCardDav, MotDePasse, decouvrir, envoyer, lire_carnet, reporter,
 };
 use unicontacts_core::canaux::{Contexte, TypeCanal};
-use unicontacts_core::dates::{Date, TypeDate};
+use unicontacts_core::dates::{Date, DateDeFiche, TypeDate};
 use unicontacts_core::referentiel::Referentiel;
 use unicontacts_core::reglages::{Direction, Reglages};
 use unicontacts_core::relations::{RelationSansFiche, TypeRelation};
@@ -37,10 +37,10 @@ use unicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 use modele::ReglageNoms;
 pub use modele::{
     ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi,
-    ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi, DecisionFfi, DemandeGoogleFfi,
-    DirectionFfi, FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi,
-    ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi,
-    SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
+    ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi,
+    DemandeGoogleFfi, DirectionFfi, FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi,
+    OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi,
+    StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
@@ -384,13 +384,39 @@ impl Coeur {
     ///
     /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas.
     // [impl->req~partage-d-un-contact~1]
-    pub fn carte_a_partager(&self, id: String) -> Result<String, ErreurFfi> {
+    // [impl->req~choix-des-champs-partages~1]
+    pub fn carte_a_partager(
+        &self,
+        id: String,
+        valeurs: Vec<ValeurRetenueFfi>,
+        dates: Vec<DateRetenueFfi>,
+    ) -> Result<String, ErreurFfi> {
         let etat = self.verrou()?;
         let fiche = etat
             .referentiel
             .fiche(identifiant(&id, "fiche")?)
             .ok_or_else(|| ErreurFfi::Introuvable(format!("fiche {id}")))?;
-        Ok(Carte::a_partager(fiche).ecrire())
+        // Ce qui est retenu, et non ce qui est tu : une valeur arrivée
+        // pendant le choix ne part pas sans avoir été montrée.
+        let retenue = |date: &DateDeFiche| {
+            dates
+                .iter()
+                .any(|d| d.code == date.type_date.code() && d.texte == date.date.texte())
+        };
+        let fiche = fiche.reduite(|champ, texte| match champ {
+            Champ::NomAffiche | Champ::NomStructure => true,
+            Champ::Anniversaire => Date::lire(texte).is_some_and(|date| {
+                retenue(&DateDeFiche {
+                    type_date: TypeDate::Naissance,
+                    date,
+                })
+            }),
+            Champ::Dates => DateDeFiche::depuis_texte(texte).is_some_and(|date| retenue(&date)),
+            _ => valeurs
+                .iter()
+                .any(|v| Champ::from(v.champ) == champ && v.texte == texte),
+        });
+        Ok(Carte::a_partager(&fiche).ecrire())
     }
 
     /// Crée une fiche vide et rend son identifiant.
@@ -1907,6 +1933,52 @@ mod tests {
         Ok(())
     }
 
+    // [utest->req~choix-des-champs-partages~1]
+    #[test]
+    fn une_carte_partagee_ne_porte_que_les_valeurs_retenues() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = fiche_nommee(&coeur, "Alix")?;
+        let numeros = ["+33639980000", "+33639980001"].map(str::to_owned);
+        coeur.modifier_fiche(id.clone(), ChampFfi::Telephone, numeros.to_vec())?;
+        for (code, date) in [("naissance", "1970-04-01"), ("mariage", "2001-06-02")] {
+            coeur.ajouter_date(id.clone(), code.to_owned(), date.to_owned())?;
+        }
+        let retenu = ValeurRetenueFfi {
+            champ: ChampFfi::Telephone,
+            texte: numeros[1].clone(),
+        };
+        let dates: Vec<DateRetenueFfi> = coeur
+            .fiche(id.clone())?
+            .dates
+            .into_iter()
+            .map(|d| DateRetenueFfi {
+                code: d.code,
+                texte: d.texte,
+            })
+            .collect();
+        let porte = |dates: &[DateRetenueFfi]| -> Result<[bool; 4], ErreurFfi> {
+            let carte = coeur.carte_a_partager(id.clone(), vec![retenu.clone()], dates.to_vec())?;
+            Ok([&numeros[0], &numeros[1], "04-01", "06-02"]
+                .map(|v: &str| carte.contains(v) || carte.contains(&v.replace('-', ""))))
+        };
+
+        assert_eq!(porte(&[])?, [false, true, false, false]);
+        let mariage: Vec<_> = dates.iter().skip(1).cloned().collect();
+        assert_eq!(porte(&mariage)?, [false, true, false, true]);
+        assert_eq!(porte(&dates)?, [false, true, true, true]);
+        assert_eq!(
+            coeur
+                .fiche(id)?
+                .champs
+                .iter()
+                .map(|c| c.valeurs.len())
+                .max(),
+            Some(2)
+        );
+        Ok(())
+    }
+
     // [utest->req~partage-d-un-contact~1]
     #[test]
     fn une_carte_partagee_tait_ce_qui_est_au_proprietaire() -> Essai {
@@ -1923,7 +1995,11 @@ mod tests {
         coeur.ranger(id.clone(), vec!["Travail".to_owned()])?;
         coeur.lier(id.clone(), "ami".to_owned(), amie)?;
 
-        let carte = coeur.carte_a_partager(id)?;
+        let numero = ValeurRetenueFfi {
+            champ: ChampFfi::Telephone,
+            texte: "+33639980000".to_owned(),
+        };
+        let carte = coeur.carte_a_partager(id, vec![numero], Vec::new())?;
 
         assert_eq!(
             carte,
