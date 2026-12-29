@@ -5,6 +5,15 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.13.0] - 2026-12-29
+
+### Modifié
+
+- L'application s'affiche sous le nom « OmniContacts » (OQ-007, D-2026-12-19)
+  et reçoit son icône : un répertoire à trois intercalaires, avec une version
+  monochrome pour les icônes à thème. L'identifiant de l'application ne change
+  pas encore : la mise à jour garde les données.
+
 ## [0.12.2] - 2026-12-29
 
 ### Corrigé

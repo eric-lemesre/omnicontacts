@@ -124,8 +124,8 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
   - B) Choisir un autre nom avant la première publication.
 - **Recommandation** : trancher avant toute publication (F-Droid, dépôt
   public) ; renommer ensuite coûte un changement d'identifiant d'application.
-- **Décision** : —
-- **Statut** : open
+- **Décision** : B — « OmniContacts » (Eric Lemesre, 2026-12-29, D-2026-12-19).
+- **Statut** : resolved
 
 ## OQ-008 — Retrait d'une source, ou changement de son carnet
 

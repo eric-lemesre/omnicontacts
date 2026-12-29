@@ -1781,7 +1781,7 @@ mod tests {
             .map(|v| v.origine)
             .collect();
 
-        assert_eq!(origines, ["unicontacts"]);
+        assert_eq!(origines, ["OmniContacts"]);
         Ok(())
     }
 
