@@ -165,8 +165,8 @@ private fun ListeContacts(
                             Modifier.clip(formeLigne(element.premier, element.dernier))
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
                         ) {
-                            LigneBalayable(balayage, onGeste = { agir(element.fiche.id, it) }) {
-                                LigneContact(element.fiche.id, element.fiche.nom, filet = !element.dernier) {
+                            LigneBalayable(balayage, onGeste = { agir(element.fiche.id, it) }) { actions ->
+                                LigneContact(element.fiche.id, element.fiche.nom, filet = !element.dernier, modifier = actions) {
                                     ouvrir(Ecran.Fiche(element.fiche.id))
                                 }
                             }
@@ -345,7 +345,7 @@ fun EcranRecherche(app: UnicontactsApp, filtrer: Boolean, ouvrir: (Ecran) -> Uni
                     Modifier.clip(formeLigne(rang == 0, rang == fiches.lastIndex))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
-                    LigneContact(fiche.id, fiche.nom, fiche.telephone?.let { lisible(it) } ?: fiche.email, filet = rang != fiches.lastIndex) {
+                    LigneContact(fiche.id, fiche.nom, precision = fiche.telephone?.let { lisible(it) } ?: fiche.email, filet = rang != fiches.lastIndex) {
                         ouvrir(Ecran.Fiche(fiche.id))
                     }
                 }

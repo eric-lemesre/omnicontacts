@@ -4,11 +4,9 @@
 package fr.lemesre.unicontacts.ui
 
 import android.content.SharedPreferences
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,16 +22,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,9 +46,10 @@ import androidx.core.content.edit
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.CanalFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** Ce que fait un balayage ; [code] est le canal ouvert, null pour ne rien faire. */
 enum class Geste(val code: String?, val libelle: String, val manque: String) {
@@ -108,57 +109,70 @@ private fun fond(geste: Geste): Color = when (geste) {
     else -> VERT
 }
 
-/** Ligne à balayer ; [contenu] glisse et découvre l'action. */
+/**
+ * Ligne à balayer : [contenu] glisse et découvre l'action. Il pose sur sa
+ * partie touchable le modificateur reçu, qui offre les mêmes actions aux
+ * lecteurs d'écran : posées ailleurs, ils ne les liraient pas.
+ */
 @Composable
-fun LigneBalayable(reglage: ReglageBalayage, onGeste: (Geste) -> Unit, contenu: @Composable () -> Unit) {
+fun LigneBalayable(reglage: ReglageBalayage, onGeste: (Geste) -> Unit, contenu: @Composable (Modifier) -> Unit) {
     val gestes = listOf(reglage.droite, reglage.gauche).filter { it != Geste.RIEN }.distinct()
     if (gestes.isEmpty()) {
-        contenu()
+        contenu(Modifier)
         return
     }
     val portee = rememberCoroutineScope()
-    val retour = LocalHapticFeedback.current
-    val ecart = remember { Animatable(0f) }
-    var largeur by remember { mutableStateOf(0) }
-    val etat = rememberDraggableState { pas ->
-        // Un sens sans action ne bouge pas.
-        val min = if (reglage.gauche == Geste.RIEN) 0f else -largeur.toFloat()
-        val max = if (reglage.droite == Geste.RIEN) 0f else largeur.toFloat()
-        val avant = gesteDe(ecart.value, largeur, reglage)
-        val voulu = (ecart.value + pas).coerceIn(min, max)
-        if (avant == Geste.RIEN && gesteDe(voulu, largeur, reglage) != Geste.RIEN) {
-            retour.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+    val vibreur = LocalHapticFeedback.current
+    val agir by rememberUpdatedState(onGeste)
+    var ecart by remember { mutableFloatStateOf(0f) }
+    val actions = Modifier.semantics {
+        customActions = gestes.map { geste ->
+            CustomAccessibilityAction(geste.libelle) {
+                agir(geste)
+                true
+            }
         }
-        portee.launch { ecart.snapTo(voulu) }
     }
     Box(
-        Modifier.onSizeChanged { largeur = it.width }
-            .semantics {
-                customActions = gestes.map { geste ->
-                    CustomAccessibilityAction(geste.libelle) {
-                        onGeste(geste)
-                        true
-                    }
+        Modifier.pointerInput(reglage) {
+            var retour: Job? = null
+            fun revenir() {
+                retour = portee.launch { animate(ecart, 0f) { valeur, _ -> ecart = valeur } }
+            }
+            detectHorizontalDragGestures(
+                onDragStart = { retour?.cancel() },
+                onDragEnd = {
+                    val geste = gesteDe(ecart, size.width, reglage)
+                    revenir()
+                    if (geste != Geste.RIEN) agir(geste)
+                },
+                // Geste interrompu par le système : rien ne s'ouvre.
+                onDragCancel = { revenir() },
+            ) { doigt, pas ->
+                doigt.consume()
+                // Un sens sans action ne bouge pas.
+                val min = if (reglage.gauche == Geste.RIEN) 0f else -size.width.toFloat()
+                val max = if (reglage.droite == Geste.RIEN) 0f else size.width.toFloat()
+                val avant = gesteDe(ecart, size.width, reglage)
+                ecart = (ecart + pas).coerceIn(min, max)
+                if (avant == Geste.RIEN && gesteDe(ecart, size.width, reglage) != Geste.RIEN) {
+                    vibreur.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                 }
             }
-            .draggable(etat, Orientation.Horizontal, onDragStopped = {
-                val geste = gesteDe(ecart.value, largeur, reglage)
-                portee.launch { ecart.animateTo(0f) }
-                if (geste != Geste.RIEN) onGeste(geste)
-            }),
+        },
     ) {
-        if (ecart.value != 0f) {
-            val geste = if (ecart.value > 0) reglage.droite else reglage.gauche
+        if (ecart != 0f) {
+            val geste = if (ecart > 0) reglage.droite else reglage.gauche
             Row(
                 Modifier.matchParentSize().background(fond(geste)).padding(horizontal = 22.dp).clearAndSetSemantics {},
-                horizontalArrangement = if (ecart.value > 0) Arrangement.Start else Arrangement.End,
+                horizontalArrangement = if (ecart > 0) Arrangement.Start else Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(icone(geste), contentDescription = null, Modifier.size(22.dp), tint = Color.White)
                 Text(geste.libelle, Modifier.padding(start = 10.dp), color = Color.White, fontSize = 16.sp)
             }
         }
-        Box(Modifier.offset { IntOffset(ecart.value.roundToInt(), 0) }.background(MaterialTheme.colorScheme.surfaceContainerLow)) { contenu() }
+        Box(Modifier.offset { IntOffset(ecart.roundToInt(), 0) }.background(MaterialTheme.colorScheme.surfaceContainerLow)) { contenu(actions) }
     }
 }
 
