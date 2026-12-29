@@ -4,6 +4,9 @@
 package fr.lemesre.unicontacts
 
 import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import fr.lemesre.unicontacts.coeur.Coeur
 import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.sources.ConfigurationsSources
@@ -18,6 +21,17 @@ class UnicontactsApp : Application() {
 
     fun signaler(source: String, message: String) {
         echecs[source] = message
+    }
+
+    /** Synchronisations terminées : les écrans qui le lisent se rechargent à chacune. */
+    var synchronisations by mutableIntStateOf(0)
+        private set
+
+    /** Une synchronisation commence : les échecs de la précédente sont oubliés. */
+    fun debuterSynchronisation() = echecs.clear()
+
+    fun terminerSynchronisation() {
+        synchronisations++
     }
 
     override fun onCreate() {

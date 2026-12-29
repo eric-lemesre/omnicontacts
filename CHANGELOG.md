@@ -5,6 +5,26 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.3.0] - 2026-12-29
+
+### Corrigé
+
+- Carte SIM (ADR-0018) : lue par le fournisseur historique quand
+  `SimPhonebookContract` refuse son annuaire, comme sur le Fairphone 6 sous
+  /e/OS, où elle restait vide.
+- Compte d'unicontacts : supprimé dans les réglages, il est recréé dès la
+  réouverture de l'application, et non plus seulement au redémarrage de
+  son processus.
+
+### Retiré
+
+- Report des dates dans l'agenda du téléphone (D-2026-12-01, addendum
+  d'OQ-004) : un événement annuel par date de fiche noyait les rendez-vous,
+  687 anniversaires sur le Fairphone. `req~dates-dans-l-agenda~1` et sa
+  procédure manuelle sont dépréciées ; le code `agenda/`, la section « Agenda
+  des dates » de l'écran des sources et les permissions `READ_CALENDAR` /
+  `WRITE_CALENDAR` sont retirés. La vue « À venir » demeure.
+
 ## [0.2.0] - 2026-12-29
 
 ### Ajouté

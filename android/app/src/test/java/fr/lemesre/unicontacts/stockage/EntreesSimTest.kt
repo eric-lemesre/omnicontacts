@@ -29,4 +29,20 @@ class EntreesSimTest {
     fun `un enregistrement SIM vide est ignore`() {
         assertNull(EntreesSim.contact(1, 4, "", null))
     }
+
+    @Test
+    fun `une SIM dont le contrat declare l'ADN se lit par le contrat`() {
+        assertEquals(mapOf(1 to VoieSim.CONTRAT), EntreesSim.voies(listOf(1 to false, 1 to true)))
+    }
+
+    @Test
+    fun `une SIM dont le contrat ne declare que d'autres annuaires se lit par le fournisseur historique`() {
+        // Cas du Fairphone 6 sous /e/OS : seul l'annuaire FDN est déclaré.
+        assertEquals(mapOf(2 to VoieSim.HISTORIQUE), EntreesSim.voies(listOf(2 to false)))
+    }
+
+    @Test
+    fun `sans fichier declare, aucune SIM n'est lue`() {
+        assertEquals(emptyMap<Int, VoieSim>(), EntreesSim.voies(emptyList()))
+    }
 }

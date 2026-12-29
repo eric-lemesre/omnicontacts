@@ -55,7 +55,7 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
     suspend fun charger() {
         sources = horsInterface { app.coeur.sources() }
     }
-    LaunchedEffect(Unit) { charger() }
+    LaunchedEffect(app.synchronisations) { charger() }
 
     Scaffold(
         topBar = {
@@ -80,7 +80,6 @@ fun EcranSources(app: UnicontactsApp, retour: () -> Unit) {
                 HorizontalDivider()
             }
             Button(onClick = { Compte.synchroniser() }, enabled = sources.isNotEmpty()) { Text("Synchroniser maintenant") }
-            SectionAgenda()
             HorizontalDivider()
             SectionStockageLocal(app) { charger() }
             HorizontalDivider()

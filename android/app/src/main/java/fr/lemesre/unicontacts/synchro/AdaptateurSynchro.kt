@@ -3,7 +3,6 @@
 // carte SIM relue, puis le référentiel est publié
 // dans les contacts Android sous le seul compte de l'application.
 // [impl->req~synchronisation-directe~1]
-// [impl->req~dates-dans-l-agenda~1]
 // [impl->req~source-sim-lecture-seule~1]
 // [impl->req~source-google~1]
 package fr.lemesre.unicontacts.synchro
@@ -20,7 +19,6 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.RemoteException
 import fr.lemesre.unicontacts.UnicontactsApp
-import fr.lemesre.unicontacts.agenda.AgendaDates
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.stockage.CarteSim
 import java.security.GeneralSecurityException
@@ -34,6 +32,20 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
         syncResult: SyncResult,
     ) {
         val app = context.applicationContext as UnicontactsApp
+        app.debuterSynchronisation()
+        try {
+            synchroniser(app, account, provider, syncResult)
+        } finally {
+            app.terminerSynchronisation()
+        }
+    }
+
+    private fun synchroniser(
+        app: UnicontactsApp,
+        account: Account,
+        provider: ContentProviderClient,
+        syncResult: SyncResult,
+    ) {
         val coeur = app.coeur
         for (source in app.configurations.toutes(coeur.sources())) {
             try {
@@ -89,13 +101,6 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
             }
         }
         val fiches = coeur.fichesCompletes()
-        try {
-            AgendaDates(context).reporter(fiches)
-        } catch (erreur: SecurityException) {
-            // Accès à l'agenda retiré depuis le choix : les dates y seront
-            // reportées quand il sera rendu.
-            app.signaler("Agenda", "accès non accordé (${erreur.javaClass.simpleName})")
-        }
         try {
             val (ecrits, retires) = EcrivainContacts(provider, account).publier(fiches)
             syncResult.stats.numInserts += ecrits.toLong()
