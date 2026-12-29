@@ -19,7 +19,7 @@ data class CompteTelephone(val type: String, val nom: String) {
     val libelle: String get() {
         if (local) return "Stockage local"
         val service = SERVICES.firstOrNull { (partie, _) -> type.contains(partie) }?.second
-            ?: type.split('.').last { it !in GENERIQUES }.replaceFirstChar(Char::uppercase)
+            ?: (type.split('.').lastOrNull { it !in GENERIQUES } ?: type).replaceFirstChar(Char::uppercase)
         return if (nom.isBlank()) service else "$service ($nom)"
     }
 

@@ -26,6 +26,8 @@ import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.ImportFfi
 import fr.lemesre.omnicontacts.compte.Compte
+import fr.lemesre.omnicontacts.stockage.CompteTelephone
+import fr.lemesre.omnicontacts.stockage.LectureImpossible
 import fr.lemesre.omnicontacts.stockage.StockageLocal
 import kotlinx.coroutines.launch
 
@@ -48,8 +50,7 @@ fun SectionStockageLocal(app: OmniContactsApp, recharger: suspend () -> Unit) {
 
     /** Importe tout le stockage local et rend le bilan. */
     fun importer(): ImportFfi {
-        val source = app.configurations.sourceStockageLocal
-            ?: app.coeur.ajouterSourceImport("Stockage local").also { app.configurations.sourceStockageLocal = it }
+        val source = app.configurations.reprendre(CompteTelephone("", ""), app.coeur::ajouterSourceImport)
         return app.coeur.importer(source, stockage.lire())
     }
 
@@ -58,6 +59,8 @@ fun SectionStockageLocal(app: OmniContactsApp, recharger: suspend () -> Unit) {
             message = try {
                 travail()
             } catch (erreur: ErreurFfi) {
+                erreur.message
+            } catch (erreur: LectureImpossible) {
                 erreur.message
             } catch (erreur: SecurityException) {
                 "Accès aux contacts non accordé (${erreur.javaClass.simpleName})"

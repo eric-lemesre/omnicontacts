@@ -6,12 +6,17 @@ package fr.lemesre.omnicontacts.stockage
 
 import android.content.ContentResolver
 import android.content.Context
+import android.database.Cursor
 import android.os.Build
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.Groups
 import android.provider.ContactsContract.RawContacts
 import fr.lemesre.omnicontacts.coeur.ContactLuFfi
 import fr.lemesre.omnicontacts.synchro.Ligne
+import java.io.IOException
+
+/** Le fournisseur de contacts n'a pas répondu : une lecture partielle passerait pour des contacts vidés. */
+class LectureImpossible : IOException("contacts du téléphone illisibles pour le moment")
 
 class StockageLocal(private val context: Context) {
     private val resolveur: ContentResolver = context.contentResolver
@@ -33,13 +38,14 @@ class StockageLocal(private val context: Context) {
             "$filtre AND ${RawContacts.DELETED} = 0",
             arguments,
             RawContacts._ID,
-        )?.use { curseur ->
+        ).lisible().use { curseur ->
             while (curseur.moveToNext()) {
                 nombre++
                 somme = (somme * 31 + curseur.getLong(0)) * 31 + curseur.getLong(1)
             }
         }
-        return "$nombre:$somme"
+        // Renommer un groupe ne touche pas ses membres.
+        return "$nombre:$somme:${groupes().hashCode()}"
     }
 
     private fun lire(filtre: String, arguments: Array<String>?): List<ContactLuFfi> {
@@ -50,12 +56,14 @@ class StockageLocal(private val context: Context) {
             "$filtre AND ${RawContacts.DELETED} = 0",
             arguments,
             RawContacts._ID,
-        )?.use { curseur ->
+        ).lisible().use { curseur ->
             while (curseur.moveToNext()) noms[curseur.getLong(0)] = curseur.getString(1)
         }
         val groupes = groupes()
         val lignes = lignes(noms.keys)
-        return noms.map { (id, nom) -> ContactsLocaux.contact(id, nom, lignes[id].orEmpty(), groupes) }
+        // Un contact nommé sans aucune ligne vient d'être supprimé, entre les deux lectures.
+        return noms.filter { (id, nom) -> nom == null || id in lignes }
+            .map { (id, nom) -> ContactsLocaux.contact(id, nom, lignes[id].orEmpty(), groupes) }
     }
 
     /**
@@ -85,7 +93,7 @@ class StockageLocal(private val context: Context) {
                 "${Data.RAW_CONTACT_ID} IN (${lot.joinToString(",") { "?" }})",
                 lot.map(Long::toString).toTypedArray(),
                 "${Data.RAW_CONTACT_ID}, ${Data._ID}",
-            )?.use { curseur ->
+            ).lisible().use { curseur ->
                 while (curseur.moveToNext()) {
                     val valeurs = colonnes.mapIndexedNotNull { i, nom ->
                         curseur.getString(i + 2)?.let { nom to it }
@@ -97,6 +105,8 @@ class StockageLocal(private val context: Context) {
         return parContact
     }
 
+    private fun Cursor?.lisible(): Cursor = this ?: throw LectureImpossible()
+
     /** Titre des groupes que l'utilisateur a faits, par identifiant ; ceux du système (« Mes contacts ») n'en sont pas. */
     private fun groupes(): Map<String, String> = buildMap {
         resolveur.query(
@@ -105,7 +115,7 @@ class StockageLocal(private val context: Context) {
             "${Groups.DELETED} = 0 AND ${Groups.SYSTEM_ID} IS NULL AND ${Groups.AUTO_ADD} = 0 AND ${Groups.FAVORITES} = 0",
             null,
             null,
-        )?.use { curseur ->
+        ).lisible().use { curseur ->
             while (curseur.moveToNext()) curseur.getString(1)?.let { put(curseur.getString(0), it) }
         }
     }

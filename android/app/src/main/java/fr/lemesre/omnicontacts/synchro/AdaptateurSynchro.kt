@@ -22,6 +22,7 @@ import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.stockage.CarteSim
 import fr.lemesre.omnicontacts.stockage.ComptesTelephone
+import fr.lemesre.omnicontacts.stockage.LectureImpossible
 import fr.lemesre.omnicontacts.stockage.StockageLocal
 import java.security.GeneralSecurityException
 import kotlin.concurrent.withLock
@@ -145,14 +146,21 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
                 val source = app.configurations.sourceDuCompte(compte, app.coeur::ajouterSourceImport) ?: continue
                 // Relevé avant la lecture : un changement survenu pendant sera relu.
                 val etat = stockage.etat(compte)
-                if (app.comptesLus[source] == etat) continue
+                if (app.comptesLus.inchange(source, etat)) continue
                 val bilan = app.coeur.importer(source, stockage.lire(compte))
-                app.comptesLus[source] = etat
+                app.comptesLus.retenir(source, etat)
                 syncResult.stats.numSkippedEntries += bilan.illisibles.toLong()
                 app.fichesArrivees()
             } catch (erreur: ErreurFfi) {
                 syncResult.stats.numIoExceptions++
                 app.signaler(compte.libelle, erreur.message.orEmpty())
+            } catch (erreur: LectureImpossible) {
+                // Rien n'est importé : la synchronisation suivante relira.
+                syncResult.stats.numIoExceptions++
+                app.signaler(compte.libelle, erreur.message.orEmpty())
+            } catch (_: SecurityException) {
+                // Permission retirée entre-temps ; la publication la signale.
+                return
             }
         }
     }

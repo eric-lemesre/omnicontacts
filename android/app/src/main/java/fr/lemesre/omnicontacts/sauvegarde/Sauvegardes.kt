@@ -300,7 +300,7 @@ class Sauvegardes(private val app: OmniContactsApp) {
                 copie.writeBytes(archive.base)
                 app.coeur.restaurerBase(copie.path, etrangeres)
             }
-            app.comptesLus.clear()
+            app.comptesLus.oublier()
             archive.reglages[AFFICHAGE]?.let { remplacerTextes(prefs(AFFICHAGE), it) }
             archive.reglages[SOURCES]?.let {
                 remplacerTextes(prefs(SOURCES), fusionner(it, textes(prefs(SOURCES))))

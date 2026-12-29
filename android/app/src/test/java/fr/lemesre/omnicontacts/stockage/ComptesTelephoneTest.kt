@@ -1,6 +1,7 @@
 // [utest->req~comptes-du-telephone~1]
 package fr.lemesre.omnicontacts.stockage
 
+import fr.lemesre.omnicontacts.PreferencesEnMemoire
 import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.RelationLueFfi
 import fr.lemesre.omnicontacts.compte.Compte
@@ -72,5 +73,47 @@ class ComptesTelephoneTest {
         val lignes = listOf(Ligne(Mime.NOTE, mapOf("data1" to "Code\\: 12")), Ligne(Mime.SITE, mapOf("data1" to "https\\://exemple.org")))
 
         assertEquals(listOf("Code: 12", "https://exemple.org"), ContactsLocaux.contact(1, null, lignes).valeurs.map { it.texte })
+    }
+
+    @Test
+    fun `un compte n'a qu'une source, et retiré il ne revient qu'à la demande`() {
+        val configurations = ConfigurationsSources(PreferencesEnMemoire())
+        var creees = 0
+        val creer = { _: String -> "s${++creees}" }
+
+        assertEquals("s1", configurations.sourceDuCompte(murena, creer))
+        assertEquals("s1", configurations.sourceDuCompte(murena, creer))
+        assertEquals("s1", configurations.reprendre(murena, creer))
+        configurations.oublier("s1")
+        assertTrue(configurations.ecarte(murena))
+        assertEquals(null, configurations.sourceDuCompte(murena, creer))
+        assertEquals("s2", configurations.reprendre(murena, creer))
+        assertEquals("s2", configurations.sourceDuCompte(murena, creer))
+    }
+
+    @Test
+    fun `un compte découvert après un carnet relié directement attend la demande`() {
+        val preferences = PreferencesEnMemoire().putString("s0.carnet", "https://exemple.org/")
+        val configurations = ConfigurationsSources(preferences as PreferencesEnMemoire)
+
+        assertEquals(null, configurations.sourceDuCompte(murena) { error("rien à créer") })
+        assertTrue(configurations.ecarte(murena))
+    }
+
+    @Test
+    fun `un compte inchangé n'est pas relu, sauf après une mise à jour ou une restauration`() {
+        val preferences = PreferencesEnMemoire()
+        ComptesLus(preferences, 1).retenir("s1", "3:42")
+
+        assertTrue(ComptesLus(preferences, 1).inchange("s1", "3:42"))
+        assertFalse(ComptesLus(preferences, 1).inchange("s1", "3:43"))
+        assertFalse(ComptesLus(preferences, 2).inchange("s1", "3:42"))
+        ComptesLus(preferences, 1).oublier()
+        assertFalse(ComptesLus(preferences, 1).inchange("s1", "3:42"))
+    }
+
+    @Test
+    fun `un type de compte sans nom de service garde son texte`() {
+        assertEquals("Com.contacts", CompteTelephone("com.contacts", "").libelle)
     }
 }

@@ -57,7 +57,7 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
     fun reprendre(compte: CompteTelephone) {
         portee.launch {
             try {
-                horsInterface { app.configurations.reprendre(compte, app.coeur.ajouterSourceImport(compte.libelle)) }
+                horsInterface { app.configurations.reprendre(compte, app.coeur::ajouterSourceImport) }
                 Compte.synchroniser()
             } catch (erreur: ErreurFfi) {
                 app.signaler(compte.libelle, erreur.message.orEmpty())

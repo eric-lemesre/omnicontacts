@@ -7,6 +7,7 @@
 package fr.lemesre.omnicontacts.sources
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import fr.lemesre.omnicontacts.coeur.SourceFfi
 import fr.lemesre.omnicontacts.stockage.CompteTelephone
@@ -41,8 +42,8 @@ class SourceCardDav(
     fun motDePasse(): String = Coffre.dechiffrer(chiffre)
 }
 
-class ConfigurationsSources(context: Context) {
-    private val preferences = context.getSharedPreferences("sources", Context.MODE_PRIVATE)
+class ConfigurationsSources(private val preferences: SharedPreferences) {
+    constructor(context: Context) : this(context.getSharedPreferences("sources", Context.MODE_PRIVATE))
 
     fun enregistrer(id: String, carnet: String, utilisateur: String, motDePasse: String) {
         val chiffre = Coffre.chiffrer(motDePasse)
@@ -69,6 +70,7 @@ class ConfigurationsSources(context: Context) {
 
     /** Oublie tout d'une source retirée : connexion, secrets, rôle d'import. */
     // [impl->req~retrait-d-une-source~1]
+    @Synchronized
     fun oublier(id: String) {
         val comptes = preferences.all.filter { (cle, valeur) -> cle.startsWith(PREFIXE_COMPTE) && valeur == id }.keys
         val estLocale = sourceStockageLocal == id
@@ -170,9 +172,8 @@ class ConfigurationsSources(context: Context) {
     }
 
     /** Source d'import du stockage local, une fois créée (ADR-0015). */
-    var sourceStockageLocal: String?
+    val sourceStockageLocal: String?
         get() = preferences.getString(LOCAL, null)?.takeIf { it != ECARTE }
-        set(id) = preferences.edit { putString(LOCAL, id) }
 
     private fun cle(compte: CompteTelephone): String = if (compte.local) LOCAL else "$PREFIXE_COMPTE${compte.type}|${compte.nom}"
 
@@ -190,6 +191,7 @@ class ConfigurationsSources(context: Context) {
      * relié directement n'est pas repris d'office : ce serait le même deux fois.
      */
     // [impl->req~comptes-du-telephone~1]
+    @Synchronized
     fun sourceDuCompte(compte: CompteTelephone, creer: (String) -> String): String? {
         val connue = preferences.getString(cle(compte), null)
         val id = connue ?: if (relieDirectement(preferences.all.keys)) ECARTE else creer(compte.libelle)
@@ -197,8 +199,11 @@ class ConfigurationsSources(context: Context) {
         return id.takeIf { it != ECARTE }
     }
 
-    /** Reprend un compte écarté, sous une source nouvelle. */
-    fun reprendre(compte: CompteTelephone, id: String) = preferences.edit { putString(cle(compte), id) }
+    /** Source d'un compte que l'utilisateur demande, fût-il écarté : la sienne, ou une nouvelle, jamais deux. */
+    @Synchronized
+    fun reprendre(compte: CompteTelephone, creer: (String) -> String): String =
+        preferences.getString(cle(compte), null)?.takeIf { it != ECARTE }
+            ?: creer(compte.libelle).also { id -> preferences.edit { putString(cle(compte), id) } }
 
     /** Source de la carte SIM, une fois ajoutée (ADR-0016). */
     var sourceSim: String?

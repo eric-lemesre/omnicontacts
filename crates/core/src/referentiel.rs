@@ -373,8 +373,16 @@ impl Referentiel {
             return;
         };
         for lien in fiche.liens() {
-            if lien.source != depuis && self.sources.ecrit_vers(lien.source) {
-                self.a_supprimer.insert((lien.source, lien.uid.clone()));
+            if lien.source == depuis {
+                continue;
+            }
+            let copie = (lien.source, lien.uid.clone());
+            if self.sources.ecrit_vers(lien.source) {
+                self.a_supprimer.insert(copie);
+            } else {
+                // La copie reste dans une source en lecture seule : sans
+                // cela, sa relecture recréerait la fiche.
+                self.ignorees.insert(copie);
             }
         }
         self.jeter(fiche, date);

@@ -24,6 +24,9 @@ stockage local avec elle ; l'import à la demande de l'ADR-0015 reste.
   compte dont l'adaptateur n'envoie rien à un serveur.
 - **Suivi** : à chaque synchronisation, un compte n'est relu que si le nombre,
   l'identifiant ou la version d'un de ses contacts bruts a changé.
+- **Identifiants neufs** : l'identifiant d'un contact brut ne survit pas au
+  retrait d'un compte ; une fiche dont la copie a disparu se rattache au
+  contact de même contenu.
 - **Refus** : retirer la source écarte le compte ; il reste proposé.
 - **Carnet déjà relié directement** : un compte découvert ensuite est proposé,
   non repris, car ce peut être le même carnet.
@@ -54,7 +57,8 @@ une erreur partirait aussitôt sur le serveur : à étudier à part.
 
 ## Vérification
 
-- Tests : comptes retenus, relations et groupes, doublons identiques.
+- Tests : comptes retenus, relations et groupes, doublons identiques,
+  identifiants neufs.
 - Procédure sur l'appareil : `mtest~comptes-du-telephone-repris~1`.
 
 ## Références

@@ -130,6 +130,8 @@ Critères d'acceptation :
   alors il est proposé et non repris d'office.
 - Étant donné un compte inchangé depuis son dernier import, alors il n'est pas
   relu.
+- Étant donné un compte retiré du téléphone puis rajouté, dont les contacts ont
+  reçu des identifiants neufs, alors chacun retrouve sa fiche.
 
 Covers:
 
