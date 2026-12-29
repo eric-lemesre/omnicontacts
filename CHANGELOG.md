@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.10.0] - 2026-12-29
+
 ### Ajouté
 
 - Adresse d'une fiche ouverte sur une carte ou en itinéraire, dans l'application
