@@ -132,6 +132,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Corrigé
 
+- Le clavier ne couvre plus les boutons des dialogues de saisie, une valeur
+  ajoutée prend aussitôt la frappe, et la suppression nomme la fiche.
 - Une date se choisit par des roulettes (jour, mois, année facultative) au lieu
   de se taper, et son type se change au-dessus d'elle (D-2026-12-13).
 - « Moyens préférés » devient un écran bâti comme « Modifier » : une liste pour

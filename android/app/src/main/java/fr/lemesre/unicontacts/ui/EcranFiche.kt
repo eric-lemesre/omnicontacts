@@ -204,7 +204,7 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
     }
     if (origines) fiche?.let { DialogueOrigines(it) { origines = false } }
     suppression?.let { possibles ->
-        DialogueSuppression(possibles, onAnnuler = { suppression = null }) { choisies ->
+        DialogueSuppression(fiche?.nom.orEmpty(), possibles, onAnnuler = { suppression = null }) { choisies ->
             suppression = null
             agir {
                 horsInterface { app.coeur.supprimerFiche(id, choisies) }
@@ -302,11 +302,16 @@ private fun DialogueOrigines(fiche: FicheFfi, onFermer: () -> Unit) {
  * s'applique, parmi celles que leurs réglages autorisent en écriture.
  */
 @Composable
-private fun DialogueSuppression(possibles: List<SourceFfi>, onAnnuler: () -> Unit, onConfirmer: (List<String>) -> Unit) {
+private fun DialogueSuppression(
+    nom: String,
+    possibles: List<SourceFfi>,
+    onAnnuler: () -> Unit,
+    onConfirmer: (List<String>) -> Unit,
+) {
     val choisies = remember { mutableStateListOf<String>() }
     AlertDialog(
         onDismissRequest = onAnnuler,
-        title = { Text("Supprimer la fiche") },
+        title = { Text("Supprimer « $nom » ?") },
         text = {
             Column {
                 Text(if (possibles.isEmpty()) "Elle n'existe que dans unicontacts." else "Supprimer aussi de :")

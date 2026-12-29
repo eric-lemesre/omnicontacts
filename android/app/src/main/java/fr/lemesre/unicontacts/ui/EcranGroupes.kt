@@ -160,7 +160,7 @@ private fun DialogueGroupe(
     var nom by remember { mutableStateOf(nomPropre(chemin)) }
     val parentActuel = chemin.substringBeforeLast('/', "").ifEmpty { null }
     var parent by remember { mutableStateOf(parentActuel) }
-    AlertDialog(
+    DialogueSaisie(
         onDismissRequest = onFermer,
         title = { Text(chemin) },
         text = {
@@ -228,7 +228,7 @@ fun DialogueChoixGroupes(
 
     /** Groupes retenus, avec celui qui est écrit sans avoir été ajouté. */
     fun avecSaisi(): List<String> = (retenus + nouveau.trim()).filter { it.isNotEmpty() }.distinct()
-    AlertDialog(
+    DialogueSaisie(
         onDismissRequest = onAnnuler,
         title = { Text("Groupes de la fiche") },
         text = {

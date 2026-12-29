@@ -269,7 +269,7 @@ fun DialogueRelation(
     val autreChoisi = type == AUTRE
     val typeRetenu = if (autreChoisi) autre.trim().takeIf { it.isNotEmpty() } else type
 
-    AlertDialog(
+    DialogueSaisie(
         onDismissRequest = onAnnuler,
         title = { Text(if (initiale == null) "Ajouter une relation" else "Modifier la relation") },
         text = {
@@ -353,7 +353,7 @@ private fun DialogueReliure(
         fiches.filter { it.nom.contains(recherche.trim(), ignoreCase = true) }
     }.take(FICHES_PROPOSEES)
 
-    AlertDialog(
+    DialogueSaisie(
         onDismissRequest = onAnnuler,
         title = { Text("Relier « ${relation.nom} »") },
         text = {
