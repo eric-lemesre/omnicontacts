@@ -1,6 +1,7 @@
-// Ordre et découpage de la liste des contacts : profil, proches, puis tous
+// Ordre et découpage de la liste des contacts : profil, favoris, proches, puis tous
 // les contacts sous leur initiale. Sans Android : éprouvé sur la JVM.
 // [impl->req~presentation-des-contacts~1]
+// [impl->req~favoris~1]
 package fr.lemesre.unicontacts.ui
 
 import fr.lemesre.unicontacts.coeur.ResumeFicheFfi
@@ -55,8 +56,13 @@ private fun bloc(titre: String, fiches: List<ResumeFicheFfi>): List<ElementListe
     }
 
 /** Toute la liste, à plat. */
-fun elementsListe(moi: ResumeFicheFfi?, proches: List<ResumeFicheFfi>, fiches: List<ResumeFicheFfi>): List<ElementListe> =
-    bloc("Mon profil", listOfNotNull(moi)) + bloc("Proches", proches) +
+fun elementsListe(
+    moi: ResumeFicheFfi?,
+    favoris: List<ResumeFicheFfi>,
+    proches: List<ResumeFicheFfi>,
+    fiches: List<ResumeFicheFfi>,
+): List<ElementListe> =
+    bloc("Mon profil", listOfNotNull(moi)) + bloc("Favoris", favoris) + bloc("Proches", proches) +
         parInitiale(fiches.filter { it.id != moi?.id }).flatMap { (lettre, rangees) -> bloc(lettre, rangees) }
 
 /** Place du titre de chaque initiale dans la liste à plat. */

@@ -28,19 +28,21 @@ use crate::identifiants::{DecisionId, FicheId, SourceId};
 use crate::referentiel::Referentiel;
 use crate::reglages::{Autorite, Conflits, Direction, Reglages, Source, Suppressions};
 use crate::relations::TypeRelation;
+use crate::suivi::Suivi;
 use crate::temps::Horodatage;
 use crate::vcard::Version;
 
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 5;
+const VERSION_SCHEMA: i64 = 6;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 5] = [
+const MIGRATIONS: [(i64, &str); 6] = [
     (1, SCHEMA_1),
     (2, SCHEMA_2),
     (3, SCHEMA_3),
     (4, SCHEMA_4),
     (5, SCHEMA_5),
+    (6, SCHEMA_6),
 ];
 
 /// Schéma d'origine.
@@ -199,6 +201,14 @@ CREATE TABLE reliures_perdues (
 ) STRICT;
 ";
 
+/// Version 6 : suivi des fiches (lot 8) — favori.
+const SCHEMA_6: &str = "
+CREATE TABLE suivis (
+    fiche_id TEXT    PRIMARY KEY REFERENCES fiches (id) ON DELETE CASCADE,
+    favori   INTEGER NOT NULL CHECK (favori IN (0, 1))
+) STRICT;
+";
+
 /// Erreur de stockage.
 #[derive(Debug, thiserror::Error)]
 pub enum ErreurStockage {
@@ -354,7 +364,8 @@ impl Stockage {
 
 fn vider(transaction: &Transaction<'_>) -> Resultat<()> {
     transaction.execute_batch(
-        "DELETE FROM reliures_perdues;
+        "DELETE FROM suivis;
+         DELETE FROM reliures_perdues;
          DELETE FROM relations_perdues;
          DELETE FROM classements;
          DELETE FROM notes_canaux;
@@ -494,7 +505,21 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
         groupe.execute(params![chemin])?;
     }
     ecrire_canaux(transaction, referentiel)?;
+    ecrire_suivis(transaction, referentiel)?;
     ecrire_relations_perdues(transaction, referentiel)
+}
+
+fn ecrire_suivis(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
+    let mut suivi =
+        transaction.prepare_cached("INSERT INTO suivis (fiche_id, favori) VALUES (?1, ?2)")?;
+    let jetes = referentiel
+        .corbeille
+        .iter()
+        .filter_map(|(id, jetee)| Some((id, jetee.suivi.as_ref()?)));
+    for (fiche, s) in referentiel.suivis.iter().chain(jetes) {
+        suivi.execute(params![fiche.to_string(), s.favori])?;
+    }
+    Ok(())
 }
 
 fn ecrire_relations_perdues(
@@ -825,7 +850,20 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
     for chemin in requete.query_map([], |l| l.get::<_, String>(0))? {
         referentiel.groupes.insert(chemin?);
     }
+    lire_suivis(connexion, referentiel)?;
     lire_canaux(connexion, referentiel)
+}
+
+fn lire_suivis(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
+    let mut requete = connexion.prepare("SELECT fiche_id, favori FROM suivis")?;
+    let lignes = requete.query_map([], |l| Ok((l.get::<_, String>(0)?, l.get::<_, bool>(1)?)))?;
+    for ligne in lignes {
+        let (fiche, favori) = ligne?;
+        referentiel
+            .suivis
+            .insert(identifiant(&fiche, "suivis.fiche_id")?, Suivi { favori });
+    }
+    Ok(())
 }
 
 fn lire_canaux(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
@@ -983,6 +1021,7 @@ fn lire_corbeille(connexion: &Connection, referentiel: &mut Referentiel) -> Resu
             let jetee = FicheSupprimee {
                 fiche,
                 canaux: referentiel.canaux.remove(&id),
+                suivi: referentiel.suivis.remove(&id),
                 moi,
                 entrantes: Vec::new(),
                 reliures: Vec::new(),

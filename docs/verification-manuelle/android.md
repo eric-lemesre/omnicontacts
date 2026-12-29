@@ -528,3 +528,17 @@ application retirée, chaque contact n'y paraît qu'une fois.
 Covers:
 - req~compte-systeme-dedie~1
 - req~restauration-complete~1
+
+## Un favori figure en tête de la liste
+
+`mtest~favoris-en-tete~1`
+
+**Geste** — ouvrir une fiche, « Plus », « Ajouter aux favoris » ; revenir à la
+liste. Fermer l'application, la rouvrir. Puis « Retirer des favoris ».
+
+**Critère** — la fiche figure sous « Favoris », avant « Proches », et toujours
+à son initiale ; elle y est encore à la réouverture ; retirée, la section
+disparaît si elle est vide.
+
+Covers:
+- req~favoris~1

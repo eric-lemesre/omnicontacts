@@ -76,9 +76,9 @@ fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
     LaunchedEffect(app.synchronisations, choisis) {
         contenu = horsInterface {
             val elements = if (choisis.isEmpty()) {
-                elementsListe(app.coeur.moi(), app.coeur.proches(), app.coeur.fiches())
+                elementsListe(app.coeur.moi(), app.coeur.favoris(), app.coeur.proches(), app.coeur.fiches())
             } else {
-                elementsListe(null, emptyList(), app.coeur.fichesFiltrees(FILTRE_VIDE.copy(groupes = choisis)))
+                elementsListe(null, emptyList(), emptyList(), app.coeur.fichesFiltrees(FILTRE_VIDE.copy(groupes = choisis)))
             }
             ContenuListe(elements, app.coeur.nombreDecisions(), app.coeur.groupes())
         }

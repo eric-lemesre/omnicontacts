@@ -634,6 +634,7 @@ impl Referentiel {
             self.moi = None;
         }
         self.canaux.remove(&disparue);
+        self.suivis.remove(&disparue);
         let porteuses: Vec<FicheId> = self.fiches.keys().copied().collect();
         for fiche in porteuses {
             self.retirer_relations(fiche, |r| r.fiche == disparue);
@@ -646,6 +647,10 @@ impl Referentiel {
     pub(crate) fn rediriger_fiche(&mut self, absorbee: FicheId, reunie: FicheId) {
         if self.moi == Some(absorbee) {
             self.moi = Some(reunie);
+        }
+        if let Some(suivi) = self.suivis.remove(&absorbee) {
+            let reuni = self.suivi(reunie).reuni(suivi);
+            self.suivis.insert(reunie, reuni);
         }
         if let Some(propres) = self.canaux.remove(&absorbee) {
             let cible = self.canaux.entry(reunie).or_default();

@@ -156,6 +156,8 @@ pub struct FicheFfi {
     pub relations_sans_fiche: Vec<RelationSansFicheFfi>,
     /// Vrai pour la fiche du propriétaire.
     pub est_moi: bool,
+    /// Vrai si la fiche est favorite.
+    pub favori: bool,
     /// Groupes de la fiche, par leur chemin.
     pub groupes: Vec<String>,
     /// Dates de la fiche, naissance comprise.
@@ -773,6 +775,7 @@ pub(crate) fn fiche(
             })
             .collect(),
         est_moi: referentiel.moi() == Some(fiche.id()),
+        favori: referentiel.suivi(fiche.id()).favori,
         groupes: fiche.textes(Champ::Groupes),
         dates: referentiel.dates(fiche.id()).iter().map(date).collect(),
         canaux: canaux(fiche, referentiel),
