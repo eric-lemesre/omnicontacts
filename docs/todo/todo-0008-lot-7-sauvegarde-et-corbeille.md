@@ -11,8 +11,10 @@ changer l'identifiant de l'application (D-2026-12-19, D-2026-12-20).
   vérifier sur le Fairphone.
 - Corbeille de 30 jours : réalisée (D-2026-12-22) ; reste à vérifier sur le
   Fairphone.
-- Ensuite : identifiant de l'application, compte Android et dépôt au nom
-  d'OmniContacts, le transfert passant par cette sauvegarde.
+- Identifiant de l'application et compte Android au nom d'OmniContacts :
+  réalisés (ADR-0020) ; reste le passage sur le Fairphone.
+- Dépôt GitHub, crates et espace de noms du code : à renommer sur décision
+  d'Eric.
 
 ## Renvois
 

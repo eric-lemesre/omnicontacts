@@ -5,6 +5,7 @@
 // [impl->req~restauration-sur-un-autre-appareil~1]
 package fr.lemesre.unicontacts.sauvegarde
 
+import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -12,6 +13,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -59,12 +61,13 @@ class Sauvegardes(private val app: UnicontactsApp) {
 
     val retourPossible: Boolean get() = precedents.isNotEmpty()
 
-    /** Tiré une fois par installation : une archive d'une autre installation se reconnaît à lui. */
-    private val installation: String
-        get() = synchronized(ensemble) {
-            val propres = prefs(INSTALLATION)
-            propres.getString(ID, null) ?: UUID.randomUUID().toString().also { propres.edit(commit = true) { putString(ID, it) } }
-        }
+    /**
+     * Téléphone d'où vient une archive : l'identifiant qu'Android donne aux
+     * applications d'un même signataire, gardé d'une installation à l'autre
+     * et perdu à la remise à zéro. Il ne sort que chiffré, dans l'archive.
+     */
+    @get:SuppressLint("HardwareIds")
+    private val appareil: String get() = Settings.Secure.getString(resolveur, Settings.Secure.ANDROID_ID).orEmpty()
 
     /** Réglage en vigueur ; null tant qu'aucun dossier n'est choisi. */
     fun etat(): EtatSauvegarde? = preferences.getString(DOSSIER, null)?.let {
@@ -177,7 +180,7 @@ class Sauvegardes(private val app: UnicontactsApp) {
         val sources = textes(prefs(SOURCES)).let { if (avecSecrets) it else ReglagesSources.sansSecrets(it) }
         Archive(
             base,
-            mapOf(AFFICHAGE to textes(prefs(AFFICHAGE)), SOURCES to sources, INSTALLATION to mapOf(ID to installation)),
+            mapOf(AFFICHAGE to textes(prefs(AFFICHAGE)), SOURCES to sources, APPAREIL to mapOf(ID to appareil)),
         )
     }
 
@@ -288,7 +291,7 @@ class Sauvegardes(private val app: UnicontactsApp) {
         // Une synchronisation en cours rapporterait dans la base restaurée ce qu'elle a lu pour l'ancienne.
         check(app.verrouSynchro.isHeldByCurrentThread)
         // D'un autre téléphone, le rang 3 de la SIM ou le contact local 12 désignent quelqu'un d'autre.
-        val memeTelephone = archive.reglages[INSTALLATION]?.get(ID) == installation
+        val memeTelephone = appareil.isNotEmpty() && archive.reglages[APPAREIL]?.get(ID) == appareil
         val etrangeres = if (memeTelephone) emptyList() else ReglagesSources.propresAuTelephone(archive.reglages[SOURCES].orEmpty())
         synchronized(ensemble) {
             avecFichier { copie ->
@@ -322,7 +325,7 @@ class Sauvegardes(private val app: UnicontactsApp) {
         private const val CLE_IV = "cle.iv"
         private const val AFFICHAGE = "affichage"
         private const val SOURCES = "sources"
-        private const val INSTALLATION = "installation"
+        private const val APPAREIL = "appareil"
         private const val ID = "id"
         private const val ECRITES = "ecrites"
         private const val EN_COURS = "en-cours"

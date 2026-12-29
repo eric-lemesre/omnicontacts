@@ -11,9 +11,9 @@ import android.os.Bundle
 import android.provider.ContactsContract
 
 object Compte {
-    /** Type de compte ; provisoire tant que OQ-007 (nom) n'est pas tranchée. */
-    const val TYPE = "fr.lemesre.unicontacts"
-    const val NOM = "unicontacts"
+    /** Type et nom du compte, au nom de l'application (ADR-0020). */
+    const val TYPE = "fr.lemesre.omnicontacts"
+    const val NOM = "OmniContacts"
 
     /** Synchronisation périodique, en secondes. */
     private const val PERIODE = 60L * 60L

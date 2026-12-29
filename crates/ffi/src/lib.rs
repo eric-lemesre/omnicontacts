@@ -1344,7 +1344,7 @@ impl Coeur {
 }
 
 /// Adresse de retour de l'autorisation Google, captée par l'application.
-const RETOUR_GOOGLE: &str = "fr.lemesre.unicontacts:/oauth2redirect";
+const RETOUR_GOOGLE: &str = "fr.lemesre.omnicontacts:/oauth2redirect";
 
 fn client_google(identifiant: String) -> ClientOAuth {
     ClientOAuth {
@@ -2185,7 +2185,7 @@ mod tests {
             (
                 demande
                     .url
-                    .contains("redirect_uri=fr.lemesre.unicontacts%3A%2Foauth2redirect"),
+                    .contains("redirect_uri=fr.lemesre.omnicontacts%3A%2Foauth2redirect"),
                 debug.contains(&demande.verificateur)
             ),
             (true, false)

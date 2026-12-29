@@ -2,7 +2,7 @@
 <!-- Les contacts du compte sont écrits par l'application seule : Android
      ne téléverse rien (supportsUploading). -->
 <sync-adapter xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accountType="fr.lemesre.unicontacts"
+    android:accountType="fr.lemesre.omnicontacts"
     android:allowParallelSyncs="false"
     android:contentAuthority="com.android.contacts"
     android:isAlwaysSyncable="true"

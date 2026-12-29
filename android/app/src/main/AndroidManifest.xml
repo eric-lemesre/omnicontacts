@@ -55,7 +55,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <!-- Le schéma seul : sans hôte, Android ignore le chemin. -->
-                <data android:scheme="fr.lemesre.unicontacts" />
+                <data android:scheme="fr.lemesre.omnicontacts" />
             </intent-filter>
         </activity>
 
