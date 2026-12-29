@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +30,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.DialogProperties
 import fr.lemesre.unicontacts.coeur.DateFfi
 import java.io.Serializable
 import java.time.LocalDate
@@ -93,11 +90,8 @@ fun DialogueRoues(
     var date by rememberSaveable { mutableStateOf(DateChoisie.depuis(initial)) }
     // Une valeur tapée dans une roulette n'est lue que lorsqu'elle perd le foyer.
     val roues = remember { mutableSetOf<NumberPicker>() }
-    AlertDialog(
+    DialogueSaisie(
         onDismissRequest = onAnnuler,
-        // Au-dessus du clavier, qui couvrirait sinon « Valider ».
-        modifier = Modifier.imePadding(),
-        properties = DialogProperties(decorFitsSystemWindows = false),
         text = {
             Column {
                 entete()

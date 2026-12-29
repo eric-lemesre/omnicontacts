@@ -5,7 +5,6 @@ package fr.lemesre.unicontacts.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,7 +28,7 @@ fun DialogueIdentifiants(app: UnicontactsApp, source: SourceFfi, onFermer: () ->
     var message by remember { mutableStateOf<String?>(null) }
     val portee = rememberCoroutineScope()
 
-    AlertDialog(
+    DialogueSaisie(
         onDismissRequest = onFermer,
         title = { Text("Identifiants de « ${source.nom} »") },
         text = {

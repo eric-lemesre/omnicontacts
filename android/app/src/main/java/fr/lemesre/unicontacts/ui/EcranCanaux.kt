@@ -332,7 +332,7 @@ private fun DialogueMessagerie(numeros: List<String>, onAnnuler: () -> Unit, onC
     var code by remember { mutableStateOf("signal") }
     var autre by remember { mutableStateOf("") }
     var identifiant by remember { mutableStateOf(numeros.firstOrNull().orEmpty()) }
-    AlertDialog(
+    DialogueSaisie(
         onDismissRequest = onAnnuler,
         title = { Text("Ajouter une messagerie") },
         text = {
@@ -369,7 +369,7 @@ private fun DialogueMessagerie(numeros: List<String>, onAnnuler: () -> Unit, onC
 @Composable
 private fun DialogueNote(canal: CanalFfi, onAnnuler: () -> Unit, onConfirmer: (String) -> Unit) {
     var texte by remember { mutableStateOf(canal.note.orEmpty()) }
-    AlertDialog(
+    DialogueSaisie(
         onDismissRequest = onAnnuler,
         title = { Text("Note — ${canal.libelle} ${lisible(canal.identifiant)}") },
         text = { OutlinedTextField(texte, { texte = it }, label = { Text("Note (vide : aucune)") }) },

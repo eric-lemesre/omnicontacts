@@ -137,6 +137,9 @@ Critères d'acceptation :
   il peut en changer le type et la valeur, et elle garde sa place.
 - Étant donné une date, quand l'utilisateur en choisit le jour, le mois et,
   s'il le veut, l'année, alors aucune date impossible ne peut être composée.
+- Étant donné un champ ou un dialogue de saisie, quand le clavier est ouvert,
+  alors les boutons du dialogue restent visibles ; quand l'utilisateur ajoute
+  une valeur, alors la frappe va dans son champ.
 - Étant donné une saisie ouverte, quand une synchronisation ajoute un numéro à
   la fiche avant l'enregistrement, alors ce numéro demeure.
 - Étant donné un nom affiché formé du prénom et du nom, quand l'utilisateur

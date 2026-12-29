@@ -244,6 +244,8 @@ private fun ChampUnique(champ: ChampFfi, saisie: Saisie, changer: (Saisie) -> Un
 private fun BlocValeurs(champ: ChampFfi, saisie: Saisie, changer: (Saisie) -> Unit) {
     val lignes = saisie.lignes(champ)
     var detaille by rememberSaveable { mutableStateOf(false) }
+    // Rang de la ligne qui vient d'être ajoutée : la frappe doit y aller, non dans le champ précédent.
+    var ajoutee by remember { mutableStateOf<Int?>(null) }
     BlocSaisie(icone(champ)) {
         lignes.forEachIndexed { rang, ligne ->
             fun remplacer(nouvelle: LigneSaisie) =
@@ -252,9 +254,10 @@ private fun BlocValeurs(champ: ChampFfi, saisie: Saisie, changer: (Saisie) -> Un
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     ChoixType(champ, ligne) { remplacer(it) }
-                    ChampsLigne(champ, ligne, nomCourt(champ), detaille) { remplacer(it) }
+                    ChampsLigne(champ, ligne, nomCourt(champ), detaille, foyer = rang == ajoutee) { remplacer(it) }
                 }
                 BoutonRetirer("Retirer ${nomCourt(champ).lowercase()} ${rang + 1}") {
+                    ajoutee = null
                     changer(saisie.avec(champ, lignes.filterIndexed { place, _ -> place != rang }))
                 }
             }
@@ -264,7 +267,10 @@ private fun BlocValeurs(champ: ChampFfi, saisie: Saisie, changer: (Saisie) -> Un
                 detaille = !detaille
             }
         }
-        LigneAction(ajouter(champ)) { changer(saisie.avec(champ, lignes + ligneVide(champ))) }
+        LigneAction(ajouter(champ)) {
+            ajoutee = lignes.size
+            changer(saisie.avec(champ, lignes + ligneVide(champ)))
+        }
     }
 }
 
@@ -292,7 +298,7 @@ private fun ChoixType(champ: ChampFfi, ligne: LigneSaisie, changer: (LigneSaisie
 @Composable
 private fun DialogueLibelle(initial: String, onAnnuler: () -> Unit, onConfirmer: (String) -> Unit) {
     var libelle by rememberSaveable { mutableStateOf(initial) }
-    AlertDialog(
+    DialogueSaisie(
         onDismissRequest = onAnnuler,
         title = { Text("Type personnalisé") },
         text = {
@@ -302,6 +308,7 @@ private fun DialogueLibelle(initial: String, onAnnuler: () -> Unit, onConfirmer:
                 label = { Text("Libellé") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.foyerInitial(),
             )
         },
         confirmButton = {
@@ -313,10 +320,17 @@ private fun DialogueLibelle(initial: String, onAnnuler: () -> Unit, onConfirmer:
 
 /** Champs de texte d'une valeur : un seul, ou un par partie. Une partie de détail renseignée se montre toujours. */
 @Composable
-private fun ChampsLigne(champ: ChampFfi, ligne: LigneSaisie, nom: String, detaille: Boolean, changer: (LigneSaisie) -> Unit) {
+private fun ChampsLigne(
+    champ: ChampFfi,
+    ligne: LigneSaisie,
+    nom: String,
+    detaille: Boolean,
+    foyer: Boolean = false,
+    changer: (LigneSaisie) -> Unit,
+) {
     val parties = parties(champ).ifEmpty { listOf(Partie(0, nom)) }
     val sousType = parties.size == 1 && typesProposes(champ).isNotEmpty()
-    parties.filter { detaille || !it.detail || ligne.parties[it.rang].isNotEmpty() }.forEach { partie ->
+    parties.filter { detaille || !it.detail || ligne.parties[it.rang].isNotEmpty() }.forEachIndexed { place, partie ->
         TextField(
             ligne.parties[partie.rang],
             { changer(ligne.avec(partie.rang, it)) },
@@ -331,7 +345,7 @@ private fun ChampsLigne(champ: ChampFfi, ligne: LigneSaisie, nom: String, detail
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent,
             ),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().foyerInitial(foyer && place == 0),
         )
     }
 }

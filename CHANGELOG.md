@@ -5,6 +5,13 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.12.1] - 2026-12-29
+
+### Corrigé
+
+- Le clavier ne couvre plus les boutons des dialogues de saisie, une valeur
+  ajoutée prend aussitôt la frappe, et la suppression nomme la fiche.
+
 ## [0.12.0] - 2026-12-29
 
 ### Ajouté
