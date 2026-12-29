@@ -13,6 +13,7 @@ import fr.lemesre.omnicontacts.coeur.RelationSaisieFfi
 import fr.lemesre.omnicontacts.coeur.SaisieFicheFfi
 import fr.lemesre.omnicontacts.coeur.ValeurSaisieFfi
 import fr.lemesre.omnicontacts.stockage.ContactsLocaux
+import fr.lemesre.omnicontacts.synchro.Adresses
 import fr.lemesre.omnicontacts.synchro.LignesContacts
 import java.io.Serializable
 
@@ -117,7 +118,8 @@ private fun ligne(champ: ChampFfi, texte: String, types: List<String>): LigneSai
 private fun decouper(champ: ChampFfi, texte: String): List<String> {
     val attendues = parties(champ).size
     if (attendues == 0) return listOf(texte)
-    val lues = LignesContacts.composantes(texte)
+    // Une adresse modifiée perd sa répétition, qui dirait encore l'ancienne.
+    val lues = if (champ == ChampFfi.ADRESSE) Adresses.parties(texte) else LignesContacts.composantes(texte)
     return lues + List((attendues - lues.size).coerceAtLeast(0)) { "" }
 }
 

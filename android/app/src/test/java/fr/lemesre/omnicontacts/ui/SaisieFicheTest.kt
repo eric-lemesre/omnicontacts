@@ -201,6 +201,19 @@ class SaisieFicheTest {
         assertNull(changements(saisie, saisie))
     }
 
+    // [utest->req~adresse-sans-repetition~1]
+    @Test
+    fun `une adresse modifiee perd sa repetition, une adresse intacte la garde`() {
+        val texte = ";;1 rue du Port;;;59000;;1 rue du Port 59000"
+        val champ = ChampValeursFfi(adresse, listOf(ValeurFfi(texte, listOf("home"), "Carnet", 0L)))
+        val avant = saisieInitiale(null).avec(adresse, listOf(LigneSaisie(listOf("", "", "1 rue du Port", "", "", "59000", ""), listOf("home"), texte)))
+
+        assertNull(changements(avant, avant))
+        assertEquals(listOf(";;1 rue du Port;Lille;;59000"), textes(avant, avant.changer(adresse, 0) { it.avec(3, "Lille") }))
+        assertEquals(1, sansRepetition(adresse, champ.valeurs + ValeurFfi(";;1 rue du Port;;;59000;", listOf("home"), "Carnet", 0L)).size)
+        assertEquals(2, sansRepetition(adresse, champ.valeurs + ValeurFfi(";;1 rue du Port;;;59000;", listOf("work"), "Carnet", 0L)).size)
+    }
+
     @Test
     fun `une adresse se lit sans ses echappements`() {
         assertEquals("1 rue du Port, bâtiment B, Lille", partiesLisibles(adresse, ";;1 rue du Port\\, bâtiment B;Lille;;;"))

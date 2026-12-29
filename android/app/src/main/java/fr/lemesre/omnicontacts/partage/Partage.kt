@@ -16,6 +16,7 @@ import fr.lemesre.omnicontacts.coeur.ValeurRetenueFfi
 import fr.lemesre.omnicontacts.ui.dateLisible
 import fr.lemesre.omnicontacts.ui.nomDuType
 import fr.lemesre.omnicontacts.ui.partiesLisibles
+import fr.lemesre.omnicontacts.ui.sansRepetition
 import java.io.File
 import java.util.UUID
 
@@ -39,7 +40,7 @@ object Partage {
     fun elements(fiche: FicheFfi, carte: Boolean, numero: (String) -> String = Numeros::lisible): List<Partageable> {
         fun valeurs(champ: ChampFfi) = fiche.champs.filter { it.champ == champ }.flatMap { it.valeurs }
         val coordonnees = CHAMPS.flatMap { champ ->
-            valeurs(champ).distinctBy { it.texte }.map { valeur ->
+            sansRepetition(champ, valeurs(champ)).map { valeur ->
                 val texte = if (champ == ChampFfi.TELEPHONE) numero(valeur.texte) else partiesLisibles(champ, valeur.texte)
                 val ligne = nomDuType(champ, valeur.types)?.takeIf { it != "Autre" }?.let { "$it : $texte" } ?: texte
                 Partageable(ligne, valeur = ValeurRetenueFfi(champ, valeur.texte))

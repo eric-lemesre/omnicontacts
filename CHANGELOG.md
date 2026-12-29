@@ -15,6 +15,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Corrigé
 
+- Une adresse importée de Google se montrait deux fois, parfois sans commune ;
+  elle se lit une fois, avec la commune quand elle est connue
+  (`req~adresse-sans-repetition~1`).
 - Quelques écrans disaient encore « unicontacts » : retour de Google, choix
   d'une décision, retrait d'une source et du stockage local.
 

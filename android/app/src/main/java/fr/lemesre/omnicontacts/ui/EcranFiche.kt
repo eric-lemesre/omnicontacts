@@ -52,11 +52,13 @@ import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.SourceFfi
+import fr.lemesre.omnicontacts.coeur.ValeurFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import fr.lemesre.omnicontacts.partage.FormePartage
 import fr.lemesre.omnicontacts.partage.Partage
 import fr.lemesre.omnicontacts.partage.Raccourci
 import fr.lemesre.omnicontacts.sonnerie.choixSonnerie
+import fr.lemesre.omnicontacts.synchro.Adresses
 import fr.lemesre.omnicontacts.synchro.LignesContacts
 import kotlinx.coroutines.launch
 
@@ -73,12 +75,16 @@ private val INFORMATIONS = listOf(
 )
 
 /** Texte lisible d'une valeur dont les parties sont séparées par des points-virgules. */
-fun partiesLisibles(champ: ChampFfi, texte: String): String =
-    if (champ == ChampFfi.ADRESSE || champ == ChampFfi.ORGANISATION) {
-        LignesContacts.composantes(texte).filter { it.isNotEmpty() }.joinToString(", ")
-    } else {
-        texte
-    }
+fun partiesLisibles(champ: ChampFfi, texte: String): String = when (champ) {
+    ChampFfi.ADRESSE -> Adresses.lisible(texte)
+    ChampFfi.ORGANISATION -> LignesContacts.composantes(texte).filter { it.isNotEmpty() }.joinToString(", ")
+    else -> texte
+}
+
+/** Valeurs d'un champ sans celles qui se liraient deux fois, sous le même type. */
+// [impl->req~adresse-sans-repetition~1]
+fun sansRepetition(champ: ChampFfi, valeurs: List<ValeurFfi>): List<ValeurFfi> =
+    valeurs.distinctBy { nomDuType(champ, it.types) to partiesLisibles(champ, it.texte).lowercase() }
 
 @Composable
 fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
@@ -265,7 +271,7 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
 private fun SectionInformations(fiche: FicheFfi, signaler: (String?) -> Unit) {
     val contexte = LocalContext.current
     val lignes = INFORMATIONS.flatMap { (champ, nom) ->
-        fiche.champs.filter { it.champ == champ }.flatMap { it.valeurs }.map { Triple(champ, nom, it) }
+        sansRepetition(champ, fiche.champs.filter { it.champ == champ }.flatMap { it.valeurs }).map { Triple(champ, nom, it) }
     }
     if (lignes.isEmpty()) return
     TitreBloc("Informations")

@@ -141,7 +141,7 @@ object LignesContacts {
 
     /** Adresse : boîte postale, complément, rue, ville, région, code postal, pays. */
     private fun adresse(valeur: ValeurFfi): Ligne {
-        val parties = composantes(valeur.texte)
+        val parties = Adresses.parties(valeur.texte)
         val colonnes = type(valeur.types, ::typeAdresse).toMutableMap()
         val ordre = listOf("data5", "data6", "data4", "data7", "data8", "data9", "data10")
         ordre.forEachIndexed { i, colonne ->
