@@ -28,7 +28,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -259,10 +258,7 @@ fun DialogueChoixGroupes(
 @Composable
 fun DialogueFiltre(app: UnicontactsApp, filtre: FiltreFfi, onAnnuler: () -> Unit, onAppliquer: (FiltreFfi) -> Unit) {
     var groupes by remember { mutableStateOf(emptyList<String>()) }
-    val retenus = remember { mutableStateListOf<String>().apply { addAll(filtre.groupes) } }
-    var intersection by remember { mutableStateOf(filtre.intersection) }
-    var sousGroupes by remember { mutableStateOf(filtre.sousGroupes) }
-    var canal by remember { mutableStateOf(filtre.canal) }
+    var choix by rememberSaveable(stateSaver = FILTRE_GARDE) { mutableStateOf(filtre) }
     LaunchedEffect(Unit) { groupes = horsInterface { app.coeur.groupes() } }
     AlertDialog(
         onDismissRequest = onAnnuler,
@@ -270,27 +266,23 @@ fun DialogueFiltre(app: UnicontactsApp, filtre: FiltreFfi, onAnnuler: () -> Unit
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 groupes.forEach { chemin ->
-                    LigneCase(chemin, chemin in retenus) { coche ->
-                        if (coche) retenus += chemin else retenus -= chemin
+                    LigneCase(chemin, chemin in choix.groupes) { coche ->
+                        choix = choix.copy(groupes = if (coche) choix.groupes + chemin else choix.groupes - chemin)
                     }
                 }
                 if (groupes.isEmpty()) Text("Aucun groupe.")
                 HorizontalDivider()
-                LigneParent("L'un des groupes", !intersection) { intersection = false }
-                LigneParent("Tous les groupes à la fois", intersection) { intersection = true }
-                LigneCase("Sous-groupes compris", sousGroupes) { sousGroupes = it }
+                LigneParent("L'un des groupes", !choix.intersection) { choix = choix.copy(intersection = false) }
+                LigneParent("Tous les groupes à la fois", choix.intersection) { choix = choix.copy(intersection = true) }
+                LigneCase("Sous-groupes compris", choix.sousGroupes) { choix = choix.copy(sousGroupes = it) }
                 HorizontalDivider()
                 Text("Canal disponible", style = MaterialTheme.typography.titleSmall)
-                LigneParent("Tous", canal == null) { canal = null }
-                CANAUX_FILTRABLES.forEach { (code, nom) -> LigneParent(nom, canal == code) { canal = code } }
+                LigneParent("Tous", choix.canal == null) { choix = choix.copy(canal = null) }
+                CANAUX_FILTRABLES.forEach { (code, nom) -> LigneParent(nom, choix.canal == code) { choix = choix.copy(canal = code) } }
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                onAppliquer(
-                    filtre.copy(groupes = retenus.toList(), intersection = intersection, sousGroupes = sousGroupes, canal = canal),
-                )
-            }) { Text("Appliquer") }
+            TextButton(onClick = { onAppliquer(choix) }) { Text("Appliquer") }
         },
         dismissButton = {
             TextButton(onClick = { onAppliquer(filtre.copy(groupes = emptyList(), canal = null)) }) { Text("Aucun filtre") }

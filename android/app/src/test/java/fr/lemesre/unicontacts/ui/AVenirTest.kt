@@ -31,6 +31,13 @@ class AVenirTest {
     }
 
     @Test
+    fun `des noces ne se classent pas parmi les ages`() {
+        val noces = date("Zoé", 1u, 40u).let { it.copy(date = it.date.copy(code = "mariage")) }
+
+        assertEquals(listOf("Alix", "Zoé"), ranger(listOf(noces, date("Alix", 4u, 30u)), ReglageAVenir(TriAVenir.AGE)).map { it.nom })
+    }
+
+    @Test
     fun `une personne enlevee des rappels se masque`() {
         assertEquals(listOf("Zoé", "Eva", "Alix"), noms(ReglageAVenir(masquerEnlevees = true)))
     }
