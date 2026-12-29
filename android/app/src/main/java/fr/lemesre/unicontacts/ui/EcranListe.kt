@@ -8,6 +8,7 @@
 package fr.lemesre.unicontacts.ui
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -76,6 +77,9 @@ private data class ContenuListe(val elements: List<ElementListe>, val decisions:
 fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
     var contenu by remember { mutableStateOf<ContenuListe?>(null) }
     var choisis by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    // Fiches cochées ; null hors de la sélection.
+    var coches by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    BackHandler(enabled = coches != null) { coches = null }
     LaunchedEffect(app.synchronisations, choisis) {
         contenu = horsInterface {
             val elements = if (choisis.isEmpty()) {
@@ -88,15 +92,32 @@ fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
     }
     val lu = contenu
     val decisions = lu?.decisions ?: 0u
+    // Un contact disparu entre-temps ne reste pas coché.
+    val montres = lu?.elements.orEmpty().filterIsInstance<ElementListe.Contact>().filter { it.section != PROFIL }.map { it.fiche.id }.distinct()
+    val retenus = coches?.let { voulus -> montres.filter { it in voulus }.toSet() }
     Cadre(
-        titre = "Contacts",
+        titre = when {
+            retenus == null -> "Contacts"
+            retenus.isEmpty() -> "Choisir des contacts"
+            else -> "${retenus.size} choisi" + (if (retenus.size > 1) "s" else "")
+        },
         grandTitre = true,
         panneau = false,
+        barre = { if (retenus != null) BarreSelection(app, retenus) { coches = null } },
         actions = {
+            if (retenus != null) {
+                val tous = retenus.size == montres.size
+                TextButton(onClick = { coches = if (tous) emptyList() else montres }) {
+                    Text(if (tous) "Aucun" else "Tous", fontSize = 17.sp)
+                }
+                BoutonIcone(Icones.Fermer, "Quitter la sélection") { coches = null }
+                return@Cadre
+            }
             BoutonIcone(Icones.Ajouter, "Créer un contact") { ouvrir(Ecran.Edition(null)) }
             BoutonIcone(Icones.Rechercher, "Rechercher") { ouvrir(Ecran.Recherche(filtrer = false)) }
             MenuPlus(
                 listOf<Pair<String, () -> Unit>>(
+                    "Choisir des contacts" to { coches = emptyList() },
                     "Filtrer" to { ouvrir(Ecran.Recherche(filtrer = true)) },
                     "Groupes" to { ouvrir(Ecran.Groupes) },
                     "Dates à venir" to { ouvrir(Ecran.AVenir) },
@@ -112,7 +133,12 @@ fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
     ) {
         // Rien n'est posé avant la lecture : la position retrouvée au retour
         // d'une fiche se perdrait sur une liste vide.
-        if (lu != null) ListeContacts(app, lu, choisis, onGroupes = { choisis = it }, ouvrir)
+        if (lu != null) {
+            ListeContacts(app, lu, choisis, onGroupes = { choisis = it }, retenus, onCocher = { id ->
+                val avant = retenus.orEmpty()
+                coches = (if (id in avant) avant - id else avant + id).toList()
+            }, ouvrir)
+        }
     }
 }
 
@@ -122,6 +148,8 @@ private fun ListeContacts(
     contenu: ContenuListe,
     choisis: List<String>,
     onGroupes: (List<String>) -> Unit,
+    coches: Set<String>?,
+    onCocher: (String) -> Unit,
     ouvrir: (Ecran) -> Unit,
 ) {
     val etat = rememberLazyListState()
@@ -165,10 +193,20 @@ private fun ListeContacts(
                             Modifier.clip(formeLigne(element.premier, element.dernier))
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
                         ) {
-                            LigneBalayable(balayage, onGeste = { agir(element.fiche.id, it) }) { actions ->
-                                LigneContact(element.fiche.id, element.fiche.nom, filet = !element.dernier, modifier = actions) {
-                                    ouvrir(Ecran.Fiche(element.fiche.id))
+                            val id = element.fiche.id
+                            when {
+                                coches == null -> LigneBalayable(balayage, onGeste = { agir(id, it) }) { actions ->
+                                    LigneContact(
+                                        id,
+                                        element.fiche.nom,
+                                        filet = !element.dernier,
+                                        modifier = actions,
+                                        onAppuiLong = { onCocher(id) }.takeIf { element.section != PROFIL },
+                                    ) { ouvrir(Ecran.Fiche(id)) }
                                 }
+                                // On n'écrit pas à soi-même.
+                                element.section == PROFIL -> LigneContact(id, element.fiche.nom, filet = !element.dernier) {}
+                                else -> LigneContact(id, element.fiche.nom, filet = !element.dernier, coche = id in coches) { onCocher(id) }
                             }
                         }
                     }

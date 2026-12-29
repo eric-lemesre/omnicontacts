@@ -62,3 +62,35 @@ Covers:
 - feat~agir-depuis-la-liste~1
 
 Needs: impl, utest, mtest
+
+## Écrire à plusieurs personnes
+
+`req~ecrire-a-plusieurs~1`
+**Statut : approuvée**
+
+Quand l'utilisateur écrit à plusieurs contacts choisis dans la liste, le
+système DOIT ouvrir l'application du téléphone avec leurs numéros pour un SMS,
+ou leurs adresses en copie cachée pour un e-mail.
+
+Rationale:
+D-2026-12-24. Rien ne part de l'application : l'utilisateur relit et envoie.
+Un groupe se choisit par le filtre de la liste, puis « Tous ». La copie cachée
+évite de donner l'adresse de chacun à tous ; un SMS ne l'offre pas, d'où
+l'avertissement.
+
+Critères d'acceptation :
+
+- Étant donné un groupe filtré, quand l'utilisateur touche « Tous », alors
+  seuls les contacts montrés sont choisis, sans sa propre fiche.
+- Étant donné deux personnes au même numéro, quand on leur écrit un SMS, alors
+  le numéro ne figure qu'une fois.
+- Étant donné une personne sans numéro ni adresse, quand on écrit, alors son
+  nom est dit avant d'ouvrir l'application.
+- Étant donné un SMS à plusieurs, alors l'utilisateur est prévenu que chacun
+  peut voir les numéros des autres.
+
+Covers:
+
+- feat~agir-depuis-la-liste~1
+
+Needs: impl, utest, mtest

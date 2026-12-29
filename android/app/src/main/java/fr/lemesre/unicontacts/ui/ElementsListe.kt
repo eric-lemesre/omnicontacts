@@ -12,6 +12,9 @@ import java.util.Locale
 /** Rubrique des noms qui ne commencent pas par une lettre latine. */
 const val RUBRIQUE_AUTRES = "#"
 
+/** Section de la fiche « moi ». */
+const val PROFIL = "Mon profil"
+
 /** Élément de la liste : un titre de section, ou un contact et sa place dans son bloc. */
 sealed interface ElementListe {
     val cle: String
@@ -67,7 +70,7 @@ fun elementsListe(
     proches: List<ResumeFicheFfi>,
     fiches: List<ResumeFicheFfi>,
 ): List<ElementListe> =
-    bloc("Mon profil", listOfNotNull(moi)) + bloc("Favoris", parNom(favoris)) + bloc("Proches", proches) +
+    bloc(PROFIL, listOfNotNull(moi)) + bloc("Favoris", parNom(favoris)) + bloc("Proches", proches) +
         parInitiale(fiches.filter { it.id != moi?.id }).flatMap { (lettre, rangees) -> bloc(lettre, rangees) }
 
 /** Place du titre de chaque initiale dans la liste à plat. */

@@ -6,8 +6,6 @@ Joindre et partager sans détour (D-2026-12-20).
 
 ## Reste à faire
 
-- Sélection multiple, puis SMS ou courriel aux fiches choisies ou à un
-  groupe, par l'application du téléphone ; courriels en copie cachée.
 - Choix des champs partagés, repris par le code QR.
 
 ## Renvois

@@ -5,6 +5,12 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Choisir plusieurs contacts (appui long, ou « Choisir des contacts ») pour
+  leur écrire un SMS, ou un e-mail en copie cachée ; avec le filtre, à tout un
+  groupe (`req~ecrire-a-plusieurs~1`).
+
 ## [0.18.0] - 2026-12-29
 
 ### Ajouté
