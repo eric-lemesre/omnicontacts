@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.7.0] - 2026-12-29
+
 ### Ajouté
 
 - Relations vers une personne sans fiche : la fiche les montre, avec le nom
