@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.25.0] - 2026-12-29
+
 ### Ajouté
 
 - Deux widgets d'écran d'accueil : « Proches et favoris » et « Dates à venir » ;
