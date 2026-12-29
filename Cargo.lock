@@ -908,7 +908,7 @@ checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 
 [[package]]
 name = "unicontacts-carddav"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "quick-xml",
  "ring",
@@ -920,7 +920,7 @@ dependencies = [
 
 [[package]]
 name = "unicontacts-core"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "rusqlite",
  "thiserror",
@@ -930,7 +930,7 @@ dependencies = [
 
 [[package]]
 name = "unicontacts-ffi"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "thiserror",
  "unicontacts-carddav",

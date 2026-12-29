@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.15.0] - 2026-12-29
+
 ### Ajouté
 
 - Corbeille (« Plus d'options », « Corbeille ») : un contact supprimé y reste
