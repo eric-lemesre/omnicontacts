@@ -14,24 +14,28 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
+import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import fr.lemesre.unicontacts.R
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.canaux.ActionsCanaux
 import fr.lemesre.unicontacts.coeur.DateAVenirFfi
+import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.partage.Raccourci
 import fr.lemesre.unicontacts.ui.ActivitePrincipale
 import fr.lemesre.unicontacts.ui.Geste
 import fr.lemesre.unicontacts.ui.canalDuGeste
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
 
 /** Quand tombe une date. */
-fun quand(dansJours: UInt): String = when (dansJours) {
-    0u -> "aujourd'hui"
-    1u -> "demain"
+fun quand(dansJours: Int): String = when (dansJours) {
+    -1 -> "hier"
+    0 -> "aujourd'hui"
+    1 -> "demain"
     else -> "dans $dansJours jours"
 }
 
@@ -40,6 +44,7 @@ object Rappels {
     private const val NOTIFICATION = 1
     private const val ETAT = "rappels"
     private const val DERNIER = "dernier"
+    private val RETARD_ADMIS = Duration.ofHours(3)
 
     /** Lignes montrées dans la notification dépliée ; au-delà, leur nombre. */
     private const val LIGNES = 6
@@ -55,15 +60,26 @@ object Rappels {
         return if (aujourdhui.isAfter(maintenant)) aujourdhui else maintenant.toLocalDate().plusDays(1).atTime(heure).atZone(zone)
     }
 
-    /** Vrai si le rappel du jour reste à faire : l'heure est passée, téléphone éteint compris. */
-    fun du(maintenant: ZonedDateTime, heure: LocalTime, dernier: LocalDate?): Boolean =
-        dernier != maintenant.toLocalDate() && !maintenant.toLocalTime().isBefore(heure)
+    /**
+     * Jour dont le rappel reste à faire, ou null : celui-ci si l'heure est
+     * passée, téléphone éteint compris ; sinon la veille, quand une alarme
+     * réglée tard le soir n'arrive qu'après minuit.
+     */
+    fun jourDu(maintenant: ZonedDateTime, heure: LocalTime, dernier: LocalDate?): LocalDate? {
+        val jour = maintenant.toLocalDate()
+        val du = if (maintenant.toLocalTime().isBefore(heure)) {
+            jour.minusDays(1).takeIf { Duration.between(it.atTime(heure).atZone(maintenant.zone), maintenant) <= RETARD_ADMIS }
+        } else {
+            jour
+        }
+        return du?.takeIf { dernier == null || it.isAfter(dernier) }
+    }
 
-    /** « Camille : anniversaire aujourd'hui, 40 ans ». */
-    fun ligne(date: DateAVenirFfi): String {
+    /** « Camille : anniversaire aujourd'hui, 40 ans » ; [retard] : jours écoulés depuis celui du rappel. */
+    fun ligne(date: DateAVenirFfi, retard: Int = 0): String {
         val ans = date.annees?.takeIf { it > 0u && date.date.code != "fete" }?.let { ", $it an" + (if (it > 1u) "s" else "") }.orEmpty()
         val nom = date.nom.ifBlank { "Sans nom" }
-        return "$nom : ${date.date.libelle.replaceFirstChar(Char::lowercase)} ${quand(date.dansJours)}$ans"
+        return "$nom : ${date.date.libelle.replaceFirstChar(Char::lowercase)} ${quand(date.dansJours.toInt() - retard)}$ans"
     }
 
     /** Fait le rappel du jour s'il reste à faire, puis programme le suivant. À appeler hors du fil de l'interface. */
@@ -82,27 +98,38 @@ object Rappels {
         alarmes.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, prochaine(maintenant, reglage.heure).toInstant().toEpochMilli(), alarme)
         val etat = app.getSharedPreferences(ETAT, Context.MODE_PRIVATE)
         val dernier = etat.getLong(DERNIER, -1).takeIf { it >= 0 }?.let(LocalDate::ofEpochDay)
-        if (!du(maintenant, reglage.heure, dernier) || !autorises(app)) return
-        val jour = maintenant.toLocalDate().toEpochDay()
-        val dates = app.coeur.rappels(jour, reglage.regle)
+        val jour = jourDu(maintenant, reglage.heure, dernier) ?: return
+        if (!autorises(app)) return
+        val dates = app.coeur.rappels(jour.toEpochDay(), reglage.regle)
         // Rien à fêter : une personne ajoutée plus tard dans la journée sera encore rappelée.
         if (dates.isEmpty()) return
-        notifier(app, dates)
-        etat.edit { putLong(DERNIER, jour) }
+        notifier(app, dates, maintenant, if (jour == maintenant.toLocalDate()) 0 else 1)
+        etat.edit { putLong(DERNIER, jour.toEpochDay()) }
+    }
+
+    /** [executer], dont un échec se note au journal : le rappel attendra le prochain réveil. */
+    fun reveiller(app: UnicontactsApp) {
+        try {
+            executer(app)
+        } catch (erreur: ErreurFfi) {
+            Log.w("unicontacts", "rappel non fait : ${erreur.javaClass.simpleName}")
+        }
     }
 
     private fun notifications(contexte: Context) = contexte.getSystemService(NotificationManager::class.java)
 
-    private fun notifier(app: UnicontactsApp, dates: List<DateAVenirFfi>) {
+    private fun notifier(app: UnicontactsApp, dates: List<DateAVenirFfi>, maintenant: ZonedDateTime, retard: Int) {
         val gestionnaire = notifications(app)
         gestionnaire.createNotificationChannel(
             NotificationChannel(CANAL, "Anniversaires et dates", NotificationManager.IMPORTANCE_DEFAULT),
         )
+        val lignes = dates.map { ligne(it, retard) }
+        val minuit = maintenant.toLocalDate().plusDays(1).atStartOfDay(maintenant.zone)
         val personnes = dates.map { it.ficheId }.distinct()
         val seule = personnes.singleOrNull()
         val notification = Notification.Builder(app, CANAL)
             .setSmallIcon(R.drawable.notification)
-            .setContentTitle(if (dates.size == 1) ligne(dates.first()) else "${dates.size} dates à fêter")
+            .setContentTitle(lignes.singleOrNull() ?: "${dates.size} dates à fêter")
             // Écran verrouillé : le nombre, sans les noms.
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(
@@ -111,11 +138,13 @@ object Rappels {
             )
             .setCategory(Notification.CATEGORY_REMINDER)
             .setAutoCancel(true)
+            // « Aujourd'hui » serait faux demain.
+            .setTimeoutAfter(Duration.between(maintenant, minuit).toMillis())
             .setContentIntent(ouvrir(app, seule))
         if (dates.size > 1) {
-            notification.setContentText(dates.joinToString(" · ", transform = ::ligne))
+            notification.setContentText(lignes.joinToString(" · "))
             val style = Notification.InboxStyle()
-            dates.take(LIGNES).forEach { style.addLine(ligne(it)) }
+            lignes.take(LIGNES).forEach(style::addLine)
             if (dates.size > LIGNES) style.setSummaryText("et ${dates.size - LIGNES} de plus")
             notification.setStyle(style)
         }
@@ -130,7 +159,12 @@ object Rappels {
 
     /** Appeler, par le composeur, ou écrire : rien ne part d'un seul geste. */
     private fun actions(app: UnicontactsApp, id: String): List<Notification.Action> {
-        val fiche = app.coeur.fiche(id)
+        val fiche = try {
+            app.coeur.fiche(id)
+        } catch (_: ErreurFfi) {
+            // Réunie ou supprimée entre-temps : le rappel se fait sans ses boutons.
+            return emptyList()
+        }
         return listOf(Geste.APPELER to Intent.ACTION_DIAL, Geste.ECRIRE to Intent.ACTION_SENDTO).mapNotNull { (geste, action) ->
             val uri = canalDuGeste(fiche, geste)?.let { ActionsCanaux.uri(it.code, it.identifiant) } ?: return@mapNotNull null
             val intention = Intent(action, uri.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

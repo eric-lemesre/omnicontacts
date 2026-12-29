@@ -6,9 +6,7 @@ package fr.lemesre.unicontacts.rappels
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import fr.lemesre.unicontacts.UnicontactsApp
-import fr.lemesre.unicontacts.coeur.ErreurFfi
 import kotlin.concurrent.thread
 
 class RecepteurRappels : BroadcastReceiver() {
@@ -18,9 +16,7 @@ class RecepteurRappels : BroadcastReceiver() {
         val attente = goAsync()
         thread(name = "rappels") {
             try {
-                Rappels.executer(app)
-            } catch (erreur: ErreurFfi) {
-                Log.w("unicontacts", "rappel non fait : ${erreur.javaClass.simpleName}")
+                Rappels.reveiller(app)
             } finally {
                 attente.finish()
             }

@@ -171,7 +171,7 @@ fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit
                     Text(date.nom, style = MaterialTheme.typography.titleMedium)
                     val annees = date.annees?.let { " — $it ans" }.orEmpty()
                     Text(
-                        "${date.date.libelle} : ${dateLisible(date.date.copy(annee = null))}, ${quand(date.dansJours)}$annees",
+                        "${date.date.libelle} : ${dateLisible(date.date.copy(annee = null))}, ${quand(date.dansJours.toInt())}$annees",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

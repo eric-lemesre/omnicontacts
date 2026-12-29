@@ -32,12 +32,20 @@ class RappelsTest {
 
     @Test
     fun `le rappel manque telephone eteint se fait encore le jour meme une seule fois`() {
+        val (hier, jour) = listOf(LocalDate.of(2026, 3, 31), LocalDate.of(2026, 4, 1))
         val midi = le("2026-04-01T12:00")
 
-        val dus = listOf(null, LocalDate.of(2026, 3, 31), LocalDate.of(2026, 4, 1)).map { Rappels.du(midi, neuf, it) }
+        assertEquals(listOf(jour, jour, null), listOf(null, hier, jour).map { Rappels.jourDu(midi, neuf, it) })
+        assertEquals(null, Rappels.jourDu(le("2026-04-01T08:00"), neuf, null))
+    }
 
-        assertEquals(listOf(true, true, false), dus)
-        assertEquals(false, Rappels.du(le("2026-04-01T08:00"), neuf, null))
+    @Test
+    fun `une alarme du soir arrivee apres minuit rappelle encore la veille`() {
+        val soir = LocalTime.of(23, 30)
+        val hier = LocalDate.of(2026, 3, 31)
+
+        assertEquals(listOf(hier, null), listOf("2026-04-01T00:10", "2026-04-01T04:00").map { Rappels.jourDu(le(it), soir, null) })
+        assertEquals(null, Rappels.jourDu(le("2026-04-01T00:10"), soir, hier))
     }
 
     @Test
@@ -57,7 +65,19 @@ class RappelsTest {
                 date("naissance", "Anniversaire", 1u, null),
                 date("fete", "Fête du prénom", 3u, 12u),
                 date("naissance", "Anniversaire", 0u, 1u),
-            ).map(Rappels::ligne),
+            ).map { Rappels.ligne(it) },
+        )
+    }
+
+    @Test
+    fun `un rappel en retard parle au jour de sa lecture`() {
+        val dates = listOf(0u, 1u, 3u).map {
+            DateAVenirFfi("a", "Alix", DateFfi("naissance", "Anniversaire", "--04-01", null, 4u, 1u), it, null, RappelFfi.SUIVRE)
+        }
+
+        assertEquals(
+            listOf("Alix : anniversaire hier", "Alix : anniversaire aujourd'hui", "Alix : anniversaire dans 2 jours"),
+            dates.map { Rappels.ligne(it, retard = 1) },
         )
     }
 

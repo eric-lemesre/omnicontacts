@@ -35,6 +35,9 @@
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 5 | `relations.rs` : une fusion de doublons ignorait la corbeille, et la relation se perdait au retour | Corrigé |
 | soldé | moyenne | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 2 | La sauvegarde automatique ne suit pas dans la nouvelle application, sans que rien ne le dise | Corrigé |
 | soldé | moyenne | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 3 | Le client Google repris de l'ancienne application ne vaut pas pour le nouvel identifiant | Corrigé |
+| soldé | moyenne | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 1 | Régler le rappel d'une fiche disparue entre-temps arrêtait l'application | Corrigé |
+| soldé | moyenne | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 2 | Une alarme réglée tard le soir et livrée après minuit ne rappelait rien | Corrigé |
+| soldé | moyenne | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 3 | Une restauration ne reprogrammait pas les rappels et ne disait rien de l'autorisation | Corrigé |
 | soldé | moyenne | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 4 | Annuler une restauration ne rendait pas les mots de passe des sources | Corrigé |
 | soldé | moyenne | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 5 | Une copie tronquée (processus tué, refus du fournisseur) comptait comme une sauvegarde | Corrigé |
 | soldé | moyenne | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 6 | `EcranSauvegarde.kt` : une rotation pendant une opération perdait son résultat et permettait d'en lancer une seconde | Corrigé |
@@ -65,6 +68,8 @@
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 8 | `lib.rs` du pont : les fiches échues ne s'effaçaient qu'à l'ouverture de la corbeille, et restaient dans les sauvegardes | Corrigé |
 | soldé | basse | [2026-12-29-favoris.md](2026-12-29-favoris.md) | 1 | `lib.rs`, `favoris` : tri par points de code, « Zoé » avant « Élise » | Corrigé |
 | soldé | basse | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 4 | `docs/verification-manuelle/android.md` attendait encore un compte « unicontacts » | Corrigé |
+| soldé | basse | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 4 | Fiche supprimée pendant le rappel : aucune notification | Corrigé |
+| soldé | basse | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 5 | Notification laissée jusqu'au lendemain, « aujourd'hui » devenu faux | Corrigé |
 | soldé | basse | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 8 | Une sauvegarde pendant une restauration pouvait réunir la nouvelle base et les anciens réglages | Corrigé |
 | soldé | basse | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 9 | Un fichier choisi démesuré, ou une mémoire insuffisante, arrêtait l'application | Corrigé |
 | soldé | basse | [2026-12-29-selection-multiple.md](2026-12-29-selection-multiple.md) | 3 | Des milliers de destinataires pouvaient arrêter l'application | Corrigé |

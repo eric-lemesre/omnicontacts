@@ -117,11 +117,7 @@ class ActivitePrincipale : ComponentActivity() {
                 Log.w("unicontacts", "raccourcis non vérifiés : ${erreur.javaClass.simpleName}")
             }
             // Un arrêt forcé efface les alarmes : l'ouverture les remet.
-            try {
-                Rappels.executer(application as UnicontactsApp)
-            } catch (erreur: ErreurFfi) {
-                Log.w("unicontacts", "rappel non fait : ${erreur.javaClass.simpleName}")
-            }
+            Rappels.reveiller(application as UnicontactsApp)
         }
         lifecycleScope.launch {
             var essais = 1

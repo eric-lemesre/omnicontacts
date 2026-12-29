@@ -5,8 +5,10 @@
 package fr.lemesre.unicontacts.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import fr.lemesre.unicontacts.UnicontactsApp
+import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.coeur.PorteeRappelsFfi
 import fr.lemesre.unicontacts.coeur.RappelFfi
@@ -67,6 +70,13 @@ private fun libelle(rappel: RappelFfi) = when (rappel) {
 
 private fun lisible(heure: LocalTime) = "%d h %02d".format(heure.hour, heure.minute)
 
+/** Appel au cœur dont le refus se dit au lieu d'arrêter l'application. */
+private suspend fun essayer(contexte: Context, appel: () -> Unit) = try {
+    horsInterface(appel)
+} catch (erreur: ErreurFfi) {
+    Toast.makeText(contexte, erreur.message, Toast.LENGTH_LONG).show()
+}
+
 @Composable
 fun EcranRappels(app: UnicontactsApp, retour: () -> Unit) {
     val contexte = LocalContext.current
@@ -82,7 +92,7 @@ fun EcranRappels(app: UnicontactsApp, retour: () -> Unit) {
     }
     fun regler(voulu: ReglageRappels) {
         reglage = voulu
-        portee.launch { horsInterface { app.reglerRappels(voulu) } }
+        portee.launch { essayer(contexte) { app.reglerRappels(voulu) } }
     }
     val demande = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         autorise = Rappels.autorises(contexte)
@@ -211,6 +221,7 @@ private fun DialogueAvance(jours: Int, onFermer: () -> Unit, onChoix: (Int) -> U
 /** Exception d'une fiche aux rappels, sous ses dates. */
 @Composable
 fun LigneRappel(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> Unit) {
+    val contexte = LocalContext.current
     val portee = rememberCoroutineScope()
     val general = if (app.rappels.actif) "" else " (rappels éteints)"
     LigneChoix(
@@ -219,7 +230,7 @@ fun LigneRappel(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> U
         RappelFfi.entries.map { choix ->
             libelle(choix) to {
                 portee.launch {
-                    horsInterface { app.coeur.reglerRappel(fiche.id, choix) }
+                    essayer(contexte) { app.coeur.reglerRappel(fiche.id, choix) }
                     recharger()
                 }
             }
