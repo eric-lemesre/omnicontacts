@@ -567,7 +567,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranRappels.kt:141
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/AVenirTest.kt:45
   - `impl` — crates/core/src/signes.rs:3
-  - `utest` — crates/core/src/signes.rs:89
+  - `utest` — crates/core/src/signes.rs:91
 
 #### `req~qui-recontacter~1`
 
