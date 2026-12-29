@@ -4,3 +4,7 @@
 # reformatage, faute d orthographe, migration d outil. Un par ligne, avec le
 # motif en commentaire. Toute autre modification d une section publiée est un
 # défaut, pas une exception.
+#
+# Ligne de la 0.23.0 glissée dans la 0.22.0 par une reprise de branche, puis
+# ôtée : la section est identique à celle de l'étiquette v0.22.0.
+49077c033492b89203b22b9d9265be096bf8b45c
