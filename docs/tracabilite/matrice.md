@@ -77,7 +77,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/ffi/src/lib.rs:473
   - `utest` — crates/ffi/src/lib.rs:1830
   - `utest` — crates/ffi/src/lib.rs:1857
-  - `utest` — crates/ffi/src/lib.rs:2010
+  - `utest` — crates/ffi/src/lib.rs:2011
   - `impl` — crates/ffi/src/saisie.rs:2
 
 #### `req~portrait-du-telephone~1`
@@ -116,7 +116,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/partage/PartageTest.kt:1
   - `impl` — crates/core/src/vcard/ecriture.rs:399
   - `impl` — crates/ffi/src/lib.rs:386
-  - `utest` — crates/ffi/src/lib.rs:1981
+  - `utest` — crates/ffi/src/lib.rs:1982
 
 #### `req~raccourci-d-accueil~1`
 
@@ -867,8 +867,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/ffi/src/lib.rs:1334
   - `impl` — crates/ffi/src/lib.rs:1357
   - `impl` — crates/ffi/src/lib.rs:1383
-  - `utest` — crates/ffi/src/lib.rs:2283
-  - `utest` — crates/ffi/src/lib.rs:2302
+  - `utest` — crates/ffi/src/lib.rs:2284
+  - `utest` — crates/ffi/src/lib.rs:2303
 
 #### `req~import-stockage-local~1`
 
@@ -885,7 +885,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/ffi/src/lib.rs:1077
   - `impl` — crates/ffi/src/lib.rs:1164
   - `impl` — crates/ffi/src/lib.rs:1205
-  - `utest` — crates/ffi/src/lib.rs:2247
+  - `utest` — crates/ffi/src/lib.rs:2248
 
 #### `req~source-sim-lecture-seule~1`
 

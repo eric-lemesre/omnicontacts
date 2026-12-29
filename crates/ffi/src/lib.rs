@@ -1964,7 +1964,8 @@ mod tests {
         };
 
         assert_eq!(porte(&[])?, [false, true, false, false]);
-        assert_eq!(porte(&dates[1..])?, [false, true, false, true]);
+        let mariage: Vec<_> = dates.iter().skip(1).cloned().collect();
+        assert_eq!(porte(&mariage)?, [false, true, false, true]);
         assert_eq!(porte(&dates)?, [false, true, true, true]);
         assert_eq!(
             coeur
