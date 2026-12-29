@@ -11,9 +11,12 @@ import androidx.compose.runtime.setValue
 import fr.lemesre.unicontacts.coeur.Coeur
 import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.photos.PhotosTelephone
+import fr.lemesre.unicontacts.sauvegarde.Sauvegardes
+import fr.lemesre.unicontacts.sauvegarde.TravailSauvegarde
 import fr.lemesre.unicontacts.sources.ConfigurationsSources
 import fr.lemesre.unicontacts.ui.ReglageNoms
 import java.io.File
+import java.util.concurrent.locks.ReentrantLock
 import kotlinx.coroutines.MainScope
 
 /** Issue d'un enregistrement : la fiche écrite, ou le motif du refus ; ni l'une ni l'autre tant qu'il dure. */
@@ -34,6 +37,11 @@ class UnicontactsApp : Application() {
         Coeur.ouvrir(File(filesDir, "referentiel.sqlite").path).also { it.reglerNoms(noms.affichage, noms.tri) }
     }
     val configurations: ConfigurationsSources by lazy { ConfigurationsSources(this) }
+
+    val sauvegardes: Sauvegardes by lazy { Sauvegardes(this) }
+
+    /** Tenu par une synchronisation ou une restauration : jamais les deux à la fois. */
+    val verrouSynchro = ReentrantLock()
 
     val photos: PhotosTelephone by lazy { PhotosTelephone(contentResolver) }
 
@@ -64,5 +72,6 @@ class UnicontactsApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Compte.assurer(this)
+        if (sauvegardes.etat() != null) TravailSauvegarde.planifier(this)
     }
 }

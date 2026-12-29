@@ -11,6 +11,9 @@
     <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
 
+    <!-- Garder la sauvegarde planifiée après un redémarrage. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Messageries dont la fiche montre l'icône et ouvre la conversation. -->
     <queries>
         <package android:name="com.whatsapp" />
@@ -85,6 +88,11 @@
                 android:name="android.provider.CONTACTS_STRUCTURE"
                 android:resource="@xml/contacts" />
         </service>
+
+        <service
+            android:name=".sauvegarde.TravailSauvegarde"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- Prête la carte partagée à la seule application choisie. -->
         <provider

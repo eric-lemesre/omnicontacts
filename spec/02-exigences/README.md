@@ -15,3 +15,4 @@ Covers vers le besoin, Needs vers la couverture attendue).
 | [photos](photos.md) | PROPOSITION | — | fournisseurs, récupération à la demande, candidates, ajout manuel |
 | [dates](dates.md) | ACTIVE | implémentée | types, fête du prénom, À venir, synchronisation |
 | [canaux](canaux.md) | ACTIVE | implémentée | canaux par identifiant, classements pro/perso, actions, filtre |
+| [sauvegarde](sauvegarde.md) | ACTIVE | implémentée | sauvegarde chiffrée et planifiée, restauration |

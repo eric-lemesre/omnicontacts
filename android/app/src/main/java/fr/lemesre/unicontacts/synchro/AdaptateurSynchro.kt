@@ -22,6 +22,7 @@ import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.stockage.CarteSim
 import java.security.GeneralSecurityException
+import kotlin.concurrent.withLock
 
 class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context, true, false) {
     override fun onPerformSync(
@@ -34,7 +35,7 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
         val app = context.applicationContext as UnicontactsApp
         app.debuterSynchronisation()
         try {
-            synchroniser(app, account, provider, syncResult)
+            app.verrouSynchro.withLock { synchroniser(app, account, provider, syncResult) }
         } finally {
             app.terminerSynchronisation()
         }
@@ -47,6 +48,10 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
         syncResult: SyncResult,
     ) {
         val coeur = app.coeur
+        for (source in app.configurations.sansSecret(coeur.sources())) {
+            syncResult.stats.numAuthExceptions++
+            app.signaler(source.nom, "mot de passe ou autorisation à redonner")
+        }
         for (source in app.configurations.toutes(coeur.sources())) {
             try {
                 val bilan = coeur.synchroniserCarddav(source.id, source.carnet, source.utilisateur, source.motDePasse())

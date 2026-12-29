@@ -36,11 +36,11 @@ use unicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 
 use modele::ReglageNoms;
 pub use modele::{
-    ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi, ConflitsFfi, ContactLuFfi,
-    DateAVenirFfi, DateFfi, DateLueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi,
-    FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi,
-    ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi,
-    ValeurLueFfi,
+    ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi,
+    ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi, DecisionFfi, DemandeGoogleFfi,
+    DirectionFfi, FicheFfi, FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi, ReglagesFfi, RelationFfi,
+    ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi,
+    ValeurFfi, ValeurLueFfi,
 };
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
@@ -111,6 +111,27 @@ fn identifiant<T: FromStr>(texte: &str, quoi: &str) -> Result<T, ErreurFfi> {
         .map_err(|_| ErreurFfi::Introuvable(format!("{quoi} {texte}")))
 }
 
+/// Ce que porte une copie de la base, sans rien restaurer.
+///
+/// # Errors
+///
+/// [`ErreurFfi::Stockage`] si la copie est étrangère, altérée ou d'une
+/// version plus récente.
+// [impl->req~restauration-complete~1]
+#[uniffi::export]
+pub fn apercu_base(chemin: String) -> Result<ApercuBaseFfi, ErreurFfi> {
+    let referentiel = Stockage::lire_copie(&PathBuf::from(chemin))
+        .map_err(|e| ErreurFfi::Stockage(e.to_string()))?;
+    Ok(ApercuBaseFfi {
+        fiches: u32::try_from(referentiel.fiches().count()).unwrap_or(u32::MAX),
+        sources: referentiel
+            .sources()
+            .toutes()
+            .map(|s| s.nom.clone())
+            .collect(),
+    })
+}
+
 /// Carnets d'adresses d'un compte `CardDAV`, trouvés depuis l'adresse de son
 /// serveur ou d'un carnet. Échange réseau : à appeler hors du fil de
 /// l'interface.
@@ -164,6 +185,36 @@ impl Coeur {
                 noms: ReglageNoms::default(),
             }),
         }))
+    }
+
+    /// Écrit une copie cohérente de la base dans un fichier neuf.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Stockage`] si le fichier existe déjà ou ne s'écrit pas.
+    // [impl->req~sauvegarde-chiffree~1]
+    pub fn copier_base(&self, chemin: String) -> Result<(), ErreurFfi> {
+        self.verrou()?
+            .stockage
+            .copier_vers(&PathBuf::from(chemin))
+            .map_err(|e| ErreurFfi::Stockage(e.to_string()))
+    }
+
+    /// Remplace tout le référentiel par celui d'une copie de la base, en une
+    /// seule transaction : la copie est lue et contrôlée avant toute
+    /// écriture, et un refus laisse le référentiel tel quel.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Stockage`] si la copie est étrangère, altérée ou d'une
+    /// version plus récente, ou si l'écriture échoue.
+    // [impl->req~restauration-complete~1]
+    pub fn restaurer_base(&self, chemin: String) -> Result<(), ErreurFfi> {
+        let restaure = Stockage::lire_copie(&PathBuf::from(chemin))
+            .map_err(|e| ErreurFfi::Stockage(e.to_string()))?;
+        let mut etat = self.verrou()?;
+        etat.referentiel = restaure;
+        etat.enregistrer()
     }
 
     /// Règle l'ordre des noms à l'écran et celui du tri, indépendants l'un de
@@ -1321,6 +1372,41 @@ mod tests {
             relations,
             [("DOMESTIC_PARTNER".to_owned(), "Partenaire".to_owned())]
         );
+        Ok(())
+    }
+
+    // [utest->req~restauration-complete~1]
+    #[test]
+    fn une_restauration_remplace_tout_et_survit_a_la_reouverture() -> Essai {
+        let (base, copie) = (Base::new(), Base::new());
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        fiche_nommee(&coeur, "Alix")?;
+        coeur.copier_base(copie.chemin())?;
+        fiche_nommee(&coeur, "Basile")?;
+
+        assert_eq!(apercu_base(copie.chemin())?.fiches, 1);
+        coeur.restaurer_base(copie.chemin())?;
+
+        let noms = |c: &Coeur| -> Result<Vec<String>, ErreurFfi> {
+            Ok(c.fiches()?.into_iter().map(|f| f.nom).collect())
+        };
+        assert_eq!(noms(&coeur)?, ["Alix"]);
+        drop(coeur);
+        assert_eq!(noms(&*Coeur::ouvrir(base.chemin())?)?, ["Alix"]);
+        Ok(())
+    }
+
+    // [utest->req~restauration-complete~1]
+    #[test]
+    fn une_copie_refusee_laisse_le_referentiel_tel_quel() -> Essai {
+        let (base, copie) = (Base::new(), Base::new());
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        fiche_nommee(&coeur, "Alix")?;
+        std::fs::write(&copie.0, b"pas une base")?;
+
+        assert!(coeur.restaurer_base(copie.chemin()).is_err());
+
+        assert_eq!(coeur.fiches()?.len(), 1);
         Ok(())
     }
 
