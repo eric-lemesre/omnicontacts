@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.8.0] - 2026-12-29
+
 ### Ajouté
 
 - Portraits en photo : celle que le téléphone a déjà pour le contact, sans
