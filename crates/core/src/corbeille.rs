@@ -7,6 +7,7 @@ use crate::fiche::Fiche;
 use crate::identifiants::{FicheId, SourceId};
 use crate::referentiel::Referentiel;
 use crate::relations::Relation;
+use crate::suivi::Suivi;
 use crate::temps::Horodatage;
 
 /// Durée de garde d'une fiche supprimée, en millisecondes : trente jours.
@@ -17,6 +18,7 @@ pub const DUREE: i64 = 30 * 24 * 60 * 60 * 1000;
 pub struct FicheSupprimee {
     pub(crate) fiche: Fiche,
     pub(crate) canaux: Option<CanauxDeFiche>,
+    pub(crate) suivi: Option<Suivi>,
     /// Vrai si c'était la fiche « moi ».
     pub(crate) moi: bool,
     /// Relations d'autres fiches qui la désignaient, avec leur porteuse.
@@ -113,6 +115,7 @@ impl Referentiel {
         }
         let jetee = FicheSupprimee {
             canaux: self.canaux.get(&id).cloned(),
+            suivi: self.suivis.get(&id).copied(),
             moi: self.moi == Some(id),
             entrantes,
             reliures,
@@ -192,6 +195,9 @@ impl Referentiel {
         }
         if let Some(canaux) = jetee.canaux {
             self.canaux.insert(id, canaux);
+        }
+        if let Some(suivi) = jetee.suivi {
+            self.suivis.insert(id, suivi);
         }
         if jetee.moi && self.moi.is_none() {
             self.moi = Some(id);

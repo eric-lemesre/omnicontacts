@@ -184,6 +184,7 @@ class SaisieFicheTest {
             relations = emptyList(),
             relationsSansFiche = emptyList(),
             estMoi = false,
+            favori = false,
             groupes = listOf("Amis"),
             dates = emptyList(),
             canaux = emptyList(),

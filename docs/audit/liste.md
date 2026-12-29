@@ -1,0 +1,14 @@
+# Audit — liste
+
+<!-- Miroir de spec/02-exigences/liste.md. Les verdicts sont écrits À LA MAIN :
+     c'est le jugement que la porte ne sait pas rendre. Le tableau de bord
+     docs/audit/README.md, lui, est généré — ne pas l'éditer.
+     Squelette des lignes manquantes :
+       sh tools/audit.sh --squelette liste -->
+
+Miroir de [`spec/02-exigences/liste.md`](../../spec/02-exigences/liste.md).
+Verdicts admis : `conforme` · `écart` · `non examiné`.
+
+| Exigence | Verdict | Preuve / écart |
+| --- | --- | --- |
+| `req~favoris~1` | écart | réalisée, vérification sur l'appareil à exécuter : `suivi.rs` (favori gardé par la corbeille, la réunion de fiches et la base), `elementsListe` (section « Favoris »), `EcranFiche` ; `mtest~favoris-en-tete~1` |

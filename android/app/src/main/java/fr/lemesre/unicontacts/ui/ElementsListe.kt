@@ -1,6 +1,7 @@
-// Ordre et découpage de la liste des contacts : profil, proches, puis tous
+// Ordre et découpage de la liste des contacts : profil, favoris, proches, puis tous
 // les contacts sous leur initiale. Sans Android : éprouvé sur la JVM.
 // [impl->req~presentation-des-contacts~1]
+// [impl->req~favoris~1]
 package fr.lemesre.unicontacts.ui
 
 import fr.lemesre.unicontacts.coeur.ResumeFicheFfi
@@ -35,14 +36,19 @@ fun initiale(nom: String): String {
     return if (lettre != null && lettre in 'A'..'Z') lettre.toString() else RUBRIQUE_AUTRES
 }
 
+/** Contacts dans l'ordre alphabétique français du nom de tri. */
+private fun parNom(fiches: List<ResumeFicheFfi>): List<ResumeFicheFfi> {
+    val ordre = Collator.getInstance(Locale.FRENCH)
+    return fiches.sortedWith { a, b -> ordre.compare(a.cleTri, b.cleTri) }
+}
+
 /** Contacts rangés par initiale du nom de tri, qui peut différer du nom affiché, dans l'ordre alphabétique français, « # » en dernier. */
 fun parInitiale(fiches: List<ResumeFicheFfi>): List<Pair<String, List<ResumeFicheFfi>>> {
-    val ordre = Collator.getInstance(Locale.FRENCH)
     return fiches
         .groupBy { initiale(it.cleTri) }
         .toList()
         .sortedWith(compareBy({ it.first == RUBRIQUE_AUTRES }, { it.first }))
-        .map { (lettre, rangees) -> lettre to rangees.sortedWith { a, b -> ordre.compare(a.cleTri, b.cleTri) } }
+        .map { (lettre, rangees) -> lettre to parNom(rangees) }
 }
 
 private fun bloc(titre: String, fiches: List<ResumeFicheFfi>): List<ElementListe> =
@@ -55,8 +61,13 @@ private fun bloc(titre: String, fiches: List<ResumeFicheFfi>): List<ElementListe
     }
 
 /** Toute la liste, à plat. */
-fun elementsListe(moi: ResumeFicheFfi?, proches: List<ResumeFicheFfi>, fiches: List<ResumeFicheFfi>): List<ElementListe> =
-    bloc("Mon profil", listOfNotNull(moi)) + bloc("Proches", proches) +
+fun elementsListe(
+    moi: ResumeFicheFfi?,
+    favoris: List<ResumeFicheFfi>,
+    proches: List<ResumeFicheFfi>,
+    fiches: List<ResumeFicheFfi>,
+): List<ElementListe> =
+    bloc("Mon profil", listOfNotNull(moi)) + bloc("Favoris", parNom(favoris)) + bloc("Proches", proches) +
         parInitiale(fiches.filter { it.id != moi?.id }).flatMap { (lettre, rangees) -> bloc(lettre, rangees) }
 
 /** Place du titre de chaque initiale dans la liste à plat. */

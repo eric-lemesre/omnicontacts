@@ -21,6 +21,7 @@ class CanauxTest {
         relations = emptyList(),
         relationsSansFiche = emptyList(),
         estMoi = false,
+        favori = false,
         groupes = emptyList(),
         dates = emptyList(),
         canaux = canaux,

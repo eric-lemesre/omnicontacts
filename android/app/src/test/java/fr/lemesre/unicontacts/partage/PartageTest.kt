@@ -28,6 +28,7 @@ class PartageTest {
         relations = emptyList(),
         relationsSansFiche = emptyList(),
         estMoi = false,
+        favori = false,
         groupes = listOf("Travail"),
         dates = emptyList(),
         canaux = listOf(canal("appel"), canal("sms"), canal("signal")),

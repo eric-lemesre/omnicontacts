@@ -184,7 +184,6 @@ Needs: req
 ## Agir sans ouvrir la fiche
 
 `feat~agir-depuis-la-liste~1`
-Status: draft
 
 Je veux appeler, écrire ou partager depuis la liste, pour une personne ou
 plusieurs, et ne partager que les champs choisis.

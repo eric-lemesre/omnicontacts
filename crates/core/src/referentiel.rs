@@ -17,6 +17,7 @@ use crate::identifiants::{DecisionId, FicheId, SourceId};
 use crate::normalisation::cle;
 use crate::reglages::Sources;
 use crate::relations::Inverses;
+use crate::suivi::Suivi;
 use crate::temps::Horodatage;
 
 /// Erreur de traitement d'une décision.
@@ -70,6 +71,8 @@ pub struct Referentiel {
     pub(crate) groupes: BTreeSet<String>,
     /// Canaux déclarés, notes et classements, par fiche (ADR-0014).
     pub(crate) canaux: BTreeMap<FicheId, CanauxDeFiche>,
+    /// Suivi des fiches : favori.
+    pub(crate) suivis: BTreeMap<FicheId, Suivi>,
     /// Fiches supprimées, gardées trente jours.
     pub(crate) corbeille: BTreeMap<FicheId, FicheSupprimee>,
 }

@@ -142,6 +142,12 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                         menu,
                         listOf<Pair<String, () -> Unit>>(
                             "Supprimer" to { agir { suppression = horsInterface { app.coeur.sourcesDeSuppression(id) } } },
+                            (if (lue.favori) "Retirer des favoris" else "Ajouter aux favoris") to {
+                                agir {
+                                    horsInterface { app.coeur.marquerFavori(id, !lue.favori) }
+                                    charger()
+                                }
+                            },
                             "Ajouter à l'écran d'accueil" to { raccourci = true },
                             (if (lue.estMoi) "Ce n'est pas moi" else "C'est moi") to {
                                 agir {
@@ -171,7 +177,8 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.semantics { heading() },
                         )
-                        if (lue.estMoi) Text("Mon profil", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val marques = listOfNotNull("Mon profil".takeIf { lue.estMoi }, "Favori".takeIf { lue.favori })
+                        if (marques.isNotEmpty()) Text(marques.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Portrait(lue.id, lue.nom, 60.dp)
                 }

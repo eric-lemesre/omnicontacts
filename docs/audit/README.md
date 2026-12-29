@@ -12,9 +12,10 @@ dans la fiche de chaque domaine ; ce tableau de bord ne fait que les compter.
 | [dates](dates.md) | 4 | 3 | 1 | 0 |
 | [file-decisions](file-decisions.md) | 8 | 6 | 2 | 0 |
 | [groupes](groupes.md) | 5 | 5 | 0 | 0 |
+| [liste](liste.md) | 1 | 0 | 1 | 0 |
 | [photos](photos.md) | 0 | 0 | 0 | 0 |
 | [referentiel](referentiel.md) | 5 | 5 | 0 | 0 |
 | [relations](relations.md) | 9 | 6 | 3 | 0 |
 | [sauvegarde](sauvegarde.md) | 6 | 2 | 4 | 0 |
 | [synchronisation](synchronisation.md) | 22 | 16 | 6 | 0 |
-| **total** | **77** | **47** | **30** | **0** |
+| **total** | **78** | **47** | **31** | **0** |

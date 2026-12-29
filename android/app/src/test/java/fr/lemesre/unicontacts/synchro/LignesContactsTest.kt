@@ -25,6 +25,7 @@ class LignesContactsTest {
         relations = emptyList(),
         relationsSansFiche = emptyList(),
         estMoi = false,
+        favori = false,
         groupes = emptyList(),
         dates = emptyList(),
         canaux = emptyList(),

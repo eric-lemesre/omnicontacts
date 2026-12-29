@@ -5,6 +5,14 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.17.0] - 2026-12-29
+
+### Ajouté
+
+- Favoris (fiche, « Plus », « Ajouter aux favoris ») : les personnes choisies
+  figurent dans une section « Favoris » en haut de la liste
+  (`req~favoris~1`).
+
 ## [0.16.0] - 2026-12-29
 
 ### Modifié

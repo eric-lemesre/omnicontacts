@@ -599,6 +599,37 @@ impl Coeur {
             .collect())
     }
 
+    /// Fiches favorites, sans ordre : la section « Favoris » les range.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~favoris~1]
+    pub fn favoris(&self) -> Result<Vec<ResumeFicheFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .favoris()
+            .filter_map(|id| etat.referentiel.fiche(id))
+            .map(|f| modele::resume(f, etat.noms))
+            .collect())
+    }
+
+    /// Met une fiche parmi les favoris, ou l'en retire.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~favoris~1]
+    pub fn marquer_favori(&self, id: String, favori: bool) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .marquer_favori(identifiant(&id, "fiche")?, favori)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
     /// Types de relation à proposer.
     ///
     /// # Errors

@@ -41,19 +41,28 @@ class ElementsListeTest {
         assertEquals(listOf("A" to 1, RUBRIQUE_AUTRES to 3), rangs)
     }
 
+    // [utest->req~favoris~1]
     @Test
-    fun `le profil et les proches precedent et les cles restent uniques`() {
+    fun `le profil les favoris et les proches precedent et les cles restent uniques`() {
         val (moi, alice, bruno) = listOf("Moi", "Alice", "Bruno").map { fiche(it) }
-        val elements = elementsListe(moi, listOf(alice), listOf(alice, bruno, moi))
+        val elements = elementsListe(moi, listOf(bruno, alice), listOf(alice), listOf(alice, bruno, moi))
 
         val titres = elements.filterIsInstance<ElementListe.Titre>().map { it.texte }
-        assertEquals(listOf("Mon profil", "Proches", "A", "B"), titres)
+        assertEquals(listOf("Mon profil", "Favoris", "Proches", "A", "B"), titres)
         assertEquals(elements.size, elements.map { it.cle }.toSet().size)
+    }
+
+    // [utest->req~favoris~1]
+    @Test
+    fun `les favoris suivent l'ordre francais`() {
+        val elements = elementsListe(null, listOf("Zoé", "Élise", "Ève").map { fiche(it) }, emptyList(), emptyList())
+
+        assertEquals(listOf("Élise", "Ève", "Zoé"), elements.filterIsInstance<ElementListe.Contact>().map { it.fiche.nom })
     }
 
     @Test
     fun `sans profil ni proche la liste commence aux initiales`() {
-        val elements = elementsListe(null, emptyList(), listOf("Alice", "Anne", "Bruno").map { fiche(it) })
+        val elements = elementsListe(null, emptyList(), emptyList(), listOf("Alice", "Anne", "Bruno").map { fiche(it) })
 
         assertEquals(listOf("A" to 0, "B" to 3), reperes(elements))
         val bords = elements.filterIsInstance<ElementListe.Contact>().map { it.premier to it.dernier }

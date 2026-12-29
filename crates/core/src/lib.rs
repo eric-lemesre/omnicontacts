@@ -25,6 +25,7 @@ pub mod reglages;
 pub mod relations;
 pub mod retrait;
 pub mod stockage;
+pub mod suivi;
 pub mod synchronisation;
 pub mod temps;
 pub mod vcard;
