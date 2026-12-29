@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.6.0] - 2026-12-29
+
 ### Ajouté
 
 - Ajout d'un carnet CardDAV par son fournisseur, choisi dans une liste, ou
