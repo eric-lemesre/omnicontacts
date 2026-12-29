@@ -172,7 +172,7 @@ fun EcranSauvegarde(app: UnicontactsApp, retour: () -> Unit) {
         ) {
             lancer {
                 app.sauvegardes.restaurer(sauvegarde.archive)
-                "Sauvegarde restaurée"
+                if (app.sauvegardes.etat() == null) "Sauvegarde restaurée. Choisissez un dossier pour sauvegarder aussi ce téléphone." else "Sauvegarde restaurée"
             }
         }
     }

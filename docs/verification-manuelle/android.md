@@ -17,7 +17,7 @@ permission d'accès aux contacts accordée ; un carnet CardDAV de test
 (Murena ou Nextcloud) d'au moins trois contacts, dont un présent aussi dans
 un second carnet.
 
-## Le compte d'unicontacts figure parmi les comptes du téléphone
+## Le compte d'OmniContacts figure parmi les comptes du téléphone
 
 `mtest~compte-unicontacts-visible~1`
 
@@ -25,7 +25,7 @@ un second carnet.
 installation, puis Paramètres → Comptes (ou Mots de passe et comptes).
 
 **Critère** — l'application s'ouvre sans s'arrêter ; un compte
-« unicontacts » figure dans les réglages, avec la synchronisation
+« OmniContacts » figure dans les réglages, avec la synchronisation
 des contacts proposée ; le supprimer puis rouvrir l'application le recrée.
 
 Covers:
@@ -516,7 +516,8 @@ Covers:
 **Geste** — dans l'ancienne application (0.15 au moins) : « Sauvegarde »,
 choisir un dossier, un mot de passe. Installer OmniContacts, accorder l'accès
 aux contacts, « Restaurer une sauvegarde », choisir le fichier. Dans
-« Sources », ressaisir les mots de passe demandés. Comparer, puis désinstaller
+« Sources », ressaisir les mots de passe demandés ; pour Google, saisir un
+client créé pour `fr.lemesre.omnicontacts`. Activer la sauvegarde. Comparer, puis désinstaller
 l'ancienne application.
 
 **Critère** — les contacts, relations, groupes, préférences et réglages sont

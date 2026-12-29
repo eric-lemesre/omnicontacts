@@ -10,11 +10,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - **Rupture** : l'application prend l'identifiant `fr.lemesre.omnicontacts` et
   son compte Android le nom « OmniContacts » (ADR-0020, D-2026-12-23). Android
   y voit une nouvelle application : sauvegarder dans l'ancienne, restaurer
-  dans la nouvelle, ressaisir les mots de passe des carnets, puis désinstaller
-  l'ancienne.
-- Une sauvegarde reconnaît le téléphone, et non l'installation, d'où elle
-  vient : les fiches de la SIM gardent leur lien après une réinstallation. Les
-  sauvegardes de la 0.14 et de la 0.15 sont traitées comme venues d'ailleurs.
+  dans la nouvelle, y activer la sauvegarde, ressaisir les mots de passe des
+  carnets, puis désinstaller l'ancienne. Un client Google est à recréer pour
+  le nouvel identifiant.
 
 ## [0.15.0] - 2026-12-29
 
@@ -24,6 +22,13 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   trente jours et se restaure avec ses groupes, ses relations et ses
   préférences, même quand la suppression est déjà partie vers une source
   (`req~corbeille-de-trente-jours~1`, `req~restauration-d-une-fiche~1`).
+
+### Modifié
+
+- Une sauvegarde reconnaît le téléphone, et non l'installation, d'où elle
+  vient : les fiches de la SIM gardent leur lien après une réinstallation. Une
+  sauvegarde de la 0.14 est traitée comme venue d'ailleurs
+  (`req~restauration-sur-un-autre-appareil~1`).
 
 ## [0.14.0] - 2026-12-29
 

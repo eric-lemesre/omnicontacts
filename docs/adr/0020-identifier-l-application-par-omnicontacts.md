@@ -24,8 +24,8 @@ Les données passent par la **sauvegarde chiffrée** (ADR-0019) : sauvegarder
 dans l'ancienne application, restaurer dans la nouvelle, ressaisir les mots de
 passe des sources, puis désinstaller l'ancienne.
 
-Une archive porte désormais l'identifiant du **téléphone** (`ANDROID_ID`, le
-même pour toutes les applications d'un signataire), et non celui de
+Depuis la 0.15, une archive porte l'identifiant du **téléphone** (`ANDROID_ID`,
+le même pour toutes les applications d'un signataire), et non celui de
 l'installation : sur le même appareil, les fiches de la SIM et du stockage
 local gardent leur lien. Il ne sort que dans l'archive chiffrée.
 
