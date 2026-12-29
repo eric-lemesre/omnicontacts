@@ -40,9 +40,16 @@ pub struct Reseau(Agent);
 
 impl Default for Reseau {
     fn default() -> Self {
+        Self::nouveau(true)
+    }
+}
+
+impl Reseau {
+    /// [`Reseau`] ; les essais, sur un serveur local, se passent de HTTPS.
+    fn nouveau(https_seul: bool) -> Self {
         let reglage = Agent::config_builder()
             .timeout_global(Some(DELAI))
-            .https_only(true)
+            .https_only(https_seul)
             .http_status_as_error(false)
             .max_redirects(0)
             .max_redirects_will_error(false)
@@ -84,5 +91,41 @@ impl Transport for Reseau {
             epuise,
             corps,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    use super::*;
+
+    // [utest->req~recuperation-a-la-demande~1]
+    #[test]
+    fn une_redirection_n_est_pas_suivie() -> Result<(), Box<dyn std::error::Error>> {
+        let serveur = TcpListener::bind("127.0.0.1:0")?;
+        let adresse = format!("http://{}/", serveur.local_addr()?);
+        let suite = format!(
+            "HTTP/1.1 302 Found\r\nLocation: {adresse}ailleurs\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        );
+        let fil = std::thread::spawn(move || -> std::io::Result<TcpListener> {
+            let (mut connexion, _) = serveur.accept()?;
+            let _lus = connexion.read(&mut [0; 2048])?;
+            connexion.write_all(suite.as_bytes())?;
+            Ok(serveur)
+        });
+
+        let reponse = Reseau::nouveau(false).obtenir(&adresse)?;
+
+        let serveur = fil.join().map_err(|_| "serveur arrêté")??;
+        serveur.set_nonblocking(true)?;
+        assert_eq!((reponse.statut, serveur.accept().is_err()), (302, true));
+        Ok(())
+    }
+
+    #[test]
+    fn une_adresse_sans_https_est_refusee() {
+        assert!(Reseau::default().obtenir("http://127.0.0.1:9/").is_err());
     }
 }

@@ -16,6 +16,7 @@ mod modele;
 mod qr;
 mod saisie;
 
+use std::collections::BTreeSet;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -46,7 +47,8 @@ pub use modele::{
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use modele::{
-    FournisseurFfi, PhotoFfi, PorteeRappelsFfi, RappelFfi, RegleRappelsFfi, RelanceFfi,
+    DemandesFfi, FournisseurFfi, PhotoFfi, PorteeRappelsFfi, RappelFfi, RechercheFfi,
+    RegleRappelsFfi, RelanceFfi,
 };
 pub use qr::{CodeQrFfi, code_qr};
 pub use saisie::{
@@ -74,9 +76,6 @@ pub enum ErreurFfi {
     /// autoriser à nouveau l'application (ADR-0017).
     #[error("autorisation à renouveler : {0}")]
     Autorisation(String),
-    /// Un service en ligne n'accepte plus de demande pour le moment.
-    #[error("{0}")]
-    Limite(String),
     /// État interne inutilisable : un fil a échoué en tenant le verrou.
     #[error("état interne inutilisable")]
     Interne,
@@ -994,8 +993,8 @@ impl Coeur {
         etat.enregistrer()
     }
 
-    /// Nombre de demandes qu'une récupération ferait à ces services pour ces
-    /// fiches. Aucune ne part.
+    /// Demandes qu'une récupération ferait à ces services pour ces fiches.
+    /// Aucune ne part.
     ///
     /// # Errors
     ///
@@ -1005,46 +1004,51 @@ impl Coeur {
         &self,
         ids: Vec<String>,
         fournisseurs: Vec<String>,
-    ) -> Result<u32, ErreurFfi> {
+    ) -> Result<DemandesFfi, ErreurFfi> {
         let fournisseurs = fournisseurs
             .iter()
             .map(|f| fournisseur(f))
             .collect::<Result<Vec<_>, _>>()?;
         let etat = self.verrou()?;
-        let mut demandes = 0_usize;
+        let mut nombre = 0;
+        let mut hotes = BTreeSet::new();
         for id in ids {
             let id = identifiant(&id, "fiche")?;
             for f in &fournisseurs {
-                demandes += identites_photos(&etat.referentiel, id, *f).len();
+                let identites = identites_photos(&etat.referentiel, id, *f);
+                nombre += identites.len() * f.demandes();
+                hotes.extend(identites.iter().map(|i| f.hote(i).to_owned()));
             }
         }
-        Ok(u32::try_from(demandes).unwrap_or(u32::MAX))
+        Ok(DemandesFfi {
+            nombre: u32::try_from(nombre).unwrap_or(u32::MAX),
+            hotes: hotes.into_iter().collect(),
+        })
     }
 
-    /// Photos publiques qu'un service donne pour une fiche, dans leur format
-    /// d'origine. Une fiche sans adresse ni profil pour ce service n'y est
-    /// pas cherchée. Le référentiel reste libre pendant les demandes.
+    /// Photos publiques qu'un service donne pour une fiche. Une fiche sans
+    /// adresse ni profil pour ce service n'y est pas cherchée. Le référentiel
+    /// reste libre pendant les demandes.
     ///
     /// # Errors
     ///
-    /// [`ErreurFfi::Limite`] si le service n'accepte plus de demande,
-    /// [`ErreurFfi::Carnet`] s'il ne répond pas ; [`ErreurFfi::Introuvable`]
-    /// pour un identifiant ou un service inconnu.
+    /// [`ErreurFfi::Introuvable`] pour un identifiant ou un service inconnu.
     // [impl->req~recuperation-a-la-demande~1]
     pub fn chercher_photos(
         &self,
         id: String,
         fournisseur: String,
-    ) -> Result<Vec<Vec<u8>>, ErreurFfi> {
+    ) -> Result<RechercheFfi, ErreurFfi> {
         let service = self::fournisseur(&fournisseur)?;
         let id = identifiant(&id, "fiche")?;
         let identites = identites_photos(&self.verrou()?.referentiel, id, service);
-        service
-            .chercher(&self.reseau, &identites)
-            .map_err(|e| match e {
-                ErreurFournisseur::Limite => ErreurFfi::Limite(e.to_string()),
-                ErreurFournisseur::Reseau(motif) => ErreurFfi::Carnet(motif),
-            })
+        let recherche = service.chercher(&self.reseau, &identites);
+        Ok(RechercheFfi {
+            images: recherche.images,
+            interroge: !identites.is_empty(),
+            limite: recherche.echec == Some(ErreurFournisseur::Limite),
+            echec: recherche.echec.map(|e| e.to_string()),
+        })
     }
 
     /// Règle l'exception d'une fiche aux rappels.
@@ -2149,8 +2153,15 @@ mod tests {
             coeur.demandes_photos(vec![id.clone()], services)
         };
 
-        assert_eq!(demandes(&[])?, 0);
-        assert_eq!(demandes(&["gravatar", "github", "gitlab"])?, 3);
+        assert_eq!(demandes(&[])?.nombre, 0);
+        assert_eq!(
+            demandes(&["gravatar", "github", "gitlab"])?,
+            DemandesFfi {
+                // Une par adresse électronique, le profil puis l'image pour le compte.
+                nombre: 4,
+                hotes: vec!["github.com".to_owned(), "gravatar.com".to_owned()],
+            }
+        );
         Ok(())
     }
 

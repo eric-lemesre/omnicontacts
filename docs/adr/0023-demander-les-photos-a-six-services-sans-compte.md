@@ -31,6 +31,12 @@ nom de la personne. **Aucune redirection n'est suivie** : un renvoi vaut absence
 sans quoi un service non choisi serait interrogé. Seul HTTPS est admis, et une
 adresse locale ou munie d'un port est ignorée.
 
+Rien ne distingue l'adresse d'un profil Mastodon de celle d'un autre site en
+`/@nom` : les grands services connus sont exclus, et l'écran nomme les serveurs
+avant toute demande. L'image d'un profil Mastodon est souvent servie par un autre
+hôte que l'instance ; il est admis s'il est public et n'est pas un autre service
+de photos.
+
 Les photos trouvées sont réduites au carré de l'ADR-0021 et rejoignent les
 candidates ; aucune n'est retenue sans revue.
 
@@ -58,12 +64,16 @@ Trop d'homonymes, et une collecte que D-2026-11-14 écarte.
   Mastodon peut refuser les demandes anonymes. Les conditions d'utilisation de
   Gravatar n'ont pas été retrouvées à l'adresse consultée : à relire avant une
   publication.
+- Ce qui reste possible : un nom public qui désigne une machine du réseau local
+  serait demandé, sans rien lui apprendre de plus ; HTTPS exige d'elle un
+  certificat à ce nom. Le motif à deux couleurs que GitHub donne aux comptes sans
+  photo est reconnu et écarté.
 - Ce que cela ferme : rien.
 
 ## Vérification
 
-- Tests du module, sur un service simulé : adresses demandées, renvois,
-  adresses locales, limite atteinte.
+- Tests du module : adresses demandées, adresses locales, refus et limite sur un
+  service simulé ; redirection non suivie sur un vrai serveur local.
 - Tests de l'application : aucun service activé d'origine, revue.
 - Procédure sur l'appareil : `mtest~photos-en-ligne~1`.
 

@@ -6,17 +6,21 @@
 package fr.lemesre.unicontacts.photos
 
 import android.content.SharedPreferences
+import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import androidx.core.graphics.get
 import fr.lemesre.unicontacts.coeur.Coeur
 import fr.lemesre.unicontacts.coeur.ErreurFfi
+import fr.lemesre.unicontacts.coeur.RechercheFfi
 import fr.lemesre.unicontacts.coeur.fournisseursPhotos
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Photo trouvée en ligne, à revoir. */
@@ -28,25 +32,62 @@ data class Trouvaille(val fiche: String, val photo: String) {
     }
 }
 
-/** Avancement d'une récupération ; [arretes] : services abandonnés en route, et pourquoi. */
-data class Avancement(val faites: Int, val total: Int, val trouvees: Int = 0, val arretes: Map<String, String> = emptyMap(), val finie: Boolean = false)
+/** Échecs d'un service : en tout, de suite, et le dernier motif ; [abandonne] s'il n'est plus interrogé. */
+data class Echecs(val nombre: Int, val suite: Int, val motif: String, val abandonne: Boolean)
+
+/** Avancement d'une récupération. */
+data class Avancement(
+    val faites: Int,
+    val total: Int,
+    val trouvees: Int = 0,
+    val echecs: Map<String, Echecs> = emptyMap(),
+    val arret: Boolean = false,
+    val finie: Boolean = false,
+) {
+    /** Compte la réponse d'un service ; une fiche pour laquelle il n'a pas été interrogé n'y change rien. */
+    fun apres(service: String, reponse: RechercheFfi): Avancement {
+        if (!reponse.interroge) return this
+        val avant = echecs[service]
+        val motif = reponse.echec ?: return if (avant == null) this else copy(echecs = echecs + (service to avant.copy(suite = 0)))
+        val suite = (avant?.suite ?: 0) + 1
+        return copy(echecs = echecs + (service to Echecs((avant?.nombre ?: 0) + 1, suite, motif, reponse.limite || suite >= ECHECS_MAX)))
+    }
+}
+
+/** Services enregistrés dans [texte] ; aucun tant que l'utilisateur n'en active pas. */
+fun servicesActifs(texte: String?): Set<String> = texte?.split(' ')?.filter { it.isNotEmpty() }?.toSet().orEmpty()
 
 /** Services à interroger encore : choisis, toujours activés, et pas abandonnés en route. */
-fun aInterroger(choisis: Set<String>, actifs: Set<String>, arretes: Set<String>): Set<String> = (choisis intersect actifs) - arretes
+fun aInterroger(choisis: Set<String>, actifs: Set<String>, echecs: Map<String, Echecs>): Set<String> =
+    (choisis intersect actifs).filterNot { echecs[it]?.abandonne == true }.toSet()
 
-/** Échecs de suite après lesquels un service est abandonné : il ne répondra pas mieux aux suivantes. */
+/** Échecs de suite après lesquels un service est abandonné : il ne répondra pas mieux aux demandes suivantes. */
 private const val ECHECS_MAX = 3
 
+/** Points comparés par côté pour reconnaître un motif. */
+private const val GRILLE = 60
+
+/** Image à deux couleurs au plus : le motif que GitHub donne aux comptes sans photo, jamais un portrait. */
+private fun estUnMotif(image: Bitmap): Boolean {
+    val couleurs = HashSet<Int>()
+    for (y in 0 until GRILLE) {
+        for (x in 0 until GRILLE) {
+            couleurs += image[x * image.width / GRILLE, y * image.height / GRILLE]
+            if (couleurs.size > 2) return false
+        }
+    }
+    return true
+}
+
 class Recuperation(private val preferences: SharedPreferences, private val portee: CoroutineScope, private val ouvrirCoeur: () -> Coeur) {
-    /** Codes des services activés ; aucun tant que l'utilisateur n'en active pas. */
+    /** Codes des services activés. En texte, comme les autres réglages, pour suivre la sauvegarde. */
     var actifs: Set<String>
-        get() = preferences.getStringSet(ACTIFS, null).orEmpty().toSet()
-        set(voulus) = preferences.edit { putStringSet(ACTIFS, voulus) }
+        get() = servicesActifs(preferences.getString(ACTIFS, null))
+        set(voulus) = preferences.edit { putString(ACTIFS, voulus.joinToString(" ")) }
 
     /** Photos trouvées, pas encore revues. */
-    var aRevoir: List<Trouvaille>
-        get() = preferences.getStringSet(A_REVOIR, null).orEmpty().sorted().mapNotNull(Trouvaille::lire)
-        private set(voulues) = preferences.edit { putStringSet(A_REVOIR, voulues.map { it.texte }.toSet()) }
+    var aRevoir by mutableStateOf(lireARevoir())
+        private set
 
     /** Récupération en cours, ou la dernière ; null si aucune depuis l'ouverture. */
     var avancement by mutableStateOf<Avancement?>(null)
@@ -54,60 +95,74 @@ class Recuperation(private val preferences: SharedPreferences, private val porte
 
     private var travail: Job? = null
 
+    /** Tenu le temps d'écrire une trouvaille ou de changer la liste à revoir. */
+    private val verrou = Any()
+
+    private fun lireARevoir(): List<Trouvaille> = preferences.getString(A_REVOIR, null)?.lines().orEmpty().mapNotNull(Trouvaille::lire)
+
+    private fun changerARevoir(changement: (List<Trouvaille>) -> List<Trouvaille>) = synchronized(verrou) {
+        aRevoir = changement(aRevoir)
+        preferences.edit { putString(A_REVOIR, aRevoir.joinToString("\n") { it.texte }) }
+    }
+
     /** Lance la récupération, seulement à la demande de l'utilisateur ; elle se poursuit hors de l'écran. */
     fun lancer(fiches: List<String>, choisis: Set<String>) {
         if (travail?.isActive == true) return
         avancement = Avancement(0, fiches.size)
-        val coeur = ouvrirCoeur()
-        val noms = nomsServices()
         travail = portee.launch(Dispatchers.IO) {
+            val coeur = ouvrirCoeur()
+            val noms = fournisseursPhotos().associate { it.code to it.nom }
             var etat = Avancement(0, fiches.size)
-            val echecs = mutableMapOf<String, Int>()
             for (fiche in fiches) {
-                for (service in aInterroger(choisis, actifs, etat.arretes.keys)) {
+                for (service in aInterroger(choisis, actifs, etat.echecs)) {
                     ensureActive()
-                    try {
-                        val images = coeur.chercherPhotos(fiche, service)
-                        echecs.remove(service)
-                        val nouvelles = images.mapNotNull { ajouter(coeur, fiche, it, noms[service] ?: service) }
-                        if (nouvelles.isNotEmpty()) aRevoir = aRevoir + nouvelles
-                        etat = etat.copy(trouvees = etat.trouvees + nouvelles.size)
-                    } catch (erreur: ErreurFfi.Limite) {
-                        etat = etat.copy(arretes = etat.arretes + (service to erreur.message.orEmpty()))
-                    } catch (erreur: ErreurFfi.Introuvable) {
-                        // Fiche supprimée entre-temps.
-                        break
-                    } catch (erreur: ErreurFfi) {
-                        val suite = (echecs[service] ?: 0) + 1
-                        echecs[service] = suite
-                        if (suite >= ECHECS_MAX || fiches.size == 1) {
-                            etat = etat.copy(arretes = etat.arretes + (service to erreur.message.orEmpty()))
+                    val reponse = coeur.chercherPhotos(fiche, service)
+                    for (image in reponse.images) {
+                        val nouvelle = synchronized(verrou) { if (isActive) ajouter(coeur, fiche, image, noms[service] ?: service) else null }
+                        if (nouvelle != null) {
+                            changerARevoir { it + nouvelle }
+                            etat = etat.copy(trouvees = etat.trouvees + 1)
                         }
                     }
+                    etat = etat.apres(service, reponse)
                 }
                 etat = etat.copy(faites = etat.faites + 1)
-                avancement = etat
+                if (isActive) avancement = etat
             }
         }.also { lance ->
             lance.invokeOnCompletion { avancement = avancement?.copy(finie = true) }
         }
     }
 
-    fun arreter() {
-        travail?.cancel()
+    /** Arrête la récupération ; la demande déjà partie s'achève, sans que sa réponse serve. */
+    fun arreter() = synchronized(verrou) {
+        if (travail?.isActive == true) {
+            avancement = avancement?.copy(arret = true)
+            travail?.cancel()
+        }
     }
 
-    private fun nomsServices(): Map<String, String> = fournisseursPhotos().associate { it.code to it.nom }
+    /** La base et les réglages viennent d'être remplacés. */
+    fun recharger() = synchronized(verrou) {
+        aRevoir = lireARevoir()
+        avancement = null
+    }
 
-    /** Ajoute une image aux candidates ; null si elle est illisible ou déjà connue. */
+    /** Ajoute une image aux candidates ; null si elle ne convient pas, est déjà connue, ou si la fiche a disparu. */
     private fun ajouter(coeur: Coeur, fiche: String, octets: ByteArray, provenance: String): Trouvaille? {
-        val image = decoder(octets, Images.COTE) ?: return null
-        val connues = coeur.photos(fiche).map { it.id }.toSet()
-        val photo = coeur.ajouterPhoto(fiche, Images.cadrer(image, Cadrage()), provenance, false)
-        return Trouvaille(fiche, photo).takeIf { photo !in connues }
+        val image = decoder(octets, Images.COTE)?.takeUnless(::estUnMotif) ?: return null
+        return try {
+            val connues = coeur.photos(fiche).map { it.id }.toSet()
+            val photo = coeur.ajouterPhoto(fiche, Images.cadrer(image, Cadrage()), provenance, false)
+            Trouvaille(fiche, photo).takeIf { photo !in connues }
+        } catch (_: ErreurFfi.Refuse) {
+            null
+        } catch (_: ErreurFfi.Introuvable) {
+            null
+        }
     }
 
-    /** Clôt la revue : les photos [retenues] le deviennent, les autres restent candidates sur leur fiche. */
+    /** Clôt la revue des photos [vues] : les [retenues] le deviennent, les autres restent candidates sur leur fiche. */
     fun clore(retenues: Collection<Trouvaille>, vues: Collection<Trouvaille>) {
         val coeur = ouvrirCoeur()
         for (trouvaille in retenues) {
@@ -117,8 +172,11 @@ class Recuperation(private val preferences: SharedPreferences, private val porte
                 // Photo ou fiche disparue depuis : rien à retenir.
             }
         }
-        aRevoir = aRevoir - vues.toSet()
+        oublier(vues)
     }
+
+    /** Retire de la revue des photos revues, ou dont la fiche n'existe plus. */
+    fun oublier(photos: Collection<Trouvaille>) = changerARevoir { it - photos.toSet() }
 
     private companion object {
         const val ACTIFS = "photos.services"

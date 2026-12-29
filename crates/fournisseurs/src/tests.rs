@@ -92,6 +92,82 @@ fn chaque_profil_ne_va_qu_a_son_service() {
     );
 }
 
+// [utest->req~recuperation-a-la-demande~1]
+#[test]
+fn un_grand_service_n_est_pas_pris_pour_une_instance_mastodon() {
+    let sites = [
+        "https://youtube.com/users/alix",
+        "https://m.youtube.com/@alix",
+        "https://x.com/@alix",
+        "https://alix.substack.com/@alix",
+    ];
+
+    assert_eq!(identites(Fournisseur::Mastodon, &sites), []);
+}
+
+// [utest->req~recuperation-a-la-demande~1]
+#[test]
+fn une_instance_ne_fait_pas_demander_une_adresse_locale_ni_un_autre_service() {
+    let demandes = [
+        "https://192.168.1.1:8443/a",
+        "https://www.gravatar.com/avatar/1",
+    ]
+    .map(|avatar| {
+        let transport = Simule {
+            reponses: vec![(
+                "https://mastodon.example/api/",
+                reponse(200, &format!(r#"{{"avatar":"{avatar}"}}"#)),
+            )],
+            ..Simule::default()
+        };
+        Fournisseur::Mastodon.chercher(&transport, &[compte("mastodon.example", "alix")]);
+        transport.demandes.borrow().len()
+    });
+
+    assert_eq!(demandes, [1, 1]);
+}
+
+#[test]
+fn un_echec_n_emporte_pas_les_photos_des_autres_adresses() {
+    let transport = Simule {
+        reponses: vec![
+            ("https://muette.example/", reponse(503, "")),
+            (
+                "https://mastodon.example/api/",
+                reponse(200, r#"{"avatar":"https://files.example/a.png"}"#),
+            ),
+            ("https://files.example/a.png", reponse(200, "image")),
+        ],
+        ..Simule::default()
+    };
+
+    let recherche = Fournisseur::Mastodon.chercher(
+        &transport,
+        &[
+            compte("muette.example", "alix"),
+            compte("mastodon.example", "alix"),
+        ],
+    );
+
+    assert_eq!(
+        (recherche.images.len(), recherche.echec.is_some()),
+        (1, true)
+    );
+}
+
+#[test]
+fn un_refus_ne_passe_pas_pour_une_absence() {
+    let transport = Simule {
+        reponses: vec![("https://mastodon.example/", reponse(401, ""))],
+        ..Simule::default()
+    };
+
+    let recherche =
+        Fournisseur::Mastodon.chercher(&transport, &[compte("mastodon.example", "alix")]);
+
+    assert!(recherche.echec.is_some());
+}
+
 #[test]
 fn une_adresse_locale_ou_piegee_n_est_jamais_interrogee() {
     let sites = [
@@ -102,6 +178,9 @@ fn une_adresse_locale_ou_piegee_n_est_jamais_interrogee() {
         "https://moi@mastodon.example/@alix",
         "https://mastodon.example/@alix%26x=1",
         "ftp://mastodon.example/@alix",
+        "https://192.168.1.0x1/@alix",
+        "https://fritz.box/@alix",
+        "https://routeur.home.arpa/@alix",
     ];
 
     assert_eq!(identites(Fournisseur::Mastodon, &sites), []);
@@ -109,11 +188,11 @@ fn une_adresse_locale_ou_piegee_n_est_jamais_interrogee() {
 
 // [utest->req~recuperation-a-la-demande~1]
 #[test]
-fn seul_le_service_demande_est_interroge() -> Resultat<()> {
+fn seul_le_service_demande_est_interroge() {
     let transport = Simule::default();
     let identites = identites(Fournisseur::Libravatar, &[]);
 
-    Fournisseur::Libravatar.chercher(&transport, &identites)?;
+    Fournisseur::Libravatar.chercher(&transport, &identites);
 
     let demandes = transport.demandes.borrow();
     assert!(
@@ -123,27 +202,26 @@ fn seul_le_service_demande_est_interroge() -> Resultat<()> {
                 .all(|d| d.starts_with("https://seccdn.libravatar.org/")),
         "{demandes:?}"
     );
-    Ok(())
 }
 
 // [utest->req~recuperation-a-la-demande~1]
 #[test]
-fn le_renvoi_de_libravatar_vers_gravatar_vaut_absence() -> Resultat<()> {
+fn le_renvoi_de_libravatar_vers_gravatar_vaut_absence() {
     let transport = Simule {
         reponses: vec![("https://seccdn.libravatar.org/", reponse(302, "ailleurs"))],
         ..Simule::default()
     };
 
-    let images =
-        Fournisseur::Libravatar.chercher(&transport, &identites(Fournisseur::Libravatar, &[]))?;
+    let images = Fournisseur::Libravatar
+        .chercher(&transport, &identites(Fournisseur::Libravatar, &[]))
+        .images;
 
     assert_eq!((images.len(), transport.demandes.borrow().len()), (0, 1));
-    Ok(())
 }
 
 // [utest->req~recuperation-a-la-demande~1]
 #[test]
-fn un_compte_gitlab_sans_photo_ne_mene_pas_a_gravatar() -> Resultat<()> {
+fn un_compte_gitlab_sans_photo_ne_mene_pas_a_gravatar() {
     let transport = Simule {
         reponses: vec![(
             "https://gitlab.com/api/",
@@ -155,14 +233,15 @@ fn un_compte_gitlab_sans_photo_ne_mene_pas_a_gravatar() -> Resultat<()> {
         ..Simule::default()
     };
 
-    let images = Fournisseur::Gitlab.chercher(&transport, &[compte("gitlab.com", "alix")])?;
+    let images = Fournisseur::Gitlab
+        .chercher(&transport, &[compte("gitlab.com", "alix")])
+        .images;
 
     assert_eq!((images.len(), transport.demandes.borrow().len()), (0, 1));
-    Ok(())
 }
 
 #[test]
-fn la_photo_d_un_profil_mastodon_se_telecharge() -> Resultat<()> {
+fn la_photo_d_un_profil_mastodon_se_telecharge() {
     let transport = Simule {
         reponses: vec![
             (
@@ -174,11 +253,11 @@ fn la_photo_d_un_profil_mastodon_se_telecharge() -> Resultat<()> {
         ..Simule::default()
     };
 
-    let images =
-        Fournisseur::Mastodon.chercher(&transport, &[compte("mastodon.example", "alix")])?;
+    let images = Fournisseur::Mastodon
+        .chercher(&transport, &[compte("mastodon.example", "alix")])
+        .images;
 
     assert_eq!(images, [b"image".to_vec()]);
-    Ok(())
 }
 
 #[test]
@@ -195,7 +274,9 @@ fn la_limite_d_un_service_se_distingue_d_une_absence() {
     };
 
     assert_eq!(
-        Fournisseur::Github.chercher(&transport, &[compte("github.com", "alix")]),
-        Err(ErreurFournisseur::Limite)
+        Fournisseur::Github
+            .chercher(&transport, &[compte("github.com", "alix")])
+            .echec,
+        Some(ErreurFournisseur::Limite)
     );
 }

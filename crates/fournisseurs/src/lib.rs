@@ -12,6 +12,7 @@ mod transport;
 use serde_json::Value;
 
 pub use identite::Identite;
+use identite::image_admise;
 pub use transport::{Reponse, Reseau, Transport};
 
 /// Côté demandé, en points, aux services qui redimensionnent.
@@ -43,6 +44,15 @@ pub enum ErreurFournisseur {
     /// Le service n'a pas répondu, ou de façon inattendue.
     #[error("{0}")]
     Reseau(String),
+}
+
+/// Ce qu'a donné un service pour une fiche.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Recherche {
+    /// Images reçues, dans leur format d'origine.
+    pub images: Vec<Vec<u8>>,
+    /// Dernier échec, s'il y en a eu.
+    pub echec: Option<ErreurFournisseur>,
 }
 
 type Resultat<T> = Result<T, ErreurFournisseur>;
@@ -90,24 +100,48 @@ impl Fournisseur {
         Self::TOUS.into_iter().find(|f| f.code() == code)
     }
 
+    /// Hôte à qui part la première demande pour cette identité.
+    #[must_use]
+    pub fn hote(self, identite: &Identite) -> &str {
+        match (self, identite) {
+            (Self::Mastodon, Identite::Compte { hote, .. }) => hote,
+            (Self::Libravatar, _) => "libravatar.org",
+            (Self::Mastodon, _) => "",
+            (Self::Gravatar, _) => "gravatar.com",
+            (Self::Bluesky, _) => "bsky.app",
+            (Self::Github, _) => "github.com",
+            (Self::Gitlab, _) => "gitlab.com",
+        }
+    }
+
+    /// Demandes à faire, au plus, pour une identité : l'image, précédée du
+    /// profil qui en donne l'adresse.
+    #[must_use]
+    pub const fn demandes(self) -> usize {
+        match self {
+            Self::Gravatar | Self::Libravatar => 1,
+            _ => 2,
+        }
+    }
+
     /// Photos publiques que ce service donne pour ces identités : le plus
-    /// souvent aucune ou une.
-    ///
-    /// # Errors
-    ///
-    /// [`ErreurFournisseur`] à la première demande qui échoue.
-    pub fn chercher(
-        self,
-        transport: &impl Transport,
-        identites: &[Identite],
-    ) -> Resultat<Vec<Vec<u8>>> {
-        let mut images = Vec::new();
+    /// souvent aucune ou une. Une identité en échec n'empêche pas les
+    /// suivantes ; une limite atteinte arrête tout.
+    pub fn chercher(self, transport: &impl Transport, identites: &[Identite]) -> Recherche {
+        let mut recherche = Recherche::default();
         for identite in identites {
-            if let Some(image) = self.photo(transport, identite)? {
-                images.push(image);
+            match self.photo(transport, identite) {
+                Ok(image) => recherche.images.extend(image),
+                Err(erreur) => {
+                    let limite = erreur == ErreurFournisseur::Limite;
+                    recherche.echec = Some(erreur);
+                    if limite {
+                        break;
+                    }
+                }
             }
         }
-        Ok(images)
+        recherche
     }
 
     fn photo(self, transport: &impl Transport, identite: &Identite) -> Resultat<Option<Vec<u8>>> {
@@ -128,8 +162,8 @@ impl Fournisseur {
                     &format!("https://{hote}/api/v1/accounts/lookup?acct={nom}"),
                 )?;
                 // L'image d'un compte qui n'en a pas choisi.
-                let adresse =
-                    texte(profil.as_ref(), "avatar").filter(|a| !a.ends_with("/missing.png"));
+                let adresse = texte(profil.as_ref(), "avatar")
+                    .filter(|a| !a.ends_with("/missing.png") && image_admise(a));
                 adresse.map_or(Ok(None), |a| image(transport, a))
             }
             (Self::Bluesky, Identite::Compte { nom, .. }) => {
@@ -139,16 +173,15 @@ impl Fournisseur {
                         "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={nom}"
                     ),
                 )?;
-                texte(profil.as_ref(), "avatar").map_or(Ok(None), |a| image(transport, a))
+                texte(profil.as_ref(), "avatar")
+                    .filter(|a| a.starts_with("https://cdn.bsky.app/"))
+                    .map_or(Ok(None), |a| image(transport, a))
             }
             (Self::Github, Identite::Compte { nom, .. }) => {
                 let profil = profil(transport, &format!("https://api.github.com/users/{nom}"))?;
                 texte(profil.as_ref(), "avatar_url")
                     .filter(|a| a.starts_with("https://avatars.githubusercontent.com/"))
-                    .map_or(Ok(None), |a| {
-                        let lien = if a.contains('?') { '&' } else { '?' };
-                        image(transport, &format!("{a}{lien}s={COTE}"))
-                    })
+                    .map_or(Ok(None), |a| image(transport, a))
             }
             (Self::Gitlab, Identite::Compte { nom, .. }) => {
                 let profil = profil(
@@ -194,6 +227,9 @@ fn corps(reponse: Reponse) -> Resultat<Option<Vec<u8>>> {
         // GitHub annonce sa limite horaire par un 403.
         429 => Err(ErreurFournisseur::Limite),
         403 if reponse.epuise => Err(ErreurFournisseur::Limite),
+        401 | 403 => Err(ErreurFournisseur::Reseau(
+            "le service refuse la demande".to_owned(),
+        )),
         500.. => Err(ErreurFournisseur::Reseau(format!(
             "le service répond {}",
             reponse.statut

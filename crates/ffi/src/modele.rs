@@ -346,6 +346,28 @@ pub struct PhotoFfi {
     pub retenue: bool,
 }
 
+/// Ce qu'une recherche de photos demanderait.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DemandesFfi {
+    /// Nombre de demandes, au plus.
+    pub nombre: u32,
+    /// Hôtes à qui elles partiraient, sans doublon.
+    pub hotes: Vec<String>,
+}
+
+/// Ce qu'un service a donné pour une fiche.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RechercheFfi {
+    /// Images reçues, dans leur format d'origine.
+    pub images: Vec<Vec<u8>>,
+    /// Vrai si le service a été interrogé : la fiche y a une adresse ou un profil.
+    pub interroge: bool,
+    /// Motif du dernier échec.
+    pub echec: Option<String>,
+    /// Vrai si le service n'accepte plus de demande pour le moment.
+    pub limite: bool,
+}
+
 /// Service de photos en ligne.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FournisseurFfi {

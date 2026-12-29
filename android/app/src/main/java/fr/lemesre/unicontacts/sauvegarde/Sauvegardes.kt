@@ -291,6 +291,7 @@ class Sauvegardes(private val app: UnicontactsApp) {
     private fun remplacer(archive: Archive, fusionner: (Map<String, String>, Map<String, String>) -> Map<String, String>) {
         // Une synchronisation en cours rapporterait dans la base restaurée ce qu'elle a lu pour l'ancienne.
         check(app.verrouSynchro.isHeldByCurrentThread)
+        app.recuperation.arreter()
         // D'un autre téléphone, le rang 3 de la SIM ou le contact local 12 désignent quelqu'un d'autre.
         val memeTelephone = appareil.isNotEmpty() && archive.reglages[APPAREIL]?.get(ID) == appareil
         val etrangeres = if (memeTelephone) emptyList() else ReglagesSources.propresAuTelephone(archive.reglages[SOURCES].orEmpty())
@@ -305,6 +306,7 @@ class Sauvegardes(private val app: UnicontactsApp) {
             }
             app.reglerNoms(app.noms)
         }
+        app.recuperation.recharger()
         app.terminerSynchronisation()
         // Le réglage des rappels a pu changer avec les autres.
         Rappels.reveiller(app)

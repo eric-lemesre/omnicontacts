@@ -29,7 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,7 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
-import fr.lemesre.unicontacts.coeur.ErreurFfi
+import fr.lemesre.unicontacts.coeur.DemandesFfi
 import fr.lemesre.unicontacts.coeur.PhotoFfi
 import fr.lemesre.unicontacts.coeur.fournisseursPhotos
 import fr.lemesre.unicontacts.photos.Avancement
@@ -75,7 +74,7 @@ fun EcranServicesPhotos(app: UnicontactsApp, retour: () -> Unit) {
             Explication(
                 "Gravatar et Libravatar reçoivent une empreinte de l'adresse e-mail, qui peut permettre de reconnaître une adresse " +
                     "qu'ils connaissent déjà. Les autres reçoivent le nom du compte, pris dans les sites de la fiche " +
-                    "(par exemple github.com/nom ou bsky.app/profile/nom). Chaque service voit aussi l'adresse internet du téléphone.",
+                    "(par exemple github.com/nom ou bsky.app/profile/nom) ; pour Mastodon, la demande va au serveur que nomme ce site. Chaque service voit aussi l'adresse internet du téléphone.",
             )
         }
     }
@@ -87,27 +86,35 @@ fun EcranRecherchePhotos(app: UnicontactsApp, id: String?, ouvrir: (Ecran) -> Un
     val recuperation = app.recuperation
     val actifs = remember { recuperation.actifs }
     val services = remember { fournisseursPhotos().filter { it.code in actifs } }
-    var choisis by rememberSaveable { mutableStateOf(services.map { it.code }) }
+    // Les services écartés, et non les choisis : ceux qu'on vient d'activer sont cochés.
+    var ecartes by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val choisis = services.map { it.code } - ecartes.toSet()
     var groupes by remember { mutableStateOf(emptyList<String>()) }
     var perimetre by rememberSaveable { mutableStateOf(TOUS) }
     var fiches by remember { mutableStateOf<List<String>?>(null) }
-    var demandes by remember { mutableStateOf<UInt?>(null) }
+    var demandes by remember { mutableStateOf<DemandesFfi?>(null) }
     val contexte = LocalContext.current
     val avancement = recuperation.avancement
-    val aRevoir = remember(avancement) { recuperation.aRevoir.size }
+    val aRevoir = recuperation.aRevoir.size
 
     LaunchedEffect(perimetre, choisis) {
         demandes = null
+        var visees = emptyList<String>()
+        var tous = emptyList<String>()
+        var prevues: DemandesFfi? = null
         essayer(contexte) {
-            groupes = app.coeur.groupes()
-            val visees = when {
+            tous = app.coeur.groupes()
+            visees = when {
                 id != null -> listOf(id)
                 perimetre == TOUS -> app.coeur.fiches().map { it.id }
                 else -> app.coeur.fichesFiltrees(FILTRE_VIDE.copy(groupes = listOf(perimetre))).map { it.id }
             }
-            fiches = visees
-            demandes = app.coeur.demandesPhotos(visees, choisis)
+            prevues = app.coeur.demandesPhotos(visees, choisis)
         }
+        // Après l'appel seulement : un choix changé entre-temps l'a abandonné.
+        groupes = tous
+        fiches = visees
+        demandes = prevues
     }
 
     Cadre(titre = "Photos en ligne", retour = retour, panneau = false) {
@@ -127,24 +134,33 @@ fun EcranRecherchePhotos(app: UnicontactsApp, id: String?, ouvrir: (Ecran) -> Un
                     services.forEachIndexed { rang, service ->
                         if (rang > 0) Filet()
                         LigneCase(service.nom, service.code in choisis) { voulu ->
-                            choisis = if (voulu) choisis + service.code else choisis - service.code
+                            ecartes = if (voulu) ecartes - service.code else ecartes + service.code
                         }
                     }
                 }
-                demandes?.let { nombre ->
-                    Explication(
-                        when (nombre) {
-                            0u -> "Aucune adresse e-mail ni aucun profil à chercher sur ces services."
-                            1u -> "Une demande partira de ce téléphone."
-                            else -> "$nombre demandes partiront de ce téléphone."
-                        },
-                    )
-                    if (nombre > 0u) BoutonPilule("Chercher") { recuperation.lancer(fiches.orEmpty(), choisis.toSet()) }
+                demandes?.let { prevues ->
+                    Explication(annonce(prevues))
+                    if (prevues.nombre > 0u) BoutonPilule("Chercher") { recuperation.lancer(fiches.orEmpty(), choisis.toSet()) }
                 }
             }
             BoutonPilule("Choisir les services") { ouvrir(Ecran.ServicesPhotos) }
         }
     }
+}
+
+/** Hôtes nommés avant « et N autres ». */
+private const val HOTES_NOMMES = 8
+
+/** Ce qui partira du téléphone, et vers qui. */
+fun annonce(prevues: DemandesFfi): String {
+    if (prevues.nombre == 0u) return "Aucune adresse e-mail ni aucun profil à chercher sur ces services."
+    val autres = prevues.hotes.size - HOTES_NOMMES
+    val hotes = prevues.hotes.take(HOTES_NOMMES).joinToString(", ") + when {
+        autres <= 0 -> ""
+        autres == 1 -> " et un autre"
+        else -> " et $autres autres"
+    }
+    return if (prevues.nombre == 1u) "Une demande partira de ce téléphone vers $hotes." else "Jusqu'à ${prevues.nombre} demandes partiront de ce téléphone vers $hotes."
 }
 
 @Composable
@@ -155,7 +171,7 @@ private fun EnCours(avancement: Avancement, arreter: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
     )
     Explication("Vous pouvez quitter cet écran : la recherche continue tant que l'application reste ouverte. Ce qui est trouvé est gardé.")
-    BoutonPilule("Arrêter", arreter)
+    if (avancement.arret) Explication("Arrêt en cours…") else BoutonPilule("Arrêter", arreter)
 }
 
 @Composable
@@ -163,16 +179,18 @@ private fun Bilan(avancement: Avancement) {
     val noms = remember { fournisseursPhotos().associate { it.code to it.nom } }
     val arret = if (avancement.faites < avancement.total) " (recherche arrêtée à ${avancement.faites} sur ${avancement.total})" else ""
     Explication("Dernière recherche : ${photosTrouvees(avancement.trouvees)}$arret.")
-    avancement.arretes.forEach { (code, motif) ->
-        Text("${noms[code] ?: code} : $motif", Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.error)
+    avancement.echecs.forEach { (code, echecs) ->
+        val suite = if (echecs.abandonne) " ; service abandonné pour cette recherche" else ""
+        val fois = if (echecs.nombre > 1) " (${echecs.nombre} échecs)" else ""
+        Text("${noms[code] ?: code} : ${echecs.motif}$fois$suite", Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.error)
     }
 }
 
-/** « Aucune photo trouvée », « 1 photo trouvée », « 3 photos trouvées ». */
+/** « aucune nouvelle photo », « 1 nouvelle photo », « 3 nouvelles photos ». */
 fun photosTrouvees(nombre: Int): String = when (nombre) {
-    0 -> "aucune photo trouvée"
-    1 -> "1 photo trouvée"
-    else -> "$nombre photos trouvées"
+    0 -> "aucune nouvelle photo"
+    1 -> "1 nouvelle photo"
+    else -> "$nombre nouvelles photos"
 }
 
 @Composable
@@ -202,18 +220,20 @@ fun basculer(cochees: List<String>, choisie: Trouvaille): List<String> =
 fun EcranRevuePhotos(app: UnicontactsApp, retour: () -> Unit) {
     var photos by remember { mutableStateOf<List<ARevoir>?>(null) }
     var cochees by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    val portee = rememberCoroutineScope()
     val contexte = LocalContext.current
     LaunchedEffect(Unit) {
         essayer(contexte) {
+            val trouvailles = app.recuperation.aRevoir
             val noms = app.coeur.fiches().associate { it.id to it.nom }
             val candidates = HashMap<String, List<PhotoFfi>>()
-            val lues = app.recuperation.aRevoir.mapNotNull { trouvaille ->
+            val lues = trouvailles.mapNotNull { trouvaille ->
                 val nom = noms[trouvaille.fiche] ?: return@mapNotNull null
                 val connues = candidates.getOrPut(trouvaille.fiche) { app.coeur.photos(trouvaille.fiche) }
                 val photo = connues.firstOrNull { it.id == trouvaille.photo } ?: return@mapNotNull null
                 ARevoir(trouvaille, nom, photo.provenance, connues.any { it.retenue })
             }.sortedBy { it.nom.lowercase() }
+            // Fiche supprimée ou réunie à une autre : la photo reste proposée là où elle est passée.
+            app.recuperation.oublier(trouvailles - lues.map { it.trouvaille }.toSet())
             photos = lues
             if (cochees == null) cochees = cocheesDEmblee(lues)
         }
@@ -227,11 +247,11 @@ fun EcranRevuePhotos(app: UnicontactsApp, retour: () -> Unit) {
                 // Au-delà de l'écran : quitté aussitôt, le choix doit quand même aboutir.
                 app.portee.launch {
                     essayer(contexte) {
-                        app.recuperation.clore(lues.map { it.trouvaille }.filter { it.texte in retenues }, app.recuperation.aRevoir)
+                        app.recuperation.clore(lues.map { it.trouvaille }.filter { it.texte in retenues }, lues.map { it.trouvaille })
                     }
                     app.photoChangee()
                 }
-                portee.launch { retour() }
+                retour()
             }
         }
     }) {

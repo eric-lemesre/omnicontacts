@@ -709,8 +709,8 @@ Covers:
 « Chercher », quitter l'écran et revenir. Ouvrir la revue. Recommencer en mode
 avion.
 
-**Critère** — aucun service n'est activé d'origine ; le nombre de demandes est
-annoncé ; la progression se retrouve au retour ; la revue ne coche pas d'office la
+**Critère** — aucun service n'est activé d'origine ; le nombre de demandes et
+les serveurs sont annoncés ; la progression se retrouve au retour ; la revue ne coche pas d'office la
 fiche qui avait déjà une photo ; une photo cochée devient celle de la fiche, une
 autre y reste proposée ; sans réseau, le motif s'affiche et rien ne se bloque.
 

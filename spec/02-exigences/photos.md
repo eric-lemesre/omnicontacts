@@ -55,7 +55,7 @@ Needs: impl, utest
 Quand l'utilisateur lance une récupération de photos, le système DOIT lui
 faire choisir le périmètre (une fiche, un groupe, tous les contacts) et les
 fournisseurs interrogés, parmi ceux activés, en annonçant le nombre de demandes
-à faire.
+à faire et les serveurs à qui elles partent.
 
 Covers:
 
