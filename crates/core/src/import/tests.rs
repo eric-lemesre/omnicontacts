@@ -31,6 +31,7 @@ fn contact(uid: &str, nom: &str, telephone: &str, email: &str) -> ContactLu {
         uid: uid.to_owned(),
         valeurs,
         dates: Vec::new(),
+        relations: Vec::new(),
     }
 }
 
@@ -241,6 +242,7 @@ fn entree_sim(uid: &str, nom: &str, numero: &str) -> ContactLu {
             valeur(Champ::Telephone, numero, &[]),
         ],
         dates: Vec::new(),
+        relations: Vec::new(),
     }
 }
 
@@ -283,5 +285,82 @@ fn une_fiche_liee_a_la_sim_modifiee_ne_donne_aucune_ecriture_vers_la_sim() -> Re
     )?;
     let import = referentiel.importer_contacts(sim, &entrees, date(3))?;
     assert!(import.rapport.ecritures.is_empty());
+    Ok(())
+}
+
+/// Relation vers une personne nommée.
+fn relation(libelle: &str, nom: &str) -> RelationLue {
+    RelationLue {
+        libelle: libelle.to_owned(),
+        nom: nom.to_owned(),
+    }
+}
+
+// [utest->req~comptes-du-telephone~1]
+#[test]
+fn une_relation_lue_par_son_nom_se_montre_sans_fiche_avec_son_type() -> Resultat {
+    let mut referentiel = Referentiel::new();
+    let source = referentiel.ajouter_source_import("Murena")?;
+    let mut alice = contact("local-1", "Alice Martin", "0612345678", "");
+    alice.relations = vec![
+        relation("_$!<Father>!$_", "Bruno; Martin, père"),
+        relation("Marraine", "Chloé Petit"),
+        relation("", "Denis Roux"),
+        relation("_$!<Child>!$_", " "),
+    ];
+    referentiel.importer_contacts(source, &[alice], date(1))?;
+    let id = fiche_liee(&referentiel, source, "local-1")
+        .ok_or("aucune fiche")?
+        .id();
+
+    let lues: Vec<(Option<String>, String)> = referentiel
+        .relations_sans_fiche(id)
+        .into_iter()
+        .map(|r| (r.type_relation.map(|t| t.libelle().to_owned()), r.nom))
+        .collect();
+
+    assert_eq!(
+        lues,
+        [
+            (Some("Parent".to_owned()), "Bruno; Martin, père".to_owned()),
+            (Some("Marraine".to_owned()), "Chloé Petit".to_owned()),
+            (None, "Denis Roux".to_owned()),
+        ]
+    );
+    Ok(())
+}
+
+// [utest->req~comptes-du-telephone~1]
+#[test]
+fn une_relation_vers_une_personne_importee_mene_a_sa_fiche() -> Resultat {
+    let mut referentiel = Referentiel::new();
+    let source = referentiel.ajouter_source_import("Murena")?;
+    let mut alice = contact("local-1", "Alice Martin", "0612345678", "");
+    alice.relations = vec![relation("_$!<Spouse>!$_", "Bruno Petit")];
+    let contacts = [alice, contact("local-2", "Bruno Petit", "0698765432", "")];
+    referentiel.importer_contacts(source, &contacts, date(1))?;
+    referentiel.importer_contacts(source, &contacts, date(2))?;
+
+    let alice = fiche_liee(&referentiel, source, "local-1").ok_or("aucune fiche")?;
+    assert_eq!(alice.textes(Champ::Relation).len(), 1);
+    Ok(())
+}
+
+// [utest->req~comptes-du-telephone~1]
+#[test]
+fn les_groupes_lus_rangent_la_fiche() -> Resultat {
+    let mut referentiel = Referentiel::new();
+    let source = referentiel.ajouter_source_import("Google")?;
+    let mut alice = contact("local-1", "Alice Martin", "0612345678", "");
+    alice
+        .valeurs
+        .push(valeur(Champ::Groupes, "Chorale, alto", &[]));
+    alice.valeurs.push(valeur(Champ::Groupes, "Famille", &[]));
+    referentiel.importer_contacts(source, &[alice], date(1))?;
+    let id = fiche_liee(&referentiel, source, "local-1")
+        .ok_or("aucune fiche")?
+        .id();
+
+    assert_eq!(referentiel.groupes_de(id), ["Chorale, alto", "Famille"]);
     Ok(())
 }

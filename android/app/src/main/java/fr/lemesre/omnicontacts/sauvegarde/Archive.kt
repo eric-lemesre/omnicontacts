@@ -3,6 +3,7 @@
 // [impl->req~sauvegarde-chiffree~1]
 package fr.lemesre.omnicontacts.sauvegarde
 
+import fr.lemesre.omnicontacts.sources.ConfigurationsSources
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -91,5 +92,6 @@ object ReglagesSources {
     /** Sources lues sur le téléphone même : leurs identifiants ne valent que là où la sauvegarde a été écrite. */
     // [impl->req~restauration-sur-un-autre-appareil~1]
     fun propresAuTelephone(reglages: Map<String, String>): List<String> =
-        listOfNotNull(reglages["sim.source"], reglages["stockage-local.source"])
+        (listOf(reglages["sim.source"], reglages["stockage-local.source"]) +
+            reglages.filterKeys { it.startsWith(ConfigurationsSources.PREFIXE_COMPTE) }.values).filterNot { it.isNullOrEmpty() }.filterNotNull()
 }

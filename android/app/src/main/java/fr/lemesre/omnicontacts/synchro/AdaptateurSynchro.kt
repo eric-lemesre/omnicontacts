@@ -1,6 +1,6 @@
 // Adaptateur de synchronisation du compte d'OmniContacts : chaque source est
 // synchronisée directement avec son serveur (Google sous jeton OAuth), la
-// carte SIM relue, puis le référentiel est publié
+// carte SIM et les comptes du téléphone relus, puis le référentiel est publié
 // dans les contacts Android sous le seul compte de l'application.
 // [impl->req~synchronisation-directe~1]
 // [impl->req~source-sim-lecture-seule~1]
@@ -21,6 +21,8 @@ import android.os.RemoteException
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.stockage.CarteSim
+import fr.lemesre.omnicontacts.stockage.ComptesTelephone
+import fr.lemesre.omnicontacts.stockage.StockageLocal
 import java.security.GeneralSecurityException
 import kotlin.concurrent.withLock
 
@@ -108,6 +110,7 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
                 app.signaler("Carte SIM", "accès non accordé (${erreur.javaClass.simpleName})")
             }
         }
+        lireComptes(app, syncResult)
         val fiches = coeur.fichesCompletes()
         try {
             val (ecrits, retires) = EcrivainContacts(provider, account, coeur::imagePhoto).publier(fiches)
@@ -124,6 +127,33 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
         } catch (erreur: RemoteException) {
             syncResult.databaseError = true
             app.signaler("Contacts du téléphone", erreur.message.orEmpty())
+        }
+    }
+
+    /** Reprend les comptes du téléphone, chacun seulement s'il a changé depuis son dernier import. */
+    // [impl->req~comptes-du-telephone~1]
+    private fun lireComptes(app: OmniContactsApp, syncResult: SyncResult) {
+        val stockage = StockageLocal(context)
+        val comptes = try {
+            ComptesTelephone(context).lister()
+        } catch (_: SecurityException) {
+            // La publication qui suit signale la permission manquante.
+            return
+        }
+        for (compte in comptes) {
+            try {
+                val source = app.configurations.sourceDuCompte(compte, app.coeur::ajouterSourceImport) ?: continue
+                // Relevé avant la lecture : un changement survenu pendant sera relu.
+                val etat = stockage.etat(compte)
+                if (app.comptesLus[source] == etat) continue
+                val bilan = app.coeur.importer(source, stockage.lire(compte))
+                app.comptesLus[source] = etat
+                syncResult.stats.numSkippedEntries += bilan.illisibles.toLong()
+                app.fichesArrivees()
+            } catch (erreur: ErreurFfi) {
+                syncResult.stats.numIoExceptions++
+                app.signaler(compte.libelle, erreur.message.orEmpty())
+            }
         }
     }
 }

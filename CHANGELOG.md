@@ -5,6 +5,18 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Les contacts des comptes du téléphone (Murena, Google, DAVx⁵…) arrivent
+  d'eux-mêmes à l'ouverture, avec leurs relations et leurs dates, sans
+  identifiant ni mot de passe ; ces comptes ne sont jamais modifiés
+  (`req~comptes-du-telephone~1`).
+
+### Corrigé
+
+- Deux contacts identiques sans numéro ni e-mail se réunissent sans demander
+  (`req~detection-doublons~1`).
+
 ## [0.30.2] - 2026-12-29
 
 ### Corrigé

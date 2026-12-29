@@ -100,6 +100,43 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Reprendre les comptes du téléphone
+
+`req~comptes-du-telephone~1`
+
+**Statut : approuvée**
+
+Quand l'accès aux contacts est accordé, le système DOIT reprendre de lui-même
+les contacts de chaque compte du téléphone et du stockage local, sans demander
+ni identifiant ni mot de passe et sans y écrire, puis suivre leurs changements
+à chaque synchronisation.
+
+Rationale:
+D-2027-01-03, ADR-0024. Réunir les contacts est l'objet de l'application : tout
+redemander ferait renoncer. Les messageries recopient les contacts des autres
+comptes ; elles servent à reconnaître les canaux, non à créer des fiches.
+
+Critères d'acceptation :
+
+- Étant donné un téléphone qui porte un compte Murena et un compte Google,
+  quand l'utilisateur ouvre l'application et accorde l'accès, alors leurs
+  contacts paraissent réunis, sans autre geste.
+- Étant donné un contact repris avec ses adresses, dates, relations et groupes,
+  alors sa fiche les porte.
+- Étant donné un compte dont l'utilisateur a retiré la source, quand
+  l'application synchronise de nouveau, alors il n'est pas repris ; il reste
+  proposé dans « Sources ».
+- Étant donné un carnet déjà relié directement, quand un compte est découvert,
+  alors il est proposé et non repris d'office.
+- Étant donné un compte inchangé depuis son dernier import, alors il n'est pas
+  relu.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest, mtest
+
 ## Source SIM en lecture seule par défaut
 
 `req~source-sim-lecture-seule~1`
@@ -606,6 +643,9 @@ Critères d'acceptation :
   quand l'import s'exécute, alors le doublon est détecté.
 - Étant donné deux noms qui ne diffèrent que d'un accent, sans autre donnée
   commune, quand l'import s'exécute, alors le doublon est classé probable.
+- Étant donné deux contacts au contenu identique, sans téléphone ni e-mail,
+  quand l'import s'exécute, alors le doublon est classé certain
+  (D-2027-01-04).
 
 Covers:
 

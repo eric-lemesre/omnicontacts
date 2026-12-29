@@ -8,6 +8,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.os.Build
 import android.provider.ContactsContract.Data
+import android.provider.ContactsContract.Groups
 import android.provider.ContactsContract.RawContacts
 import fr.lemesre.omnicontacts.coeur.ContactLuFfi
 import fr.lemesre.omnicontacts.synchro.Ligne
@@ -16,8 +17,32 @@ class StockageLocal(private val context: Context) {
     private val resolveur: ContentResolver = context.contentResolver
 
     /** Contacts du stockage local, non supprimés. */
-    fun lire(): List<ContactLuFfi> {
-        val (filtre, arguments) = filtreLocal()
+    fun lire(): List<ContactLuFfi> = filtreLocal().let { (filtre, arguments) -> lire(filtre, arguments) }
+
+    /** Contacts d'un compte, non supprimés. */
+    // [impl->req~comptes-du-telephone~1]
+    fun lire(compte: CompteTelephone): List<ContactLuFfi> = filtre(compte).let { (filtre, arguments) -> lire(filtre, arguments) }
+
+    /** État des contacts d'un compte : il change dès que l'un d'eux est ajouté, modifié ou retiré. */
+    fun etat(compte: CompteTelephone): String {
+        val (filtre, arguments) = filtre(compte)
+        var (nombre, somme) = 0 to 1L
+        resolveur.query(
+            RawContacts.CONTENT_URI,
+            arrayOf(RawContacts._ID, RawContacts.VERSION),
+            "$filtre AND ${RawContacts.DELETED} = 0",
+            arguments,
+            RawContacts._ID,
+        )?.use { curseur ->
+            while (curseur.moveToNext()) {
+                nombre++
+                somme = (somme * 31 + curseur.getLong(0)) * 31 + curseur.getLong(1)
+            }
+        }
+        return "$nombre:$somme"
+    }
+
+    private fun lire(filtre: String, arguments: Array<String>?): List<ContactLuFfi> {
         val noms = linkedMapOf<Long, String?>()
         resolveur.query(
             RawContacts.CONTENT_URI,
@@ -28,8 +53,9 @@ class StockageLocal(private val context: Context) {
         )?.use { curseur ->
             while (curseur.moveToNext()) noms[curseur.getLong(0)] = curseur.getString(1)
         }
+        val groupes = groupes()
         val lignes = lignes(noms.keys)
-        return noms.map { (id, nom) -> ContactsLocaux.contact(id, nom, lignes[id].orEmpty()) }
+        return noms.map { (id, nom) -> ContactsLocaux.contact(id, nom, lignes[id].orEmpty(), groupes) }
     }
 
     /**
@@ -71,13 +97,34 @@ class StockageLocal(private val context: Context) {
         return parContact
     }
 
+    /** Titre des groupes que l'utilisateur a faits, par identifiant ; ceux du système (« Mes contacts ») n'en sont pas. */
+    private fun groupes(): Map<String, String> = buildMap {
+        resolveur.query(
+            Groups.CONTENT_URI,
+            arrayOf(Groups._ID, Groups.TITLE),
+            "${Groups.DELETED} = 0 AND ${Groups.SYSTEM_ID} IS NULL AND ${Groups.AUTO_ADD} = 0 AND ${Groups.FAVORITES} = 0",
+            null,
+            null,
+        )?.use { curseur ->
+            while (curseur.moveToNext()) curseur.getString(1)?.let { put(curseur.getString(0), it) }
+        }
+    }
+
+    private fun filtre(compte: CompteTelephone): Pair<String, Array<String>?> = when {
+        compte.local -> filtreLocal()
+        else -> "${RawContacts.ACCOUNT_TYPE} = ? AND IFNULL(${RawContacts.ACCOUNT_NAME}, '') = ?" to arrayOf(compte.type, compte.nom)
+    }
+
+    /** Type du compte local que déclare le système, s'il en a un. */
+    fun typeLocal(): String? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        RawContacts.getLocalAccountType(context)
+    } else {
+        null
+    }
+
     /** Filtre des contacts bruts locaux : sans compte, ou du compte local du système. */
     private fun filtreLocal(): Pair<String, Array<String>?> {
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            RawContacts.getLocalAccountType(context)
-        } else {
-            null
-        }
+        val type = typeLocal()
         return if (type == null) {
             "${RawContacts.ACCOUNT_TYPE} IS NULL" to null
         } else {

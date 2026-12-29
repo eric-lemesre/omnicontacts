@@ -103,10 +103,26 @@ class OmniContactsApp : Application() {
     var synchronisations by mutableIntStateOf(0)
         private set
 
+    /** Vrai tant qu'une synchronisation est en cours. */
+    var enSynchronisation by mutableStateOf(false)
+        private set
+
+    /** État des contacts de chaque compte du téléphone à son dernier import, par source ; vide au démarrage. */
+    val comptesLus: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
+
     /** Une synchronisation commence : les échecs de la précédente sont oubliés. */
-    fun debuterSynchronisation() = echecs.clear()
+    fun debuterSynchronisation() {
+        echecs.clear()
+        enSynchronisation = true
+    }
+
+    /** Des fiches viennent d'arriver, avant la fin de la synchronisation : les écrans les montrent. */
+    fun fichesArrivees() {
+        synchronisations++
+    }
 
     fun terminerSynchronisation() {
+        enSynchronisation = false
         synchronisations++
         actualiserWidgets()
     }

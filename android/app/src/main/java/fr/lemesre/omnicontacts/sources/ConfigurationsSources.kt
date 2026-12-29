@@ -9,6 +9,7 @@ package fr.lemesre.omnicontacts.sources
 import android.content.Context
 import androidx.core.content.edit
 import fr.lemesre.omnicontacts.coeur.SourceFfi
+import fr.lemesre.omnicontacts.stockage.CompteTelephone
 
 /** Source Google prête à synchroniser (ADR-0017). */
 class SourceGoogle(
@@ -69,11 +70,14 @@ class ConfigurationsSources(context: Context) {
     /** Oublie tout d'une source retirée : connexion, secrets, rôle d'import. */
     // [impl->req~retrait-d-une-source~1]
     fun oublier(id: String) {
+        val comptes = preferences.all.filter { (cle, valeur) -> cle.startsWith(PREFIXE_COMPTE) && valeur == id }.keys
         val estLocale = sourceStockageLocal == id
         val estSim = sourceSim == id
         preferences.edit {
             preferences.all.keys.filter { it.startsWith("$id.") }.forEach { remove(it) }
-            if (estLocale) remove("stockage-local.source")
+            // Un compte retiré ne revient pas de lui-même à la synchronisation suivante.
+            comptes.forEach { putString(it, ECARTE) }
+            if (estLocale) putString(LOCAL, ECARTE)
             if (estSim) remove("sim.source")
         }
     }
@@ -167,8 +171,34 @@ class ConfigurationsSources(context: Context) {
 
     /** Source d'import du stockage local, une fois créée (ADR-0015). */
     var sourceStockageLocal: String?
-        get() = preferences.getString("stockage-local.source", null)
-        set(id) = preferences.edit { putString("stockage-local.source", id) }
+        get() = preferences.getString(LOCAL, null)?.takeIf { it != ECARTE }
+        set(id) = preferences.edit { putString(LOCAL, id) }
+
+    private fun cle(compte: CompteTelephone): String = if (compte.local) LOCAL else "$PREFIXE_COMPTE${compte.type}|${compte.nom}"
+
+    /** Vrai pour une source lue dans les contacts du téléphone. */
+    // [impl->req~comptes-du-telephone~1]
+    fun lueSurLeTelephone(id: String): Boolean =
+        id == sourceStockageLocal || preferences.all.any { (cle, valeur) -> cle.startsWith(PREFIXE_COMPTE) && valeur == id }
+
+    /** Vrai si l'utilisateur a retiré ce compte, ou s'il relie déjà ses carnets lui-même. */
+    fun ecarte(compte: CompteTelephone): Boolean = preferences.getString(cle(compte), null) == ECARTE
+
+    /**
+     * Source d'un compte du téléphone, créée par [creer] à sa première vue ;
+     * null s'il est écarté. Un compte découvert alors qu'un carnet est déjà
+     * relié directement n'est pas repris d'office : ce serait le même deux fois.
+     */
+    // [impl->req~comptes-du-telephone~1]
+    fun sourceDuCompte(compte: CompteTelephone, creer: (String) -> String): String? {
+        val connue = preferences.getString(cle(compte), null)
+        val id = connue ?: if (relieDirectement(preferences.all.keys)) ECARTE else creer(compte.libelle)
+        if (connue == null) preferences.edit { putString(cle(compte), id) }
+        return id.takeIf { it != ECARTE }
+    }
+
+    /** Reprend un compte écarté, sous une source nouvelle. */
+    fun reprendre(compte: CompteTelephone, id: String) = preferences.edit { putString(cle(compte), id) }
 
     /** Source de la carte SIM, une fois ajoutée (ADR-0016). */
     var sourceSim: String?
@@ -176,6 +206,18 @@ class ConfigurationsSources(context: Context) {
         set(id) = preferences.edit { putString("sim.source", id) }
 
     companion object {
+        private const val LOCAL = "stockage-local.source"
+
+        /** Valeur d'un compte dont l'utilisateur ne veut pas. */
+        private const val ECARTE = ""
+
+        /** Début de la clé d'un compte du téléphone, suivi de son type et de son nom. */
+        const val PREFIXE_COMPTE = "compte|"
+
+        /** Vrai si une source en ligne est configurée, d'après les clés des réglages. */
+        fun relieDirectement(cles: Set<String>): Boolean =
+            cles.any { !it.startsWith(PREFIXE_COMPTE) && (it.endsWith(".carnet") || (it.endsWith(".adresse") && !it.startsWith("google."))) }
+
         /** Motif du refus d'identifiants saisis, ou null s'ils conviennent. */
         fun refusIdentifiants(utilisateur: String, motDePasse: String): String? =
             if (utilisateur.isBlank() || motDePasse.isEmpty()) "L'identifiant et le mot de passe sont requis" else null
