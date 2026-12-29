@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.30.1] - 2026-12-29
+
 ### Modifié
 
 - Le dépôt et le code portent le nom OmniContacts (D-2027-01-01).
