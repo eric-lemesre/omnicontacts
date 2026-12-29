@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.19.0] - 2026-12-29
+
 ### Ajouté
 
 - Choisir plusieurs contacts (appui long, ou « Choisir des contacts ») pour
