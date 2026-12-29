@@ -86,6 +86,24 @@ pub fn chinois(date: Date) -> Option<&'static str> {
         .copied()
 }
 
+/// Formule du croisement des deux signes d'une date complète.
+// [impl->req~croisement-des-signes~1]
+#[must_use]
+pub fn croisement(date: Date) -> Option<&'static str> {
+    let (astrologique, chinois) = (astrologique(date)?, chinois(date)?);
+    formules().find_map(|(a, c, formule)| (a == astrologique && c == chinois).then_some(formule))
+}
+
+/// Formules : signe astrologique, signe chinois, texte.
+fn formules() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
+    include_str!("../data/croisements-fr.txt")
+        .lines()
+        .filter_map(|ligne| {
+            let mut parties = ligne.splitn(3, '\t');
+            Some((parties.next()?, parties.next()?, parties.next()?))
+        })
+}
+
 #[cfg(test)]
 mod tests {
     // [utest->req~signes-de-naissance~1]
@@ -149,6 +167,31 @@ mod tests {
         assert_eq!(
             lus,
             ["Serpent", "Cheval", "Cheval", "Chèvre", "Coq", "Chien"].map(Some)
+        );
+    }
+
+    // [utest->req~croisement-des-signes~1]
+    #[test]
+    fn chaque_paire_de_signes_a_sa_formule() {
+        let formules: Vec<_> = formules().collect();
+        let paires: std::collections::BTreeSet<_> =
+            formules.iter().map(|(a, c, _)| (*a, *c)).collect();
+        let attendues: std::collections::BTreeSet<_> = DEBUTS
+            .iter()
+            .flat_map(|(_, a)| ANIMAUX.iter().map(move |c| (*a, *c)))
+            .collect();
+
+        assert_eq!((formules.len(), paires), (144, attendues));
+    }
+
+    // [utest->req~croisement-des-signes~1]
+    #[test]
+    fn le_croisement_demande_les_deux_signes() {
+        let lues = ["1970-04-01", "--04-01"].map(|t| Date::lire(t).and_then(croisement));
+
+        assert_eq!(
+            lues,
+            [Some("Fonce d'abord, mais jamais sans ses amis."), None]
         );
     }
 

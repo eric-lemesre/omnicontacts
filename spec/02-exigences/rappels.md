@@ -185,3 +185,29 @@ Covers:
 - feat~liens-entretenus~1
 
 Needs: impl, utest, mtest
+
+## Croisement des signes
+
+`req~croisement-des-signes~1`
+**Statut : approuvée**
+
+Tant que les signes sont montrés, le système DOIT donner sur la fiche, pour une
+date de naissance complète, la formule du croisement des deux signes.
+
+Rationale:
+D-2026-12-20. Une phrase courte et légère pour chacune des 144 paires, écrite
+pour l'application, jamais reprise d'un livre ou d'un site, et relue avant
+livraison. Les dates à venir gardent les seuls signes, pour rester brèves.
+
+Critères d'acceptation :
+
+- Étant donné une naissance le 1er avril 1970, Bélier et Chien, alors la
+  formule de cette paire paraît.
+- Étant donné une naissance sans année, alors aucune formule ne paraît.
+- Étant donné les 144 paires, alors chacune a une formule et une seule.
+
+Covers:
+
+- feat~rappels-des-dates~1
+
+Needs: impl, utest, mtest

@@ -638,6 +638,20 @@ disparaissent des deux écrans.
 Covers:
 - req~signes-de-naissance~1
 
+## La formule du croisement s'affiche
+
+`mtest~croisement-des-signes~1`
+
+**Geste** — donner à une fiche fictive une naissance le 1er avril 1970, puis
+sans année ; remettre l'année et couper « Signes astrologique et chinois » dans
+« Rappels d'anniversaire ».
+
+**Critère** — sous « Bélier · Chien » paraît « Fonce d'abord, mais jamais sans
+ses amis. » en entier ; sans année ou signes coupés, aucune formule.
+
+Covers:
+- req~croisement-des-signes~1
+
 ## Une personne à recontacter est proposée
 
 `mtest~qui-recontacter~1`

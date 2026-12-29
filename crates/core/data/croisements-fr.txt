@@ -1,0 +1,146 @@
+# Croisement du signe astrologique et du signe chinois : une formule courte par
+# paire. Textes écrits pour l'application.
+Bélier	Rat	Démarre avant le signal, mais avec des provisions.
+Bélier	Bœuf	Laboure tout droit, même là où il y a un mur.
+Bélier	Tigre	Demande pardon plus souvent que la permission.
+Bélier	Lapin	Bondit d'abord, puis s'excuse du bruit.
+Bélier	Dragon	N'entre pas dans une pièce : l'inaugure.
+Bélier	Serpent	Fonce, mais en ayant vérifié la sortie.
+Bélier	Cheval	Déjà en route quand on propose d'y aller.
+Bélier	Chèvre	Charge avec délicatesse, et contourne les fleurs.
+Bélier	Singe	Casse la vitre, puis invente la fenêtre ouverte.
+Bélier	Coq	Réveille tout le monde pour annoncer son départ.
+Bélier	Chien	Fonce d'abord, mais jamais sans ses amis.
+Bélier	Cochon	Se rue vers l'aventure, avec un détour par la cuisine.
+Taureau	Rat	Remplit le grenier, puis cache la clé.
+Taureau	Bœuf	A changé d'avis une fois, et le regrette encore.
+Taureau	Tigre	Rugit rarement, mais ne se répète pas.
+Taureau	Lapin	A trouvé le meilleur fauteuil et compte y vieillir.
+Taureau	Dragon	Construit des châteaux, avec de vraies fondations.
+Taureau	Serpent	Attend son heure, confortablement.
+Taureau	Cheval	Galope, à condition de rentrer pour le dîner.
+Taureau	Chèvre	Sait où l'herbe est tendre, et le dit à voix basse.
+Taureau	Singe	Prend son temps pour faire la farce parfaite.
+Taureau	Coq	Range ses affaires, puis les vôtres.
+Taureau	Chien	Garde la maison, les amis et les vieilles habitudes.
+Taureau	Cochon	Ne quitte jamais la table avant le fromage.
+Gémeaux	Rat	Connaît deux raccourcis et trois versions de l'histoire.
+Gémeaux	Bœuf	Hésite longtemps entre deux chemins, puis les laboure tous.
+Gémeaux	Tigre	Se lance dans deux combats et gagne la conversation.
+Gémeaux	Lapin	Chuchote les nouvelles avant qu'elles n'arrivent.
+Gémeaux	Dragon	Raconte l'exploit mieux qu'il ne s'est passé.
+Gémeaux	Serpent	Pose une question dont la réponse est déjà connue.
+Gémeaux	Cheval	Change de sujet au galop.
+Gémeaux	Chèvre	Écrit deux poèmes et en perd un.
+Gémeaux	Singe	Trois idées par minute, dont deux avouables.
+Gémeaux	Coq	Commente tout, y compris le commentaire.
+Gémeaux	Chien	Garde les secrets, sauf les plus drôles.
+Gémeaux	Cochon	Bavarde la bouche pleine, et on en redemande.
+Cancer	Rat	Garde tout, au cas où, et le cas arrive.
+Cancer	Bœuf	Porte la famille entière sans poser les valises.
+Cancer	Tigre	Tendre avec les siens, terrible avec les autres.
+Cancer	Lapin	A trois cachettes, toutes avec un plaid.
+Cancer	Dragon	Crache le feu, mais pour réchauffer la soupe.
+Cancer	Serpent	N'oublie rien, et sourit en s'en souvenant.
+Cancer	Cheval	Part au bout du monde et téléphone en arrivant.
+Cancer	Chèvre	Pleure au générique, et parfois avant.
+Cancer	Singe	Fait rire toute la tablée pour cacher son émotion.
+Cancer	Coq	Vérifie que chacun a bien pris son écharpe.
+Cancer	Chien	Vous attend toujours, avec la lumière allumée.
+Cancer	Cochon	Répond à tous les chagrins par un gratin.
+Lion	Rat	Règne avec panache, et compte les couronnes.
+Lion	Bœuf	Porte la couronne et aussi le trône.
+Lion	Tigre	Deux fauves dans un corps : prévoir de l'espace.
+Lion	Lapin	Rugit en velours.
+Lion	Dragon	Le soleil lui demande parfois de baisser un peu.
+Lion	Serpent	N'élève pas la voix : l'éclairage suffit.
+Lion	Cheval	Fait une entrée, un tour de piste et une sortie.
+Lion	Chèvre	Soigne le décor autant que la réplique.
+Lion	Singe	Fait le spectacle et vend aussi les billets.
+Lion	Coq	Ne se regarde pas dans la glace : la salue.
+Lion	Chien	Protège la meute, et pose pour la photo.
+Lion	Cochon	Invite tout le royaume et reprend du dessert.
+Vierge	Rat	Sait où se trouve chaque trombone de la maison.
+Vierge	Bœuf	Finit la liste, puis relit la liste.
+Vierge	Tigre	Bondit avec méthode, après repérage.
+Vierge	Lapin	Plie les serviettes et arrondit les angles.
+Vierge	Dragon	Vise la lune, plan de vol en trois exemplaires.
+Vierge	Serpent	A vu la faute, et attend que vous la trouviez.
+Vierge	Cheval	Part à l'aventure avec une trousse à pharmacie.
+Vierge	Chèvre	Rêve en couleurs, classées par nuance.
+Vierge	Singe	Improvise, mais avec des notes.
+Vierge	Coq	A raison, et le fait savoir à l'aube.
+Vierge	Chien	S'inquiète pour vous, avec un tableau.
+Vierge	Cochon	Savoure la vie, puis essuie la table.
+Balance	Rat	Partage en deux parts égales, et choisit la première.
+Balance	Bœuf	Pèse longtemps, puis ne bouge plus.
+Balance	Tigre	Bondit avec élégance entre deux hésitations.
+Balance	Lapin	Met tout le monde d'accord, sauf sur le restaurant.
+Balance	Dragon	Négocie la paix, avec feu d'artifice.
+Balance	Serpent	Vous convainc que l'idée était la vôtre.
+Balance	Cheval	Prend les deux routes et arrive à l'heure.
+Balance	Chèvre	Déplace un vase et change toute la pièce.
+Balance	Singe	Plaide les deux causes, et gagne les deux.
+Balance	Coq	Cherche l'équité, et le bon profil.
+Balance	Chien	Défend chacun, même celui qui a commencé.
+Balance	Cochon	Hésite entre deux desserts, donc prend les deux.
+Scorpion	Rat	Sait tout, ne dit rien, prend des notes.
+Scorpion	Bœuf	Avance lentement, et personne n'ose doubler.
+Scorpion	Tigre	Aime la discrétion, surtout avant de bondir.
+Scorpion	Lapin	Tout en douceur, mais lire la notice.
+Scorpion	Dragon	Couve le feu et choisit l'allumette.
+Scorpion	Serpent	A deviné la fin du film pendant l'affiche.
+Scorpion	Cheval	Disparaît au galop, réapparaît avec une histoire.
+Scorpion	Chèvre	Cache ses épines sous un bouquet.
+Scorpion	Singe	Sa plaisanterie fait effet trois jours après.
+Scorpion	Coq	Dit la vérité, et vise juste.
+Scorpion	Chien	Fidèle pour la vie, et la suivante par sécurité.
+Scorpion	Cochon	Pardonne tout, sauf la dernière part de gâteau.
+Sagittaire	Rat	Part sans carte, mais avec un bon tuyau.
+Sagittaire	Bœuf	Fait le tour du monde à pied, sans se presser.
+Sagittaire	Tigre	Lit le panneau « danger » comme une invitation.
+Sagittaire	Lapin	Rêve d'horizons lointains, avec un bon oreiller.
+Sagittaire	Dragon	Vise les étoiles et critique leur emplacement.
+Sagittaire	Serpent	Philosophe au soleil, et ne se trompe pas souvent.
+Sagittaire	Cheval	La valise est faite depuis la naissance.
+Sagittaire	Chèvre	Se perd en route et trouve mieux.
+Sagittaire	Singe	Revient de voyage avec un accent et trois surnoms.
+Sagittaire	Coq	Dit ce qu'il pense, en plusieurs langues.
+Sagittaire	Chien	Court partout, et revient toujours vers les siens.
+Sagittaire	Cochon	Choisit ses voyages d'après le menu.
+Capricorne	Rat	A commencé à préparer sa retraite à l'école primaire.
+Capricorne	Bœuf	La montagne finira par se pousser.
+Capricorne	Tigre	Grimpe par la face nord, en costume.
+Capricorne	Lapin	Atteint le sommet sans déranger personne.
+Capricorne	Dragon	Bâtit un empire, factures comprises.
+Capricorne	Serpent	Joue aux échecs, même quand il n'y a pas d'échiquier.
+Capricorne	Cheval	Galope selon l'horaire prévu.
+Capricorne	Chèvre	Deux fois à l'aise en montagne, sans jamais courir.
+Capricorne	Singe	Plaisante sans sourire, et c'est encore plus drôle.
+Capricorne	Coq	Arrive en avance et s'étonne de ne voir personne.
+Capricorne	Chien	Tient ses promesses, et aussi les vôtres.
+Capricorne	Cochon	Travaille dur, puis déjeune sérieusement.
+Verseau	Rat	Invente une machine à retrouver ses inventions.
+Verseau	Bœuf	Révolutionne le monde, un boulon à la fois.
+Verseau	Tigre	Mène la révolte, puis oublie contre quoi.
+Verseau	Lapin	Vit sur la lune, dans un quartier calme.
+Verseau	Dragon	Vient du futur, et le trouve un peu lent.
+Verseau	Serpent	Comprend tout, surtout ce qu'on n'a pas dit.
+Verseau	Cheval	Suit son chemin, qui n'est sur aucune carte.
+Verseau	Chèvre	Repeint le ciel, car le bleu était attendu.
+Verseau	Singe	A une solution ; reste à trouver le problème.
+Verseau	Coq	Chante une heure avant l'aube, par principe.
+Verseau	Chien	Aime l'humanité entière, prénoms compris.
+Verseau	Cochon	Prépare un repas dont personne ne connaît le nom.
+Poissons	Rat	La tête dans les nuages, les poches bien remplies.
+Poissons	Bœuf	Avance lentement, car le paysage est beau.
+Poissons	Tigre	Se bat pour un rêve, et le gagne parfois.
+Poissons	Lapin	S'éclipse d'une fête sans que la fête s'en aperçoive.
+Poissons	Dragon	Rêve en grand, atterrit parfois.
+Poissons	Serpent	Devine votre humeur avant votre bonjour.
+Poissons	Cheval	Court après un nuage, et le rattrape.
+Poissons	Chèvre	A deux têtes dans les nuages, en comptant la vôtre.
+Poissons	Singe	Raconte des rêves si bien qu'on croit y avoir été.
+Poissons	Coq	Chante juste, mais dans un autre monde.
+Poissons	Chien	Console les gens, les chats et les plantes.
+Poissons	Cochon	Donne sa part, puis goûte la vôtre.
