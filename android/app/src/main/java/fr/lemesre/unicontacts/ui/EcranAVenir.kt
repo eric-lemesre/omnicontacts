@@ -16,12 +16,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.DateAVenirFfi
 import fr.lemesre.unicontacts.coeur.RappelFfi
@@ -67,15 +70,15 @@ data class ReglageAVenir(val tri: TriAVenir = TriAVenir.DATE, val masquerEnlevee
 
 /**
  * Dates dans l'ordre voulu, sans les personnes enlevées des rappels si on les
- * masque. À égalité, la plus proche d'abord ; sans année, l'âge vient en
- * dernier.
+ * masque. À égalité, la plus proche d'abord ; par âge, les dates sans année
+ * et celles qui ne sont pas une naissance viennent en dernier.
  */
 fun ranger(dates: List<DateAVenirFfi>, reglage: ReglageAVenir): List<DateAVenirFfi> {
     val montrees = if (reglage.masquerEnlevees) dates.filter { it.rappel != RappelFfi.JAMAIS } else dates
     val alphabet = Collator.getInstance(Locale.FRENCH)
     return when (reglage.tri) {
         TriAVenir.DATE -> montrees.sortedBy { it.dansJours }
-        TriAVenir.AGE -> montrees.sortedWith(compareByDescending<DateAVenirFfi, UInt?>(nullsFirst()) { it.annees }.thenBy { it.dansJours })
+        TriAVenir.AGE -> montrees.sortedWith(compareByDescending<DateAVenirFfi, UInt?>(nullsFirst()) { d -> d.annees.takeIf { d.date.code == "naissance" } }.thenBy { it.dansJours })
         TriAVenir.NOM -> montrees.sortedWith { a, b -> alphabet.compare(a.nom, b.nom).takeIf { it != 0 } ?: a.dansJours.compareTo(b.dansJours) }
     }
 }
@@ -97,12 +100,21 @@ fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit
     var filtre by rememberSaveable(stateSaver = FILTRE_GARDE) { mutableStateOf(FILTRE_VIDE) }
     var choixFiltre by rememberSaveable { mutableStateOf(false) }
     var reglage by remember { mutableStateOf(app.aVenir) }
-    LaunchedEffect(filtre, app.synchronisations) {
+    var reprises by remember { mutableIntStateOf(0) }
+    val defilement = rememberLazyListState()
+    // Un écran laissé ouvert la veille donnerait encore les échéances d'hier.
+    LifecycleResumeEffect(Unit) {
+        reprises++
+        onPauseOrDispose {}
+    }
+    LaunchedEffect(filtre, app.synchronisations, reprises) {
         lues = horsInterface { LocalDate.now().let { it to app.coeur.aVenir(filtre, it.toEpochDay()) } }
     }
     fun regler(voulu: ReglageAVenir) {
         reglage = voulu
         app.reglerAVenir(voulu)
+        // La liste suivrait sinon la première ligne visible jusqu'à son nouveau rang.
+        defilement.requestScrollToItem(0)
     }
     Cadre(titre = "À venir", retour = retour, panneau = false, actions = {
         BoutonIcone(Icones.Filtrer, "Filtrer par groupe") { choixFiltre = true }
@@ -114,7 +126,7 @@ fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit
         )
     }) {
         val (aujourdhui, dates) = lues?.let { (jour, liste) -> jour to remember(liste, reglage) { ranger(liste, reglage) } } ?: return@Cadre
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), defilement, contentPadding = PaddingValues(bottom = 24.dp)) {
             item(key = "recherche") {
                 OutlinedTextField(
                     filtre.recherche,
@@ -126,8 +138,9 @@ fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit
                 )
             }
             item(key = "titre") {
-                val groupes = filtre.groupes.takeIf { it.isNotEmpty() }?.joinToString(", ", " · ") { it.replace("/", " › ") }.orEmpty()
-                TitreBloc((if (dates.isEmpty()) "Aucune date" else "Par ${reglage.tri.libelle.lowercase()}") + groupes)
+                val canal = CANAUX_FILTRABLES.firstOrNull { (code, _) -> code == filtre.canal }?.second
+                val restreint = (filtre.groupes.map { it.replace("/", " › ") } + listOfNotNull(canal)).joinToString("") { " · $it" }
+                TitreBloc((if (dates.isEmpty()) "Aucune date" else "Par ${reglage.tri.libelle.lowercase()}") + restreint)
             }
             itemsIndexed(dates, key = { _, date -> date.ficheId + date.date.code + date.date.texte }) { rang, date ->
                 Box(

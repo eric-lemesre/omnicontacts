@@ -326,3 +326,19 @@ mod a_venir {
         assert_eq!((annee, jours), (2027, 27));
     }
 }
+
+// [utest->req~types-de-dates~1]
+#[test]
+fn une_date_recue_en_double_ne_compte_qu_une_fois() {
+    let mut referentiel = Referentiel::new();
+    let mut alix = crate::fiche::Fiche::nouvelle();
+    let recue =
+        |texte: &str| Valeur::new(texte, Provenance::referentiel(Horodatage::depuis_millis(1)));
+    alix.definir_multivalue(
+        Champ::Dates,
+        vec![recue("mariage;2010-06-05"), recue("mariage;20100605")],
+    );
+    let alix = referentiel.ajouter(alix);
+
+    assert_eq!(referentiel.dates(alix).len(), 1);
+}

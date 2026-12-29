@@ -10,6 +10,7 @@
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 3 | `fusion.rs` : un type changé des deux côtés écrasait celui du serveur au tour suivant, sans décision | Corrigé |
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 4 | `saisie.rs`, `EcranEdition.kt` : enregistrer une saisie ouverte avant une synchronisation effaçait ce qu'elle avait apporté | Corrigé |
 | soldé | haute | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 5 | `EcranEdition.kt` : changer le nom détaillé laissait l'ancien nom affiché | Corrigé |
+| soldé | haute | [2026-12-29-a-venir.md](2026-12-29-a-venir.md) | 1 | Une date reçue deux fois d'une source donnait deux lignes de même clé et arrêtait l'écran ; défaut antérieur | Corrigé |
 | soldé | haute | [2026-12-29-balayage.md](2026-12-29-balayage.md) | 1 | `Balayage.kt` : actions d'accessibilité posées hors de la ligne touchable, donc absentes du menu de TalkBack | Corrigé |
 | soldé | haute | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 1 | Mariage, fête et dates personnalisées partaient sans être proposés | Corrigé |
 | soldé | haute | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 2 | D'une fiche sans nom, la coordonnée décochée partait comme nom | Corrigé |
@@ -27,6 +28,7 @@
 | soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 7 | `synchronisation.rs` : un contact affecté à une source y était créé alors qu'un doublon probable attendait une décision | Corrigé |
 | soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 8 | `reliure.rs` : retirer un lien relié à la main, ou supprimer la fiche liée, effaçait la relation d'origine sur le serveur | Corrigé |
 | soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 9 | `EcranFiche.kt` : adresses et organisations montrées avec leurs échappements | Corrigé |
+| soldé | moyenne | [2026-12-29-a-venir.md](2026-12-29-a-venir.md) | 2 | Écran laissé ouvert la veille : les échéances restaient celles d'hier | Corrigé |
 | soldé | moyenne | [2026-12-29-balayage.md](2026-12-29-balayage.md) | 2 | Un geste interrompu par le système ouvrait le composeur | Corrigé |
 | soldé | moyenne | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 3 | Une valeur arrivée pendant le choix partait sans avoir été montrée | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 2 | `synchronisation.rs` : une suppression refusée par la source se reprogrammait alors que la fiche venait d'être restaurée | Corrigé |
@@ -61,6 +63,10 @@
 | soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 22 | Tests : `Numeros.lisible` et la lecture des portraits non éprouvées sur la JVM | Rejeté |
 | soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 23 | Exigences : « Là où » employé pour un état ou un événement ; étiquettes de `req~relations-sans-fiche~1` posées sur la traduction des codes | Corrigé |
 | soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 24 | `req~edition-par-blocs~1` réunit plusieurs obligations | Rejeté |
+| soldé | basse | [2026-12-29-a-venir.md](2026-12-29-a-venir.md) | 3 | Le titre taisait un filtre par canal | Corrigé |
+| soldé | basse | [2026-12-29-a-venir.md](2026-12-29-a-venir.md) | 4 | Le tri par âge mêlait les années de mariage aux âges | Corrigé |
+| soldé | basse | [2026-12-29-a-venir.md](2026-12-29-a-venir.md) | 5 | Une rotation effaçait les cases cochées du filtre | Corrigé |
+| soldé | basse | [2026-12-29-a-venir.md](2026-12-29-a-venir.md) | 6 | Changer de tri laissait la liste au milieu | Corrigé |
 | soldé | basse | [2026-12-29-balayage.md](2026-12-29-balayage.md) | 3 | Déplacement perdu lors d'un geste vif | Corrigé |
 | soldé | basse | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 4 | Deux champs au même libellé se cochaient ensemble | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 6 | `synchronisation.rs` : l'échec d'une écriture n'était pas annulé sur une fiche supprimée entre-temps | Corrigé |

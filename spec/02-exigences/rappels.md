@@ -83,7 +83,8 @@ Critères d'acceptation :
 
 - Étant donné un 29 février et une année ordinaire, alors la ligne donne le 28
   et son jour de la semaine.
-- Étant donné un tri par âge, alors les dates sans année viennent en dernier.
+- Étant donné un tri par âge, alors les dates sans année, les fêtes et les
+  mariages viennent en dernier.
 - Étant donné une personne enlevée des rappels, quand on masque les personnes
   enlevées, alors ses dates disparaissent de la vue, non de sa fiche.
 
