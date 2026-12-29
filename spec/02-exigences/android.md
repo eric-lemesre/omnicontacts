@@ -15,7 +15,7 @@ synchroniser le référentiel avec Android sous ce compte.
 Critères d'acceptation :
 
 - Étant donné l'application installée et configurée, quand l'utilisateur
-  consulte les comptes du téléphone, alors le compte d'unicontacts y figure.
+  consulte les comptes du téléphone, alors le compte d'OmniContacts y figure.
 
 Covers:
 
@@ -40,7 +40,7 @@ Critères d'acceptation :
 
 - Étant donné une fiche liée à trois sources, quand Android est synchronisé,
   alors l'application Contacts du téléphone n'en montre qu'une, rattachée au
-  compte d'unicontacts.
+  compte d'OmniContacts.
 
 Covers:
 
@@ -67,7 +67,7 @@ Critères d'acceptation :
 
 - Étant donné un téléphone sans DAVx5 ni compte /e/OS synchronisant les
   contacts, quand une source CardDAV est synchronisée, alors ses contacts
-  apparaissent sous le seul compte d'unicontacts.
+  apparaissent sous le seul compte d'OmniContacts.
 
 Covers:
 
@@ -307,7 +307,7 @@ le système DOIT ouvrir une application de cartes du téléphone sur cette
 adresse, ou sur l'itinéraire qui y mène.
 
 Rationale:
-D-2026-12-15. L'application est celle que l'utilisateur choisit ; unicontacts
+D-2026-12-15. L'application est celle que l'utilisateur choisit ; OmniContacts
 ne transmet l'adresse à aucun service de lui-même.
 
 Critères d'acceptation :

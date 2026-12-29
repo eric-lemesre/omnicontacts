@@ -1,4 +1,4 @@
-# Exigences de unicontacts
+# Exigences d'OmniContacts
 
 Un fichier Markdown par domaine fonctionnel, exigences au format du modèle
 templates/fr/requirement.md (EARS, DOIT/DEVRAIT/PEUT, critères d'acceptation,

@@ -60,13 +60,13 @@ natif() {
     done
     # shellcheck disable=SC2086 — découpage voulu des options de cible.
     ANDROID_NDK_HOME="${_ndk}" CARGO_INCREMENTAL=0 cargo ndk ${_cibles} \
-        --platform "${MIN_SDK}" -o "${JNI}" build --locked --release -p unicontacts-ffi
+        --platform "${MIN_SDK}" -o "${JNI}" build --locked --release -p omnicontacts-ffi
 
     # Liaisons générées depuis la bibliothèque arm64 : ses métadonnées
     # UniFFI sont celles de toutes les cibles.
-    _lib="${JNI}/arm64-v8a/libunicontacts_ffi.so"
+    _lib="${JNI}/arm64-v8a/libomnicontacts_ffi.so"
     rm -rf "${LIAISONS}"
-    CARGO_INCREMENTAL=0 cargo run --locked --quiet -p unicontacts-ffi --bin uniffi-bindgen -- \
+    CARGO_INCREMENTAL=0 cargo run --locked --quiet -p omnicontacts-ffi --bin uniffi-bindgen -- \
         generate --library "${_lib}" --language kotlin --no-format --out-dir "${LIAISONS}"
 }
 

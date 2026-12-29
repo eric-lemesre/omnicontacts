@@ -1,18 +1,18 @@
 //! Tests d'intégration du connecteur contre un vrai serveur CardDAV,
 //! Radicale (ADR-0008). Lancés par `sh tools/radicale.sh test`, qui démarre
-//! le serveur et donne son URL dans `UNICONTACTS_RADICALE` ; ignorés par un
+//! le serveur et donne son URL dans `OMNICONTACTS_RADICALE` ; ignorés par un
 //! simple `cargo test`.
 
 use std::time::Duration;
 
-use unicontacts_carddav::{
+use omnicontacts_carddav::{
     Carnet, ClientCardDav, Compte, ErreurCardDav, MotDePasse, Precondition, Ressource, decouvrir,
     synchroniser,
 };
-use unicontacts_core::decisions::Nature;
-use unicontacts_core::referentiel::Referentiel;
-use unicontacts_core::vcard::Version;
-use unicontacts_core::{Champ, Fiche, FicheId, Horodatage, SourceId};
+use omnicontacts_core::decisions::Nature;
+use omnicontacts_core::referentiel::Referentiel;
+use omnicontacts_core::vcard::Version;
+use omnicontacts_core::{Champ, Fiche, FicheId, Horodatage, SourceId};
 use ureq::Agent;
 use ureq::http::Request;
 
@@ -29,8 +29,8 @@ struct Serveur {
 
 impl Serveur {
     fn nouveau() -> Result<Self, Box<dyn std::error::Error>> {
-        let base = std::env::var("UNICONTACTS_RADICALE")
-            .map_err(|_| "UNICONTACTS_RADICALE absent : lancer « sh tools/radicale.sh test »")?;
+        let base = std::env::var("OMNICONTACTS_RADICALE")
+            .map_err(|_| "OMNICONTACTS_RADICALE absent : lancer « sh tools/radicale.sh test »")?;
         let agent: Agent = Agent::config_builder()
             .http_status_as_error(false)
             .allow_non_standard_methods(true)
@@ -405,7 +405,7 @@ fn un_carnet_lu_par_propfind_puis_multiget_donne_des_fiches_liees_a_leur_uid_et_
 #[ignore = "requiert Radicale : sh tools/radicale.sh test"]
 fn le_serveur_et_les_identifiants_menent_au_carnet() -> Essai {
     let serveur = Serveur::nouveau()?;
-    let base = std::env::var("UNICONTACTS_RADICALE")?;
+    let base = std::env::var("OMNICONTACTS_RADICALE")?;
 
     let trouves = decouvrir(&base, UTILISATEUR, &MotDePasse::new("x"))?;
 

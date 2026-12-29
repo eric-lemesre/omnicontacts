@@ -1,4 +1,4 @@
-//! Cœur métier d'unicontacts.
+//! Cœur métier d'OmniContacts.
 //!
 //! Modèle de données, lecture et écriture vCard, fusion à trois voies, file
 //! de décisions, détection des doublons et stockage. Le crate ne dépend

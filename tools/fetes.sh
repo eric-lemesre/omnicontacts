@@ -33,7 +33,7 @@ regenerer() {
     brut="$(mktemp)"
     trap 'rm -f "${brut}"' EXIT
     curl --fail --silent --show-error --get \
-        --user-agent "unicontacts-fetes/1.0 (outil de generation)" \
+        --user-agent "omnicontacts-fetes/1.0 (outil de generation)" \
         --header "Accept: text/tab-separated-values" \
         --data-urlencode "query=${REQUETE}" \
         "${POINT}" > "${brut}"

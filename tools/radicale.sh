@@ -9,7 +9,7 @@
 # (mktemp) retiré à la sortie. Les tests d'intégration sont marqués #[ignore]
 # dans crates/carddav/tests/ : un simple « cargo test » les montre ignorés ;
 # ce script les lance avec --ignored, l'URL du serveur dans
-# UNICONTACTS_RADICALE.
+# OMNICONTACTS_RADICALE.
 #
 # Échoue — jamais ne passe sans rien tester (R3) — si Python ou son module
 # venv manque, si l'installation épinglée échoue, si Radicale ne répond pas
@@ -58,7 +58,9 @@ tester() {
     stockage="$(mktemp -d)"
     journal="${stockage}.journal"
     port="$(port_libre)"
-    "${ENV}/bin/radicale" \
+    # Par le module, non par bin/radicale : ce lanceur porte le chemin absolu
+    # de son installation, faux dès que le dépôt ou le cache change de dossier.
+    "${ENV}/bin/python" -m radicale \
         --storage-filesystem-folder "${stockage}/collections" \
         --server-hosts "127.0.0.1:${port}" \
         --auth-type none --rights-type owner_only \
@@ -80,8 +82,8 @@ tester() {
     done
     echo "Radicale ${VERSION} sur ${url}" >&2
 
-    UNICONTACTS_RADICALE="${url}" CARGO_INCREMENTAL=0 \
-        cargo test --locked -p unicontacts-carddav --test radicale -- --ignored
+    OMNICONTACTS_RADICALE="${url}" CARGO_INCREMENTAL=0 \
+        cargo test --locked -p omnicontacts-carddav --test radicale -- --ignored
 }
 
 case "${1:-}" in

@@ -19,7 +19,7 @@ un second carnet.
 
 ## Le compte d'OmniContacts figure parmi les comptes du téléphone
 
-`mtest~compte-unicontacts-visible~1`
+`mtest~compte-omnicontacts-visible~1`
 
 **Geste** — ouvrir l'application une première fois, dès la fin de son
 installation, puis Paramètres → Comptes (ou Mots de passe et comptes).
@@ -39,7 +39,7 @@ Covers:
 e-mail, même nom), synchroniser, puis ouvrir l'application Contacts du
 téléphone et chercher ce contact.
 
-**Critère** — un seul contact, rattaché au compte d'unicontacts, porte les
+**Critère** — un seul contact, rattaché au compte d'OmniContacts, porte les
 valeurs réunies des deux sources ; il n'est pas modifiable dans l'application
 Contacts (lecture seule pour le reste du téléphone).
 
@@ -56,7 +56,7 @@ identifiant, mot de passe d'application), lancer « Synchroniser », puis
 ouvrir l'application Contacts.
 
 **Critère** — les contacts du carnet apparaissent sous le seul compte
-d'unicontacts ; une fiche modifiée dans l'application est modifiée sur le
+d'OmniContacts ; une fiche modifiée dans l'application est modifiée sur le
 serveur (vérifié depuis l'interface web du carnet) au tour suivant.
 
 Covers:
@@ -97,7 +97,7 @@ Covers:
 
 **Geste** — avec deux carnets de test dont un contact commun, écran
 Sources, « Retirer… » sur le premier : choisir « Affecter à » l'autre
-carnet, donner à un contact l'exception « Retirer d'unicontacts » et à un
+carnet, donner à un contact l'exception « Retirer d'OmniContacts » et à un
 autre « Garder, sans serveur », toucher « Vérifier et retirer… », lire le
 récapitulatif, confirmer. Attendre la synchronisation, puis ouvrir Contacts
 et les deux carnets sur leur serveur.
@@ -152,7 +152,7 @@ Covers:
 `mtest~portrait-du-telephone-sur-l-appareil~1`
 
 **Geste** — sur un téléphone dont un autre compte a une photo pour un contact
-que porte aussi unicontacts, ouvrir la liste, puis la fiche de ce contact et
+que porte aussi OmniContacts, ouvrir la liste, puis la fiche de ce contact et
 celle d'une personne liée ; faire défiler vite la liste.
 
 **Critère** — la photo remplace l'initiale partout, nette sur la fiche ; un
@@ -241,7 +241,7 @@ Covers:
 
 **Geste** — ouvrir une décision de divergence depuis la liste.
 
-**Critère** — l'écran montre côte à côte la valeur d'unicontacts et celle de
+**Critère** — l'écran montre côte à côte la valeur d'OmniContacts et celle de
 la source, chacune avec son origine et sa date, ainsi que le dernier état
 synchronisé ; les choix proposés sont ceux de la décision (« garder les
 deux » seulement pour un champ multivalué).
@@ -304,7 +304,7 @@ Covers:
 `mtest~detection-messageries-sur-l-appareil~1`
 
 **Geste** — sur un téléphone où Signal (ou WhatsApp) est installé et
-connaît un contact, ouvrir la fiche de ce contact dans unicontacts.
+connaît un contact, ouvrir la fiche de ce contact dans OmniContacts.
 
 Toucher l'icône de Signal ; revenir, toucher le numéro, puis « Enregistrer ».
 
@@ -338,7 +338,7 @@ Covers:
 
 **Geste** — créer dans l'application Contacts du téléphone, hors de tout
 compte (« Téléphone » ou « Appareil »), deux contacts : l'un portant le même
-e-mail qu'une fiche existante, l'autre inconnu. Dans unicontacts, écran
+e-mail qu'une fiche existante, l'autre inconnu. Dans OmniContacts, écran
 Sources, toucher « Importer les contacts du téléphone », puis une seconde
 fois ; toucher enfin « Retirer les originaux importés », annuler, recommencer
 et confirmer.
@@ -347,7 +347,7 @@ et confirmer.
 et les deux contacts restent dans l'application Contacts ; le second import
 ne crée aucune fiche ; « Annuler » ne retire rien ; après confirmation, les
 deux contacts ont quitté le stockage local et les deux fiches demeurent dans
-unicontacts.
+OmniContacts.
 
 Covers:
 - req~import-stockage-local~1
@@ -358,7 +358,7 @@ Covers:
 
 **Geste** — avec une SIM portant au moins deux entrées (nom et numéro),
 toucher dans l'écran Sources « Ajouter la carte SIM », puis « Synchroniser
-maintenant ». Modifier dans unicontacts le numéro d'une fiche venue de la
+maintenant ». Modifier dans OmniContacts le numéro d'une fiche venue de la
 SIM, synchroniser à nouveau, puis consulter les entrées de la SIM
 (application Contacts → Importer depuis la SIM, sans importer).
 
@@ -391,7 +391,7 @@ Covers:
 Sources, « Ajouter ou reconnecter un compte Google » : saisir l'adresse du
 compte et l'identifiant client, toucher « Autoriser dans le navigateur »,
 accepter chez Google (« application non vérifiée » → continuer). Revenir à
-unicontacts, attendre la synchronisation. Modifier ensuite une fiche venue
+OmniContacts, attendre la synchronisation. Modifier ensuite une fiche venue
 de Google, synchroniser, et l'ouvrir sur contacts.google.com. Enfin,
 révoquer l'accès dans les réglages du compte Google et synchroniser.
 

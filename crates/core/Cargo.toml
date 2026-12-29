@@ -1,6 +1,6 @@
 [package]
-name = "unicontacts-core"
-description = "Cœur métier d'unicontacts : modèle de données, stockage, fusion, décisions"
+name = "omnicontacts-core"
+description = "Cœur métier d'OmniContacts : modèle de données, stockage, fusion, décisions"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

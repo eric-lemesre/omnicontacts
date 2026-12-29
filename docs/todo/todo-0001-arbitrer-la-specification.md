@@ -11,8 +11,7 @@ greffier).
 ## Reste à faire
 
 - Rien : arbitrage acté le 2026-11-14 (D-2026-11-07 à D-2026-11-09).
-  OQ-007 (nom définitif) reste ouverte, à trancher avant toute publication ;
-  elle est suivie dans `spec/open-questions.md`.
+  OQ-007 (nom définitif) est tranchée depuis : OmniContacts.
 
 ## Renvois
 

@@ -1,4 +1,4 @@
-// Projet Android d'unicontacts (ADR-0009) : greffons déclarés, appliqués par le module app.
+// Projet Android d'OmniContacts (ADR-0009) : greffons déclarés, appliqués par le module app.
 // [impl->req~compte-systeme-dedie~1]
 
 plugins {

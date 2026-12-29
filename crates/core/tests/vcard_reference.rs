@@ -2,8 +2,8 @@
 //! modification vers sa source est équivalente à l'originale, propriété par
 //! propriété.
 
-use unicontacts_core::vcard::{Carte, Propriete, lire};
-use unicontacts_core::{Fiche, Horodatage, SourceId};
+use omnicontacts_core::vcard::{Carte, Propriete, lire};
+use omnicontacts_core::{Fiche, Horodatage, SourceId};
 
 const JEUX: [(&str, &str); 3] = [
     ("reference-3.0.vcf", include_str!("vcard/reference-3.0.vcf")),

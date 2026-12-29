@@ -1,5 +1,5 @@
 [package]
-name = "unicontacts-fournisseurs"
+name = "omnicontacts-fournisseurs"
 description = "Photos publiques d'une personne, demandées aux services ouverts que l'utilisateur a activés"
 version.workspace = true
 edition.workspace = true

@@ -217,7 +217,7 @@ mod fichier {
         fn new() -> Self {
             Self(
                 std::env::temp_dir()
-                    .join(format!("unicontacts-essai-{}.sqlite", FicheId::nouveau())),
+                    .join(format!("omnicontacts-essai-{}.sqlite", FicheId::nouveau())),
             )
         }
     }

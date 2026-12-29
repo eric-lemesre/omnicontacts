@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
-use unicontacts_core::referentiel::Referentiel;
-use unicontacts_core::synchronisation::{CopieDistante, Ecriture, ErreurSynchronisation, Rapport};
-use unicontacts_core::vcard::lire;
-use unicontacts_core::{Horodatage, SourceId};
+use omnicontacts_core::referentiel::Referentiel;
+use omnicontacts_core::synchronisation::{CopieDistante, Ecriture, ErreurSynchronisation, Rapport};
+use omnicontacts_core::vcard::lire;
+use omnicontacts_core::{Horodatage, SourceId};
 
 use crate::{Carnet, ErreurCardDav, Precondition};
 
