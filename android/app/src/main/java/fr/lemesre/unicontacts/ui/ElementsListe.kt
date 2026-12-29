@@ -70,6 +70,10 @@ fun elementsListe(
     bloc("Mon profil", listOfNotNull(moi)) + bloc("Favoris", parNom(favoris)) + bloc("Proches", proches) +
         parInitiale(fiches.filter { it.id != moi?.id }).flatMap { (lettre, rangees) -> bloc(lettre, rangees) }
 
+/** Contacts montrés que l'on peut choisir : tous sauf sa propre fiche, à qui l'on n'écrit pas. */
+fun aChoisir(elements: List<ElementListe>, moi: String?): List<String> =
+    elements.filterIsInstance<ElementListe.Contact>().map { it.fiche.id }.filter { it != moi }.distinct()
+
 /** Place du titre de chaque initiale dans la liste à plat. */
 fun reperes(elements: List<ElementListe>): List<Pair<String, Int>> =
     elements.mapIndexedNotNull { place, element ->

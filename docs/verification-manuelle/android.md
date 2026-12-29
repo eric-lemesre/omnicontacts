@@ -560,3 +560,18 @@ propose les mêmes actions ; le réglage vaut aussitôt.
 
 Covers:
 - req~balayage~1
+
+## Écrire à un groupe
+
+`mtest~ecrire-a-un-groupe~1`
+
+**Geste** — filtrer la liste par un groupe d'au moins trois personnes dont une
+sans adresse ; appuyer longuement sur un contact, toucher « Tous », « E-mail »,
+puis recommencer avec « SMS ». Ne rien envoyer.
+
+**Critère** — la personne sans adresse est nommée ; l'e-mail s'ouvre avec les
+autres en copie cachée, le champ « À » vide ; le SMS s'ouvre avec tous les
+numéros, après l'avertissement ; « Retour » quitte la sélection.
+
+Covers:
+- req~ecrire-a-plusieurs~1

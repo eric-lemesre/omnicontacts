@@ -6,6 +6,7 @@ package fr.lemesre.unicontacts.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +24,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -292,7 +295,7 @@ fun Filet(debut: Dp = 20.dp) {
     HorizontalDivider(Modifier.padding(start = debut, end = MARGE_CONTENU))
 }
 
-/** Contact dans une liste : portrait, nom, précision facultative. */
+/** Contact dans une liste : portrait, nom, précision facultative ; [coche] : choisi ou non pendant une sélection. */
 @Composable
 fun LigneContact(
     id: String,
@@ -300,13 +303,22 @@ fun LigneContact(
     filet: Boolean,
     modifier: Modifier = Modifier,
     precision: String? = null,
-    onClick: () -> Unit,
+    coche: Boolean? = null,
+    onAppuiLong: (() -> Unit)? = null,
+    onClick: (() -> Unit)?,
 ) {
-    Column(modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    val toucher = when {
+        onClick == null -> Modifier
+        coche != null -> Modifier.toggleable(coche, role = Role.Checkbox) { onClick() }
+        else ->
+            Modifier.combinedClickable(onLongClickLabel = "Choisir".takeIf { onAppuiLong != null }, onLongClick = onAppuiLong, onClick = onClick)
+    }
+    Column(modifier.fillMaxWidth().then(toucher)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(start = 18.dp, end = MARGE_CONTENU, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            coche?.let { Checkbox(it, onCheckedChange = null, Modifier.padding(end = 16.dp)) }
             Portrait(id, nom, 36.dp)
             Column(Modifier.padding(start = 16.dp)) {
                 Text(nom.ifBlank { "(sans nom)" }, fontSize = 18.sp)
@@ -333,9 +345,10 @@ fun BoutonPilule(texte: String, onClick: () -> Unit) {
 
 /** Action de la barre du bas : icône et libellé. */
 @Composable
-fun RowScope.ActionBasse(icone: ImageVector, libelle: String, onClick: () -> Unit) {
+fun RowScope.ActionBasse(icone: ImageVector, libelle: String, actif: Boolean = true, onClick: () -> Unit) {
     Column(
-        Modifier.weight(1f).clip(FORME_BLOC).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
+        Modifier.weight(1f).clip(FORME_BLOC).clickable(enabled = actif, role = Role.Button, onClick = onClick)
+            .alpha(if (actif) 1f else 0.4f).padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icone, contentDescription = null, Modifier.size(24.dp))
