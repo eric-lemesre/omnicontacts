@@ -41,6 +41,10 @@
 | soldé | moyenne | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 1 | Régler le rappel d'une fiche disparue entre-temps arrêtait l'application | Corrigé |
 | soldé | moyenne | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 2 | Une alarme réglée tard le soir et livrée après minuit ne rappelait rien | Corrigé |
 | soldé | moyenne | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 3 | Une restauration ne reprogrammait pas les rappels et ne disait rien de l'autorisation | Corrigé |
+| soldé | moyenne | [2026-12-29-recontacter.md](2026-12-29-recontacter.md) | 1 | Appeler par un raccourci ou une notification ne notait pas l'échange | Corrigé |
+| soldé | moyenne | [2026-12-29-recontacter.md](2026-12-29-recontacter.md) | 2 | Écrire depuis une sélection ne notait rien | Corrigé |
+| soldé | moyenne | [2026-12-29-recontacter.md](2026-12-29-recontacter.md) | 3 | Au retour du composeur, la fiche montrait l'ancien échange | Corrigé |
+| soldé | moyenne | [2026-12-29-recontacter.md](2026-12-29-recontacter.md) | 4 | On pouvait se voir proposé à soi-même | Corrigé |
 | soldé | moyenne | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 4 | Annuler une restauration ne rendait pas les mots de passe des sources | Corrigé |
 | soldé | moyenne | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 5 | Une copie tronquée (processus tué, refus du fournisseur) comptait comme une sauvegarde | Corrigé |
 | soldé | moyenne | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 6 | `EcranSauvegarde.kt` : une rotation pendant une opération perdait son résultat et permettait d'en lancer une seconde | Corrigé |
@@ -77,6 +81,9 @@
 | soldé | basse | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 4 | `docs/verification-manuelle/android.md` attendait encore un compte « unicontacts » | Corrigé |
 | soldé | basse | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 4 | Fiche supprimée pendant le rappel : aucune notification | Corrigé |
 | soldé | basse | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 5 | Notification laissée jusqu'au lendemain, « aujourd'hui » devenu faux | Corrigé |
+| soldé | basse | [2026-12-29-recontacter.md](2026-12-29-recontacter.md) | 5 | Un report plus court que l'attente ne faisait rien | Corrigé |
+| soldé | basse | [2026-12-29-recontacter.md](2026-12-29-recontacter.md) | 6 | Après minuit, « Aujourd'hui » notait la veille | Corrigé |
+| soldé | basse | [2026-12-29-recontacter.md](2026-12-29-recontacter.md) | 7 | À la réunion de deux fiches, un vieux report survivait à un échange plus récent | Corrigé |
 | soldé | basse | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 8 | Une sauvegarde pendant une restauration pouvait réunir la nouvelle base et les anciens réglages | Corrigé |
 | soldé | basse | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 9 | Un fichier choisi démesuré, ou une mémoire insuffisante, arrêtait l'application | Corrigé |
 | soldé | basse | [2026-12-29-selection-multiple.md](2026-12-29-selection-multiple.md) | 3 | Des milliers de destinataires pouvaient arrêter l'application | Corrigé |

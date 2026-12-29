@@ -16,13 +16,13 @@ import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.util.Log
 import androidx.core.content.edit
-import androidx.core.net.toUri
 import fr.lemesre.unicontacts.R
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.canaux.ActionsCanaux
 import fr.lemesre.unicontacts.coeur.DateAVenirFfi
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.partage.Raccourci
+import fr.lemesre.unicontacts.partage.Relais
 import fr.lemesre.unicontacts.ui.ActivitePrincipale
 import fr.lemesre.unicontacts.ui.Geste
 import fr.lemesre.unicontacts.ui.canalDuGeste
@@ -165,10 +165,14 @@ object Rappels {
             // Réunie ou supprimée entre-temps : le rappel se fait sans ses boutons.
             return emptyList()
         }
-        return listOf(Geste.APPELER to Intent.ACTION_DIAL, Geste.ECRIRE to Intent.ACTION_SENDTO).mapNotNull { (geste, action) ->
+        return listOf(Geste.APPELER, Geste.ECRIRE).mapNotNull { geste ->
             val uri = canalDuGeste(fiche, geste)?.let { ActionsCanaux.uri(it.code, it.identifiant) } ?: return@mapNotNull null
-            val intention = Intent(action, uri.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val ouverture = PendingIntent.getActivity(app, 0, intention, PendingIntent.FLAG_IMMUTABLE)
+            val ouverture = PendingIntent.getActivity(
+                app,
+                0,
+                Relais.vers(app, id, uri),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
             Notification.Action.Builder(Icon.createWithResource(app, R.drawable.notification), geste.libelle, ouverture).build()
         }
     }

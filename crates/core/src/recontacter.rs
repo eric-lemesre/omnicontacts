@@ -4,6 +4,8 @@
 //! 1970, dans le calendrier du téléphone.
 // [impl->req~qui-recontacter~1]
 
+use std::cmp::Ordering;
+
 use crate::identifiants::FicheId;
 use crate::referentiel::Referentiel;
 use crate::suivi::FicheInconnue;
@@ -21,12 +23,16 @@ pub struct Cadence {
 
 impl Cadence {
     /// Cadence de deux fiches réunies : le premier rythme, l'échange le plus
-    /// récent.
+    /// récent et le report décidé depuis lui.
     pub(crate) fn reuni(self, autre: Self) -> Self {
         Self {
             rythme: self.rythme.or(autre.rythme),
             dernier: self.dernier.max(autre.dernier),
-            reporte_au: self.reporte_au.max(autre.reporte_au),
+            reporte_au: match self.dernier.cmp(&autre.dernier) {
+                Ordering::Greater => self.reporte_au,
+                Ordering::Less => autre.reporte_au,
+                Ordering::Equal => self.reporte_au.max(autre.reporte_au),
+            },
         }
     }
 
@@ -111,13 +117,13 @@ impl Referentiel {
         })
     }
 
-    /// Personnes suivies, de la plus en retard à la plus lointaine.
+    /// Personnes suivies, sauf soi, de la plus en retard à la plus lointaine.
     #[must_use]
     pub fn relances(&self, jour: i64) -> Vec<Relance> {
         let mut relances: Vec<Relance> = self
             .suivis
             .iter()
-            .filter(|(fiche, _)| self.fiches.contains_key(fiche))
+            .filter(|(fiche, _)| self.fiches.contains_key(fiche) && self.moi() != Some(**fiche))
             .filter_map(|(fiche, s)| {
                 Some(Relance {
                     fiche: *fiche,
@@ -216,6 +222,29 @@ mod tests {
         relu.sortir_de_la_corbeille(alix)?;
 
         assert_eq!((pendant, relu.suivi(alix).cadence), (0, avant));
+        Ok(())
+    }
+
+    #[test]
+    fn un_echange_recent_efface_le_report_de_l_autre_fiche() -> Essai {
+        let (mut referentiel, absorbee) = suivie(7)?;
+        let reunie = referentiel.ajouter(Fiche::nouvelle());
+        referentiel.regler_rythme(reunie, Some(7))?;
+        referentiel.noter_echange(reunie, Some(JOUR))?;
+        referentiel.differer(absorbee, JOUR + 30)?;
+
+        referentiel.rediriger_fiche(absorbee, reunie);
+
+        assert_eq!(referentiel.suivi(reunie).cadence.reporte_au, None);
+        Ok(())
+    }
+
+    #[test]
+    fn on_ne_se_recontacte_pas_soi_meme() -> Essai {
+        let (mut referentiel, alix) = suivie(7)?;
+        referentiel.designer_moi(Some(alix))?;
+
+        assert!(referentiel.relances(JOUR).is_empty());
         Ok(())
     }
 

@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.canaux.DetectionCanaux
 import fr.lemesre.unicontacts.canaux.LecteurMessageries
@@ -109,6 +110,11 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
         }
     }
     LaunchedEffect(id, app.synchronisations) { charger() }
+    // Au retour du composeur, l'échange vient d'être noté.
+    LifecycleResumeEffect(id) {
+        if (fiche?.rythme != null) portee.launch { charger() }
+        onPauseOrDispose {}
+    }
     var detectes by remember { mutableStateOf(emptyList<CanalFfi>()) }
     LaunchedEffect(fiche) {
         detectes = fiche?.let { lue ->

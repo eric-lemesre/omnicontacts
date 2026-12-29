@@ -50,7 +50,8 @@ fun avertissement(geste: Geste, destinataires: Destinataires): String? {
     return phrases.joinToString(" ").ifEmpty { null }
 }
 
-private data class Envoi(val geste: Geste, val destinataires: Destinataires, val avertissement: String) : Serializable
+private data class Envoi(val geste: Geste, val destinataires: Destinataires, val avertissement: String, val suivies: ArrayList<String>) :
+    Serializable
 
 /** Barre d'actions de la sélection. */
 @Composable
@@ -61,13 +62,18 @@ fun BarreSelection(app: UnicontactsApp, choisis: Set<String>, onFait: () -> Unit
 
     fun dire(texte: String) = Toast.makeText(contexte, texte, Toast.LENGTH_LONG).show()
 
-    fun ouvrir(geste: Geste, adresses: List<String>) {
+    fun ouvrir(geste: Geste, adresses: List<String>, suivies: List<String>) {
         val echec = if (geste == Geste.COURRIEL) {
             Destinataires.ecrireCourriel(contexte, adresses)
         } else {
             Destinataires.ecrireSms(contexte, adresses)
         }
-        if (echec == null) onFait() else dire(echec)
+        if (echec == null) {
+            suivies.forEach { noterEchange(app, it) }
+            onFait()
+        } else {
+            dire(echec)
+        }
     }
 
     fun ecrire(geste: Geste) {
@@ -76,11 +82,12 @@ fun BarreSelection(app: UnicontactsApp, choisis: Set<String>, onFait: () -> Unit
                 val fiches = horsInterface { choisis.map { app.coeur.fiche(it) } }
                 val destinataires = Destinataires.de(fiches) { canalDuGeste(it, geste) }
                 val avertissement = avertissement(geste, destinataires)
+                val suivies = fiches.filter { it.rythme != null && canalDuGeste(it, geste) != null }.map { it.id }
                 when {
                     destinataires.adresses.isEmpty() -> dire(geste.manque)
                     destinataires.adresses.size > DESTINATAIRES_MAX -> dire("Choisissez au plus $DESTINATAIRES_MAX destinataires")
-                    avertissement == null -> ouvrir(geste, destinataires.adresses)
-                    else -> attente = Envoi(geste, destinataires, avertissement)
+                    avertissement == null -> ouvrir(geste, destinataires.adresses, suivies)
+                    else -> attente = Envoi(geste, destinataires, avertissement, ArrayList(suivies))
                 }
             } catch (erreur: ErreurFfi) {
                 dire(erreur.message.orEmpty())
@@ -101,7 +108,7 @@ fun BarreSelection(app: UnicontactsApp, choisis: Set<String>, onFait: () -> Unit
             confirmButton = {
                 TextButton(onClick = {
                     attente = null
-                    ouvrir(envoi.geste, envoi.destinataires.adresses)
+                    ouvrir(envoi.geste, envoi.destinataires.adresses, envoi.suivies)
                 }) { Text("Continuer") }
             },
             dismissButton = { TextButton(onClick = { attente = null }) { Text("Annuler") } },

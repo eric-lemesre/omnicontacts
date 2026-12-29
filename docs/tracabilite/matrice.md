@@ -573,11 +573,12 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
-- Couvertures réelles (8) :
+- Couvertures réelles (9) :
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/partage/Relais.kt:3
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranRecontacter.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/RecontacterTest.kt:2
   - `impl` — crates/core/src/recontacter.rs:5
-  - `utest` — crates/core/src/recontacter.rs:137
+  - `utest` — crates/core/src/recontacter.rs:143
   - `impl` — crates/ffi/src/lib.rs:805
   - `impl` — crates/ffi/src/lib.rs:831
   - `impl` — crates/ffi/src/lib.rs:846
@@ -605,7 +606,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest
 - Couvertures réelles (10) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranFiche.kt:300
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranFiche.kt:306
   - `impl` — crates/core/src/champ.rs:127
   - `impl` — crates/core/src/fiche.rs:198
   - `impl` — crates/core/src/fiche.rs:240

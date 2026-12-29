@@ -67,13 +67,16 @@ fun detailRelance(relance: RelanceFfi, aujourdhui: LocalDate): String {
     return "$dernier · ${libelleRythme(relance.rythme).lowercase()}"
 }
 
+/** Note l'échange du jour ; sans effet si la personne n'est pas suivie. */
+fun noterEchange(app: UnicontactsApp, fiche: String) {
+    val jour = LocalDate.now().toEpochDay()
+    app.portee.launch { essayer(app) { app.coeur.noterEchange(fiche, jour) } }
+}
+
 /** Ouvre le canal d'une fiche et, si la personne est suivie, note l'échange ; rend le motif d'un échec, ou null. */
 fun joindre(app: UnicontactsApp, contexte: Context, fiche: FicheFfi, canal: CanalFfi): String? {
     val motif = ouvrirCanal(contexte, canal)
-    if (motif == null && fiche.rythme != null) {
-        val jour = LocalDate.now().toEpochDay()
-        app.portee.launch { essayer(app) { app.coeur.noterEchange(fiche.id, jour) } }
-    }
+    if (motif == null && fiche.rythme != null) noterEchange(app, fiche.id)
     return motif
 }
 
@@ -101,13 +104,16 @@ fun EcranRecontacter(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () ->
         val (jour, relances) = lues ?: return@Cadre
         val (dues, prochaines) = relances.partition { it.dansJours <= 0 }
         val actions = { relance: RelanceFfi ->
-            val report = { jours: Long -> agir { app.coeur.differer(relance.ficheId, LocalDate.now().toEpochDay() + jours) } }
+            // Un report plus court que l'attente en cours ne changerait rien.
+            val reports = listOf<Pair<String, Long>>("Reporter d'une semaine" to 7, "Reporter d'un mois" to 30)
+                .filter { (_, jours) -> jours > relance.dansJours }
+                .map { (libelle, jours) ->
+                    libelle to { agir { app.coeur.differer(relance.ficheId, LocalDate.now().toEpochDay() + jours) } }
+                }
             listOf<Pair<String, () -> Unit>>(
                 "Échange fait aujourd'hui" to { agir { app.coeur.noterEchange(relance.ficheId, LocalDate.now().toEpochDay()) } },
-                "Reporter d'une semaine" to { report(7) },
-                "Reporter d'un mois" to { report(30) },
                 "Ne plus suivre" to { agir { app.coeur.reglerRythme(relance.ficheId, null) } },
-            )
+            ) + reports
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             groupe("À recontacter", dues, jour, actions, ouvrir)
@@ -181,7 +187,7 @@ fun SectionLien(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> U
                 "Dernier échange",
                 fiche.dernierEchange?.let { ilYA(aujourdhui - it) } ?: "Aucun échange noté",
                 listOf<Pair<String, Long?>>("Aujourd'hui" to 0, "Hier" to 1, "Il y a une semaine" to 7, "Il y a un mois" to 30, "Oublier" to null)
-                    .map { (libelle, ecart) -> libelle to { agir { app.coeur.noterEchange(fiche.id, ecart?.let { aujourdhui - it }) } } },
+                    .map { (libelle, ecart) -> libelle to { agir { app.coeur.noterEchange(fiche.id, ecart?.let { LocalDate.now().toEpochDay() - it }) } } },
             )
         }
     }
