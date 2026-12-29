@@ -384,6 +384,20 @@ impl Carte {
         carte
     }
 
+    /// Carte à remettre à un tiers : les coordonnées et les dates de la fiche,
+    /// en vCard 3.0, que toutes les applications lisent. Ce qui n'appartient
+    /// qu'au propriétaire du carnet n'y figure pas : note, groupes, relations
+    /// et identifiant.
+    // [impl->req~partage-d-un-contact~1]
+    #[must_use]
+    pub fn a_partager(fiche: &Fiche) -> Self {
+        let mut carte = Self::reecrire(None, Version::V3, "", fiche);
+        carte
+            .proprietes
+            .retain(|p| !matches!(p.nom.as_str(), "UID" | "NOTE" | "CATEGORIES"));
+        carte
+    }
+
     fn uid_produit(uid: &str) -> Propriete {
         Propriete::nouvelle("UID", Vec::new(), uid.to_owned())
     }

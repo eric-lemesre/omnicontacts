@@ -66,6 +66,15 @@ object Icones {
                 "C20.5 19.5 19.3 20.5 18 20.5 C10 20 4 14 3.5 6 C3.5 4.7 4.5 3.5 6 3.5 Z",
         )
     }
+    /** Flèche qui tourne à droite. */
+    val Itineraire by lazy { icone("itineraire", "M6 20 V13 A4 4 0 0 1 10 9 H19 M14.5 4.5 L19 9 L14.5 13.5") }
+    val Partager by lazy {
+        icone(
+            "partager",
+            "M8.3 10.7 L15.2 6.8 M8.3 13.3 L15.2 17.2 M3.5 12 A2.5 2.5 0 1 0 8.5 12 A2.5 2.5 0 1 0 3.5 12 Z " +
+                "M15 5.5 A2.5 2.5 0 1 0 20 5.5 A2.5 2.5 0 1 0 15 5.5 Z M15 18.5 A2.5 2.5 0 1 0 20 18.5 A2.5 2.5 0 1 0 15 18.5 Z",
+        )
+    }
     val Message by lazy {
         icone("message", "M7 4.5 H17 A3.5 3.5 0 0 1 20.5 8 V13 A3.5 3.5 0 0 1 17 16.5 H11 L6.5 20 V16.5 A3.5 3.5 0 0 1 3.5 13 V8 A3.5 3.5 0 0 1 7 4.5 Z")
     }

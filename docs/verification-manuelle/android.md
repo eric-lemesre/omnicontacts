@@ -415,3 +415,46 @@ l'appareil de référence.
 | 2026-12-28 | émulateur Android 16 (API 36), un carnet Radicale de 50 contacts | 0.1.0 + correctifs à paraître | concluant : liste (profil, proches, initiales, index, filtre par groupe, position au retour), relations en portraits et retrait d'un lien, carte des décisions, consultation puis saisie, abandon, création, en clair, en sombre et en police 150 % |
 | 2026-12-28 | Fairphone 6, Android 16 (/e/OS), carte SIM de 15 entrées | 0.1.0 + correctifs à paraître | partiel : compte créé au premier lancement (arrêt corrigé) ; SIM lue en entier, noms et numéros identiques dans l'application Contacts (espace ajoutée par Android corrigée), carte inchangée après synchronisation ; reste à modifier un numéro et à vérifier que la carte le garde |
 | 2026-12-28 | émulateur Android 16 (API 36), Radicale à deux carnets, KeePassDX 4.6.3 | 0.1.0 + correctifs à paraître | concluant : carnet trouvé sans son adresse, choix entre deux carnets, remplissage par KeePassDX sans perte des autres champs, lecture seule par défaut, saisie gardée après rotation et après un mot de passe refusé |
+
+## Un contact se partage
+
+`mtest~partage-sur-l-appareil~1`
+
+**Geste** — sur une fiche fictive avec numéro, note et groupe, « Partager »
+en fichier vCard vers une autre application du téléphone, puis en texte.
+
+**Critère** — la feuille de partage d'Android s'ouvre ; l'application choisie
+lit le nom et le numéro ; ni la note ni le groupe n'y figurent.
+
+Covers:
+- req~partage-d-un-contact~1
+
+## Un raccourci d'accueil ouvre la fiche ou le composeur
+
+`mtest~raccourci-sur-l-appareil~1`
+
+**Geste** — sur une fiche, « Plus », « Ajouter à l'écran d'accueil » : ajouter
+« Ouvrir la fiche », puis « Appeler » ; toucher chaque raccourci depuis
+l'accueil, l'application fermée. Ajouter « Ouvrir la fiche » d'une autre
+personne ; toucher les deux raccourcis tour à tour, puis l'un d'eux pendant
+une saisie.
+
+**Critère** — le premier ouvre la fiche, « Retour » mène à la liste ; le
+second ouvre le composeur sur le numéro, sans appeler. Chaque raccourci montre
+sa propre fiche ; « Retour » rend la saisie en cours.
+
+Covers:
+- req~raccourci-d-accueil~1
+
+## Une adresse s'ouvre sur une carte
+
+`mtest~adresse-sur-une-carte-sur-l-appareil~1`
+
+**Geste** — sur une fiche qui a une adresse, toucher « carte », choisir une
+application, revenir ; toucher « itinéraire », choisir une application.
+
+**Critère** — la première montre le lieu ; la seconde propose un trajet vers
+lui.
+
+Covers:
+- req~adresse-sur-une-carte~1

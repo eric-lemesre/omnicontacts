@@ -5,6 +5,20 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.10.0] - 2026-12-29
+
+### Ajouté
+
+- Adresse d'une fiche ouverte sur une carte ou en itinéraire, dans l'application
+  de cartes du téléphone (D-2026-12-15).
+- Partage d'un contact en vCard ou en texte, sans note, groupes ni relations, et
+  raccourci d'un contact sur l'écran d'accueil (D-2026-12-14).
+
+### Corrigé
+
+- « Moyens préférés » devient un écran bâti comme « Modifier » : une liste pour
+  le travail, une pour le privé, avec icônes et types.
+
 ## [0.9.0] - 2026-12-29
 
 ### Ajouté
