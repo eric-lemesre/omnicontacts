@@ -5,6 +5,7 @@
 package fr.lemesre.unicontacts.ui
 
 import android.Manifest
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -65,6 +66,9 @@ private const val ESSAIS_COMPTE = 20
 private const val DELAI_COMPTE = 500L
 
 class ActivitePrincipale : ComponentActivity() {
+    /** Fiche demandée par un raccourci alors que l'application était déjà ouverte. */
+    private var demandee by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -72,9 +76,16 @@ class ActivitePrincipale : ComponentActivity() {
         setContent {
             ThemeUnicontacts {
                 DemandePermissions()
-                CompositionLocalProvider(LocalApplication provides app) { Navigation(app, intent.getStringExtra(Raccourci.FICHE)) }
+                CompositionLocalProvider(LocalApplication provides app) {
+                    Navigation(app, intent.getStringExtra(Raccourci.FICHE), demandee) { demandee = null }
+                }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(Raccourci.FICHE)?.let { demandee = it }
     }
 
     /**
@@ -103,13 +114,22 @@ private fun DemandePermissions() {
     }
 }
 
-/** Pile d'écrans ; [fiche] : celle qu'un raccourci demande d'ouvrir. */
+/**
+ * Pile d'écrans ; [fiche] : celle qu'un raccourci ouvre au démarrage ;
+ * [demandee] : celle qu'il demande ensuite, posée sur la pile pour garder
+ * dessous une saisie en cours.
+ */
 @Composable
-private fun Navigation(app: UnicontactsApp, fiche: String?) {
+private fun Navigation(app: UnicontactsApp, fiche: String?, demandee: String?, onDemandeSuivie: () -> Unit) {
     var pile by rememberSaveable { mutableStateOf(listOfNotNull(Visite(0, Ecran.Liste), fiche?.let { Visite(1, Ecran.Fiche(it)) })) }
     var visites by rememberSaveable { mutableIntStateOf(2) }
     val visiter = { ecran: Ecran -> Visite(visites++, ecran) }
     val ouvrir: (Ecran) -> Unit = { pile = pile + visiter(it) }
+    LaunchedEffect(demandee) {
+        if (demandee == null) return@LaunchedEffect
+        if (pile.last().ecran != Ecran.Fiche(demandee)) ouvrir(Ecran.Fiche(demandee))
+        onDemandeSuivie()
+    }
     // Chaque écran de la pile garde son état : la liste se retrouve où on l'a laissée.
     val etats = rememberSaveableStateHolder()
     val quitter = {
