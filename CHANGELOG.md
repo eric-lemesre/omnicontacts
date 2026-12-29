@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.2.0] - 2026-12-29
+
 ### Ajouté
 
 - Fichiers repris d'alm-forge déclarés dans `tools/gabarit.txt` et vérifiés
