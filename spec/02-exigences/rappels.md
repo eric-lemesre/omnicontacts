@@ -106,7 +106,8 @@ et, si l'année est connue, son signe chinois.
 Rationale:
 D-2026-12-20. Le signe astrologique suit les bornes d'usage, à un jour près
 selon l'année. L'année chinoise commence entre fin janvier et fin février :
-une table des nouvel an, de 1900 à 2100, donne le signe exact. Tout se calcule
+une table des nouvel an, de 1900 à 2100, contrôlée sur celles de
+l'Observatoire de Hong Kong, donne le signe exact. Tout se calcule
 sur le téléphone.
 
 Critères d'acceptation :

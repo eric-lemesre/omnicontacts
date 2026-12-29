@@ -562,12 +562,12 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (6) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranAVenir.kt:156
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranAVenir.kt:169
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:87
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranRappels.kt:141
-  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/AVenirTest.kt:38
+  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/AVenirTest.kt:45
   - `impl` — crates/core/src/signes.rs:3
-  - `utest` — crates/core/src/signes.rs:89
+  - `utest` — crates/core/src/signes.rs:91
 
 ### spec/02-exigences/referentiel.md
 

@@ -30,8 +30,10 @@ const ANIMAUX: [&str; 12] = [
 /// Première année de [`NOUVEL_AN`].
 const DEBUT_TABLE: i32 = 1900;
 
-/// Rang dans l'année, à partir de 1, du nouvel an chinois de 1900 à 2100,
-/// calculé une fois avec le calendrier chinois d'ICU 78.
+/// Rang dans l'année, à partir de 1, du nouvel an chinois de 1900 à 2100.
+/// De 1901 à 2100, conforme aux tables de l'Observatoire de Hong Kong ; un
+/// calcul seul (ICU) se trompe d'un jour en 1954, 2027 et 2030, où la nouvelle
+/// lune tombe à quelques minutes de minuit.
 #[rustfmt::skip]
 const NOUVEL_AN: [u8; 201] = [
     31, 50, 39, 29, 47, 35, 25, 44, 33, 22,
@@ -39,15 +41,15 @@ const NOUVEL_AN: [u8; 201] = [
     51, 39, 28, 47, 36, 24, 44, 33, 23, 41,
     30, 48, 37, 26, 45, 35, 24, 42, 31, 50,
     39, 27, 46, 36, 25, 44, 33, 22, 41, 29,
-    48, 37, 27, 45, 35, 24, 43, 31, 49, 39,
+    48, 37, 27, 45, 34, 24, 43, 31, 49, 39,
     28, 46, 36, 25, 44, 33, 21, 40, 30, 48,
     37, 27, 46, 34, 23, 42, 31, 49, 38, 28,
     47, 36, 25, 44, 33, 51, 40, 29, 48, 37,
     27, 46, 35, 23, 41, 31, 50, 38, 28, 47,
     36, 24, 43, 32, 22, 40, 29, 49, 38, 26,
     45, 34, 23, 41, 31, 50, 39, 28, 47, 36,
-    25, 43, 32, 22, 41, 29, 48, 38, 26, 44,
-    33, 23, 42, 31, 50, 39, 28, 46, 35, 24,
+    25, 43, 32, 22, 41, 29, 48, 37, 26, 44,
+    34, 23, 42, 31, 50, 39, 28, 46, 35, 24,
     43, 32, 22, 41, 30, 48, 37, 26, 45, 33,
     23, 42, 32, 50, 39, 28, 46, 35, 24, 43,
     33, 21, 40, 29, 48, 36, 26, 45, 34, 23,
@@ -72,7 +74,7 @@ pub fn astrologique(date: Date) -> Option<&'static str> {
 /// le nouvel an chinois, le signe est celui de l'année précédente.
 #[must_use]
 pub fn chinois(date: Date) -> Option<&'static str> {
-    let rang = usize::try_from(date.annee? - DEBUT_TABLE).ok()?;
+    let rang = usize::try_from(date.annee?.checked_sub(DEBUT_TABLE)?).ok()?;
     let nouvel_an = *NOUVEL_AN.get(rang)?;
     let avant = match date.mois {
         1 => date.jour < nouvel_an,
@@ -130,6 +132,29 @@ mod tests {
             lus,
             ["Coq", "Chien", "Rat", "Bœuf", "Lapin", "Dragon"].map(Some)
         );
+    }
+
+    #[test]
+    fn une_nouvelle_lune_proche_de_minuit_suit_le_calendrier_officiel() {
+        let lus = [
+            "1954-02-02",
+            "1954-02-03",
+            "2027-02-05",
+            "2027-02-06",
+            "2030-02-02",
+            "2030-02-03",
+        ]
+        .map(|t| signes(t).1);
+
+        assert_eq!(
+            lus,
+            ["Serpent", "Cheval", "Cheval", "Chèvre", "Coq", "Chien"].map(Some)
+        );
+    }
+
+    #[test]
+    fn une_annee_absurde_n_a_pas_de_signe_chinois() {
+        assert_eq!(signes("1/1/-2147483648").1, None);
     }
 
     #[test]

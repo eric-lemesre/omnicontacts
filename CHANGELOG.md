@@ -5,12 +5,15 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
-## [0.22.0] - 2026-12-29
-
 ### Ajouté
 
 - Signe astrologique et signe chinois des dates de naissance, sur la fiche et
   dans « Dates à venir », masquables (`req~signes-de-naissance~1`).
+
+## [0.22.0] - 2026-12-29
+
+### Ajouté
+
 - « Dates à venir » : portrait, jour de la semaine et âge ; tri par date, âge ou
   nom, recherche, et masquage des personnes enlevées des rappels
   (`req~a-venir-triee-et-cherchee~1`).
