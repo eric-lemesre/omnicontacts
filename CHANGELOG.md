@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.24.0] - 2026-12-29
+
 ### Ajouté
 
 - « Qui recontacter ? » : un rythme par personne, le dernier échange noté à la
