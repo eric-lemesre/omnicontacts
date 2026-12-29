@@ -1,9 +1,10 @@
 //! Ce que l'utilisateur retient d'une fiche pour lui-même : favori, exception
-//! aux rappels. Donnée du
-//! seul référentiel, qu'aucune source ne porte.
+//! aux rappels, rythme des échanges. Donnée du seul référentiel, qu'aucune
+//! source ne porte.
 
 use crate::identifiants::FicheId;
 use crate::rappels::Rappel;
+use crate::recontacter::Cadence;
 use crate::referentiel::Referentiel;
 
 /// Suivi d'une fiche.
@@ -13,6 +14,8 @@ pub struct Suivi {
     pub favori: bool,
     /// Exception aux rappels.
     pub rappel: Rappel,
+    /// Rythme voulu et dernier échange.
+    pub cadence: Cadence,
 }
 
 impl Suivi {
@@ -26,6 +29,7 @@ impl Suivi {
             } else {
                 self.rappel
             },
+            cadence: self.cadence.reuni(autre.cadence),
         }
     }
 }

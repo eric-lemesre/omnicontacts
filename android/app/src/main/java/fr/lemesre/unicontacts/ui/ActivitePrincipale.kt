@@ -50,6 +50,7 @@ sealed interface Ecran : Serializable {
     data object Noms : Ecran
     data object Gestes : Ecran
     data object Rappels : Ecran
+    data object Recontacter : Ecran
     data object Sauvegarde : Ecran
     data object Corbeille : Ecran
     data object AjoutCarnet : Ecran
@@ -194,6 +195,7 @@ private fun Affichage(app: UnicontactsApp, ecran: Ecran, ouvrir: (Ecran) -> Unit
         Ecran.Noms -> EcranNoms(app, retour)
         Ecran.Gestes -> EcranGestes(app, retour)
         Ecran.Rappels -> EcranRappels(app, retour)
+        Ecran.Recontacter -> EcranRecontacter(app, ouvrir, retour)
         Ecran.Sauvegarde -> EcranSauvegarde(app, retour)
         Ecran.Corbeille -> EcranCorbeille(app, retour)
         Ecran.Sources -> EcranSources(app, ouvrir, retour)

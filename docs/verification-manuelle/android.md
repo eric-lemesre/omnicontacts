@@ -637,3 +637,17 @@ disparaissent des deux écrans.
 
 Covers:
 - req~signes-de-naissance~1
+
+## Une personne à recontacter est proposée
+
+`mtest~qui-recontacter~1`
+
+**Geste** — sur une fiche fictive, « Garder le contact » : rythme d'un mois,
+dernier échange il y a un mois ; ouvrir « Qui recontacter ? » ; reporter d'une
+semaine ; puis, depuis la fiche, ouvrir un SMS sans l'envoyer et revenir.
+
+**Critère** — la personne est à recontacter, puis plus tard ; après le SMS, le
+dernier échange est « aujourd'hui » ; aucune autorisation n'est demandée.
+
+Covers:
+- req~qui-recontacter~1

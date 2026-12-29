@@ -179,6 +179,12 @@ pub struct FicheFfi {
     pub favori: bool,
     /// Exception aux rappels.
     pub rappel: RappelFfi,
+    /// Jours voulus entre deux échanges, si la personne est suivie.
+    #[uniffi(default = None)]
+    pub rythme: Option<u32>,
+    /// Jour du dernier échange noté, compté depuis le 1er janvier 1970.
+    #[uniffi(default = None)]
+    pub dernier_echange: Option<i64>,
     /// Groupes de la fiche, par leur chemin.
     pub groupes: Vec<String>,
     /// Dates de la fiche, naissance comprise.
@@ -321,6 +327,21 @@ pub struct DateAVenirFfi {
     pub annees: Option<u32>,
     /// Exception de la fiche aux rappels.
     pub rappel: RappelFfi,
+}
+
+/// Personne suivie, avec l'échéance du prochain échange.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RelanceFfi {
+    /// Fiche concernée.
+    pub fiche_id: String,
+    /// Nom de la fiche.
+    pub nom: String,
+    /// Jours voulus entre deux échanges.
+    pub rythme: u32,
+    /// Jour du dernier échange noté, compté depuis le 1er janvier 1970.
+    pub dernier_echange: Option<i64>,
+    /// Jours d'ici le prochain échange voulu ; négatif : en retard.
+    pub dans_jours: i64,
 }
 
 /// Date traduite.
@@ -843,6 +864,7 @@ pub(crate) fn fiche(
 ) -> FicheFfi {
     let sources = referentiel.sources();
     let canaux_propres = referentiel.canaux_de(fiche.id());
+    let suivi = referentiel.suivi(fiche.id());
     FicheFfi {
         id: fiche.id().to_string(),
         nom: nom(fiche, affichage),
@@ -878,7 +900,9 @@ pub(crate) fn fiche(
             .collect(),
         est_moi: referentiel.moi() == Some(fiche.id()),
         favori: referentiel.suivi(fiche.id()).favori,
-        rappel: referentiel.suivi(fiche.id()).rappel.into(),
+        rappel: suivi.rappel.into(),
+        rythme: suivi.cadence.rythme,
+        dernier_echange: suivi.cadence.dernier,
         groupes: fiche.textes(Champ::Groupes),
         dates: referentiel.dates(fiche.id()).iter().map(date).collect(),
         canaux: canaux(fiche, referentiel),

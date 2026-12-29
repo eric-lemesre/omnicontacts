@@ -15,3 +15,4 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | `req~exception-de-rappel~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Rappel` au suivi de la fiche, schéma 7, `LigneRappel` ; `mtest~rappel-du-jour~1` |
 | `req~a-venir-triee-et-cherchee~1` | écart | réalisée, vérification sur l'appareil à exécuter : `EcranAVenir.kt` (tri, masquage, jour fêté) ; `mtest~dates-a-venir-triees~1` |
 | `req~signes-de-naissance~1` | écart | réalisée, vérification sur l'appareil à exécuter : `signes.rs` (bornes d'usage, table des nouvel an), `SectionDates`, `EcranAVenir.kt` ; `mtest~signes-de-naissance~1` |
+| `req~qui-recontacter~1` | écart | réalisée, vérification sur l'appareil à exécuter : `recontacter.rs` (échéance, report), schéma 8, `EcranRecontacter.kt` ; `mtest~qui-recontacter~1` |

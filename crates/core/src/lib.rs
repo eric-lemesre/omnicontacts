@@ -21,6 +21,7 @@ pub mod import;
 pub mod noms;
 pub mod normalisation;
 pub mod rappels;
+pub mod recontacter;
 pub mod referentiel;
 pub mod reglages;
 pub mod relations;

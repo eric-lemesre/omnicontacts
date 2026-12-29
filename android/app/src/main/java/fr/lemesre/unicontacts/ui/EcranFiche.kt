@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.canaux.DetectionCanaux
 import fr.lemesre.unicontacts.canaux.LecteurMessageries
@@ -109,6 +110,11 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
         }
     }
     LaunchedEffect(id, app.synchronisations) { charger() }
+    // Au retour du composeur, l'échange vient d'être noté.
+    LifecycleResumeEffect(id) {
+        if (fiche?.rythme != null) portee.launch { charger() }
+        onPauseOrDispose {}
+    }
     var detectes by remember { mutableStateOf(emptyList<CanalFfi>()) }
     LaunchedEffect(fiche) {
         detectes = fiche?.let { lue ->
@@ -203,7 +209,7 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
-                        rapides.forEach { canal -> BoutonCanal(canal, 44.dp) { message = ouvrirCanal(contexte, canal) } }
+                        rapides.forEach { canal -> BoutonCanal(canal, 44.dp) { message = joindre(app, contexte, lue, canal) } }
                     }
                 }
             }
@@ -212,6 +218,7 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
             SectionInformations(lue) { message = it }
             SectionGroupes(app, lue, recharger = { charger() })
             SectionDates(app, lue, recharger = { charger() })
+            if (!lue.estMoi) SectionLien(app, lue, recharger = { charger() })
             BoutonPilule("Sources et origine des valeurs") { origines = true }
         }
     }

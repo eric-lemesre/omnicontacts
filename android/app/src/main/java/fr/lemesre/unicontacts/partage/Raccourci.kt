@@ -94,9 +94,7 @@ object Raccourci {
 
     private fun intention(contexte: Context, fiche: String, canal: CanalFfi?): Intent? = when (canal) {
         null -> ouvrirFiche(contexte, fiche)
-        else -> ActionsCanaux.uri(canal.code, canal.identifiant)?.let {
-            Intent(if (canal.code == "appel") Intent.ACTION_DIAL else Intent.ACTION_SENDTO, it.toUri())
-        }
+        else -> ActionsCanaux.uri(canal.code, canal.identifiant)?.let { Relais.vers(contexte, fiche, it) }
     }
 
     /** Photo de la fiche, à défaut son initiale, sur sa teinte. */

@@ -123,6 +123,7 @@ fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
                     "Filtrer" to { ouvrir(Ecran.Recherche(filtrer = true)) },
                     "Groupes" to { ouvrir(Ecran.Groupes) },
                     "Dates à venir" to { ouvrir(Ecran.AVenir) },
+                    "Qui recontacter ?" to { ouvrir(Ecran.Recontacter) },
                     (if (decisions > 0u) "Décisions ($decisions)" else "Décisions") to { ouvrir(Ecran.Decisions) },
                     "Rappels d'anniversaire" to { ouvrir(Ecran.Rappels) },
                     "Affichage des noms" to { ouvrir(Ecran.Noms) },
@@ -163,8 +164,9 @@ private fun ListeContacts(
     fun agir(id: String, geste: Geste) {
         portee.launch {
             val motif = try {
-                val canal = canalDuGeste(horsInterface { app.coeur.fiche(id) }, geste)
-                if (canal == null) geste.manque else ouvrirCanal(contexte, canal)
+                val fiche = horsInterface { app.coeur.fiche(id) }
+                val canal = canalDuGeste(fiche, geste)
+                if (canal == null) geste.manque else joindre(app, contexte, fiche, canal)
             } catch (erreur: ErreurFfi) {
                 erreur.message
             }
