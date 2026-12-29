@@ -19,7 +19,7 @@ use rusqlite::{
 
 use crate::canaux::{Canal, TypeCanal};
 use crate::champ::{Champ, Origine, Provenance, Valeur};
-use crate::corbeille::FicheSupprimee;
+use crate::corbeille::{FicheSupprimee, Reliure};
 use crate::decisions::{
     Action, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut, Versions,
 };
@@ -189,6 +189,14 @@ CREATE TABLE relations_perdues (
     date     INTEGER NOT NULL,
     PRIMARY KEY (fiche_id, rang)
 ) STRICT;
+CREATE TABLE reliures_perdues (
+    fiche_id  TEXT NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
+    porteuse  TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    rendu     TEXT NOT NULL,
+    texte     TEXT NOT NULL,
+    PRIMARY KEY (fiche_id, porteuse, source_id, rendu)
+) STRICT;
 ";
 
 /// Erreur de stockage.
@@ -346,7 +354,8 @@ impl Stockage {
 
 fn vider(transaction: &Transaction<'_>) -> Resultat<()> {
     transaction.execute_batch(
-        "DELETE FROM relations_perdues;
+        "DELETE FROM reliures_perdues;
+         DELETE FROM relations_perdues;
          DELETE FROM classements;
          DELETE FROM notes_canaux;
          DELETE FROM canaux;
@@ -496,7 +505,21 @@ fn ecrire_relations_perdues(
         "INSERT INTO relations_perdues (fiche_id, rang, porteuse, texte, types, origine, date)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
     )?;
+    // Deux porteuses réunies peuvent donner deux fois le même rattachement.
+    let mut reliure = transaction.prepare_cached(
+        "INSERT OR IGNORE INTO reliures_perdues (fiche_id, porteuse, source_id, rendu, texte)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+    )?;
     for (id, jetee) in &referentiel.corbeille {
+        for r in &jetee.reliures {
+            reliure.execute(params![
+                id.to_string(),
+                r.porteuse.to_string(),
+                r.source.to_string(),
+                r.rendu,
+                r.texte
+            ])?;
+        }
         for (rang, (porteuse, v)) in jetee.entrantes.iter().enumerate() {
             let origine = match v.provenance.origine {
                 Origine::Referentiel => None,
@@ -962,6 +985,7 @@ fn lire_corbeille(connexion: &Connection, referentiel: &mut Referentiel) -> Resu
                 canaux: referentiel.canaux.remove(&id),
                 moi,
                 entrantes: Vec::new(),
+                reliures: Vec::new(),
                 le: Horodatage::depuis_millis(le),
             };
             referentiel.corbeille.insert(id, jetee);
@@ -998,6 +1022,31 @@ fn lire_corbeille(connexion: &Connection, referentiel: &mut Referentiel) -> Resu
                 identifiant(&porteuse, "relations_perdues.porteuse")?,
                 valeur,
             ));
+        }
+    }
+    let mut requete = connexion.prepare(
+        "SELECT fiche_id, porteuse, source_id, rendu, texte FROM reliures_perdues
+         ORDER BY fiche_id, porteuse, source_id, rendu",
+    )?;
+    let lignes = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, String>(1)?,
+            l.get::<_, String>(2)?,
+            l.get::<_, String>(3)?,
+            l.get::<_, String>(4)?,
+        ))
+    })?;
+    for ligne in lignes {
+        let (fiche, porteuse, source, rendu, texte) = ligne?;
+        let fiche: FicheId = identifiant(&fiche, "reliures_perdues.fiche_id")?;
+        if let Some(jetee) = referentiel.corbeille.get_mut(&fiche) {
+            jetee.reliures.push(Reliure {
+                porteuse: identifiant(&porteuse, "reliures_perdues.porteuse")?,
+                source: identifiant(&source, "reliures_perdues.source_id")?,
+                rendu,
+                texte,
+            });
         }
     }
     Ok(())

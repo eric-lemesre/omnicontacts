@@ -4,7 +4,7 @@
 use crate::canaux::CanauxDeFiche;
 use crate::champ::{Champ, Valeur};
 use crate::fiche::Fiche;
-use crate::identifiants::FicheId;
+use crate::identifiants::{FicheId, SourceId};
 use crate::referentiel::Referentiel;
 use crate::relations::Relation;
 use crate::temps::Horodatage;
@@ -21,6 +21,8 @@ pub struct FicheSupprimee {
     pub(crate) moi: bool,
     /// Relations d'autres fiches qui la désignaient, avec leur porteuse.
     pub(crate) entrantes: Vec<(FicheId, Valeur)>,
+    /// Relations écrites par un nom dans une source, et rattachées à elle.
+    pub(crate) reliures: Vec<Reliure>,
     pub(crate) le: Horodatage,
 }
 
@@ -42,6 +44,17 @@ impl FicheSupprimee {
     pub const fn expire_le(&self) -> Horodatage {
         Horodatage::depuis_millis(self.le.millis().saturating_add(DUREE))
     }
+}
+
+/// Rattachement d'une relation écrite dans la copie d'une fiche.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Reliure {
+    pub(crate) porteuse: FicheId,
+    pub(crate) source: SourceId,
+    /// Relation telle que la copie l'écrit.
+    pub(crate) rendu: String,
+    /// Relation qu'elle désigne.
+    pub(crate) texte: String,
 }
 
 /// Aucune fiche de cet identifiant dans la corbeille.
@@ -71,6 +84,21 @@ impl Referentiel {
             .filter(|(_, v)| designe(v, id))
             .map(|(porteuse, v)| (porteuse, v.clone()))
             .collect();
+        let mut reliures = Vec::new();
+        for porteuse in self.fiches.values() {
+            for lien in porteuse.liens() {
+                let designees = lien
+                    .memoire
+                    .iter()
+                    .filter(|(_, t)| Relation::depuis_texte(t).is_some_and(|r| r.fiche == id));
+                reliures.extend(designees.map(|(rendu, texte)| Reliure {
+                    porteuse: porteuse.id(),
+                    source: lien.source,
+                    rendu: rendu.clone(),
+                    texte: texte.clone(),
+                }));
+            }
+        }
         // Une copie n'appartient qu'à une fiche : la dernière jetée la garde.
         for lien in fiche.liens() {
             for ancienne in self.corbeille.values_mut() {
@@ -87,6 +115,7 @@ impl Referentiel {
             canaux: self.canaux.get(&id).cloned(),
             moi: self.moi == Some(id),
             entrantes,
+            reliures,
             le,
             fiche,
         };
@@ -97,9 +126,10 @@ impl Referentiel {
     /// identifiant.
     ///
     /// Une suppression qui n'est pas encore partie vers une source est
-    /// annulée ; une copie laissée sur une source se relie ; une copie déjà
-    /// supprimée y est recréée si la source s'écrit, sinon la fiche s'en
-    /// détache. Les relations reviennent avec les fiches qui existent
+    /// annulée. Rien ne dit si une copie existe encore : la synchronisation
+    /// suivante la relie si elle est là, la recrée sinon, sans jamais y voir
+    /// une nouvelle suppression. Une copie reprise par une autre fiche, ou
+    /// d'une source retirée, est laissée. Les relations reviennent avec les fiches qui existent
     /// encore, ou attendent dans la corbeille avec les autres.
     ///
     /// # Errors
@@ -120,15 +150,11 @@ impl Referentiel {
                 .any(|f| f.lien(lien.source).is_some_and(|l| l.uid == lien.uid));
             if reprise || self.sources.source(lien.source).is_none() {
                 fiche.detacher(lien.source);
-            } else if self.a_supprimer.remove(&copie) || self.ignorees.remove(&copie) {
-                // La copie est toujours sur la source : le lien reprend.
-            } else if self.sources.ecrit_vers(lien.source) {
-                lien.etag = None;
-                lien.base.clear();
+            } else {
+                self.a_supprimer.remove(&copie);
+                self.ignorees.remove(&copie);
                 lien.a_restaurer = true;
                 fiche.lier(lien);
-            } else {
-                fiche.detacher(lien.source);
             }
         }
 
@@ -161,6 +187,9 @@ impl Referentiel {
                 porteuse.definir_multivalue(Champ::Relation, valeurs);
             }
         }
+        for reliure in &jetee.reliures {
+            self.rattacher(reliure);
+        }
         if let Some(canaux) = jetee.canaux {
             self.canaux.insert(id, canaux);
         }
@@ -168,6 +197,12 @@ impl Referentiel {
             self.moi = Some(id);
         }
         Ok(())
+    }
+
+    /// Fiches en place et fiches de la corbeille.
+    pub(crate) fn toutes_mut(&mut self) -> impl Iterator<Item = &mut Fiche> {
+        let jetees = self.corbeille.values_mut().map(|j| &mut j.fiche);
+        self.fiches.values_mut().chain(jetees)
     }
 
     /// Retire définitivement une fiche de la corbeille.

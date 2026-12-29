@@ -136,8 +136,7 @@ impl Referentiel {
     /// contacts, comme les rangs d'une SIM lue sur un autre téléphone.
     // [impl->req~restauration-sur-un-autre-appareil~1]
     pub fn oublier_copies(&mut self, source: SourceId) {
-        let jetees = self.corbeille.values_mut().map(|j| &mut j.fiche);
-        for fiche in self.fiches.values_mut().chain(jetees) {
+        for fiche in self.toutes_mut() {
             fiche.detacher(source);
         }
         for decision in self

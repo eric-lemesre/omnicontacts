@@ -97,6 +97,15 @@ impl Etat {
             ErreurFfi::Stockage(e.to_string())
         })
     }
+
+    /// Efface de la corbeille les fiches dont la garde est échue.
+    // [impl->req~corbeille-de-trente-jours~1]
+    fn purger(&mut self) -> Result<(), ErreurFfi> {
+        if self.referentiel.purger_corbeille(Horodatage::maintenant()) > 0 {
+            self.enregistrer()?;
+        }
+        Ok(())
+    }
 }
 
 /// Le cœur d'unicontacts, ouvert sur sa base.
@@ -178,12 +187,14 @@ impl Coeur {
         let referentiel = stockage
             .charger()
             .map_err(|e| ErreurFfi::Stockage(e.to_string()))?;
+        let mut etat = Etat {
+            referentiel,
+            stockage,
+            noms: ReglageNoms::default(),
+        };
+        etat.purger()?;
         Ok(Arc::new(Self {
-            etat: Mutex::new(Etat {
-                referentiel,
-                stockage,
-                noms: ReglageNoms::default(),
-            }),
+            etat: Mutex::new(etat),
         }))
     }
 
@@ -196,9 +207,7 @@ impl Coeur {
     // [impl->req~corbeille-de-trente-jours~1]
     pub fn corbeille(&self) -> Result<Vec<FicheSupprimeeFfi>, ErreurFfi> {
         let mut etat = self.verrou()?;
-        if etat.referentiel.purger_corbeille(Horodatage::maintenant()) > 0 {
-            etat.enregistrer()?;
-        }
+        etat.purger()?;
         Ok(etat
             .referentiel
             .corbeille()
@@ -262,8 +271,9 @@ impl Coeur {
     /// [`ErreurFfi::Stockage`] si le fichier existe déjà ou ne s'écrit pas.
     // [impl->req~sauvegarde-chiffree~1]
     pub fn copier_base(&self, chemin: String) -> Result<(), ErreurFfi> {
-        self.verrou()?
-            .stockage
+        let mut etat = self.verrou()?;
+        etat.purger()?;
+        etat.stockage
             .copier_vers(&PathBuf::from(chemin))
             .map_err(|e| ErreurFfi::Stockage(e.to_string()))
     }

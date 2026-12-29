@@ -733,6 +733,9 @@ mod echec_d_ecriture {
     fn une_suppression_reprogrammee_repart_au_tour_suivant() -> Resultat {
         let (mut referentiel, source) =
             importe(Reglages::default(), &[copie("a", &["FN:Camille Exemple"])])?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        referentiel.supprimer_fiche(fiche, &[source], date(2))?;
+        referentiel.synchroniser(source, &[copie("a", &["FN:Camille Exemple"])], date(3))?;
 
         referentiel.reprogrammer_suppression(source, "a");
 
