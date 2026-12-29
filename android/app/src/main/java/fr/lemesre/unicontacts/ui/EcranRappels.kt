@@ -83,6 +83,7 @@ fun EcranRappels(app: UnicontactsApp, retour: () -> Unit) {
     val portee = rememberCoroutineScope()
     var reglage by remember { mutableStateOf(app.rappels) }
     var autorise by remember { mutableStateOf(Rappels.autorises(contexte)) }
+    var signes by remember { mutableStateOf(app.signes) }
     var choixHeure by rememberSaveable { mutableStateOf(false) }
     var choixAvance by rememberSaveable { mutableStateOf(false) }
     // L'autorisation a pu changer dans les réglages du téléphone.
@@ -135,6 +136,14 @@ fun EcranRappels(app: UnicontactsApp, retour: () -> Unit) {
                     LigneInterrupteur("Aussi les fêtes, mariages et autres dates", reglage.toutesDates) {
                         regler(reglage.copy(toutesDates = it))
                     }
+                }
+            }
+            // [impl->req~signes-de-naissance~1]
+            TitreBloc("Sur les fiches et dans « À venir »")
+            Bloc {
+                LigneInterrupteur("Signes astrologique et chinois", signes) {
+                    signes = it
+                    app.signes = it
                 }
             }
             Text(

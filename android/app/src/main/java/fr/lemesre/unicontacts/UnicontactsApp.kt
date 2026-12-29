@@ -4,6 +4,7 @@
 package fr.lemesre.unicontacts
 
 import android.app.Application
+import androidx.core.content.edit
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +42,11 @@ class UnicontactsApp : Application() {
     val aVenir: ReglageAVenir get() = ReglageAVenir.lire(affichage)
 
     fun reglerAVenir(voulu: ReglageAVenir) = voulu.enregistrer(affichage)
+
+    /** Vrai si les signes de naissance sont montrés. */
+    var signes: Boolean
+        get() = affichage.getString(SIGNES, null)?.toBoolean() ?: true
+        set(voulu) = affichage.edit { putString(SIGNES, "$voulu") }
 
     /** Rappels d'anniversaire. */
     val rappels: ReglageRappels get() = ReglageRappels.lire(affichage)
@@ -96,5 +102,9 @@ class UnicontactsApp : Application() {
         super.onCreate()
         Compte.assurer(this)
         if (sauvegardes.etat() != null) TravailSauvegarde.planifier(this)
+    }
+
+    private companion object {
+        const val SIGNES = "signes"
     }
 }

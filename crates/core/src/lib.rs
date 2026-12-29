@@ -25,6 +25,7 @@ pub mod referentiel;
 pub mod reglages;
 pub mod relations;
 pub mod retrait;
+pub mod signes;
 pub mod stockage;
 pub mod suivi;
 pub mod synchronisation;

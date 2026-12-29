@@ -42,6 +42,17 @@ class AVenirTest {
         assertEquals(listOf("Zoé", "Eva", "Alix"), noms(ReglageAVenir(masquerEnlevees = true)))
     }
 
+    // [utest->req~signes-de-naissance~1]
+    @Test
+    fun `les signes connus se suivent et leur absence ne laisse rien`() {
+        val nue = DateFfi("naissance", "Anniversaire", "--04-01", null, 4u, 1u)
+
+        assertEquals(
+            listOf("Bélier · Chien", "Bélier", null),
+            listOf(nue.copy(astrologique = "Bélier", chinois = "Chien"), nue.copy(astrologique = "Bélier"), nue).map(::signes),
+        )
+    }
+
     @Test
     fun `l'echeance donne le jour fete et non celui de naissance`() {
         assertEquals("samedi 28 février, dans 2 jours, 40 ans", echeance(date("Alix", 2u, 40u), LocalDate.of(2026, 2, 26)))

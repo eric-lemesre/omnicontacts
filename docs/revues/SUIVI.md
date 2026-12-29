@@ -20,6 +20,7 @@
 | soldé | haute | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 2 | `Sauvegardes.kt` : l'élagage suivait l'heure inscrite dans les noms ; une horloge reculée retirait la copie à peine écrite, et un second téléphone évinçait les copies du premier | Corrigé |
 | soldé | haute | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 3 | Restauration sur un autre téléphone : les rangs de la SIM et les numéros de contacts locaux désignaient d'autres personnes, dont les valeurs entraient dans les fiches restaurées | Corrigé |
 | soldé | haute | [2026-12-29-selection-multiple.md](2026-12-29-selection-multiple.md) | 1 | Sa propre fiche, filtrée ou favorite, était choisie par « Tous » | Corrigé |
+| soldé | haute | [2026-12-29-signes.md](2026-12-29-signes.md) | 1 | Trois nouvel an chinois faux d'un jour (1954, 2027, 2030) : la table venait d'un calcul, trop peu précis quand la nouvelle lune tombe près de minuit | Corrigé |
 | soldé | haute | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 1 | `Raccourci.kt` : deux raccourcis de fiche portaient la même intention pour Android, et le second ramenait la fiche du premier | Corrigé |
 | soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 10 | `EcranListe.kt`, `EcranDates.kt` : filtre perdu en ouvrant une fiche | Corrigé |
 | soldé | moyenne | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 11 | `EcranRetrait.kt` et dialogues de « Modifier » : choix perdus à la rotation | Corrigé |
@@ -82,6 +83,7 @@
 | soldé | basse | [2026-12-29-selection-multiple.md](2026-12-29-selection-multiple.md) | 4 | La ligne « Mon profil » restait annoncée comme active | Corrigé |
 | soldé | basse | [2026-12-29-selection-multiple.md](2026-12-29-selection-multiple.md) | 5 | Boutons muets sans rien de choisi | Corrigé |
 | soldé | basse | [2026-12-29-selection-multiple.md](2026-12-29-selection-multiple.md) | 6 | La rotation fermait l'avertissement | Corrigé |
+| soldé | basse | [2026-12-29-signes.md](2026-12-29-signes.md) | 2 | Une année absurde, reçue d'un import, pouvait déborder | Corrigé |
 | soldé | basse | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 10 | `Raccourci.kt` : les raccourcis d'une même personne portaient le même nom | Corrigé |
 | soldé | basse | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 11 | `Partage.kt` : la carte partagée restait en cache, et un homonyme la remplaçait sous la même adresse | Corrigé |
 | soldé | basse | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 12 | `EcranMoyensPreferes.kt` : abandon sans confirmation | Corrigé |

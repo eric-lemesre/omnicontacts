@@ -207,7 +207,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/canaux/ActionsCanaux.kt:3
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranCanaux.kt:4
   - `impl` — android/app/src/test/java/fr/lemesre/unicontacts/canaux/CanauxTest.kt:2
-  - `impl` — crates/ffi/src/modele.rs:884
+  - `impl` — crates/ffi/src/modele.rs:893
 
 #### `req~filtre-par-canal~1`
 
@@ -557,6 +557,18 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranAVenir.kt:4
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/AVenirTest.kt:2
 
+#### `req~signes-de-naissance~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (6) :
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranAVenir.kt:169
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:87
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranRappels.kt:141
+  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/AVenirTest.kt:45
+  - `impl` — crates/core/src/signes.rs:3
+  - `utest` — crates/core/src/signes.rs:91
+
 ### spec/02-exigences/referentiel.md
 
 #### `req~fiche-maitre-identifiant-stable~1`
@@ -622,7 +634,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest
 - Couvertures réelles (2) :
   - `impl` — crates/core/src/lib.rs:8
-  - `utest` — crates/core/src/lib.rs:48
+  - `utest` — crates/core/src/lib.rs:49
 
 ### spec/02-exigences/relations.md
 
@@ -706,7 +718,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/synchronisation/tests.rs:1025
   - `utest` — crates/core/src/synchronisation/tests.rs:1039
   - `impl` — crates/core/src/vcard/relations.rs:154
-  - `impl` — crates/ffi/src/modele.rs:858
+  - `impl` — crates/ffi/src/modele.rs:867
 
 #### `req~relier-une-relation~1`
 
@@ -751,7 +763,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/synchronisation/tests.rs:1110
   - `impl` — crates/core/src/vcard/ecriture.rs:269
   - `impl` — crates/core/src/vcard/relations.rs:3
-  - `impl` — crates/ffi/src/modele.rs:929
+  - `impl` — crates/ffi/src/modele.rs:938
 
 ### spec/02-exigences/sauvegarde.md
 
@@ -1152,7 +1164,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-84/92 exigence(s) testable(s) couverte(s) par au moins une trace réelle (91.3 %) — 8 à couvrir.
+85/93 exigence(s) testable(s) couverte(s) par au moins une trace réelle (91.4 %) — 8 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

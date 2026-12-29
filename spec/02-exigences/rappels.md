@@ -93,3 +93,34 @@ Covers:
 - feat~rappels-des-dates~1
 
 Needs: impl, utest, mtest
+
+## Signes de naissance
+
+`req~signes-de-naissance~1`
+**Statut : approuvée**
+
+Tant que l'utilisateur ne les a pas masqués, le système DOIT donner, sur la
+fiche et dans les dates à venir, le signe astrologique d'une date de naissance
+et, si l'année est connue, son signe chinois.
+
+Rationale:
+D-2026-12-20. Le signe astrologique suit les bornes d'usage, à un jour près
+selon l'année. L'année chinoise commence entre fin janvier et fin février :
+une table des nouvel an, de 1900 à 2100, contrôlée sur celles de
+l'Observatoire de Hong Kong, donne le signe exact. Tout se calcule
+sur le téléphone.
+
+Critères d'acceptation :
+
+- Étant donné une naissance le 5 février 1970, veille du nouvel an chinois,
+  alors le signe chinois est le Coq ; le lendemain, le Chien.
+- Étant donné une naissance sans année, alors seul le signe astrologique
+  paraît.
+- Étant donné une fête ou un mariage, alors aucun signe ne paraît.
+- Étant donné des signes masqués, alors aucun ne paraît nulle part.
+
+Covers:
+
+- feat~rappels-des-dates~1
+
+Needs: impl, utest, mtest
