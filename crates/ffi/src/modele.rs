@@ -21,7 +21,7 @@ use unicontacts_core::relations::{LiensRecus, Relation, TypeRelation};
 use unicontacts_core::{Champ, Fiche, Origine, Valeur};
 
 /// Nom de l'origine « référentiel », tel que l'affiche l'application.
-const REFERENTIEL: &str = "unicontacts";
+const REFERENTIEL: &str = "OmniContacts";
 
 /// Origine d'une valeur venue d'une source retirée depuis.
 const SOURCE_RETIREE: &str = "source retirée";

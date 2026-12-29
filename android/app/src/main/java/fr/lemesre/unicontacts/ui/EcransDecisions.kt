@@ -134,7 +134,7 @@ fun EcranDecision(app: UnicontactsApp, id: String, retour: () -> Unit) {
         ) {
             Text(intitule(lue), style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Colonne("unicontacts", lue.referentiel, Modifier.weight(1f))
+                Colonne("OmniContacts", lue.referentiel, Modifier.weight(1f))
                 Colonne(lue.sourceNom, lue.source, Modifier.weight(1f))
             }
             if (lue.base.isNotEmpty()) {
