@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.3.0] - 2026-12-29
+
 ### Corrigé
 
 - Carte SIM (ADR-0018) : lue par le fournisseur historique quand
