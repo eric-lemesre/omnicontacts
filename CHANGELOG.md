@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.21.0] - 2026-12-29
+
 ### Ajouté
 
 - Rappels d'anniversaire (« Plus d'options », « Rappels d'anniversaire ») : une
