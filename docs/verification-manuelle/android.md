@@ -623,3 +623,17 @@ suit le tri ; la recherche réduit la liste ; le tri et le masquage sont gardés
 
 Covers:
 - req~a-venir-triee-et-cherchee~1
+
+## Les signes de naissance s'affichent et se masquent
+
+`mtest~signes-de-naissance~1`
+
+**Geste** — donner à une fiche fictive une naissance le 5 février 1970, puis
+sans année ; regarder la fiche et « Dates à venir » ; couper « Signes
+astrologique et chinois » dans « Rappels d'anniversaire ».
+
+**Critère** — « Verseau · Coq », puis « Verseau » seul ; coupés, les signes
+disparaissent des deux écrans.
+
+Covers:
+- req~signes-de-naissance~1

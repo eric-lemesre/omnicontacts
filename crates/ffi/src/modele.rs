@@ -19,7 +19,7 @@ use unicontacts_core::dates::{DateDeFiche, TypeDate};
 use unicontacts_core::groupes::{Combinaison, Filtre};
 use unicontacts_core::import::{ContactLu, ValeurLue};
 use unicontacts_core::relations::{LiensRecus, Relation, TypeRelation};
-use unicontacts_core::{Champ, Fiche, Origine, Valeur};
+use unicontacts_core::{Champ, Fiche, Origine, Valeur, signes};
 
 /// Contenu d'une copie de la base, montré avant de la restaurer.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -228,6 +228,12 @@ pub struct DateFfi {
     pub mois: u8,
     /// Jour, de 1 à 31.
     pub jour: u8,
+    /// Signe astrologique d'une naissance.
+    #[uniffi(default = None)]
+    pub astrologique: Option<String>,
+    /// Signe chinois d'une naissance dont l'année est connue.
+    #[uniffi(default = None)]
+    pub chinois: Option<String>,
 }
 
 /// Rappel d'une fiche, au regard du réglage général.
@@ -319,6 +325,7 @@ pub struct DateAVenirFfi {
 
 /// Date traduite.
 pub(crate) fn date(date: &DateDeFiche) -> DateFfi {
+    let naissance = (date.type_date == TypeDate::Naissance).then_some(date.date);
     DateFfi {
         code: date.type_date.code().to_owned(),
         libelle: date.type_date.libelle().to_owned(),
@@ -326,6 +333,8 @@ pub(crate) fn date(date: &DateDeFiche) -> DateFfi {
         annee: date.date.annee,
         mois: date.date.mois,
         jour: date.date.jour,
+        astrologique: naissance.and_then(signes::astrologique).map(str::to_owned),
+        chinois: naissance.and_then(signes::chinois).map(str::to_owned),
     }
 }
 

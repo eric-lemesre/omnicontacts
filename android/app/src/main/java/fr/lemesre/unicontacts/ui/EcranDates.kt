@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.DateFfi
 import fr.lemesre.unicontacts.coeur.ErreurFfi
@@ -52,6 +53,9 @@ private fun jourLisible(texte: String): String {
 }
 
 /** Dates d'une fiche, sur son écran. */
+/** « Bélier · Chien » ; null si la date n'a pas de signe. */
+fun signes(date: DateFfi): String? = listOfNotNull(date.astrologique, date.chinois).joinToString(" · ").ifEmpty { null }
+
 @Composable
 fun SectionDates(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> Unit) {
     val portee = rememberCoroutineScope()
@@ -78,7 +82,13 @@ fun SectionDates(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> 
         Column(Modifier.padding(start = MARGE_CONTENU, end = 12.dp, top = 8.dp, bottom = 8.dp)) {
             fiche.dates.forEach { date ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${date.libelle} : ${dateLisible(date)}", Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text("${date.libelle} : ${dateLisible(date)}")
+                        // [impl->req~signes-de-naissance~1]
+                        signes(date).takeIf { app.signes }?.let {
+                            Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     TextButton(onClick = { modifier { app.coeur.retirerDate(fiche.id, date.code, date.texte) } }) {
                         Text("Retirer")
                     }

@@ -132,7 +132,7 @@ fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit
             itemsIndexed(dates, key = { _, date -> date.ficheId + date.date.code + date.date.texte }) { rang, date ->
                 Box(
                     Modifier.clip(formeLigne(rang == 0, rang == dates.lastIndex)).background(MaterialTheme.colorScheme.surfaceContainerLow),
-                ) { LigneDate(date, aujourdhui, filet = rang != dates.lastIndex) { ouvrir(Ecran.Fiche(date.ficheId)) } }
+                ) { LigneDate(date, aujourdhui, app.signes, filet = rang != dates.lastIndex) { ouvrir(Ecran.Fiche(date.ficheId)) } }
             }
         }
     }
@@ -145,7 +145,7 @@ fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit
 }
 
 @Composable
-private fun LigneDate(date: DateAVenirFfi, aujourdhui: LocalDate, filet: Boolean, onClick: () -> Unit) {
+private fun LigneDate(date: DateAVenirFfi, aujourdhui: LocalDate, avecSignes: Boolean, filet: Boolean, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(start = 18.dp, end = MARGE_CONTENU, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Portrait(date.ficheId, date.nom, 36.dp)
@@ -153,6 +153,10 @@ private fun LigneDate(date: DateAVenirFfi, aujourdhui: LocalDate, filet: Boolean
                 Text(date.nom.ifBlank { "(sans nom)" }, fontSize = 18.sp)
                 val nature = if (date.date.code == "naissance") "" else "${date.date.libelle} : "
                 Text(nature + echeance(date, aujourdhui), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // [impl->req~signes-de-naissance~1]
+                signes(date.date).takeIf { avecSignes }?.let {
+                    Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         if (filet) Filet(debut = 70.dp)
