@@ -143,7 +143,7 @@ Needs: impl, utest, mtest
 
 **Statut : approuvée**
 
-Quand une sauvegarde écrite par une autre installation est restaurée, le
+Quand une sauvegarde écrite sur un autre appareil est restaurée, le
 système DOIT garder les fiches venues de la carte SIM et du stockage local
 sans les rattacher aux entrées de même identifiant de l'appareil présent.
 

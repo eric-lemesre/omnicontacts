@@ -14,6 +14,13 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   préférences, même quand la suppression est déjà partie vers une source
   (`req~corbeille-de-trente-jours~1`, `req~restauration-d-une-fiche~1`).
 
+### Modifié
+
+- Une sauvegarde reconnaît le téléphone, et non l'installation, d'où elle
+  vient : les fiches de la SIM gardent leur lien après une réinstallation. Une
+  sauvegarde de la 0.14 est traitée comme venue d'ailleurs
+  (`req~restauration-sur-un-autre-appareil~1`).
+
 ## [0.14.0] - 2026-12-29
 
 ### Ajouté
