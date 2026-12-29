@@ -130,12 +130,21 @@ pub struct ValeurFfi {
     pub date_millis: i64,
 }
 
-/// Valeur à laisser hors d'un partage.
+/// Valeur retenue pour un partage.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct ValeurTueFfi {
+pub struct ValeurRetenueFfi {
     /// Champ.
     pub champ: ChampFfi,
     /// Valeur, telle que la fiche la porte.
+    pub texte: String,
+}
+
+/// Date retenue pour un partage.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DateRetenueFfi {
+    /// Code du type ([`DateFfi::code`]).
+    pub code: String,
+    /// Date ([`DateFfi::texte`]).
     pub texte: String,
 }
 

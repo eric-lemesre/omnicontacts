@@ -25,10 +25,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import fr.lemesre.unicontacts.partage.Partageable
 
-/** [onPartager] reçoit les éléments retenus, puis ceux à taire. */
+/** [onPartager] reçoit les éléments retenus. */
 @Composable
-fun DialoguePartage(elements: List<Partageable>, onAnnuler: () -> Unit, onPartager: (List<Partageable>, List<Partageable>) -> Unit) {
-    // Les libellés tus, et non les rangs : la fiche peut changer sous le dialogue.
+fun DialoguePartage(elements: List<Partageable>, onAnnuler: () -> Unit, onPartager: (List<Partageable>) -> Unit) {
+    // Clés des éléments décochés : la fiche peut changer sous le dialogue.
     var tus by rememberSaveable { mutableStateOf(emptyList<String>()) }
     AlertDialog(
         onDismissRequest = onAnnuler,
@@ -37,10 +37,10 @@ fun DialoguePartage(elements: List<Partageable>, onAnnuler: () -> Unit, onPartag
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Le nom est toujours partagé ; la note, les groupes et les relations jamais.", Modifier.padding(bottom = 8.dp))
                 elements.forEach { element ->
-                    val coche = element.libelle !in tus
+                    val coche = element.cle !in tus
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(coche, role = Role.Checkbox) {
-                            tus = if (coche) tus + element.libelle else tus - element.libelle
+                            tus = if (coche) tus + element.cle else tus - element.cle
                         },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -51,10 +51,7 @@ fun DialoguePartage(elements: List<Partageable>, onAnnuler: () -> Unit, onPartag
             }
         },
         confirmButton = {
-            TextButton(onClick = {
-                val (tues, retenus) = elements.partition { it.libelle in tus }
-                onPartager(retenus, tues)
-            }) { Text("Partager") }
+            TextButton(onClick = { onPartager(elements.filter { it.cle !in tus }) }) { Text("Partager") }
         },
         dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
     )

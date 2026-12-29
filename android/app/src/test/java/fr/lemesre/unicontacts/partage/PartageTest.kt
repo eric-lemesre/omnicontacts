@@ -5,9 +5,11 @@ package fr.lemesre.unicontacts.partage
 import fr.lemesre.unicontacts.coeur.CanalFfi
 import fr.lemesre.unicontacts.coeur.ChampFfi
 import fr.lemesre.unicontacts.coeur.ChampValeursFfi
+import fr.lemesre.unicontacts.coeur.DateFfi
+import fr.lemesre.unicontacts.coeur.DateRetenueFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.coeur.ValeurFfi
-import fr.lemesre.unicontacts.coeur.ValeurTueFfi
+import fr.lemesre.unicontacts.coeur.ValeurRetenueFfi
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -41,19 +43,28 @@ class PartageTest {
     fun `le texte partage porte les coordonnees sans la note ni les groupes`() {
         assertEquals(
             "Alix Exemple\nMobile : +33639980000\nPerso. : 1 rue du Port, B, Lille, 59000",
-            Partage.texte(fiche.nom, Partage.elements(fiche, carte = false) { it }),
+            Partage.texte("Alix Exemple", Partage.elements(fiche, carte = false) { it }),
         )
     }
 
     // [utest->req~choix-des-champs-partages~1]
     @Test
     fun `les dates se proposent pour une carte seulement`() {
-        val datee = fiche.copy(champs = fiche.champs + champ(ChampFfi.ANNIVERSAIRE, "1970-04-01"))
+        val mariage = DateFfi("mariage", "Anniversaire de mariage", "2001-06-02", 2001, 6u, 2u)
+        val datee = fiche.copy(dates = listOf(mariage))
 
-        val libelles = listOf(true, false).map { carte -> Partage.elements(datee, carte) { it }.map { it.libelle } }
+        val (carte, texte) = listOf(true, false).map { Partage.elements(datee, it) { numero -> numero } }
 
-        assertEquals("Date de naissance", libelles[0].last())
-        assertEquals(libelles[0].dropLast(1), libelles[1])
+        assertEquals(DateRetenueFfi("mariage", "2001-06-02"), carte.last().date)
+        assertEquals(carte.dropLast(1), texte)
+    }
+
+    // [utest->req~choix-des-champs-partages~1]
+    @Test
+    fun `une fiche sans nom ne donne pas la coordonnee qui en tient lieu`() {
+        val nommee = fiche.copy(champs = listOf(champ(ChampFfi.NOM_AFFICHE, "Alix Exemple")))
+
+        assertEquals(listOf("Contact", "Alix Exemple"), listOf(fiche, nommee).map(Partage::nom))
     }
 
     // [utest->req~choix-des-champs-partages~1]
@@ -61,7 +72,7 @@ class PartageTest {
     fun `un element designe sa valeur telle que la fiche la porte`() {
         val adresse = Partage.elements(fiche, carte = true) { it }.last()
 
-        assertEquals(listOf(ValeurTueFfi(ChampFfi.ADRESSE, ";;1 rue du Port\\, B;Lille;;59000;")), adresse.valeurs)
+        assertEquals(ValeurRetenueFfi(ChampFfi.ADRESSE, ";;1 rue du Port\\, B;Lille;;59000;"), adresse.valeur)
     }
 
     @Test

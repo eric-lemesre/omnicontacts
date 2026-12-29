@@ -172,13 +172,13 @@ impl Fiche {
             .collect()
     }
 
-    /// La même fiche, sans les valeurs que `tait` désigne.
+    /// La même fiche, réduite aux valeurs que `garde` désigne.
     // [impl->req~choix-des-champs-partages~1]
     #[must_use]
-    pub fn sans(&self, tait: impl Fn(Champ, &str) -> bool) -> Self {
+    pub fn reduite(&self, garde: impl Fn(Champ, &str) -> bool) -> Self {
         let mut reste = self.clone();
         for (champ, valeurs) in &mut reste.valeurs {
-            valeurs.retain(|v| !tait(*champ, &v.texte));
+            valeurs.retain(|v| garde(*champ, &v.texte));
         }
         reste.valeurs.retain(|_, valeurs| !valeurs.is_empty());
         reste

@@ -112,6 +112,8 @@ Critères d'acceptation :
 
 - Étant donné une fiche à deux numéros, quand l'un est décoché, alors la carte
   ne porte que l'autre, et la fiche garde les deux.
+- Étant donné une valeur arrivée par synchronisation pendant le choix, alors elle
+  ne part pas sans avoir été montrée.
 - Étant donné un partage en texte, alors les dates ne sont pas proposées.
 
 Covers:

@@ -161,16 +161,17 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
     ) {
         choixPartage?.let { carte ->
             val lue = fiche ?: return@let
-            DialoguePartage(Partage.elements(lue, carte), onAnnuler = { choixPartage = null }) { retenus, tus ->
+            DialoguePartage(Partage.elements(lue, carte), onAnnuler = { choixPartage = null }) { retenus ->
                 choixPartage = null
                 agir {
                     if (carte) {
                         val fichier = horsInterface {
-                            Partage.ecrire(contexte, lue.nom, app.coeur.carteAPartager(id, tus.flatMap { it.valeurs }))
+                            val carteEcrite = app.coeur.carteAPartager(id, retenus.mapNotNull { it.valeur }, retenus.mapNotNull { it.date })
+                            Partage.ecrire(contexte, Partage.nom(lue), carteEcrite)
                         }
                         Partage.partagerCarte(contexte, fichier)
                     } else {
-                        Partage.partagerTexte(contexte, Partage.texte(lue.nom, retenus))
+                        Partage.partagerTexte(contexte, Partage.texte(Partage.nom(lue), retenus))
                     }
                 }
             }
