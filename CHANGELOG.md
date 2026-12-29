@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.27.0] - 2026-12-29
+
 ### Ajouté
 
 - Partage d'un contact par code QR, à scanner avec un autre téléphone ; les
