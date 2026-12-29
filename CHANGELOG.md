@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.29.0] - 2026-12-29
+
 ### Ajouté
 
 - Sonnerie propre à un contact, depuis le menu « Plus » de sa fiche
