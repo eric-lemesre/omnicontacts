@@ -52,6 +52,14 @@ class ElementsListeTest {
         assertEquals(elements.size, elements.map { it.cle }.toSet().size)
     }
 
+    // [utest->req~favoris~1]
+    @Test
+    fun `les favoris suivent l'ordre francais`() {
+        val elements = elementsListe(null, listOf("Zoé", "Élise", "Ève").map { fiche(it) }, emptyList(), emptyList())
+
+        assertEquals(listOf("Élise", "Ève", "Zoé"), elements.filterIsInstance<ElementListe.Contact>().map { it.fiche.nom })
+    }
+
     @Test
     fun `sans profil ni proche la liste commence aux initiales`() {
         val elements = elementsListe(null, emptyList(), emptyList(), listOf("Alice", "Anne", "Bruno").map { fiche(it) })

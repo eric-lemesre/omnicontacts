@@ -599,7 +599,7 @@ impl Coeur {
             .collect())
     }
 
-    /// Fiches favorites, triées par nom : la section « Favoris ».
+    /// Fiches favorites, sans ordre : la section « Favoris » les range.
     ///
     /// # Errors
     ///
@@ -607,14 +607,12 @@ impl Coeur {
     // [impl->req~favoris~1]
     pub fn favoris(&self) -> Result<Vec<ResumeFicheFfi>, ErreurFfi> {
         let etat = self.verrou()?;
-        let mut fiches: Vec<ResumeFicheFfi> = etat
+        Ok(etat
             .referentiel
             .favoris()
             .filter_map(|id| etat.referentiel.fiche(id))
             .map(|f| modele::resume(f, etat.noms))
-            .collect();
-        fiches.sort_by_key(|f| f.cle_tri.to_lowercase());
-        Ok(fiches)
+            .collect())
     }
 
     /// Met une fiche parmi les favoris, ou l'en retire.
