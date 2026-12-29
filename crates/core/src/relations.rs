@@ -664,7 +664,15 @@ impl Referentiel {
                 cible.perso = propres.perso;
             }
         }
-        for porteuse in self.fiches.values_mut() {
+        for jetee in self.corbeille.values_mut() {
+            let porteuses = jetee.entrantes.iter_mut().map(|(p, _)| p);
+            for porteuse in porteuses.chain(jetee.reliures.iter_mut().map(|r| &mut r.porteuse)) {
+                if *porteuse == absorbee {
+                    *porteuse = reunie;
+                }
+            }
+        }
+        for porteuse in self.toutes_mut() {
             let id = porteuse.id();
             let mut vues = Vec::new();
             let valeurs: Vec<Valeur> = porteuse

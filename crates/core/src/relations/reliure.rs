@@ -8,6 +8,7 @@
 
 use super::{ErreurRelation, Relation, RelationSansFiche, TypeRelation};
 use crate::champ::Champ;
+use crate::corbeille::Reliure;
 use crate::identifiants::FicheId;
 use crate::normalisation::mots_plies;
 use crate::referentiel::Referentiel;
@@ -78,6 +79,38 @@ impl Referentiel {
             }
         }
         Ok(())
+    }
+
+    /// Refait un rattachement défait par la suppression de la fiche liée, si
+    /// la copie écrit toujours cette relation.
+    pub(crate) fn rattacher(&mut self, reliure: &Reliure) {
+        let Some(lien) = self
+            .toutes_mut()
+            .find(|f| f.id() == reliure.porteuse)
+            .and_then(|f| f.lien_mut(reliure.source))
+        else {
+            return;
+        };
+        let ecrite = lien
+            .carte
+            .as_deref()
+            .and_then(|c| lire(c).ok())
+            .and_then(|cartes| cartes.into_iter().next())
+            .is_some_and(|carte| {
+                carte
+                    .relations_sans_fiche(&Memoire::new())
+                    .iter()
+                    .any(|(rendu, _)| *rendu == reliure.rendu)
+            });
+        if !ecrite || lien.memoire.contains_key(&reliure.rendu) {
+            return;
+        }
+        lien.memoire
+            .insert(reliure.rendu.clone(), reliure.texte.clone());
+        let base = lien.base.entry(Champ::Relation).or_default();
+        if !base.contains(&reliure.texte) {
+            base.push(reliure.texte.clone());
+        }
     }
 
     /// Défait le rattachement des relations retirées dont le nom, dans la

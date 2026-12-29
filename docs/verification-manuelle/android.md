@@ -492,3 +492,19 @@ d'elle-même.
 Covers:
 - req~sauvegarde-automatique~1
 - req~restauration-complete~1
+
+## La corbeille rend une fiche supprimée
+
+`mtest~corbeille-sur-l-appareil~1`
+
+**Geste** — sur un émulateur ou avec des contacts fictifs : lier deux
+contacts, supprimer l'un, ouvrir « Plus d'options », « Corbeille », le
+restaurer. Le supprimer de nouveau, puis vider la corbeille.
+
+**Critère** — le contact quitte la liste et l'application Contacts du
+téléphone, paraît dans la corbeille avec le temps restant, puis revient avec
+sa relation ; après « Vider », il n'est plus nulle part.
+
+Covers:
+- req~corbeille-de-trente-jours~1
+- req~restauration-d-une-fiche~1

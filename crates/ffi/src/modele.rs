@@ -1033,6 +1033,19 @@ pub struct ContactLuFfi {
     pub dates: Vec<DateLueFfi>,
 }
 
+/// Fiche dans la corbeille.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FicheSupprimeeFfi {
+    /// Identifiant de la fiche, inchangé si elle revient.
+    pub id: String,
+    /// Nom, selon l'ordre réglé.
+    pub nom: String,
+    /// Date de suppression, en millisecondes.
+    pub supprimee_le: i64,
+    /// Date d'effacement définitif, en millisecondes.
+    pub expire_le: i64,
+}
+
 /// Compte rendu d'un import.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ImportFfi {

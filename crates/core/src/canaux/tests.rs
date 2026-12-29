@@ -280,7 +280,7 @@ fn les_canaux_d_une_fiche_supprimee_disparaissent() -> Resultat {
     let camille = fiche(&mut referentiel, "Camille", &["+33639980000"], &[])?;
     referentiel.annoter_canal(camille, "appel:+33639980000", "note")?;
 
-    referentiel.supprimer_fiche(camille, &[])?;
+    referentiel.supprimer_fiche(camille, &[], Horodatage::depuis_millis(9))?;
 
     assert!(referentiel.canaux_de(camille).is_none());
     Ok(())

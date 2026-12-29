@@ -517,7 +517,7 @@ mod suppression {
         let (mut referentiel, source) =
             importe(Reglages::default(), &[copie("a", &["FN:Camille Exemple"])])?;
         let fiche = fiche_de(&referentiel, source, "a")?;
-        referentiel.supprimer_fiche(fiche, &[source])?;
+        referentiel.supprimer_fiche(fiche, &[source], Horodatage::depuis_millis(9))?;
 
         let rapport =
             referentiel.synchroniser(source, &[copie("a", &["FN:Camille Exemple"])], date(2))?;
@@ -733,6 +733,9 @@ mod echec_d_ecriture {
     fn une_suppression_reprogrammee_repart_au_tour_suivant() -> Resultat {
         let (mut referentiel, source) =
             importe(Reglages::default(), &[copie("a", &["FN:Camille Exemple"])])?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        referentiel.supprimer_fiche(fiche, &[source], date(2))?;
+        referentiel.synchroniser(source, &[copie("a", &["FN:Camille Exemple"])], date(3))?;
 
         referentiel.reprogrammer_suppression(source, "a");
 
@@ -1720,7 +1723,8 @@ mod reliure_defaite {
 
     #[test]
     fn supprimer_la_fiche_liee_laisse_la_relation_sur_la_source() -> Resultat {
-        let issue = apres(|r, _, b| Ok(r.supprimer_fiche(b, &[])?))?;
+        let issue =
+            apres(|r, _, b| Ok(r.supprimer_fiche(b, &[], Horodatage::depuis_millis(9))?))?;
 
         assert_eq!(issue, (None, 1));
         Ok(())

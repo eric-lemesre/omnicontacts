@@ -80,7 +80,8 @@ impl Monde {
             .map(|id| (id, commun))
             .collect();
         sorts.extend(exceptions.iter().copied());
-        self.referentiel.retirer_source(self.depart, &sorts)?;
+        self.referentiel
+            .retirer_source(self.depart, &sorts, Horodatage::depuis_millis(9))?;
         Ok(())
     }
 
@@ -503,7 +504,11 @@ mod refus {
     fn une_source_inconnue_est_refusee() {
         let inconnue = SourceId::nouveau();
 
-        let refus = Referentiel::new().retirer_source(inconnue, &BTreeMap::new());
+        let refus = Referentiel::new().retirer_source(
+            inconnue,
+            &BTreeMap::new(),
+            Horodatage::depuis_millis(9),
+        );
 
         assert_eq!(refus, Err(ErreurRetrait::SourceInconnue(inconnue)));
     }
@@ -514,7 +519,10 @@ mod refus {
         let avant = monde.referentiel.clone();
         let sorts = BTreeMap::from([(monde.fiche("Camille Exemple")?, Sort::Retirer)]);
 
-        let refus = monde.referentiel.retirer_source(monde.depart, &sorts);
+        let refus =
+            monde
+                .referentiel
+                .retirer_source(monde.depart, &sorts, Horodatage::depuis_millis(9));
 
         assert_eq!(
             (refus, monde.referentiel == avant),
@@ -537,9 +545,11 @@ mod refus {
         let avant = monde.referentiel.clone();
         let sorts = avant.fiches().map(|f| (f.id(), Sort::Affecter(arrivee)));
 
-        let refus = monde
-            .referentiel
-            .retirer_source(monde.depart, &sorts.collect());
+        let refus = monde.referentiel.retirer_source(
+            monde.depart,
+            &sorts.collect(),
+            Horodatage::depuis_millis(9),
+        );
 
         assert_eq!(
             (refus, monde.referentiel == avant),

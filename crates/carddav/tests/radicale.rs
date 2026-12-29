@@ -352,7 +352,7 @@ fn une_carte_retiree_du_serveur_devient_une_decision_sans_rien_detruire() -> Ess
 fn une_fiche_supprimee_dans_l_application_est_supprimee_du_serveur() -> Essai {
     let serveur = Serveur::nouveau()?;
     let (mut referentiel, source, fiche) = fiche_modifiee(&serveur)?;
-    referentiel.supprimer_fiche(fiche, &[source])?;
+    referentiel.supprimer_fiche(fiche, &[source], Horodatage::depuis_millis(9))?;
 
     let bilan = synchroniser(&mut referentiel, source, &serveur.client()?, date(3))?;
 

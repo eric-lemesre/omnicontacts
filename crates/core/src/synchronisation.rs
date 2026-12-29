@@ -210,7 +210,7 @@ impl Referentiel {
     pub fn annuler_ecriture(&mut self, rapport: &Rapport, uid: &str) {
         if let Some((fiche, lien)) = rapport.avant_ecriture.get(uid)
             && self.sources.source(lien.source).is_some()
-            && let Some(fiche) = self.fiches.get_mut(fiche)
+            && let Some(fiche) = self.toutes_mut().find(|f| f.id() == *fiche)
         {
             fiche.lier(lien.clone());
         }
@@ -218,9 +218,13 @@ impl Referentiel {
 
     /// Reprogramme une suppression que la source n'a pu recevoir : elle
     /// repartira à la synchronisation suivante. Sans effet si la source a été
-    /// retirée entre-temps.
+    /// retirée ou la fiche restaurée entre-temps.
     pub fn reprogrammer_suppression(&mut self, source: SourceId, uid: &str) {
-        if self.sources.source(source).is_some() {
+        let vivante = self
+            .fiches
+            .values()
+            .any(|f| f.lien(source).is_some_and(|l| l.uid == uid));
+        if self.sources.source(source).is_some() && !vivante {
             self.a_supprimer.insert((source, uid.to_owned()));
         }
     }
@@ -533,7 +537,7 @@ impl Referentiel {
                     self.soumettre(Nature::Suppression, id, source, versions, contexte.date);
                 rapport.decisions.push(decision);
             }
-            Suppressions::Propager => self.propager_suppression(id, source),
+            Suppressions::Propager => self.propager_suppression(id, source, contexte.date),
             Suppressions::Ignorer => {
                 fiche.detacher(source);
             }
