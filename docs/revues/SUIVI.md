@@ -16,6 +16,8 @@
 | soldé | haute | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 2 | D'une fiche sans nom, la coordonnée décochée partait comme nom | Corrigé |
 | soldé | haute | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 1 | `corbeille.rs` : une copie laissée sur une source, puis effacée là-bas, faisait supprimer de nouveau la fiche restaurée, et ses autres copies avec elle | Corrigé |
 | soldé | haute | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 1 | `Sauvegardes.kt` : une sauvegarde de la 0.15 ne portait pas l'identifiant du téléphone ; au passage, les fiches de la SIM auraient perdu leur lien | Corrigé |
+| soldé | haute | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 1 | L'image annoncée par un profil était demandée à n'importe quel hôte, réseau local compris | Corrigé |
+| soldé | haute | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 2 | Des sites étrangers à Mastodon recevaient le nom du compte | Corrigé |
 | soldé | haute | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 1 | `Sauvegardes.kt` : une seconde restauration écrasait l'état d'origine, comme une restauration refusée ou une écriture interrompue | Corrigé |
 | soldé | haute | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 2 | `Sauvegardes.kt` : l'élagage suivait l'heure inscrite dans les noms ; une horloge reculée retirait la copie à peine écrite, et un second téléphone évinçait les copies du premier | Corrigé |
 | soldé | haute | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 3 | Restauration sur un autre téléphone : les rangs de la SIM et les numéros de contacts locaux désignaient d'autres personnes, dont les valeurs entraient dans les fiches restaurées | Corrigé |
@@ -39,6 +41,11 @@
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 5 | `relations.rs` : une fusion de doublons ignorait la corbeille, et la relation se perdait au retour | Corrigé |
 | soldé | moyenne | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 2 | La sauvegarde automatique ne suit pas dans la nouvelle application, sans que rien ne le dise | Corrigé |
 | soldé | moyenne | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 3 | Le client Google repris de l'ancienne application ne vaut pas pour le nouvel identifiant | Corrigé |
+| soldé | moyenne | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 3 | Des écritures détournées d'adresses locales passaient le filtre | Corrigé |
+| soldé | moyenne | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 4 | Un service tout juste activé n'était pas coché | Corrigé |
+| soldé | moyenne | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 5 | Le nombre de demandes annoncé était trop bas | Corrigé |
+| soldé | moyenne | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 6 | Hors réseau, l'échec passait pour une absence | Corrigé |
+| soldé | moyenne | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 7 | Un refus 401 ou 403 passait pour une absence | Corrigé |
 | soldé | moyenne | [2026-12-29-photos.md](2026-12-29-photos.md) | 1 | Écran tourné pendant l'enregistrement : photo gardée, mais ni affichée ni envoyée | Corrigé |
 | soldé | moyenne | [2026-12-29-photos.md](2026-12-29-photos.md) | 2 | Une capture très longue pouvait épuiser la mémoire | Corrigé |
 | soldé | moyenne | [2026-12-29-photos.md](2026-12-29-photos.md) | 3 | Le dernier contact ouvert s'oubliait avec le processus | Corrigé |
@@ -88,6 +95,15 @@
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 8 | `lib.rs` du pont : les fiches échues ne s'effaçaient qu'à l'ouverture de la corbeille, et restaient dans les sauvegardes | Corrigé |
 | soldé | basse | [2026-12-29-favoris.md](2026-12-29-favoris.md) | 1 | `lib.rs`, `favoris` : tri par points de code, « Zoé » avant « Élise » | Corrigé |
 | soldé | basse | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 4 | `docs/verification-manuelle/android.md` attendait encore un compte « unicontacts » | Corrigé |
+| soldé | basse | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 10 | Une fiche supprimée comptait comme un échec du service | Corrigé |
+| soldé | basse | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 11 | « Arrêter » semblait sans effet pendant une demande | Corrigé |
+| soldé | basse | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 12 | Un échec faisait perdre les photos déjà reçues | Corrigé |
+| soldé | basse | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 13 | Un périmètre changé pouvait rester l'ancien | Corrigé |
+| soldé | basse | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 14 | Une restauration effaçait services activés et photos à revoir | Corrigé |
+| soldé | basse | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 15 | Le motif d'un compte GitHub sans photo était proposé | Corrigé |
+| soldé | basse | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 16 | Des tests ne prouvaient pas ce qu'ils annonçaient | Corrigé |
+| soldé | basse | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 8 | La revue pouvait écarter des photos jamais montrées | Corrigé |
+| soldé | basse | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 9 | Compteur « à revoir » périmé, ou bloqué si la fiche a disparu | Corrigé |
 | soldé | basse | [2026-12-29-photos.md](2026-12-29-photos.md) | 4 | Revenir à une photo déjà écrite ne la réécrivait pas, même changée par la source | Corrigé |
 | soldé | basse | [2026-12-29-photos.md](2026-12-29-photos.md) | 5 | Écran tourné pendant la copie d'une image partagée : image perdue | Corrigé |
 | soldé | basse | [2026-12-29-photos.md](2026-12-29-photos.md) | 6 | La carte de chaque source, photo comprise, se réécrit à chaque enregistrement | Rejeté |

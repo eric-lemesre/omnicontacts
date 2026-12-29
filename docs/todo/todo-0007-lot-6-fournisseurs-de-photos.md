@@ -8,18 +8,19 @@ d'accès de chaque API sont à vérifier en tête de lot.
 
 ## Reste à faire
 
-- Fournisseurs de photos : vérifier les conditions d'accès de chaque API, puis
-  approuver leurs exigences ; tous désactivés par défaut.
 - Sonnerie propre à un contact.
-- Vérifier sur l'appareil les photos ajoutées à la main.
+- Vérifier sur l'appareil les photos ajoutées à la main et trouvées en ligne.
+- Relire les conditions d'utilisation de Gravatar avant une publication.
 
 ## Fait
 
+- Photos demandées à six services en ligne, à la demande, avec revue
+  (D-2026-12-30, ADR-0023).
 - Code QR d'une fiche (D-2026-12-29, ADR-0022) ; à scanner sur l'appareil.
 - Photos ajoutées à la main, candidates et retenue, écrites vers Android et les
   sources (D-2026-12-28, ADR-0021).
 
 ## Renvois
 
-- Exigences : domaine `photos` (fournisseurs : proposées)
+- Exigences : domaine `photos`
 - Décisions : D-2026-11-14 (services fermés)

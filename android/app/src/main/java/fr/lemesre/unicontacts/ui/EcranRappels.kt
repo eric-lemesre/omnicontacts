@@ -170,7 +170,7 @@ private fun avance(jours: Int) = when (jours) {
 }
 
 @Composable
-private fun LigneInterrupteur(titre: String, actif: Boolean, onChange: (Boolean) -> Unit) {
+fun LigneInterrupteur(titre: String, actif: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 60.dp).toggleable(actif, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = MARGE_CONTENU),

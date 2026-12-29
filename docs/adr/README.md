@@ -77,6 +77,7 @@ Proposé ──▶ Accepté ──▶ Déprécié
 | [ADR-0020](0020-identifier-l-application-par-omnicontacts.md) | Identifier l'application par fr.lemesre.omnicontacts | Accepté |
 | [ADR-0021](0021-garder-les-photos-en-carres-jpeg-dans-la-base.md) | Garder les photos en carrés JPEG de 512 points dans la base | Accepté |
 | [ADR-0022](0022-calculer-les-codes-qr-avec-qrcodegen.md) | Calculer les codes QR avec qrcodegen | Accepté |
+| [ADR-0023](0023-demander-les-photos-a-six-services-sans-compte.md) | Demander les photos à six services sans compte | Accepté |
 
 Les décisions fondatrices du gabarit alm-forge restent consultables dans son
 dépôt d'origine.

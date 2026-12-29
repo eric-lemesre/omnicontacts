@@ -57,6 +57,11 @@ sealed interface Ecran : Serializable {
 
     /** Choix du contact d'une image partagée, et le texte qui l'accompagnait. */
     data class Destinataire(val fichier: String, val texte: String) : Ecran
+
+    /** Recherche de photos en ligne, pour une fiche ou, sans identifiant, pour plusieurs. */
+    data class RecherchePhotos(val id: String?) : Ecran
+    data object ServicesPhotos : Ecran
+    data object RevuePhotos : Ecran
     data object Sources : Ecran
     data object Noms : Ecran
     data object Gestes : Ecran
@@ -231,6 +236,9 @@ private fun Affichage(app: UnicontactsApp, ecran: Ecran, ouvrir: (Ecran) -> Unit
             if (ecran.provenance == PARTAGE) remplacer(Ecran.Fiche(ecran.id)) else retour()
         }
         is Ecran.Destinataire -> EcranDestinataire(app, ecran.texte, retour) { remplacer(Ecran.Cadrer(it, ecran.fichier, PARTAGE)) }
+        is Ecran.RecherchePhotos -> EcranRecherchePhotos(app, ecran.id, ouvrir, retour)
+        Ecran.ServicesPhotos -> EcranServicesPhotos(app, retour)
+        Ecran.RevuePhotos -> EcranRevuePhotos(app, retour)
         Ecran.Noms -> EcranNoms(app, retour)
         Ecran.Gestes -> EcranGestes(app, retour)
         Ecran.Rappels -> EcranRappels(app, retour)

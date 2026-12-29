@@ -142,6 +142,7 @@ fun EcranPhotos(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
                     message = "Aucun appareil photo sur ce téléphone"
                 }
             }
+            BoutonPilule("Chercher en ligne") { ouvrir(Ecran.RecherchePhotos(id)) }
             if (lues.isNotEmpty()) {
                 TitreBloc("Photo retenue")
                 Bloc {
@@ -164,7 +165,7 @@ fun EcranPhotos(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
 }
 
 @Composable
-private fun vignette(app: UnicontactsApp, fiche: String, photo: String): Bitmap? {
+fun vignette(app: UnicontactsApp, fiche: String, photo: String): Bitmap? {
     val image by produceState<Bitmap?>(null, fiche, photo) {
         value = try {
             horsInterface { app.coeur.imagePhoto(fiche, photo)?.let { decoder(it, COTE_VIGNETTE) } }
