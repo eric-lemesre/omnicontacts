@@ -7,25 +7,18 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
-import fr.lemesre.omnicontacts.synchro.LignesContacts
+import fr.lemesre.omnicontacts.synchro.Adresses
 
 object Lieux {
-    private const val RUE = 2
-    private const val VILLE = 3
-    private const val REGION = 4
-    private const val CODE_POSTAL = 5
-    private const val PAYS = 6
-
     /**
      * Texte à chercher pour une adresse vCard : rue, code postal et ville,
      * région, pays. La boîte postale et le complément (bâtiment, étage)
      * égarent la recherche ; ils ne servent que s'il n'y a rien d'autre.
      */
     fun recherche(adresse: String): String {
-        val parties = LignesContacts.composantes(adresse).map { it.replace('\n', ' ').trim() }
-        fun partie(rang: Int) = parties.getOrElse(rang) { "" }
-        val commune = listOf(partie(CODE_POSTAL), partie(VILLE)).filter { it.isNotEmpty() }.joinToString(" ")
-        val utiles = listOf(partie(RUE), commune, partie(REGION), partie(PAYS)).filter { it.isNotEmpty() }
+        val parties = Adresses.parties(adresse)
+        val utiles = listOf(parties[Adresses.RUE], Adresses.commune(parties), parties[Adresses.REGION], parties[Adresses.PAYS])
+            .filter { it.isNotEmpty() }
         return utiles.ifEmpty { parties.filter { it.isNotEmpty() } }.joinToString(", ")
     }
 

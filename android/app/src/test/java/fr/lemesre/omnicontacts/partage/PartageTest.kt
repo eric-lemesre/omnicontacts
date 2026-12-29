@@ -44,7 +44,7 @@ class PartageTest {
     @Test
     fun `le texte partage porte les coordonnees sans la note ni les groupes`() {
         assertEquals(
-            "Alix Exemple\nMobile : +33639980000\nPerso. : 1 rue du Port, B, Lille, 59000",
+            "Alix Exemple\nMobile : +33639980000\nPerso. : 1 rue du Port, B, 59000 Lille",
             Partage.texte("Alix Exemple", Partage.elements(fiche, carte = false) { it }),
         )
     }

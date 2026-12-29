@@ -296,6 +296,43 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Lire une adresse sans répétition
+
+`req~adresse-sans-repetition~1`
+
+**Statut : approuvée**
+
+Quand une adresse est affichée, partagée, cherchée sur une carte, écrite dans
+les contacts du téléphone ou modifiée, le système DOIT n'en donner que les sept
+parties de la vCard, une seule fois chacune, le code postal devant la commune.
+
+Rationale:
+Signalé par l'utilisateur le 2026-12-29. Des exports ajoutent une huitième
+partie, hors norme, qui répète l'adresse entière ; elle porte parfois seule la
+commune. La valeur reçue n'est pas réécrite tant que l'utilisateur ne la
+modifie pas.
+
+Critères d'acceptation :
+
+- Étant donné une adresse suivie de sa répétition, alors elle se lit une fois.
+- Étant donné une adresse sans commune, quand la répétition porte la même rue
+  et une commune, alors cette commune est montrée ; quand la rue diffère, rien
+  n'est deviné.
+- Étant donné deux adresses qui se lisent de même sous le même type, alors la
+  fiche n'en montre qu'une.
+- Étant donné une adresse suivie de sa répétition, quand l'utilisateur la
+  modifie, alors la répétition est retirée ; quand il n'y touche pas, la valeur
+  reste à la lettre.
+- Étant donné une répétition qui porte peut-être seule la commune ou le code
+  postal, quand l'utilisateur modifie l'adresse sans les saisir, alors la
+  répétition est gardée.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Voir une adresse sur une carte
 
 `req~adresse-sur-une-carte~1`

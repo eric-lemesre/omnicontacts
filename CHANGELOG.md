@@ -5,6 +5,14 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.30.2] - 2026-12-29
+
+### Corrigé
+
+- Une adresse importée de Google se montrait deux fois, parfois sans commune ;
+  elle se lit une fois, avec la commune quand elle est connue
+  (`req~adresse-sans-repetition~1`).
+
 ## [0.30.1] - 2026-12-29
 
 ### Modifié

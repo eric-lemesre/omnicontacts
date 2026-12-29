@@ -460,6 +460,19 @@ lui.
 Covers:
 - req~adresse-sur-une-carte~1
 
+## Une adresse se lit une seule fois
+
+`mtest~adresse-sans-repetition-sur-l-appareil~1`
+
+**Geste** — après synchronisation d'un carnet venu de Google, ouvrir une fiche
+dont l'adresse a une commune, puis une fiche à plusieurs adresses.
+
+**Critère** — rue, code postal et commune paraissent une fois ; deux adresses
+identiques ne font qu'une ligne.
+
+Covers:
+- req~adresse-sans-repetition~1
+
 ## L'ordre des noms se règle
 
 `mtest~ordre-des-noms-sur-l-appareil~1`

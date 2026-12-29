@@ -19,8 +19,8 @@ android {
         applicationId = "fr.lemesre.omnicontacts"
         minSdk = 33
         targetSdk = 37
-        versionCode = 33
-        versionName = "0.30.1"
+        versionCode = 34
+        versionName = "0.30.2"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }

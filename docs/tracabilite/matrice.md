@@ -126,6 +126,19 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/partage/Raccourci.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/partage/PartageTest.kt:2
 
+#### `req~adresse-sans-repetition~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (7) :
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/synchro/Adresses.kt:4
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranFiche.kt:85
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/synchro/AdressesTest.kt:1
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:204
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:222
+  - `impl` — crates/core/src/vcard/ecriture.rs:609
+  - `utest` — crates/core/src/vcard/tests.rs:411
+
 #### `req~adresse-sur-une-carte~1`
 
 - Niveau normatif : DOIT
@@ -412,8 +425,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/synchronisation/tests.rs:1134
   - `utest` — crates/core/src/synchronisation/tests.rs:1152
   - `impl` — crates/core/src/vcard/ecriture.rs:273
-  - `impl` — crates/core/src/vcard/ecriture.rs:535
-  - `impl` — crates/core/src/vcard/ecriture.rs:563
+  - `impl` — crates/core/src/vcard/ecriture.rs:538
+  - `impl` — crates/core/src/vcard/ecriture.rs:566
 
 #### `req~renommage-groupe-operation-unique~1`
 
@@ -467,7 +480,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (8) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/partage/Partage.kt:38
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/partage/Partage.kt:39
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/DialoguePartage.kt:2
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/partage/PartageTest.kt:52
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/partage/PartageTest.kt:64
@@ -576,7 +589,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/photos/tests.rs:237
   - `utest` — crates/core/src/photos/tests.rs:248
   - `impl` — crates/core/src/synchronisation.rs:292
-  - `impl` — crates/core/src/vcard/ecriture.rs:428
+  - `impl` — crates/core/src/vcard/ecriture.rs:431
 
 #### `req~photo-manuelle~2`
 
@@ -693,7 +706,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest
 - Couvertures réelles (10) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranFiche.kt:320
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranFiche.kt:326
   - `impl` — crates/core/src/champ.rs:127
   - `impl` — crates/core/src/fiche.rs:201
   - `impl` — crates/core/src/fiche.rs:243
@@ -1266,7 +1279,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-97/98 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.0 %) — 1 à couvrir.
+98/99 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.0 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

@@ -13,6 +13,7 @@ import fr.lemesre.omnicontacts.coeur.RelationSaisieFfi
 import fr.lemesre.omnicontacts.coeur.SaisieFicheFfi
 import fr.lemesre.omnicontacts.coeur.ValeurSaisieFfi
 import fr.lemesre.omnicontacts.stockage.ContactsLocaux
+import fr.lemesre.omnicontacts.synchro.Adresses
 import fr.lemesre.omnicontacts.synchro.LignesContacts
 import java.io.Serializable
 
@@ -117,14 +118,16 @@ private fun ligne(champ: ChampFfi, texte: String, types: List<String>): LigneSai
 private fun decouper(champ: ChampFfi, texte: String): List<String> {
     val attendues = parties(champ).size
     if (attendues == 0) return listOf(texte)
-    val lues = LignesContacts.composantes(texte)
+    val lues = if (champ == ChampFfi.ADRESSE) Adresses.aModifier(texte) else LignesContacts.composantes(texte)
     return lues + List((attendues - lues.size).coerceAtLeast(0)) { "" }
 }
 
 /** Valeur que dit une ligne ; vide si rien n'y est saisi. Une ligne intacte garde son texte d'origine, à la lettre. */
 private fun texteDe(champ: ChampFfi, ligne: LigneSaisie): String {
     if (ligne.origine != null && ligne.parties == decouper(champ, ligne.origine)) return ligne.origine
-    val nettes = ligne.parties.map { it.trim() }
+    var nettes = ligne.parties.map { it.trim() }
+    // Une adresse modifiée et complète perd sa répétition, qui dirait encore l'ancienne.
+    if (champ == ChampFfi.ADRESSE && Adresses.complete(nettes)) nettes = nettes.take(parties(champ).size)
     return if (parties(champ).isEmpty()) nettes.first() else ContactsLocaux.structure(nettes).orEmpty()
 }
 
