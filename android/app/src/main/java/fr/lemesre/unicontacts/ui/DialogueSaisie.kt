@@ -5,6 +5,8 @@ package fr.lemesre.unicontacts.ui
 
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -29,6 +31,22 @@ fun DialogueSaisie(
         text = text,
         confirmButton = confirmButton,
         dismissButton = dismissButton,
+    )
+}
+
+/** Confirme l'abandon d'une saisie modifiée. */
+@Composable
+fun DialogueAbandon(onContinuer: () -> Unit, onAbandonner: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onContinuer,
+        title = { Text("Abandonner les modifications ?") },
+        confirmButton = {
+            TextButton(onClick = {
+                onContinuer()
+                onAbandonner()
+            }) { Text("Abandonner") }
+        },
+        dismissButton = { TextButton(onClick = onContinuer) { Text("Continuer la saisie") } },
     )
 }
 

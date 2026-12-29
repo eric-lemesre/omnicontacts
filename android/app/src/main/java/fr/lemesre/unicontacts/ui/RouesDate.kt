@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -93,7 +95,8 @@ fun DialogueRoues(
     DialogueSaisie(
         onDismissRequest = onAnnuler,
         text = {
-            Column {
+            // En paysage ou en grands caractères, le contenu dépasse la hauteur du dialogue.
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 entete()
                 Text(date.titre, Modifier.fillMaxWidth(), textAlign = TextAlign.Center, fontSize = 17.sp)
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {

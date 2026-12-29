@@ -19,8 +19,8 @@ android {
         applicationId = "fr.lemesre.unicontacts"
         minSdk = 33
         targetSdk = 37
-        versionCode = 13
-        versionName = "0.12.1"
+        versionCode = 14
+        versionName = "0.12.2"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }

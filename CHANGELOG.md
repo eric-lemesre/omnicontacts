@@ -5,6 +5,17 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.12.2] - 2026-12-29
+
+### Corrigé
+
+- Suites de la revue des PR 23 à 27 (`docs/revues/`) : deux postes d'un même
+  numéro restent distincts et les types d'un doublon se réunissent
+  (D-2026-12-18) ; une relation ne se montre plus deux fois ni ne disparaît de
+  l'autre fiche quand un second lien la justifie ; « Moyens préférés » ne fige
+  plus la liste empruntée et confirme l'abandon ; un raccourci se nomme par son
+  action et se désactive avec sa fiche ; le choix d'une date défile en paysage.
+
 ## [0.12.1] - 2026-12-29
 
 ### Corrigé

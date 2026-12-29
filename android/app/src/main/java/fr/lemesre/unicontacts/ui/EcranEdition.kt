@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -159,19 +158,7 @@ fun EcranEdition(app: UnicontactsApp, id: String?, retour: () -> Unit, onEnregis
         }
     }
 
-    if (abandon) {
-        AlertDialog(
-            onDismissRequest = { abandon = false },
-            title = { Text("Abandonner les modifications ?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    abandon = false
-                    retour()
-                }) { Text("Abandonner") }
-            },
-            dismissButton = { TextButton(onClick = { abandon = false }) { Text("Continuer la saisie") } },
-        )
-    }
+    if (abandon) DialogueAbandon(onContinuer = { abandon = false }, onAbandonner = retour)
 }
 
 @Composable

@@ -207,7 +207,10 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
         DialogueSuppression(fiche?.nom.orEmpty(), possibles, onAnnuler = { suppression = null }) { choisies ->
             suppression = null
             agir {
-                horsInterface { app.coeur.supprimerFiche(id, choisies) }
+                horsInterface {
+                    app.coeur.supprimerFiche(id, choisies)
+                    Raccourci.nettoyer(app)
+                }
                 Compte.synchroniser()
                 retour()
             }

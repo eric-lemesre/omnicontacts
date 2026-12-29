@@ -63,7 +63,10 @@ fun EcranMoyensPreferes(app: UnicontactsApp, id: String, retour: () -> Unit) {
             message = erreur.message
         }
     }
-    BackHandler(enabled = enCours) {}
+    val modifie = fiche?.let { pro != it.classementPro || perso != it.classementPerso } == true
+    var abandon by rememberSaveable { mutableStateOf(false) }
+    val quitter = { if (modifie) abandon = true else retour() }
+    BackHandler(enabled = enCours || modifie) { if (!enCours) quitter() }
 
     fun enregistrer() {
         val (travail, prive) = (pro ?: return) to (perso ?: return)
@@ -84,11 +87,11 @@ fun EcranMoyensPreferes(app: UnicontactsApp, id: String, retour: () -> Unit) {
 
     Cadre(
         titre = "Moyens préférés",
-        retour = retour,
+        retour = quitter,
         panneau = false,
         barre = {
             BarreBasse {
-                TextButton(onClick = retour, Modifier.weight(1f), enabled = !enCours) {
+                TextButton(onClick = quitter, Modifier.weight(1f), enabled = !enCours) {
                     Text("Annuler", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 }
                 TextButton(onClick = ::enregistrer, Modifier.weight(1f), enabled = !enCours && fiche != null) {
@@ -113,6 +116,7 @@ fun EcranMoyensPreferes(app: UnicontactsApp, id: String, retour: () -> Unit) {
             BlocClassement("En privé", Icones.Personne, lue, perso.orEmpty()) { perso = it }
         }
     }
+    if (abandon) DialogueAbandon(onContinuer = { abandon = false }, onAbandonner = retour)
 }
 
 /** Un classement : les moyens choisis, puis, à la demande, ceux qui restent. */

@@ -1469,6 +1469,48 @@ mod types {
         Ok(())
     }
 
+    // [utest->req~numero-unique-par-fiche~1]
+    #[test]
+    fn deux_postes_d_un_meme_numero_restent_et_les_types_se_reunissent() -> Resultat {
+        let carte = || {
+            copie(
+                "a",
+                &[
+                    "FN:Camille",
+                    "TEL:tel:+33143000000;ext=12",
+                    "TEL:tel:+33143000000;ext=34",
+                    "TEL;TYPE=home:0639980000",
+                    &format!("TEL;TYPE=work:{NUMERO}"),
+                ],
+            )
+        };
+        let (mut referentiel, source) = importe(Reglages::default(), &[carte()])?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        let numeros: Vec<(String, Vec<String>)> = referentiel
+            .fiche(fiche)
+            .ok_or("fiche attendue")?
+            .valeurs(Champ::Telephone)
+            .iter()
+            .map(|v| (v.texte.clone(), v.types.clone()))
+            .collect();
+
+        let rapport = referentiel.synchroniser(source, &[carte()], date(2))?;
+
+        assert_eq!(
+            numeros,
+            [
+                ("tel:+33143000000;ext=12".to_owned(), vec![]),
+                ("tel:+33143000000;ext=34".to_owned(), vec![]),
+                (
+                    NUMERO.to_owned(),
+                    vec!["home".to_owned(), "work".to_owned()]
+                ),
+            ]
+        );
+        assert_eq!(rapport.ecritures, []);
+        Ok(())
+    }
+
     #[test]
     fn un_type_change_sur_la_source_rejoint_la_fiche_sans_ecriture() -> Resultat {
         let (mut referentiel, source) = importe(Reglages::default(), &[portee("home")])?;

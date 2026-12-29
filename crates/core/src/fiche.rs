@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::champ::{Champ, Provenance, Valeur};
+use crate::champ::{Champ, Provenance, Valeur, libelle_personnalise};
 use crate::identifiants::{FicheId, SourceId};
 use crate::normalisation::cle;
 use crate::temps::Horodatage;
@@ -82,7 +82,8 @@ pub struct Fiche {
 /// qu'une fois : `06…` et `+336…` sont le même numéro.
 ///
 /// L'écriture gardée est la plus complète — avec un type, puis au format
-/// international —, à défaut la première ; elle prend la place de celle-ci.
+/// international —, à défaut la première ; elle prend la place de celle-ci et
+/// reçoit les types de l'autre.
 // [impl->req~numero-unique-par-fiche~1]
 pub(crate) fn sans_doublon(champ: Champ, valeurs: Vec<Valeur>) -> Vec<Valeur> {
     if !matches!(champ, Champ::Telephone | Champ::Email) || valeurs.len() < 2 {
@@ -93,12 +94,34 @@ pub(crate) fn sans_doublon(champ: Champ, valeurs: Vec<Valeur>) -> Vec<Valeur> {
     for valeur in valeurs {
         let cle_valeur = cle(champ, &valeur.texte);
         match uniques.iter_mut().find(|(connue, _)| *connue == cle_valeur) {
-            Some((_, gardee)) if completude(&valeur) > completude(gardee) => *gardee = valeur,
-            Some(_) => {}
+            Some((_, gardee)) => {
+                let autre = if completude(&valeur) > completude(gardee) {
+                    std::mem::replace(gardee, valeur)
+                } else {
+                    valeur
+                };
+                reunir_types(gardee, autre.types);
+            }
             None => uniques.push((cle_valeur, valeur)),
         }
     }
     uniques.into_iter().map(|(_, valeur)| valeur).collect()
+}
+
+/// Ajoute à une valeur les types d'une autre écriture de la même. Une valeur
+/// ne porte qu'un libellé personnalisé : le sien l'emporte.
+fn reunir_types(gardee: &mut Valeur, autres: Vec<String>) {
+    let a_un_libelle = gardee
+        .types
+        .iter()
+        .any(|t| libelle_personnalise(t).is_some());
+    gardee.types.extend(
+        autres
+            .into_iter()
+            .filter(|t| !(a_un_libelle && libelle_personnalise(t).is_some())),
+    );
+    gardee.types.sort();
+    gardee.types.dedup();
 }
 
 impl Fiche {

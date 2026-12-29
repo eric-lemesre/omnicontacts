@@ -55,4 +55,13 @@ class PartageTest {
         assertEquals(listOf("appel", "sms"), canaux.map { it.code })
         assertEquals(3, (canaux + null).map { Raccourci.cle("a", it) }.toSet().size)
     }
+
+    @Test
+    fun `la cle d un raccourci rend sa fiche, et son libelle dit son action`() {
+        val id = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        val choix = Raccourci.canaux(fiche) + null
+
+        assertEquals(listOf(id, id, id), choix.map { Raccourci.ficheDe(Raccourci.cle(id, it)) })
+        assertEquals(listOf("Appeler Alix", "Écrire à Alix", "Alix"), choix.map { Raccourci.libelle("Alix", it) })
+    }
 }
