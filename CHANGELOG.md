@@ -7,6 +7,132 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Écran de modification par blocs : type de chaque valeur, « − » et « Ajouter »,
+  adresse en parties, groupes, dates et relations, le tout enregistré d'un
+  coup ; le type d'une valeur se synchronise (D-2026-12-10).
+- Dates et relations modifiables sur place ; types personnalisés des numéros,
+  e-mails et adresses, synchronisés (D-2026-12-11).
+
+### Corrigé
+
+- Une date se choisit par des roulettes (jour, mois, année facultative) au lieu
+  de se taper, et son type se change au-dessus d'elle (D-2026-12-13).
+- Suites de la revue de la PR 16 (`docs/revues/`) : le mot de passe ne part
+  plus vers un carnet annoncé sur un autre domaine ; un type du serveur n'est
+  plus effacé par une valeur sans type ; une saisie n'écrase plus ce qu'une
+  synchronisation a apporté entre-temps ; le nom affiché suit le nom détaillé ;
+  une relation déliée reste sur sa source ; une SIM illisible sur deux
+  n'efface plus ses contacts.
+
+## [0.8.0] - 2026-12-29
+
+### Ajouté
+
+- Portraits en photo : celle que le téléphone a déjà pour le contact, sans
+  requête réseau (D-2026-12-09).
+- Numéros de téléphone affichés par groupes, « +33 6 39 98 00 00 » ; la valeur
+  enregistrée ne change pas.
+- Messageries détectées (WhatsApp, Signal, Telegram) : leur icône figure à
+  côté du numéro et ouvre la conversation, sans confirmation (D-2026-12-08).
+
+## [0.7.0] - 2026-12-29
+
+### Ajouté
+
+- Relations vers une personne sans fiche : la fiche les montre, avec le nom
+  que donne la source et un portrait neutre (D-2026-12-06). Les codes de
+  Google, tel `DOMESTIC_PARTNER`, s'affichent en français.
+- Relier à une fiche une relation qui n'en a pas : la toucher propose les noms
+  ressemblants (D-2026-12-07).
+
+## [0.6.0] - 2026-12-29
+
+### Ajouté
+
+- Ajout d'un carnet CardDAV par son fournisseur, choisi dans une liste, ou
+  par l'adresse de son serveur : l'identifiant et le mot de passe suffisent,
+  le carnet se trouve seul (D-2026-12-05). Les gestionnaires de mots de passe
+  remplissent ces deux champs et eux seuls.
+- Ajout d'un carnet CardDAV en lecture seule, case cochée d'avance : le
+  premier tour ne peut rien modifier sur le serveur (D-2026-12-04).
+
+### Corrigé
+
+- Écran de saisie : rouvert, il est vide, et ne montre plus la saisie
+  précédente, enregistrée ou abandonnée.
+
+## [0.5.0] - 2026-12-29
+
+### Modifié
+
+- Interface proche de l'application Contacts de Samsung (D-2026-12-03) :
+  titre repliable, blocs arrondis, thème clair et sombre, contacts rangés par
+  initiale avec index, filtre par groupe sur la liste, recherche à part,
+  relations en grille de portraits. Une fiche se consulte d'abord ; la saisie
+  a son écran, et une fiche nouvelle abandonnée n'est plus créée.
+
+### Corrigé
+
+- Premier lancement : ouverte aussitôt installée, avant que le téléphone ait
+  enregistré son type de compte, l'application ne s'arrête plus ; elle
+  redemande le compte jusqu'à l'obtenir.
+- Nom comportant un point ou une virgule : l'application Contacts le montre
+  tel quel, sans l'espace qu'Android y ajoutait.
+
+## [0.4.0] - 2026-12-29
+
+### Modifié
+
+- Sources CardDAV et Google : direction, suppressions, conflits et autorité,
+  générale ou par champ, se règlent depuis l'écran des sources ; une seconde
+  source de référence au même niveau est refusée, en nommant la première.
+- Retrait d'une source (OQ-008, D-2026-12-02) : un sort commun aux contacts
+  venus d'elle seule (garder, retirer, affecter à un autre carnet), des
+  exceptions contact par contact, un récapitulatif à confirmer. Le serveur
+  de la source retirée n'est pas modifié ; un contact affecté emporte sa
+  photo et ses propriétés non interprétées.
+
+### Corrigé
+
+- Nom d'un contact modifié dans unicontacts : le téléphone montre le nom
+  affiché, au lieu de l'ancien recomposé du nom structuré.
+- Écrans : la liste, les décisions et les sources se rechargent à la fin de
+  chaque synchronisation ; l'échec d'une source s'efface quand elle se
+  synchronise de nouveau.
+- Écrans : une seule barre de titre, celle de l'application.
+- Sources CardDAV : l'identifiant et le mot de passe se ressaisissent depuis
+  l'écran des sources, sans recréer la source ; un refus du serveur (401) le
+  demande en clair. Son carnet ne se change pas : retirer la source, puis
+  ajouter l'autre.
+- Divergence en attente : écrire un autre champ de la même fiche ne recouvre
+  plus, sur la source, la valeur que l'utilisateur doit encore départager.
+- Préférences de canaux : lignes assez hautes pour ne plus toucher la
+  voisine.
+
+## [0.3.0] - 2026-12-29
+
+### Corrigé
+
+- Carte SIM (ADR-0018) : lue par le fournisseur historique quand
+  `SimPhonebookContract` refuse son annuaire, comme sur le Fairphone 6 sous
+  /e/OS, où elle restait vide.
+- Compte d'unicontacts : supprimé dans les réglages, il est recréé dès la
+  réouverture de l'application, et non plus seulement au redémarrage de
+  son processus.
+
+### Retiré
+
+- Report des dates dans l'agenda du téléphone (D-2026-12-01, addendum
+  d'OQ-004) : un événement annuel par date de fiche noyait les rendez-vous,
+  687 anniversaires sur le Fairphone. `req~dates-dans-l-agenda~1` et sa
+  procédure manuelle sont dépréciées ; le code `agenda/`, la section « Agenda
+  des dates » de l'écran des sources et les permissions `READ_CALENDAR` /
+  `WRITE_CALENDAR` sont retirés. La vue « À venir » demeure.
+
+## [0.2.0] - 2026-12-29
+
+### Ajouté
+
 - Fichiers repris d'alm-forge déclarés dans `tools/gabarit.txt` et vérifiés
   par la porte `tools/gabarit.sh` : une copie identique ne se modifie plus sur
   place, les corrections arrivent du gabarit (ADR-0024 du gabarit).
@@ -77,28 +203,6 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   Play ; jeton de renouvellement chiffré par le Keystore ; carnet lu par
   PROPFIND puis `addressbook-multiget` ; autorisation révoquée signalée
   sans rien modifier.
-- Relations vers une personne sans fiche : la fiche les montre, avec le nom
-  que donne la source et un portrait neutre (D-2026-12-06). Les codes de
-  Google, tel `DOMESTIC_PARTNER`, s'affichent en français.
-- Écran de modification par blocs : type de chaque valeur, « − » et « Ajouter »,
-  adresse en parties, groupes, dates et relations, le tout enregistré d'un
-  coup ; le type d'une valeur se synchronise (D-2026-12-10).
-- Dates et relations modifiables sur place ; types personnalisés des numéros,
-  e-mails et adresses, synchronisés (D-2026-12-11).
-- Portraits en photo : celle que le téléphone a déjà pour le contact, sans
-  requête réseau (D-2026-12-09).
-- Numéros de téléphone affichés par groupes, « +33 6 39 98 00 00 » ; la valeur
-  enregistrée ne change pas.
-- Messageries détectées (WhatsApp, Signal, Telegram) : leur icône figure à
-  côté du numéro et ouvre la conversation, sans confirmation (D-2026-12-08).
-- Relier à une fiche une relation qui n'en a pas : la toucher propose les noms
-  ressemblants (D-2026-12-07).
-- Ajout d'un carnet CardDAV par son fournisseur, choisi dans une liste, ou
-  par l'adresse de son serveur : l'identifiant et le mot de passe suffisent,
-  le carnet se trouve seul (D-2026-12-05). Les gestionnaires de mots de passe
-  remplissent ces deux champs et eux seuls.
-- Ajout d'un carnet CardDAV en lecture seule, case cochée d'avance : le
-  premier tour ne peut rien modifier sur le serveur (D-2026-12-04).
 
 ### Modifié
 
@@ -107,70 +211,13 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   core-ktx 1.20.0 ; l'analyse Android refuse les versions dépassées. La
   compilation passe à la plateforme 37.2, que ces bibliothèques demandent ;
   l'appareil visé (targetSdk 37) et le minimum (33) ne changent pas.
-- Sources CardDAV et Google : direction, suppressions, conflits et autorité,
-  générale ou par champ, se règlent depuis l'écran des sources ; une seconde
-  source de référence au même niveau est refusée, en nommant la première.
-- Interface proche de l'application Contacts de Samsung (D-2026-12-03) :
-  titre repliable, blocs arrondis, thème clair et sombre, contacts rangés par
-  initiale avec index, filtre par groupe sur la liste, recherche à part,
-  relations en grille de portraits. Une fiche se consulte d'abord ; la saisie
-  a son écran, et une fiche nouvelle abandonnée n'est plus créée.
-- Retrait d'une source (OQ-008, D-2026-12-02) : un sort commun aux contacts
-  venus d'elle seule (garder, retirer, affecter à un autre carnet), des
-  exceptions contact par contact, un récapitulatif à confirmer. Le serveur
-  de la source retirée n'est pas modifié ; un contact affecté emporte sa
-  photo et ses propriétés non interprétées.
 
 ### Corrigé
 
-- Une date se choisit par des roulettes (jour, mois, année facultative) au lieu
-  de se taper, et son type se change au-dessus d'elle (D-2026-12-13).
-- Suites de la revue de la PR 16 (`docs/revues/`) : le mot de passe ne part
-  plus vers un carnet annoncé sur un autre domaine ; un type du serveur n'est
-  plus effacé par une valeur sans type ; une saisie n'écrase plus ce qu'une
-  synchronisation a apporté entre-temps ; le nom affiché suit le nom détaillé ;
-  une relation déliée reste sur sa source ; une SIM illisible sur deux
-  n'efface plus ses contacts.
 - Porte de journalisation reprise d'alm-forge (D-2026-12-01 du gabarit) :
   elle voit les attributs sur plusieurs lignes, un secret sous un conteneur,
   une erreur en `Debug` dans le texte d'un message et le code placé après un
   `#[cfg(test)]`, et échoue si sa lecture se perd.
-- Carte SIM (ADR-0018) : lue par le fournisseur historique quand
-  `SimPhonebookContract` refuse son annuaire, comme sur le Fairphone 6 sous
-  /e/OS, où elle restait vide.
-- Compte d'unicontacts : supprimé dans les réglages, il est recréé dès la
-  réouverture de l'application, et non plus seulement au redémarrage de
-  son processus.
-- Premier lancement : ouverte aussitôt installée, avant que le téléphone ait
-  enregistré son type de compte, l'application ne s'arrête plus ; elle
-  redemande le compte jusqu'à l'obtenir.
-- Écran de saisie : rouvert, il est vide, et ne montre plus la saisie
-  précédente, enregistrée ou abandonnée.
-- Nom comportant un point ou une virgule : l'application Contacts le montre
-  tel quel, sans l'espace qu'Android y ajoutait.
-- Nom d'un contact modifié dans unicontacts : le téléphone montre le nom
-  affiché, au lieu de l'ancien recomposé du nom structuré.
-- Écrans : la liste, les décisions et les sources se rechargent à la fin de
-  chaque synchronisation ; l'échec d'une source s'efface quand elle se
-  synchronise de nouveau.
-- Écrans : une seule barre de titre, celle de l'application.
-- Sources CardDAV : l'identifiant et le mot de passe se ressaisissent depuis
-  l'écran des sources, sans recréer la source ; un refus du serveur (401) le
-  demande en clair. Son carnet ne se change pas : retirer la source, puis
-  ajouter l'autre.
-- Divergence en attente : écrire un autre champ de la même fiche ne recouvre
-  plus, sur la source, la valeur que l'utilisateur doit encore départager.
-- Préférences de canaux : lignes assez hautes pour ne plus toucher la
-  voisine.
-
-### Retiré
-
-- Report des dates dans l'agenda du téléphone (D-2026-12-01, addendum
-  d'OQ-004) : un événement annuel par date de fiche noyait les rendez-vous,
-  687 anniversaires sur le Fairphone. `req~dates-dans-l-agenda~1` et sa
-  procédure manuelle sont dépréciées ; le code `agenda/`, la section « Agenda
-  des dates » de l'écran des sources et les permissions `READ_CALENDAR` /
-  `WRITE_CALENDAR` sont retirés. La vue « À venir » demeure.
 
 ## [0.1.0] - 2026-11-14
 
