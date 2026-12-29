@@ -60,6 +60,40 @@ Covers:
 
 Needs: impl, utest
 
+## Réciproques déduites
+
+`req~reciproques-deduites~1`
+
+**Statut : approuvée**
+
+Quand un lien n'est porté que d'un côté, le système DOIT montrer son inverse
+sur l'autre fiche, quel que soit son type, sans l'écrire dans aucune source.
+
+Rationale:
+D-2026-12-17. Les carnets n'écrivent souvent le lien que d'un côté : la fiche
+« moi » restait sans relation et la section « Proches » vide, alors que des
+proches s'y disaient liés.
+
+Critères d'acceptation :
+
+- Étant donné A liée à B comme « parent » par une source, quand B est
+  affichée, alors A y figure comme « enfant », et parmi les « Proches » si B
+  est la fiche « moi ».
+- Étant donné un type sans inverse fixé ni déclaré, quand B est affichée,
+  alors l'inverse courant y figure (médecin ↔ patient, responsable ↔
+  collaborateur, parrain ↔ filleul), ou à défaut le type suivi de « de »
+  (témoin ↔ témoin de).
+- Étant donné B déjà liée à A par un type équivalent (conjoint et
+  partenaire), quand B est affichée, alors le lien n'y figure qu'une fois.
+- Étant donné une réciproque déduite, quand l'utilisateur la retire, alors le
+  lien que porte A est retiré.
+
+Covers:
+
+- feat~relations-entre-contacts~1
+
+Needs: impl, utest
+
 ## Lien par identifiant maître
 
 `req~lien-par-identifiant-maitre~1`

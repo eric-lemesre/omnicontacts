@@ -7,6 +7,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Toute relation se montre des deux côtés, avec le type inverse, même quand le
+  carnet ne l'écrit que d'un seul (D-2026-12-17).
 - Un numéro ou une adresse électronique ne figure qu'une fois par fiche, et
   l'ordre des noms se règle séparément pour l'affichage et le tri
   (D-2026-12-16).
