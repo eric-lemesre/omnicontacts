@@ -5,6 +5,12 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- « Dates à venir » : portrait, jour de la semaine et âge ; tri par date, âge ou
+  nom, recherche, et masquage des personnes enlevées des rappels
+  (`req~a-venir-triee-et-cherchee~1`).
+
 ## [0.21.0] - 2026-12-29
 
 ### Ajouté

@@ -227,7 +227,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest
 - Couvertures réelles (8) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:4
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:3
   - `impl` — crates/core/src/dates.rs:8
   - `impl` — crates/core/src/dates.rs:411
   - `utest` — crates/core/src/dates/tests.rs:84
@@ -241,7 +241,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest
 - Couvertures réelles (8) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:5
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:4
   - `impl` — crates/core/src/dates.rs:357
   - `impl` — crates/core/src/dates.rs:482
   - `utest` — crates/core/src/dates/tests.rs:192
@@ -255,7 +255,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, mtest
 - Couvertures réelles (3) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:6
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranAVenir.kt:3
   - `impl` — crates/core/src/dates.rs:511
   - `impl` — crates/ffi/src/lib.rs:776
 
@@ -547,6 +547,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/rappels.rs:148
   - `utest` — crates/core/src/suivi.rs:138
   - `impl` — crates/ffi/src/lib.rs:805
+
+#### `req~a-venir-triee-et-cherchee~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (2) :
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranAVenir.kt:4
+  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/AVenirTest.kt:2
 
 ### spec/02-exigences/referentiel.md
 
@@ -1143,7 +1151,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-83/91 exigence(s) testable(s) couverte(s) par au moins une trace réelle (91.2 %) — 8 à couvrir.
+84/92 exigence(s) testable(s) couverte(s) par au moins une trace réelle (91.3 %) — 8 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

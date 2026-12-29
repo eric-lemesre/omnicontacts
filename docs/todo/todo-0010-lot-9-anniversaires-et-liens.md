@@ -8,8 +8,6 @@ code.
 
 ## Reste à faire
 
-- Vue « À venir » complétée : jours restants, âge atteint, jour de la semaine,
-  personnes ignorées masquables ; tri par date, âge ou nom ; recherche.
 - Signes, sur la fiche et dans « À venir », masquables dans les paramètres :
   - signe astrologique, d'après le jour et le mois ;
   - signe chinois, d'après la date complète : l'année chinoise commence entre

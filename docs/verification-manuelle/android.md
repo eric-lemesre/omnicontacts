@@ -609,3 +609,17 @@ n'est plus rappelée ; rien dans l'agenda.
 Covers:
 - req~rappels-d-anniversaire~1
 - req~exception-de-rappel~1
+
+## Les dates à venir se trient et se cherchent
+
+`mtest~dates-a-venir-triees~1`
+
+**Geste** — « Dates à venir » : trier par âge, puis par nom ; chercher un
+prénom ; masquer les personnes enlevées après en avoir enlevé une ; quitter
+l'écran et y revenir.
+
+**Critère** — jour de la semaine, jours restants et âge sont justes ; l'ordre
+suit le tri ; la recherche réduit la liste ; le tri et le masquage sont gardés.
+
+Covers:
+- req~a-venir-triee-et-cherchee~1

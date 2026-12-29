@@ -13,3 +13,4 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | --- | --- | --- |
 | `req~rappels-d-anniversaire~1` | écart | réalisée, vérification sur l'appareil à exécuter : `rappels.rs` (qui, quoi, avance), `rappels/` (échéance, rattrapage, notification unique), `EcranRappels.kt` ; `mtest~rappel-du-jour~1` |
 | `req~exception-de-rappel~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Rappel` au suivi de la fiche, schéma 7, `LigneRappel` ; `mtest~rappel-du-jour~1` |
+| `req~a-venir-triee-et-cherchee~1` | écart | réalisée, vérification sur l'appareil à exécuter : `EcranAVenir.kt` (tri, masquage, jour fêté) ; `mtest~dates-a-venir-triees~1` |

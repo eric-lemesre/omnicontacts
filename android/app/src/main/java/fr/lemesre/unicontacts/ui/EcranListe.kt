@@ -254,7 +254,7 @@ private fun PastillesGroupes(groupes: List<String>, choisis: List<String>, onGro
 }
 
 /** Coins d'une ligne : arrondis aux extrémités de son bloc. */
-private fun formeLigne(premier: Boolean, dernier: Boolean): RoundedCornerShape {
+internal fun formeLigne(premier: Boolean, dernier: Boolean): RoundedCornerShape {
     val haut = if (premier) RAYON_BLOC else 0.dp
     val bas = if (dernier) RAYON_BLOC else 0.dp
     return RoundedCornerShape(topStart = haut, topEnd = haut, bottomStart = bas, bottomEnd = bas)
