@@ -61,6 +61,7 @@
 | soldé | moyenne | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 6 | `EcranSauvegarde.kt` : une rotation pendant une opération perdait son résultat et permettait d'en lancer une seconde | Corrigé |
 | soldé | moyenne | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 7 | Dossier en ligne : la relecture peut venir du cache, avant l'envoi au serveur | Corrigé |
 | soldé | moyenne | [2026-12-29-selection-multiple.md](2026-12-29-selection-multiple.md) | 2 | Une fiche masquée par un filtre redevenait choisie à son retrait | Corrigé |
+| soldé | moyenne | [2026-12-29-sonnerie.md](2026-12-29-sonnerie.md) | 1 | Quitter la fiche avant l'ouverture du choix pouvait arrêter l'application | Corrigé |
 | soldé | moyenne | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 2 | `relations.rs` : retirer un lien effaçait sur l'autre fiche une réciproque qu'un second lien justifiait | Corrigé |
 | soldé | moyenne | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 3 | `relations.rs` : un lien se montrait deux fois quand deux types ont le même inverse (marraine et parrain pour filleul) | Corrigé |
 | soldé | moyenne | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 4 | `relations_montrees` parcourait toutes les fiches pour chaque fiche publiée | Corrigé |
@@ -119,6 +120,10 @@
 | soldé | basse | [2026-12-29-selection-multiple.md](2026-12-29-selection-multiple.md) | 5 | Boutons muets sans rien de choisi | Corrigé |
 | soldé | basse | [2026-12-29-selection-multiple.md](2026-12-29-selection-multiple.md) | 6 | La rotation fermait l'avertissement | Corrigé |
 | soldé | basse | [2026-12-29-signes.md](2026-12-29-signes.md) | 2 | Une année absurde, reçue d'un import, pouvait déborder | Corrigé |
+| soldé | basse | [2026-12-29-sonnerie.md](2026-12-29-sonnerie.md) | 2 | Une réponse sans sonnerie aurait valu silence | Corrigé |
+| soldé | basse | [2026-12-29-sonnerie.md](2026-12-29-sonnerie.md) | 3 | La sonnerie touche toutes les fiches qu'Android réunit | Corrigé |
+| soldé | basse | [2026-12-29-sonnerie.md](2026-12-29-sonnerie.md) | 4 | Pertes possibles non écrites | Corrigé |
+| soldé | basse | [2026-12-29-sonnerie.md](2026-12-29-sonnerie.md) | 5 | Critère de la procédure ambigu | Corrigé |
 | soldé | basse | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 10 | `Raccourci.kt` : les raccourcis d'une même personne portaient le même nom | Corrigé |
 | soldé | basse | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 11 | `Partage.kt` : la carte partagée restait en cache, et un homonyme la remplaçait sous la même adresse | Corrigé |
 | soldé | basse | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 12 | `EcranMoyensPreferes.kt` : abandon sans confirmation | Corrigé |

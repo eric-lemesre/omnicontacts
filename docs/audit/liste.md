@@ -15,4 +15,5 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | `req~balayage~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Balayage.kt` (seuil, choix du numéro, actions d'accessibilité, réglage) ; `mtest~balayer-un-contact~1` |
 | `req~ecrire-a-plusieurs~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Selection.kt`, `Destinataires.kt` (doublons, absents, copie cachée, avertissement) ; `mtest~ecrire-a-un-groupe~1` |
 | `req~choix-des-champs-partages~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Fiche::reduite`, `carte_a_partager`, `Partage.elements`, `DialoguePartage.kt` ; `mtest~choisir-ce-qu-on-partage~1` |
+| `req~sonnerie-d-un-contact~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Sonnerie.kt`, `EcranFiche.kt` ; `mtest~sonnerie-d-un-contact~1` |
 | `req~code-qr-d-un-contact~1` | écart | réalisée, vérification sur l'appareil à exécuter : `qr.rs`, `EcranCodeQr.kt`, `Carte::a_partager` ; `mtest~scanner-un-code-qr~1` |

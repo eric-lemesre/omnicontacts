@@ -717,3 +717,18 @@ autre y reste proposée ; sans réseau, le motif s'affiche et rien ne se bloque.
 Covers:
 - req~lancement-recuperation~1
 - req~revue-des-photos-recuperees~1
+
+## Un contact a sa sonnerie
+
+`mtest~sonnerie-d-un-contact~1`
+
+**Geste** — sur une fiche fictive au numéro d'un second téléphone, « Plus »,
+« Sonnerie », en choisir une ; modifier la fiche, synchroniser ; appeler depuis
+le second téléphone. Recommencer avec le silence, puis la sonnerie d'origine.
+
+**Critère** — le choix de sonnerie, rouvert, montre celui qui a été fait ; le
+téléphone le joue à l'appel, se tait avec le silence, et reprend sa sonnerie
+d'origine à la fin.
+
+Covers:
+- req~sonnerie-d-un-contact~1
