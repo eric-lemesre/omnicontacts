@@ -75,7 +75,7 @@ object Raccourci {
         val raccourci = ShortcutInfoCompat.Builder(app, cle(fiche.id, canal))
             .setShortLabel(libelle(fiche.nom, canal))
             .setLongLabel(listOfNotNull(libelle(fiche.nom, canal), canal?.let { Numeros.lisible(it.identifiant) }).joinToString(" · "))
-            .setIcon(IconCompat.createWithAdaptiveBitmap(icone(app, fiche)))
+            .setIcon(IconCompat.createWithAdaptiveBitmap(portrait(app, fiche.id, fiche.nom, COTE, VISIBLE)))
             .setIntent(intention(app, fiche.id, canal) ?: return false)
             .build()
         return ShortcutManagerCompat.requestPinShortcut(app, raccourci, null)
@@ -86,10 +86,16 @@ object Raccourci {
      * le raccourci d'une personne ramènerait la fiche d'une autre. Les drapeaux rendent la demande à l'activité
      * déjà ouverte au lieu d'en empiler une seconde.
      */
-    fun ouvrirFiche(contexte: Context, fiche: String): Intent = Intent(contexte, ActivitePrincipale::class.java)
+    fun ouvrirFiche(contexte: Context, fiche: String): Intent = ouvrir(contexte).setData(adresse(fiche)).putExtra(FICHE, fiche)
+
+    /** Ce qui, d'une fiche, complète [ouvrir] : une ligne de widget ne porte que cela. */
+    fun complement(fiche: String): Intent = Intent().setData(adresse(fiche)).putExtra(FICHE, fiche)
+
+    private fun adresse(fiche: String) = "unicontacts:fiche/$fiche".toUri()
+
+    /** Ouverture de l'application, sans la fiche. */
+    fun ouvrir(contexte: Context): Intent = Intent(contexte, ActivitePrincipale::class.java)
         .setAction(Intent.ACTION_VIEW)
-        .setData("unicontacts:fiche/$fiche".toUri())
-        .putExtra(FICHE, fiche)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 
     private fun intention(contexte: Context, fiche: String, canal: CanalFfi?): Intent? = when (canal) {
@@ -97,25 +103,28 @@ object Raccourci {
         else -> ActionsCanaux.uri(canal.code, canal.identifiant)?.let { Relais.vers(contexte, fiche, it) }
     }
 
-    /** Photo de la fiche, à défaut son initiale, sur sa teinte. */
-    private fun icone(app: UnicontactsApp, fiche: FicheFfi): Bitmap {
-        val image = createBitmap(COTE, COTE)
+    /**
+     * Photo de la fiche, à défaut son initiale, sur sa teinte ; [visible] : côté
+     * de la partie centrale, en points d'image. À appeler hors du fil de l'interface.
+     */
+    fun portrait(app: UnicontactsApp, id: String, nom: String, cote: Int, visible: Int): Bitmap {
+        val image = createBitmap(cote, cote)
         val toile = Canvas(image)
-        toile.drawColor(teinte(fiche.id).toArgb())
-        val photo = app.photos.lire(fiche.id, VISIBLE, app.synchronisations)
+        toile.drawColor(teinte(id).toArgb())
+        val photo = app.photos.lire(id, visible, app.synchronisations)
         if (photo != null) {
-            val cote = minOf(photo.width, photo.height)
-            val (x, y) = (photo.width - cote) / 2 to (photo.height - cote) / 2
-            val marge = (COTE - VISIBLE) / 2
+            val carre = minOf(photo.width, photo.height)
+            val (x, y) = (photo.width - carre) / 2 to (photo.height - carre) / 2
+            val marge = (cote - visible) / 2
             val lisse = Paint(Paint.FILTER_BITMAP_FLAG)
-            toile.drawBitmap(photo, Rect(x, y, x + cote, y + cote), Rect(marge, marge, COTE - marge, COTE - marge), lisse)
+            toile.drawBitmap(photo, Rect(x, y, x + carre, y + carre), Rect(marge, marge, cote - marge, cote - marge), lisse)
         } else {
             val encre = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = android.graphics.Color.WHITE
-                textSize = VISIBLE * 0.55f
+                textSize = visible * 0.55f
                 textAlign = Paint.Align.CENTER
             }
-            toile.drawText(initiale(fiche.nom), COTE / 2f, COTE / 2f - (encre.ascent() + encre.descent()) / 2, encre)
+            toile.drawText(initiale(nom), cote / 2f, cote / 2f - (encre.ascent() + encre.descent()) / 2, encre)
         }
         return image
     }

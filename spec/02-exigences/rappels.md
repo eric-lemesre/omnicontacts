@@ -156,3 +156,32 @@ Covers:
 - feat~liens-entretenus~1
 
 Needs: impl, utest, mtest
+
+## Widgets de l'écran d'accueil
+
+`req~widgets~1`
+**Statut : approuvée**
+
+Le système DOIT proposer deux widgets d'écran d'accueil, l'un des proches et
+des favoris, l'autre des prochaines dates, qui ouvrent la fiche de la personne
+touchée.
+
+Rationale:
+D-2026-12-20, D-2026-12-27. Écrits avec les seuls composants d'Android, sans
+bibliothèque de plus. Ils se redessinent quand l'application se ferme, après
+une synchronisation et à minuit ; aucun appel ne part d'un widget.
+
+Critères d'acceptation :
+
+- Étant donné un proche aussi favori, alors il paraît une seule fois.
+- Étant donné une fiche supprimée, quand on quitte l'application, alors elle
+  quitte aussi le widget.
+- Étant donné un changement de jour, alors « demain » devient « aujourd'hui »
+  sans ouvrir l'application.
+- Étant donné une personne enlevée des rappels, alors ses dates n'y sont pas.
+
+Covers:
+
+- feat~liens-entretenus~1
+
+Needs: impl, utest, mtest

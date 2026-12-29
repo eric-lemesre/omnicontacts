@@ -108,6 +108,11 @@ class ActivitePrincipale : ComponentActivity() {
      * l'application vivait encore, il est recréé dès sa réouverture. Refusé
      * juste après l'installation, il est redemandé quelques secondes.
      */
+    override fun onStop() {
+        super.onStop()
+        (application as UnicontactsApp).actualiserWidgets()
+    }
+
     override fun onStart() {
         super.onStart()
         lifecycleScope.launch(Dispatchers.IO) {

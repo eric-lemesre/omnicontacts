@@ -584,6 +584,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/ffi/src/lib.rs:846
   - `impl` — crates/ffi/src/lib.rs:861
 
+#### `req~widgets~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (2) :
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/widget/Widgets.kt:3
+  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/widget/WidgetsTest.kt:2
+
 ### spec/02-exigences/referentiel.md
 
 #### `req~fiche-maitre-identifiant-stable~1`
@@ -1179,7 +1187,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-86/94 exigence(s) testable(s) couverte(s) par au moins une trace réelle (91.5 %) — 8 à couvrir.
+87/95 exigence(s) testable(s) couverte(s) par au moins une trace réelle (91.6 %) — 8 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

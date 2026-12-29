@@ -118,6 +118,29 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".widget.WidgetProches"
+            android:exported="false"
+            android:label="@string/widget_proches">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_proches" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetDates"
+            android:exported="false"
+            android:label="@string/widget_dates">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dates" />
+        </receiver>
+
         <!-- Prête la carte partagée à la seule application choisie. -->
         <provider
             android:name="androidx.core.content.FileProvider"
