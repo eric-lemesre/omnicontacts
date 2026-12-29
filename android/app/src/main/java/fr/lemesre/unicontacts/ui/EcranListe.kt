@@ -124,6 +124,7 @@ fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
                     "Groupes" to { ouvrir(Ecran.Groupes) },
                     "Dates à venir" to { ouvrir(Ecran.AVenir) },
                     (if (decisions > 0u) "Décisions ($decisions)" else "Décisions") to { ouvrir(Ecran.Decisions) },
+                    "Rappels d'anniversaire" to { ouvrir(Ecran.Rappels) },
                     "Affichage des noms" to { ouvrir(Ecran.Noms) },
                     "Balayer un contact" to { ouvrir(Ecran.Gestes) },
                     "Sources" to { ouvrir(Ecran.Sources) },

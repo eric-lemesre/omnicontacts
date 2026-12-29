@@ -23,6 +23,7 @@ import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.ApercuBaseFfi
 import fr.lemesre.unicontacts.coeur.apercuBase
 import fr.lemesre.unicontacts.compte.Compte
+import fr.lemesre.unicontacts.rappels.Rappels
 import fr.lemesre.unicontacts.sources.Chiffre
 import fr.lemesre.unicontacts.sources.Coffre
 import java.io.ByteArrayOutputStream
@@ -305,6 +306,8 @@ class Sauvegardes(private val app: UnicontactsApp) {
             app.reglerNoms(app.noms)
         }
         app.terminerSynchronisation()
+        // Le réglage des rappels a pu changer avec les autres.
+        Rappels.reveiller(app)
         Compte.synchroniser()
     }
 

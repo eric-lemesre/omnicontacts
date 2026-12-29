@@ -8,6 +8,7 @@ import fr.lemesre.unicontacts.coeur.CanalFfi
 import fr.lemesre.unicontacts.coeur.ChampFfi
 import fr.lemesre.unicontacts.coeur.ChampValeursFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
+import fr.lemesre.unicontacts.coeur.RappelFfi
 import fr.lemesre.unicontacts.coeur.ValeurFfi
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -22,6 +23,7 @@ class CanauxTest {
         relationsSansFiche = emptyList(),
         estMoi = false,
         favori = false,
+        rappel = RappelFfi.SUIVRE,
         groupes = emptyList(),
         dates = emptyList(),
         canaux = canaux,

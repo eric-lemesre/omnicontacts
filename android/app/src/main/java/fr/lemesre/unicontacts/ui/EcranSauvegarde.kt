@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.ErreurFfi
+import fr.lemesre.unicontacts.rappels.Rappels
 import fr.lemesre.unicontacts.sauvegarde.EtatSauvegarde
 import fr.lemesre.unicontacts.sauvegarde.SauvegardeRefusee
 import fr.lemesre.unicontacts.sauvegarde.Sauvegardes
@@ -172,7 +173,12 @@ fun EcranSauvegarde(app: UnicontactsApp, retour: () -> Unit) {
         ) {
             lancer {
                 app.sauvegardes.restaurer(sauvegarde.archive)
-                if (app.sauvegardes.etat() == null) "Sauvegarde restaurée. Choisissez un dossier pour sauvegarder aussi ce téléphone." else "Sauvegarde restaurée"
+                listOfNotNull(
+                    "Sauvegarde restaurée.",
+                    "Choisissez un dossier pour sauvegarder aussi ce téléphone.".takeIf { app.sauvegardes.etat() == null },
+                    "Ouvrez « Rappels d'anniversaire » pour autoriser les notifications."
+                        .takeIf { app.rappels.actif && !Rappels.autorises(app) },
+                ).joinToString(" ")
             }
         }
     }

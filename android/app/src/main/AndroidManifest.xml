@@ -11,7 +11,10 @@
     <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
 
-    <!-- Garder la sauvegarde planifiée après un redémarrage. -->
+    <!-- Demandée à l'activation des rappels seulement. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Garder la sauvegarde et les rappels planifiés après un redémarrage. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Messageries dont la fiche montre l'icône et ouvre la conversation. -->
@@ -93,6 +96,18 @@
             android:name=".sauvegarde.TravailSauvegarde"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Alarme du rappel quotidien, et ce qui l'efface ou la décale. -->
+        <receiver
+            android:name=".rappels.RecepteurRappels"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Prête la carte partagée à la seule application choisie. -->
         <provider

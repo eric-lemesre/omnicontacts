@@ -5,6 +5,7 @@ package fr.lemesre.unicontacts.ui
 import fr.lemesre.unicontacts.canaux.Destinataires
 import fr.lemesre.unicontacts.coeur.CanalFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
+import fr.lemesre.unicontacts.coeur.RappelFfi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -19,6 +20,7 @@ class SelectionTest {
         relationsSansFiche = emptyList(),
         estMoi = false,
         favori = false,
+        rappel = RappelFfi.SUIVRE,
         groupes = emptyList(),
         dates = emptyList(),
         canaux = listOfNotNull(numero?.let { CanalFfi("sms:$it", "sms", "SMS", it, null, false, false, false) }),

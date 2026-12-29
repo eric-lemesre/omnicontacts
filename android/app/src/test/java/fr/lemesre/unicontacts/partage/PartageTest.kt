@@ -8,6 +8,7 @@ import fr.lemesre.unicontacts.coeur.ChampValeursFfi
 import fr.lemesre.unicontacts.coeur.DateFfi
 import fr.lemesre.unicontacts.coeur.DateRetenueFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
+import fr.lemesre.unicontacts.coeur.RappelFfi
 import fr.lemesre.unicontacts.coeur.ValeurFfi
 import fr.lemesre.unicontacts.coeur.ValeurRetenueFfi
 import org.junit.Assert.assertEquals
@@ -32,6 +33,7 @@ class PartageTest {
         relationsSansFiche = emptyList(),
         estMoi = false,
         favori = false,
+        rappel = RappelFfi.SUIVRE,
         groupes = listOf("Travail"),
         dates = emptyList(),
         canaux = listOf(canal("appel"), canal("sms"), canal("signal")),

@@ -5,6 +5,21 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.21.0] - 2026-12-29
+
+### Ajouté
+
+- Rappels d'anniversaire (« Plus d'options », « Rappels d'anniversaire ») : une
+  notification par jour à l'heure choisie, pour les proches et favoris, tout le
+  monde ou les personnes ajoutées ; à l'avance si on le demande
+  (`req~rappels-d-anniversaire~1`). Sur chaque fiche, « Rappel » ajoute ou
+  enlève la personne (`req~exception-de-rappel~1`).
+
+### Corrigé
+
+- « Dates à venir » suivait l'heure universelle : entre minuit et une ou deux
+  heures, tout y était en retard d'un jour (`req~vue-a-venir~1`).
+
 ## [0.20.0] - 2026-12-29
 
 ### Ajouté

@@ -130,7 +130,6 @@ Needs: req
 ## Être prévenu des anniversaires que je choisis
 
 `feat~rappels-des-dates~1`
-Status: draft
 
 Je veux être prévenu des anniversaires par une notification, que j'active
 pour toute l'application dans les paramètres, et ajouter ou enlever des

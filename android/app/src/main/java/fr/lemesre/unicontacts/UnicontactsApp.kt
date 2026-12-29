@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import fr.lemesre.unicontacts.coeur.Coeur
 import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.photos.PhotosTelephone
+import fr.lemesre.unicontacts.rappels.Rappels
+import fr.lemesre.unicontacts.rappels.ReglageRappels
 import fr.lemesre.unicontacts.sauvegarde.Sauvegardes
 import fr.lemesre.unicontacts.sauvegarde.TravailSauvegarde
 import fr.lemesre.unicontacts.sources.ConfigurationsSources
@@ -33,6 +35,15 @@ class UnicontactsApp : Application() {
     val balayage: ReglageBalayage get() = ReglageBalayage.lire(affichage)
 
     fun reglerBalayage(voulu: ReglageBalayage) = voulu.enregistrer(affichage)
+
+    /** Rappels d'anniversaire. */
+    val rappels: ReglageRappels get() = ReglageRappels.lire(affichage)
+
+    /** À appeler hors du fil de l'interface. */
+    fun reglerRappels(voulu: ReglageRappels) {
+        voulu.enregistrer(affichage)
+        Rappels.executer(this)
+    }
 
     fun reglerNoms(voulu: ReglageNoms) {
         voulu.enregistrer(affichage)

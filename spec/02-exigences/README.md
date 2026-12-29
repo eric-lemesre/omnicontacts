@@ -17,3 +17,4 @@ Covers vers le besoin, Needs vers la couverture attendue).
 | [canaux](canaux.md) | ACTIVE | implémentée | canaux par identifiant, classements pro/perso, actions, filtre |
 | [sauvegarde](sauvegarde.md) | ACTIVE | implémentée | sauvegarde chiffrée et planifiée, restauration |
 | [liste](liste.md) | ACTIVE | implémentée | favoris, actions depuis la liste |
+| [rappels](rappels.md) | ACTIVE | implémentée | notification quotidienne des anniversaires, exceptions par fiche |

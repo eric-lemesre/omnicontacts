@@ -1,7 +1,9 @@
-//! Ce que l'utilisateur retient d'une fiche pour lui-même : favori. Donnée du
+//! Ce que l'utilisateur retient d'une fiche pour lui-même : favori, exception
+//! aux rappels. Donnée du
 //! seul référentiel, qu'aucune source ne porte.
 
 use crate::identifiants::FicheId;
+use crate::rappels::Rappel;
 use crate::referentiel::Referentiel;
 
 /// Suivi d'une fiche.
@@ -9,14 +11,21 @@ use crate::referentiel::Referentiel;
 pub struct Suivi {
     /// Épinglée en haut de la liste.
     pub favori: bool,
+    /// Exception aux rappels.
+    pub rappel: Rappel,
 }
 
 impl Suivi {
     /// Suivi de deux fiches réunies.
     #[must_use]
-    pub(crate) const fn reuni(self, autre: Self) -> Self {
+    pub(crate) fn reuni(self, autre: Self) -> Self {
         Self {
             favori: self.favori || autre.favori,
+            rappel: if self.rappel == Rappel::Suivre {
+                autre.rappel
+            } else {
+                self.rappel
+            },
         }
     }
 }
@@ -34,7 +43,7 @@ impl Referentiel {
     }
 
     /// Change le suivi d'une fiche.
-    fn suivre(
+    pub(crate) fn suivre(
         &mut self,
         fiche: FicheId,
         changer: impl FnOnce(&mut Suivi),
@@ -123,6 +132,22 @@ mod tests {
         referentiel.marquer_favori(alix, false)?;
 
         assert_eq!(referentiel, avant);
+        Ok(())
+    }
+
+    // [utest->req~exception-de-rappel~1]
+    #[test]
+    fn une_exception_survit_a_la_base_et_a_la_reunion() -> Resultat {
+        let mut referentiel = Referentiel::new();
+        let absorbee = referentiel.ajouter(Fiche::nouvelle());
+        let reunie = referentiel.ajouter(Fiche::nouvelle());
+        referentiel.regler_rappel(absorbee, Rappel::Jamais)?;
+        referentiel.rediriger_fiche(absorbee, reunie);
+        referentiel.fiches.remove(&absorbee);
+        let mut stockage = crate::stockage::Stockage::en_memoire()?;
+        stockage.enregistrer(&referentiel)?;
+
+        assert_eq!(stockage.charger()?.suivi(reunie).rappel, Rappel::Jamais);
         Ok(())
     }
 

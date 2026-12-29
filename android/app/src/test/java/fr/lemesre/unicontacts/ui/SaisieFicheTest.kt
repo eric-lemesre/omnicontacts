@@ -7,6 +7,7 @@ import fr.lemesre.unicontacts.coeur.ChampSaisiFfi
 import fr.lemesre.unicontacts.coeur.ChampValeursFfi
 import fr.lemesre.unicontacts.coeur.DateSaisieFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
+import fr.lemesre.unicontacts.coeur.RappelFfi
 import fr.lemesre.unicontacts.coeur.ValeurFfi
 import fr.lemesre.unicontacts.coeur.ValeurSaisieFfi
 import org.junit.Assert.assertEquals
@@ -185,6 +186,7 @@ class SaisieFicheTest {
             relationsSansFiche = emptyList(),
             estMoi = false,
             favori = false,
+            rappel = RappelFfi.SUIVRE,
             groupes = listOf("Amis"),
             dates = emptyList(),
             canaux = emptyList(),
