@@ -92,7 +92,7 @@ fun SectionCanaux(app: UnicontactsApp, fiche: FicheFfi, detectes: List<CanalFfi>
     }
 
     fun ouvrir(canal: CanalFfi) {
-        message = ouvrirCanal(contexte, canal)
+        message = joindre(app, contexte, fiche, canal)
     }
 
     TitreBloc("Joindre")

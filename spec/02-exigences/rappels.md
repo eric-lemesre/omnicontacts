@@ -123,3 +123,35 @@ Covers:
 - feat~rappels-des-dates~1
 
 Needs: impl, utest, mtest
+
+## Qui recontacter
+
+`req~qui-recontacter~1`
+**Statut : approuvée**
+
+Quand l'utilisateur fixe un rythme d'échange avec une personne, le système DOIT
+la proposer à recontacter dès que ce délai est passé depuis le dernier échange
+noté, sauf report.
+
+Rationale:
+D-2026-12-20, D-2026-12-26. L'échange se note à la main ou quand l'utilisateur
+appelle ou écrit depuis l'application. Le journal d'appels n'est jamais lu ; la
+donnée ne part vers aucune source. Sans échange noté, la personne est proposée
+aussitôt.
+
+Critères d'acceptation :
+
+- Étant donné un rythme d'un mois et un échange noté il y a 45 jours, alors la
+  personne est à recontacter, avant celles qui sont moins en retard.
+- Étant donné cette personne, quand on note un échange, alors elle passe à plus
+  tard et un report éventuel tombe.
+- Étant donné un report d'une semaine, alors elle ne revient qu'après, et
+  jamais plus tôt que son rythme.
+- Étant donné une personne qu'on cesse de suivre, alors son dernier échange est
+  oublié.
+
+Covers:
+
+- feat~liens-entretenus~1
+
+Needs: impl, utest, mtest

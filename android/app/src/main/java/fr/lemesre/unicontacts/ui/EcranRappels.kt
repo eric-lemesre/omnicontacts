@@ -71,7 +71,7 @@ private fun libelle(rappel: RappelFfi) = when (rappel) {
 private fun lisible(heure: LocalTime) = "%d h %02d".format(heure.hour, heure.minute)
 
 /** Appel au cœur dont le refus se dit au lieu d'arrêter l'application. */
-private suspend fun essayer(contexte: Context, appel: () -> Unit) = try {
+suspend fun essayer(contexte: Context, appel: () -> Unit) = try {
     horsInterface(appel)
 } catch (erreur: ErreurFfi) {
     Toast.makeText(contexte, erreur.message, Toast.LENGTH_LONG).show()

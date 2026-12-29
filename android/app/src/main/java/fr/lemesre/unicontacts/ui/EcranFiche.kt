@@ -203,7 +203,7 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
-                        rapides.forEach { canal -> BoutonCanal(canal, 44.dp) { message = ouvrirCanal(contexte, canal) } }
+                        rapides.forEach { canal -> BoutonCanal(canal, 44.dp) { message = joindre(app, contexte, lue, canal) } }
                     }
                 }
             }
@@ -212,6 +212,7 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
             SectionInformations(lue) { message = it }
             SectionGroupes(app, lue, recharger = { charger() })
             SectionDates(app, lue, recharger = { charger() })
+            if (!lue.estMoi) SectionLien(app, lue, recharger = { charger() })
             BoutonPilule("Sources et origine des valeurs") { origines = true }
         }
     }

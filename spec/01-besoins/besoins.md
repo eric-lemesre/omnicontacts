@@ -144,7 +144,6 @@ Needs: req
 ## Entretenir le lien avec mes proches
 
 `feat~liens-entretenus~1`
-Status: draft
 
 Je veux savoir qui je n'ai pas contacté depuis longtemps, au rythme que je
 fixe pour chaque personne, et voir mes proches sans ouvrir l'application.

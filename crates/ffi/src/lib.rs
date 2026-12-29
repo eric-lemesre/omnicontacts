@@ -42,7 +42,7 @@ pub use modele::{
     OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi,
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
-pub use modele::{PorteeRappelsFfi, RappelFfi, RegleRappelsFfi};
+pub use modele::{PorteeRappelsFfi, RappelFfi, RegleRappelsFfi, RelanceFfi};
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
 };
@@ -794,6 +794,77 @@ impl Coeur {
         let etat = self.verrou()?;
         let dates = etat.referentiel.rappels(minuit(jour), regle.into());
         Ok(dates.iter().map(|d| a_venir(&etat, d)).collect())
+    }
+
+    /// Personnes suivies, de la plus en retard à la plus lointaine. `jour` :
+    /// le jour du téléphone, en jours depuis le 1er janvier 1970.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~qui-recontacter~1]
+    pub fn relances(&self, jour: i64) -> Result<Vec<RelanceFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        let relances = etat.referentiel.relances(jour);
+        Ok(relances
+            .iter()
+            .map(|r| RelanceFfi {
+                fiche_id: r.fiche.to_string(),
+                nom: etat
+                    .referentiel
+                    .fiche(r.fiche)
+                    .map(|f| modele::nom(f, etat.noms.affichage))
+                    .unwrap_or_default(),
+                rythme: r.rythme,
+                dernier_echange: r.dernier,
+                dans_jours: r.dans_jours,
+            })
+            .collect())
+    }
+
+    /// Fixe le rythme des échanges avec une personne, ou cesse de la suivre.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~qui-recontacter~1]
+    pub fn regler_rythme(&self, id: String, rythme: Option<u32>) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .regler_rythme(identifiant(&id, "fiche")?, rythme)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
+    /// Note le jour du dernier échange avec une personne suivie, ou l'oublie.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~qui-recontacter~1]
+    pub fn noter_echange(&self, id: String, jour: Option<i64>) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .noter_echange(identifiant(&id, "fiche")?, jour)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
+    /// Ne plus proposer une personne suivie avant ce jour.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~qui-recontacter~1]
+    pub fn differer(&self, id: String, jour: i64) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .differer(identifiant(&id, "fiche")?, jour)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
     }
 
     /// Règle l'exception d'une fiche aux rappels.
