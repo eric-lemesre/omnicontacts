@@ -58,7 +58,9 @@ tester() {
     stockage="$(mktemp -d)"
     journal="${stockage}.journal"
     port="$(port_libre)"
-    "${ENV}/bin/radicale" \
+    # Par le module, non par bin/radicale : ce lanceur porte le chemin absolu
+    # de son installation, faux dès que le dépôt ou le cache change de dossier.
+    "${ENV}/bin/python" -m radicale \
         --storage-filesystem-folder "${stockage}/collections" \
         --server-hosts "127.0.0.1:${port}" \
         --auth-type none --rights-type owner_only \
