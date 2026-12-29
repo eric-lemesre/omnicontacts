@@ -87,6 +87,11 @@ class ConfigurationsSources(context: Context) {
         SourceCardDav(source.id, source.nom, carnet, utilisateur, Chiffre(iv, mdp))
     }
 
+    /** Sources en ligne dont le mot de passe ou l'autorisation manque, comme après une restauration. */
+    fun sansSecret(sources: List<SourceFfi>): List<SourceFfi> = sources.filter {
+        carnet(it.id) != null && !preferences.contains("${it.id}.mdp") && !preferences.contains("${it.id}.jeton")
+    }
+
     fun carnet(id: String): String? =
         preferences.getString("$id.carnet", null) ?: preferences.getString("$id.adresse", null)?.let { "Google : $it" }
 

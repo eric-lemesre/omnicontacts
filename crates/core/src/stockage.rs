@@ -13,7 +13,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
+use rusqlite::{
+    Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior, params,
+};
 
 use crate::canaux::{Canal, TypeCanal};
 use crate::champ::{Champ, Origine, Provenance, Valeur};
@@ -174,6 +176,9 @@ pub enum ErreurStockage {
     /// La base a été écrite par une version plus récente du schéma.
     #[error("schéma de version {0} inconnu de cette version (au plus {VERSION_SCHEMA})")]
     SchemaInconnu(i64),
+    /// Le fichier n'est pas une base du référentiel.
+    #[error("ce fichier n'est pas une base du référentiel")]
+    BaseEtrangere,
     /// Une valeur relue ne se décode pas : base altérée.
     #[error("valeur illisible dans la colonne {colonne} : « {valeur} »")]
     ValeurIllisible {
@@ -210,6 +215,43 @@ impl Stockage {
     /// [`ErreurStockage::Sqlite`] si SQLite ne l'ouvre pas.
     pub fn en_memoire() -> Resultat<Self> {
         Self::preparer(Connection::open_in_memory()?)
+    }
+
+    /// Écrit une copie de la base, cohérente et d'un seul tenant, dans un
+    /// fichier qui n'existe pas encore.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurStockage::Sqlite`] si le fichier existe déjà ou ne s'écrit
+    /// pas.
+    // [impl->req~sauvegarde-chiffree~1]
+    pub fn copier_vers(&self, chemin: &Path) -> Resultat<()> {
+        self.connexion
+            .execute("VACUUM INTO ?1", [chemin.to_string_lossy()])?;
+        Ok(())
+    }
+
+    /// Référentiel que porte une copie de la base. La copie est contrôlée,
+    /// puis mise au schéma courant ; un fichier absent ou étranger est
+    /// refusé, jamais créé ni adopté.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurStockage`] si le fichier n'est pas une base du référentiel,
+    /// s'il est altéré ou d'un schéma plus récent.
+    // [impl->req~restauration-complete~1]
+    pub fn lire_copie(chemin: &Path) -> Resultat<Referentiel> {
+        let connexion = Connection::open_with_flags(chemin, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+        let version: i64 = connexion.pragma_query_value(None, "user_version", |l| l.get(0))?;
+        if version < 1 {
+            return Err(ErreurStockage::BaseEtrangere);
+        }
+        let controle: String =
+            connexion.pragma_query_value(None, "integrity_check", |l| l.get(0))?;
+        if controle != "ok" {
+            return Err(ErreurStockage::BaseEtrangere);
+        }
+        Self::preparer(connexion)?.charger()
     }
 
     fn preparer(mut connexion: Connection) -> Resultat<Self> {

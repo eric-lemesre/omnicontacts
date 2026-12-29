@@ -258,6 +258,50 @@ mod fichier {
         );
         Ok(())
     }
+
+    // [utest->req~sauvegarde-chiffree~1]
+    // [utest->req~restauration-complete~1]
+    #[test]
+    fn une_copie_porte_le_referentiel_entier() -> Essai {
+        let (base, copie) = (BaseTemporaire::new(), BaseTemporaire::new());
+        let referentiel = referentiel_complet()?;
+        let mut stockage = Stockage::ouvrir(&base.0)?;
+        stockage.enregistrer(&referentiel)?;
+
+        stockage.copier_vers(&copie.0)?;
+
+        assert_eq!(Stockage::lire_copie(&copie.0)?, referentiel);
+        Ok(())
+    }
+
+    // [utest->req~restauration-complete~1]
+    #[test]
+    fn un_fichier_absent_ou_etranger_n_est_ni_lu_ni_cree() -> Essai {
+        let (absent, etranger) = (BaseTemporaire::new(), BaseTemporaire::new());
+        Connection::open(&etranger.0)?.execute_batch("CREATE TABLE autre (a TEXT)")?;
+
+        assert!(Stockage::lire_copie(&absent.0).is_err());
+        assert!(!absent.0.exists());
+        assert!(matches!(
+            Stockage::lire_copie(&etranger.0),
+            Err(ErreurStockage::BaseEtrangere)
+        ));
+        Ok(())
+    }
+
+    // [utest->req~restauration-complete~1]
+    #[test]
+    fn une_copie_tronquee_est_refusee() -> Essai {
+        let (base, copie) = (BaseTemporaire::new(), BaseTemporaire::new());
+        let mut stockage = Stockage::ouvrir(&base.0)?;
+        stockage.enregistrer(&referentiel_complet()?)?;
+        stockage.copier_vers(&copie.0)?;
+        let octets = std::fs::read(&copie.0)?;
+        std::fs::write(&copie.0, octets.get(..octets.len() / 2).unwrap_or_default())?;
+
+        assert!(Stockage::lire_copie(&copie.0).is_err());
+        Ok(())
+    }
 }
 
 #[test]

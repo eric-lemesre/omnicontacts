@@ -474,3 +474,21 @@ pas changée.
 
 Covers:
 - req~ordre-des-noms~1
+
+## Une sauvegarde s'écrit, se restaure et s'annule
+
+`mtest~sauvegarde-et-restauration-sur-l-appareil~1`
+
+**Geste** — « Plus d'options », « Sauvegarde » : choisir un dossier, saisir un
+mot de passe, sauvegarder. Créer un contact fictif. Restaurer le fichier avec
+un mot de passe faux, puis avec le bon ; annuler la restauration. Redémarrer
+le téléphone et attendre l'échéance suivante.
+
+**Critère** — le fichier paraît dans le dossier ; le mot de passe faux est
+refusé ; le contenu s'affiche avant la restauration ; le contact fictif
+disparaît, puis revient à l'annulation ; une nouvelle sauvegarde s'écrit
+d'elle-même.
+
+Covers:
+- req~sauvegarde-automatique~1
+- req~restauration-complete~1

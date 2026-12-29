@@ -20,6 +20,15 @@ use unicontacts_core::import::{ContactLu, ValeurLue};
 use unicontacts_core::relations::{LiensRecus, Relation, TypeRelation};
 use unicontacts_core::{Champ, Fiche, Origine, Valeur};
 
+/// Contenu d'une copie de la base, montré avant de la restaurer.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ApercuBaseFfi {
+    /// Nombre de fiches.
+    pub fiches: u32,
+    /// Noms des sources.
+    pub sources: Vec<String>,
+}
+
 /// Nom de l'origine « référentiel », tel que l'affiche l'application.
 const REFERENTIEL: &str = "OmniContacts";
 

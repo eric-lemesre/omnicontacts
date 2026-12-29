@@ -172,7 +172,6 @@ Needs: req
 ## Ne jamais perdre mes contacts
 
 `feat~donnees-protegees~1`
-Status: draft
 
 Je veux que mes fiches, relations et préférences soient sauvegardées
 automatiquement et chiffrées, et pouvoir rattraper une suppression.
