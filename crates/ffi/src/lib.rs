@@ -34,11 +34,13 @@ use unicontacts_core::stockage::Stockage;
 use unicontacts_core::vcard::{Carte, Version};
 use unicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 
+use modele::ReglageNoms;
 pub use modele::{
     ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi, ConflitsFfi, ContactLuFfi,
     DateAVenirFfi, DateFfi, DateLueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi,
-    FiltreFfi, ImportFfi, NatureFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi,
-    SortFfi, SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
+    FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi,
+    ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi,
+    ValeurLueFfi,
 };
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
@@ -80,6 +82,7 @@ impl ErreurFfi {
 struct Etat {
     referentiel: Referentiel,
     stockage: Stockage,
+    noms: ReglageNoms,
 }
 
 impl Etat {
@@ -158,8 +161,25 @@ impl Coeur {
             etat: Mutex::new(Etat {
                 referentiel,
                 stockage,
+                noms: ReglageNoms::default(),
             }),
         }))
+    }
+
+    /// Règle l'ordre des noms à l'écran et celui du tri, indépendants l'un de
+    /// l'autre. Le réglage vaut tant que le cœur est ouvert : l'application
+    /// le retient et le redonne.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~ordre-des-noms~1]
+    pub fn regler_noms(&self, affichage: OrdreNomFfi, tri: OrdreNomFfi) -> Result<(), ErreurFfi> {
+        self.verrou()?.noms = ReglageNoms {
+            affichage: Some(affichage.into()),
+            tri: Some(tri.into()),
+        };
+        Ok(())
     }
 
     /// Résumé de toutes les fiches, triées par nom.
@@ -169,9 +189,12 @@ impl Coeur {
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     pub fn fiches(&self) -> Result<Vec<ResumeFicheFfi>, ErreurFfi> {
         let etat = self.verrou()?;
-        let mut fiches: Vec<ResumeFicheFfi> =
-            etat.referentiel.fiches().map(modele::resume).collect();
-        fiches.sort_by_key(|f| f.nom.to_lowercase());
+        let mut fiches: Vec<ResumeFicheFfi> = etat
+            .referentiel
+            .fiches()
+            .map(|f| modele::resume(f, etat.noms))
+            .collect();
+        fiches.sort_by_key(|f| f.cle_tri.to_lowercase());
         Ok(fiches)
     }
 
@@ -187,7 +210,8 @@ impl Coeur {
         Ok(etat
             .referentiel
             .fiches()
-            .map(|f| modele::fiche(f, &etat.referentiel))
+            // Le nom tel quel : l'ordre choisi ne vaut que pour nos écrans.
+            .map(|f| modele::fiche(f, &etat.referentiel, None))
             .collect())
     }
 
@@ -202,7 +226,7 @@ impl Coeur {
             .referentiel
             .fiche(identifiant(&id, "fiche")?)
             .ok_or_else(|| ErreurFfi::Introuvable(format!("fiche {id}")))?;
-        Ok(modele::fiche(fiche, &etat.referentiel))
+        Ok(modele::fiche(fiche, &etat.referentiel, etat.noms.affichage))
     }
 
     /// Carte vCard d'une fiche, à remettre à un tiers : sans note, groupes,
@@ -376,7 +400,7 @@ impl Coeur {
             .fiches_ressemblantes(fiche, &nom)
             .into_iter()
             .filter_map(|id| etat.referentiel.fiche(id))
-            .map(modele::resume)
+            .map(|f| modele::resume(f, etat.noms))
             .collect())
     }
 
@@ -407,7 +431,7 @@ impl Coeur {
             .referentiel
             .moi()
             .and_then(|id| etat.referentiel.fiche(id))
-            .map(modele::resume))
+            .map(|f| modele::resume(f, etat.noms)))
     }
 
     /// Fiches liées à la fiche « moi » : la section « Proches ».
@@ -423,7 +447,7 @@ impl Coeur {
             .proches()
             .into_iter()
             .filter_map(|id| etat.referentiel.fiche(id))
-            .map(modele::resume)
+            .map(|f| modele::resume(f, etat.noms))
             .collect())
     }
 
@@ -533,7 +557,7 @@ impl Coeur {
                 fiche_id: d.fiche.to_string(),
                 nom: referentiel
                     .fiche(d.fiche)
-                    .map(modele::nom)
+                    .map(|f| modele::nom(f, etat.noms.affichage))
                     .unwrap_or_default(),
                 date: modele::date(&d.date),
                 dans_jours: d.dans_jours,
@@ -720,9 +744,9 @@ impl Coeur {
             .filtrer(&filtre.into())
             .into_iter()
             .filter_map(|id| etat.referentiel.fiche(id))
-            .map(modele::resume)
+            .map(|f| modele::resume(f, etat.noms))
             .collect();
-        fiches.sort_by_key(|f| f.nom.to_lowercase());
+        fiches.sort_by_key(|f| f.cle_tri.to_lowercase());
         Ok(fiches)
     }
 
@@ -869,9 +893,9 @@ impl Coeur {
             .seules
             .iter()
             .filter_map(|id| etat.referentiel.fiche(*id))
-            .map(modele::resume)
+            .map(|f| modele::resume(f, etat.noms))
             .collect();
-        contacts.sort_by_key(|f| f.nom.to_lowercase());
+        contacts.sort_by_key(|f| f.cle_tri.to_lowercase());
         let sources = etat.referentiel.sources();
         Ok(ApercuRetraitFfi {
             contacts,
@@ -1000,7 +1024,7 @@ impl Coeur {
         Ok(etat
             .referentiel
             .ouvertes()
-            .map(|d| modele::decision(d, &etat.referentiel))
+            .map(|d| modele::decision(d, &etat.referentiel, etat.noms.affichage))
             .collect())
     }
 
@@ -1596,6 +1620,38 @@ mod tests {
                 ("+33639980001".to_owned(), Vec::new())
             ]
         );
+        Ok(())
+    }
+
+    // [utest->req~ordre-des-noms~1]
+    #[test]
+    fn l_affichage_et_le_tri_des_noms_se_reglent_separement() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        for (prenom, famille) in [("Alix", "Zola"), ("Basile", "Aubry")] {
+            let id = fiche_nommee(&coeur, &format!("{prenom} {famille}"))?;
+            let structure = format!("{famille};{prenom};;;");
+            coeur.modifier_fiche(id, ChampFfi::NomStructure, vec![structure])?;
+        }
+        let noms = |affichage, tri| -> Result<Vec<String>, ErreurFfi> {
+            coeur.regler_noms(affichage, tri)?;
+            Ok(coeur.fiches()?.into_iter().map(|f| f.nom).collect())
+        };
+
+        assert_eq!(
+            noms(OrdreNomFfi::PrenomNom, OrdreNomFfi::NomPrenom)?,
+            ["Basile Aubry", "Alix Zola"]
+        );
+        assert_eq!(
+            noms(OrdreNomFfi::NomPrenom, OrdreNomFfi::PrenomNom)?,
+            ["Zola Alix", "Aubry Basile"]
+        );
+        let publies: Vec<String> = coeur
+            .fiches_completes()?
+            .into_iter()
+            .map(|f| f.nom)
+            .collect();
+        assert!(publies.contains(&"Alix Zola".to_owned()));
         Ok(())
     }
 

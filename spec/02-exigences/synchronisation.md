@@ -449,6 +449,34 @@ Covers:
 
 Needs: impl, utest
 
+## Un numéro, une seule fois par fiche
+
+`req~numero-unique-par-fiche~1`
+
+**Statut : approuvée**
+
+Le système DOIT ne garder qu'une fois, sur une fiche, un numéro de téléphone
+ou une adresse électronique présents sous plusieurs écritures équivalentes.
+
+Rationale:
+D-2026-12-16. `06…` et `+336…` désignent le même numéro. L'écriture gardée est
+la plus complète : avec un type, puis au format international.
+
+Critères d'acceptation :
+
+- Étant donné une carte qui porte `06 39 98 00 00`, puis `+33639980000` rangé
+  « mobile », quand elle est importée, alors la fiche ne porte que le second.
+- Étant donné la même carte, inchangée, quand elle est de nouveau
+  synchronisée, alors rien n'est écrit vers la source.
+- Étant donné la même carte, quand la fiche est modifiée et que la source
+  s'écrit, alors la carte écrite ne porte plus ce numéro qu'une fois.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest
+
 ## Type d'une valeur propagé
 
 `req~type-d-une-valeur-propage~1`

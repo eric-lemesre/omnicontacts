@@ -1,30 +1,49 @@
 // [utest->req~presentation-des-contacts~1]
 package fr.lemesre.unicontacts.ui
 
+import fr.lemesre.unicontacts.coeur.OrdreNomFfi
 import fr.lemesre.unicontacts.coeur.ResumeFicheFfi
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ElementsListeTest {
-    private fun fiche(nom: String) = ResumeFicheFfi(id = nom, nom = nom, telephone = null, email = null)
+    private fun fiche(nom: String, tri: String = nom) = ResumeFicheFfi(id = nom, nom = nom, cleTri = tri, telephone = null, email = null)
 
     @Test
     fun `un nom accentue se range sous sa lettre sans accent`() {
-        val rangs = parInitiale(listOf("Zoé", "Élodie", "eric", "Emma").map(::fiche)).map { (l, f) -> l to f.map { it.nom } }
+        val rangs = parInitiale(listOf("Zoé", "Élodie", "eric", "Emma").map { fiche(it) }).map { (l, f) -> l to f.map { it.nom } }
 
         assertEquals(listOf("E" to listOf("Élodie", "Emma", "eric"), "Z" to listOf("Zoé")), rangs)
     }
 
+    // [utest->req~ordre-des-noms~1]
+    @Test
+    fun `un contact se range sous son nom de tri et garde son nom affiche`() {
+        val fiches = listOf(fiche("Alix Zola", "Zola Alix"), fiche("Basile Aubry", "Aubry Basile"))
+
+        val rangs = parInitiale(fiches).map { (l, f) -> l to f.map { it.nom } }
+
+        assertEquals(listOf("A" to listOf("Basile Aubry"), "Z" to listOf("Alix Zola")), rangs)
+    }
+
+    @Test
+    fun `un ordre inconnu vaut prenom d abord`() {
+        assertEquals(
+            listOf(OrdreNomFfi.PRENOM_NOM, OrdreNomFfi.PRENOM_NOM, OrdreNomFfi.NOM_PRENOM),
+            listOf(null, "AUTRE", "NOM_PRENOM").map(ReglageNoms::ordre),
+        )
+    }
+
     @Test
     fun `numeros noms vides et autres alphabets se rangent en dernier`() {
-        val rangs = parInitiale(listOf("0612", "", "Яна", "Alice").map(::fiche)).map { (l, f) -> l to f.size }
+        val rangs = parInitiale(listOf("0612", "", "Яна", "Alice").map { fiche(it) }).map { (l, f) -> l to f.size }
 
         assertEquals(listOf("A" to 1, RUBRIQUE_AUTRES to 3), rangs)
     }
 
     @Test
     fun `le profil et les proches precedent et les cles restent uniques`() {
-        val (moi, alice, bruno) = listOf("Moi", "Alice", "Bruno").map(::fiche)
+        val (moi, alice, bruno) = listOf("Moi", "Alice", "Bruno").map { fiche(it) }
         val elements = elementsListe(moi, listOf(alice), listOf(alice, bruno, moi))
 
         val titres = elements.filterIsInstance<ElementListe.Titre>().map { it.texte }
@@ -34,7 +53,7 @@ class ElementsListeTest {
 
     @Test
     fun `sans profil ni proche la liste commence aux initiales`() {
-        val elements = elementsListe(null, emptyList(), listOf("Alice", "Anne", "Bruno").map(::fiche))
+        val elements = elementsListe(null, emptyList(), listOf("Alice", "Anne", "Bruno").map { fiche(it) })
 
         assertEquals(listOf("A" to 0, "B" to 3), reperes(elements))
         val bords = elements.filterIsInstance<ElementListe.Contact>().map { it.premier to it.dernier }

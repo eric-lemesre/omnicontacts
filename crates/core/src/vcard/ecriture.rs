@@ -29,7 +29,7 @@ const fn est_texte(champ: Champ) -> bool {
 }
 
 /// Valeur décodée d'une propriété interprétée.
-pub(super) fn decoder(champ: Champ, valeur: &str) -> String {
+pub(crate) fn decoder(champ: Champ, valeur: &str) -> String {
     if !est_texte(champ) {
         return valeur.to_owned();
     }
@@ -286,10 +286,18 @@ impl Carte {
             Some(precedente) => {
                 let interpretees = precedente.interpreter(annuaire, memoire);
                 let mut gardees = BTreeSet::new();
-                for (indice, interpretee) in &interpretees {
-                    if retirer_identique(&mut restantes, interpretee) {
-                        gardees.insert(*indice);
-                        gardees.extend(interpretee.compagnon);
+                // Écrite à l'identique d'abord : d'un numéro que la carte
+                // porte en double, la fiche n'a gardé qu'une écriture, et
+                // c'est celle-là qui reste.
+                for a_la_lettre in [true, false] {
+                    for (indice, interpretee) in &interpretees {
+                        if !gardees.contains(indice)
+                            && (!a_la_lettre || est_a_la_lettre(&restantes, interpretee))
+                            && retirer_identique(&mut restantes, interpretee)
+                        {
+                            gardees.insert(*indice);
+                            gardees.extend(interpretee.compagnon);
+                        }
                     }
                 }
                 let compagnons: BTreeSet<usize> =
@@ -424,6 +432,18 @@ fn completer_noms(
             proprietes.push(Propriete::nouvelle(nom, Vec::new(), valeur));
         }
     }
+}
+
+/// Vrai si les valeurs restantes portent celles de la propriété interprétée,
+/// texte et types compris.
+fn est_a_la_lettre(restantes: &BTreeMap<Champ, Vec<&Valeur>>, interpretee: &Interpretee) -> bool {
+    restantes.get(&interpretee.champ).is_some_and(|valeurs| {
+        interpretee.textes.iter().all(|texte| {
+            valeurs
+                .iter()
+                .any(|v| v.texte == *texte && v.types == interpretee.types)
+        })
+    })
 }
 
 /// Une valeur venue d'une source et jamais retouchée ici n'impose pas ses

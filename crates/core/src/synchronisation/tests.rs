@@ -1419,6 +1419,56 @@ mod types {
         Ok(())
     }
 
+    /// Carte au même numéro écrit de trois façons, le premier sans type.
+    fn portee_en_triple() -> CopieDistante {
+        copie(
+            "a",
+            &[
+                "FN:Camille",
+                "TEL:06 39 98 00 00",
+                &format!("TEL;TYPE=cell:{NUMERO}"),
+                "TEL;TYPE=cell:0639980000",
+                "TEL:0143000000",
+            ],
+        )
+    }
+
+    // [utest->req~numero-unique-par-fiche~1]
+    #[test]
+    fn un_numero_en_double_sur_la_source_est_unique_sur_la_fiche_sans_ecriture() -> Resultat {
+        let (mut referentiel, source) = importe(Reglages::default(), &[portee_en_triple()])?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+
+        let rapport = referentiel.synchroniser(source, &[portee_en_triple()], date(2))?;
+
+        assert_eq!(
+            referentiel.fiche(fiche).map(|f| f.textes(Champ::Telephone)),
+            Some(vec![NUMERO.to_owned(), "0143000000".to_owned()])
+        );
+        assert_eq!(rapport.ecritures, []);
+        Ok(())
+    }
+
+    // [utest->req~numero-unique-par-fiche~1]
+    #[test]
+    fn une_carte_reecrite_perd_ses_numeros_en_double_et_garde_le_plus_complet() -> Resultat {
+        let (mut referentiel, source) = importe(Reglages::default(), &[portee_en_triple()])?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        if let Some(f) = referentiel.fiche_mut(fiche) {
+            f.modifier(Champ::Fonction, &["Responsable"], date(2))?;
+        }
+
+        let rapport = referentiel.synchroniser(source, &[portee_en_triple()], date(3))?;
+
+        let ecrite = ecrit(&rapport, "a").ok_or("écriture attendue")?;
+        let numeros: Vec<&str> = ecrite.lines().filter(|l| l.starts_with("TEL")).collect();
+        assert_eq!(
+            numeros,
+            [format!("TEL;TYPE=cell:{NUMERO}").as_str(), "TEL:0143000000"]
+        );
+        Ok(())
+    }
+
     #[test]
     fn un_type_change_sur_la_source_rejoint_la_fiche_sans_ecriture() -> Resultat {
         let (mut referentiel, source) = importe(Reglages::default(), &[portee("home")])?;

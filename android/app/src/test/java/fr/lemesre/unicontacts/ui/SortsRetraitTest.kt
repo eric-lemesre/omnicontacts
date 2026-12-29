@@ -13,7 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SortsRetraitTest {
-    private fun contact(id: String, nom: String) = ResumeFicheFfi(id, nom, null, null)
+    private fun contact(id: String, nom: String) = ResumeFicheFfi(id, nom, nom, null, null)
 
     private val reglages = ReglagesFfi(DirectionFfi.BIDIRECTIONNELLE, false, SuppressionsFfi.DEMANDER, ConflitsFfi.DEMANDER)
     private val murena = SourceFfi("m", "Murena", false, reglages, emptyList())

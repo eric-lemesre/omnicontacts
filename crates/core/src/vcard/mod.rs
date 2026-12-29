@@ -14,6 +14,7 @@ mod relations;
 
 use std::collections::BTreeMap;
 
+pub(crate) use ecriture::decoder;
 pub use lecture::lire;
 pub use relations::{Annuaire, Memoire};
 
@@ -261,6 +262,9 @@ impl Carte {
             }
         }
         valeurs
+            .into_iter()
+            .map(|(champ, valeurs)| (champ, crate::fiche::sans_doublon(champ, valeurs)))
+            .collect()
     }
 
     /// Mémoire des relations que la carte porte et que l'annuaire ou la

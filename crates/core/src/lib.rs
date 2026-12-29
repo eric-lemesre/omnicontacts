@@ -17,6 +17,7 @@ pub mod fusion;
 pub mod groupes;
 pub mod identifiants;
 pub mod import;
+pub mod noms;
 pub mod normalisation;
 pub mod referentiel;
 pub mod reglages;

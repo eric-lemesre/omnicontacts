@@ -7,7 +7,7 @@ dans la fiche de chaque domaine ; ce tableau de bord ne fait que les compter.
 
 | Domaine | Exigences | conforme | écart | non examiné |
 | --- | --- | --- | --- | --- |
-| [android](android.md) | 11 | 0 | 11 | 0 |
+| [android](android.md) | 12 | 0 | 12 | 0 |
 | [canaux](canaux.md) | 6 | 4 | 2 | 0 |
 | [dates](dates.md) | 4 | 3 | 1 | 0 |
 | [file-decisions](file-decisions.md) | 8 | 6 | 2 | 0 |
@@ -15,5 +15,5 @@ dans la fiche de chaque domaine ; ce tableau de bord ne fait que les compter.
 | [photos](photos.md) | 0 | 0 | 0 | 0 |
 | [referentiel](referentiel.md) | 5 | 5 | 0 | 0 |
 | [relations](relations.md) | 8 | 5 | 3 | 0 |
-| [synchronisation](synchronisation.md) | 21 | 15 | 6 | 0 |
-| **total** | **68** | **43** | **25** | **0** |
+| [synchronisation](synchronisation.md) | 22 | 16 | 6 | 0 |
+| **total** | **70** | **44** | **26** | **0** |

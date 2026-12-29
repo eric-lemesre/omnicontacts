@@ -42,6 +42,7 @@ sealed interface Ecran : Serializable {
     data class Edition(val id: String?) : Ecran
     data class MoyensPreferes(val id: String) : Ecran
     data object Sources : Ecran
+    data object Noms : Ecran
     data object AjoutCarnet : Ecran
     data class Retrait(val id: String, val nom: String) : Ecran
     data object Groupes : Ecran
@@ -157,6 +158,7 @@ private fun Affichage(app: UnicontactsApp, ecran: Ecran, ouvrir: (Ecran) -> Unit
             if (ecran.id == null) remplacer(Ecran.Fiche(cree)) else retour()
         }
         is Ecran.MoyensPreferes -> EcranMoyensPreferes(app, ecran.id, retour)
+        Ecran.Noms -> EcranNoms(app, retour)
         Ecran.Sources -> EcranSources(app, ouvrir, retour)
         Ecran.AjoutCarnet -> EcranAjoutCarnet(app, retour)
         is Ecran.Retrait -> EcranRetrait(app, ecran.id, ecran.nom, retour)
