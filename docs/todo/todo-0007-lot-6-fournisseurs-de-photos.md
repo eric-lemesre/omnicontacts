@@ -16,6 +16,8 @@ d'accès de chaque API sont à vérifier en tête de lot.
   repli manuel rapide — partage d'une photo depuis l'application du réseau
   vers unicontacts, fiche correspondante proposée d'emblée — et l'écrire
   dans `req~photo-manuelle~1` (révision) et un ADR.
+- À rattacher au lot : code QR d'une fiche (bibliothèque à choisir par ADR),
+  sonnerie propre à un contact.
 
 ## Renvois
 

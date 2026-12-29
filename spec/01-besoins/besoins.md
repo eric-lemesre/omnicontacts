@@ -127,6 +127,34 @@ téléphone (OQ-004, addendum du 2026-12-02).
 
 Needs: req
 
+## Être prévenu des anniversaires que je choisis
+
+`feat~rappels-des-dates~1`
+Status: draft
+
+Je veux être prévenu des anniversaires par une notification, que j'active
+pour toute l'application dans les paramètres, et ajouter ou enlever des
+personnes une par une.
+
+Rationale:
+OQ-004, addendum du 2026-12-29 : l'application notifie elle-même et n'écrit
+toujours rien dans l'agenda.
+
+Needs: req
+
+## Entretenir le lien avec mes proches
+
+`feat~liens-entretenus~1`
+Status: draft
+
+Je veux savoir qui je n'ai pas contacté depuis longtemps, au rythme que je
+fixe pour chaque personne, et voir mes proches sans ouvrir l'application.
+
+Rationale:
+D-2026-12-20 ; la donnée est intime et reste sur le téléphone.
+
+Needs: req
+
 ## Joindre chacun par le bon canal
 
 `feat~canaux-preferes~1`
@@ -138,5 +166,31 @@ une communication perso.
 Rationale:
 Spécification v0.1, § 11 ; la préférence est propre à chaque contact, sans
 contexte global (OQ-005).
+
+Needs: req
+
+## Ne jamais perdre mes contacts
+
+`feat~donnees-protegees~1`
+Status: draft
+
+Je veux que mes fiches, relations et préférences soient sauvegardées
+automatiquement et chiffrées, et pouvoir rattraper une suppression.
+
+Rationale:
+D-2026-12-20 ; les fiches locales n'existent nulle part ailleurs.
+
+Needs: req
+
+## Agir sans ouvrir la fiche
+
+`feat~agir-depuis-la-liste~1`
+Status: draft
+
+Je veux appeler, écrire ou partager depuis la liste, pour une personne ou
+plusieurs, et ne partager que les champs choisis.
+
+Rationale:
+D-2026-12-20.
 
 Needs: req
