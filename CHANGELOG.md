@@ -5,6 +5,13 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Corbeille (« Plus d'options », « Corbeille ») : un contact supprimé y reste
+  trente jours et se restaure avec ses groupes, ses relations et ses
+  préférences, même quand la suppression est déjà partie vers une source
+  (`req~corbeille-de-trente-jours~1`, `req~restauration-d-une-fiche~1`).
+
 ## [0.14.0] - 2026-12-29
 
 ### Ajouté

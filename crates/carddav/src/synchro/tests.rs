@@ -276,7 +276,7 @@ fn une_suppression_programmee_supprime_la_carte_du_carnet() -> Essai {
     let (mut referentiel, source) = referentiel();
     synchroniser(&mut referentiel, source, &carnet, date(1))?;
     let fiche = fiche_de(&referentiel, source, "a")?;
-    referentiel.supprimer_fiche(fiche, &[source])?;
+    referentiel.supprimer_fiche(fiche, &[source], Horodatage::depuis_millis(9))?;
 
     let bilan = synchroniser(&mut referentiel, source, &carnet, date(2))?;
 
@@ -293,7 +293,7 @@ fn une_suppression_qui_n_a_pu_partir_est_reprogrammee() -> Essai {
     let (mut referentiel, source) = referentiel();
     synchroniser(&mut referentiel, source, &carnet, date(1))?;
     let fiche = fiche_de(&referentiel, source, "a")?;
-    referentiel.supprimer_fiche(fiche, &[source])?;
+    referentiel.supprimer_fiche(fiche, &[source], Horodatage::depuis_millis(9))?;
     *carnet.coupe.borrow_mut() = true;
 
     synchroniser(&mut referentiel, source, &carnet, date(2))?;

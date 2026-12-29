@@ -10,7 +10,7 @@
 //! analyse de vCard) ; elle touche les tables toujours dans le même ordre —
 //! enfants avant parents pour vider, parents avant enfants pour remplir.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use rusqlite::{
@@ -19,6 +19,7 @@ use rusqlite::{
 
 use crate::canaux::{Canal, TypeCanal};
 use crate::champ::{Champ, Origine, Provenance, Valeur};
+use crate::corbeille::FicheSupprimee;
 use crate::decisions::{
     Action, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut, Versions,
 };
@@ -31,10 +32,16 @@ use crate::temps::Horodatage;
 use crate::vcard::Version;
 
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 4;
+const VERSION_SCHEMA: i64 = 5;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 4] = [(1, SCHEMA_1), (2, SCHEMA_2), (3, SCHEMA_3), (4, SCHEMA_4)];
+const MIGRATIONS: [(i64, &str); 5] = [
+    (1, SCHEMA_1),
+    (2, SCHEMA_2),
+    (3, SCHEMA_3),
+    (4, SCHEMA_4),
+    (5, SCHEMA_5),
+];
 
 /// Schéma d'origine.
 const SCHEMA_1: &str = "
@@ -164,6 +171,23 @@ CREATE TABLE classements (
     rang     INTEGER NOT NULL,
     canal    TEXT    NOT NULL,
     PRIMARY KEY (fiche_id, contexte, rang)
+) STRICT;
+";
+
+/// Version 5 : corbeille (lot 7) — une fiche supprimée reste dans les mêmes
+/// tables, datée, avec les relations d'autres fiches qui la désignaient.
+const SCHEMA_5: &str = "
+ALTER TABLE fiches ADD COLUMN supprimee_le INTEGER;
+ALTER TABLE fiches ADD COLUMN etait_moi INTEGER NOT NULL DEFAULT 0 CHECK (etait_moi IN (0, 1));
+CREATE TABLE relations_perdues (
+    fiche_id TEXT    NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
+    rang     INTEGER NOT NULL,
+    porteuse TEXT    NOT NULL,
+    texte    TEXT    NOT NULL,
+    types    TEXT    NOT NULL,
+    origine  TEXT,
+    date     INTEGER NOT NULL,
+    PRIMARY KEY (fiche_id, rang)
 ) STRICT;
 ";
 
@@ -313,6 +337,7 @@ impl Stockage {
         lire_fiches(&self.connexion, &mut referentiel)?;
         lire_decisions(&self.connexion, &mut referentiel)?;
         lire_copies(&self.connexion, &mut referentiel)?;
+        lire_corbeille(&self.connexion, &mut referentiel)?;
         Ok(referentiel)
     }
 }
@@ -321,7 +346,8 @@ impl Stockage {
 
 fn vider(transaction: &Transaction<'_>) -> Resultat<()> {
     transaction.execute_batch(
-        "DELETE FROM classements;
+        "DELETE FROM relations_perdues;
+         DELETE FROM classements;
          DELETE FROM notes_canaux;
          DELETE FROM canaux;
          DELETE FROM groupes;
@@ -368,7 +394,8 @@ fn ecrire_sources(transaction: &Transaction<'_>, referentiel: &Referentiel) -> R
 }
 
 fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
-    let mut fiche = transaction.prepare_cached("INSERT INTO fiches (id) VALUES (?1)")?;
+    let mut fiche = transaction
+        .prepare_cached("INSERT INTO fiches (id, supprimee_le, etait_moi) VALUES (?1, ?2, ?3)")?;
     let mut valeur = transaction.prepare_cached(
         "INSERT INTO valeurs (fiche_id, champ, rang, texte, types, origine, date)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
@@ -383,9 +410,26 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
     let mut memoire = transaction.prepare_cached(
         "INSERT INTO memoires (fiche_id, source_id, rendu, texte) VALUES (?1, ?2, ?3, ?4)",
     )?;
-    for f in referentiel.fiches() {
+    // Une copie reprise par une fiche présente n'appartient plus à celle de
+    // la corbeille.
+    let presentes: BTreeSet<(SourceId, &str)> = referentiel
+        .fiches()
+        .flat_map(Fiche::liens)
+        .map(|l| (l.source, l.uid.as_str()))
+        .collect();
+    let toutes = referentiel.fiches().map(|f| (f, None)).chain(
+        referentiel
+            .corbeille
+            .values()
+            .map(|jetee| (&jetee.fiche, Some(jetee))),
+    );
+    for (f, jetee) in toutes {
         let id = f.id().to_string();
-        fiche.execute(params![id])?;
+        fiche.execute(params![
+            id,
+            jetee.map(|j| j.le.millis()),
+            jetee.is_some_and(|j| j.moi)
+        ])?;
         for (champ, valeurs) in f.champs() {
             for (rang, v) in valeurs.iter().enumerate() {
                 let origine = match v.provenance.origine {
@@ -404,6 +448,9 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
             }
         }
         for l in f.liens() {
+            if jetee.is_some() && presentes.contains(&(l.source, l.uid.as_str())) {
+                continue;
+            }
             let source = l.source.to_string();
             lien.execute(params![id, source, l.uid, l.etag, l.carte, l.a_restaurer])?;
             for (champ, textes) in &l.base {
@@ -437,7 +484,36 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
     for chemin in &referentiel.groupes {
         groupe.execute(params![chemin])?;
     }
-    ecrire_canaux(transaction, referentiel)
+    ecrire_canaux(transaction, referentiel)?;
+    ecrire_relations_perdues(transaction, referentiel)
+}
+
+fn ecrire_relations_perdues(
+    transaction: &Transaction<'_>,
+    referentiel: &Referentiel,
+) -> Resultat<()> {
+    let mut perdue = transaction.prepare_cached(
+        "INSERT INTO relations_perdues (fiche_id, rang, porteuse, texte, types, origine, date)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+    )?;
+    for (id, jetee) in &referentiel.corbeille {
+        for (rang, (porteuse, v)) in jetee.entrantes.iter().enumerate() {
+            let origine = match v.provenance.origine {
+                Origine::Referentiel => None,
+                Origine::Source(source) => Some(source.to_string()),
+            };
+            perdue.execute(params![
+                id.to_string(),
+                rang_sql(rang),
+                porteuse.to_string(),
+                v.texte,
+                types_en_texte(&v.types),
+                origine,
+                v.provenance.date.millis(),
+            ])?;
+        }
+    }
+    Ok(())
 }
 
 fn ecrire_canaux(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
@@ -449,7 +525,11 @@ fn ecrire_canaux(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
     let mut classement = transaction.prepare_cached(
         "INSERT INTO classements (fiche_id, contexte, rang, canal) VALUES (?1, ?2, ?3, ?4)",
     )?;
-    for (fiche, propres) in &referentiel.canaux {
+    let jetes = referentiel
+        .corbeille
+        .iter()
+        .filter_map(|(id, jetee)| Some((id, jetee.canaux.as_ref()?)));
+    for (fiche, propres) in referentiel.canaux.iter().chain(jetes) {
         let id = fiche.to_string();
         for (rang, c) in propres.declares.iter().enumerate() {
             canal.execute(params![
@@ -858,6 +938,67 @@ fn lire_decisions(connexion: &Connection, referentiel: &mut Referentiel) -> Resu
             statut: decoder(&statut, "decisions.statut", statut_de)?,
             resolution,
         });
+    }
+    Ok(())
+}
+
+/// Met à part les fiches supprimées, lues d'abord avec les autres.
+fn lire_corbeille(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
+    let mut requete = connexion
+        .prepare("SELECT id, supprimee_le, etait_moi FROM fiches WHERE supprimee_le IS NOT NULL")?;
+    let lignes = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, i64>(1)?,
+            l.get::<_, bool>(2)?,
+        ))
+    })?;
+    for ligne in lignes {
+        let (id, le, moi) = ligne?;
+        let id: FicheId = identifiant(&id, "fiches.id")?;
+        if let Some(fiche) = referentiel.fiches.remove(&id) {
+            let jetee = FicheSupprimee {
+                fiche,
+                canaux: referentiel.canaux.remove(&id),
+                moi,
+                entrantes: Vec::new(),
+                le: Horodatage::depuis_millis(le),
+            };
+            referentiel.corbeille.insert(id, jetee);
+        }
+    }
+    let mut requete = connexion.prepare(
+        "SELECT fiche_id, porteuse, texte, types, origine, date
+         FROM relations_perdues ORDER BY fiche_id, rang",
+    )?;
+    let lignes = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, String>(1)?,
+            l.get::<_, String>(2)?,
+            l.get::<_, String>(3)?,
+            l.get::<_, Option<String>>(4)?,
+            l.get::<_, i64>(5)?,
+        ))
+    })?;
+    for ligne in lignes {
+        let (fiche, porteuse, texte, types, origine, date) = ligne?;
+        let origine = match origine {
+            None => Origine::Referentiel,
+            Some(source) => Origine::Source(identifiant(&source, "relations_perdues.origine")?),
+        };
+        let provenance = Provenance {
+            origine,
+            date: Horodatage::depuis_millis(date),
+        };
+        let valeur = Valeur::new(texte, provenance).avec_types(types_depuis_texte(&types));
+        let fiche: FicheId = identifiant(&fiche, "relations_perdues.fiche_id")?;
+        if let Some(jetee) = referentiel.corbeille.get_mut(&fiche) {
+            jetee.entrantes.push((
+                identifiant(&porteuse, "relations_perdues.porteuse")?,
+                valeur,
+            ));
+        }
     }
     Ok(())
 }

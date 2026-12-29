@@ -101,6 +101,7 @@ fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
                     "Affichage des noms" to { ouvrir(Ecran.Noms) },
                     "Sources" to { ouvrir(Ecran.Sources) },
                     "Sauvegarde" to { ouvrir(Ecran.Sauvegarde) },
+                    "Corbeille" to { ouvrir(Ecran.Corbeille) },
                 ),
             )
         },

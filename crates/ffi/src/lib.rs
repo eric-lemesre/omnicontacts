@@ -38,9 +38,9 @@ use modele::ReglageNoms;
 pub use modele::{
     ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi,
     ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi, DecisionFfi, DemandeGoogleFfi,
-    DirectionFfi, FicheFfi, FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi, ReglagesFfi, RelationFfi,
-    ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi,
-    ValeurFfi, ValeurLueFfi,
+    DirectionFfi, FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi,
+    ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi,
+    SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
 };
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
@@ -185,6 +185,74 @@ impl Coeur {
                 noms: ReglageNoms::default(),
             }),
         }))
+    }
+
+    /// Fiches supprimées depuis moins de trente jours, la plus récente
+    /// d'abord ; celles dont la garde est échue sont effacées au passage.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Stockage`] si l'effacement ne s'enregistre pas.
+    // [impl->req~corbeille-de-trente-jours~1]
+    pub fn corbeille(&self) -> Result<Vec<FicheSupprimeeFfi>, ErreurFfi> {
+        let mut etat = self.verrou()?;
+        if etat.referentiel.purger_corbeille(Horodatage::maintenant()) > 0 {
+            etat.enregistrer()?;
+        }
+        Ok(etat
+            .referentiel
+            .corbeille()
+            .into_iter()
+            .map(|jetee| FicheSupprimeeFfi {
+                id: jetee.fiche().id().to_string(),
+                nom: modele::resume(jetee.fiche(), etat.noms).nom,
+                supprimee_le: jetee.supprimee_le().millis(),
+                expire_le: jetee.expire_le().millis(),
+            })
+            .collect())
+    }
+
+    /// Remet une fiche de la corbeille dans le référentiel ; les sources où
+    /// sa copie a été supprimée la recréent à leur prochaine synchronisation.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si elle n'y est plus ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~restauration-d-une-fiche~1]
+    pub fn restaurer_fiche(&self, id: String) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .sortir_de_la_corbeille(identifiant(&id, "fiche")?)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
+    /// Efface définitivement une fiche de la corbeille.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si elle n'y est plus ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~corbeille-de-trente-jours~1]
+    pub fn effacer_fiche(&self, id: String) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .effacer_de_la_corbeille(identifiant(&id, "fiche")?)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
+    /// Efface définitivement toute la corbeille.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~corbeille-de-trente-jours~1]
+    pub fn vider_corbeille(&self) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel.vider_corbeille();
+        etat.enregistrer()
     }
 
     /// Écrit une copie cohérente de la base dans un fichier neuf.
@@ -852,7 +920,11 @@ impl Coeur {
             .map(|s| identifiant::<SourceId>(s, "source"))
             .collect::<Result<Vec<_>, _>>()?;
         etat.referentiel
-            .supprimer_fiche(identifiant(&id, "fiche")?, &choisies)
+            .supprimer_fiche(
+                identifiant(&id, "fiche")?,
+                &choisies,
+                Horodatage::maintenant(),
+            )
             .map_err(ErreurFfi::refuse)?;
         etat.enregistrer()
     }
@@ -1009,7 +1081,7 @@ impl Coeur {
             .collect::<Result<_, ErreurFfi>>()?;
         let mut etat = self.verrou()?;
         etat.referentiel
-            .retirer_source(id, &sorts)
+            .retirer_source(id, &sorts, Horodatage::maintenant())
             .map_err(ErreurFfi::refuse)?;
         etat.enregistrer()
     }

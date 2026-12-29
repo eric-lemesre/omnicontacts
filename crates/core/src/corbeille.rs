@@ -1,0 +1,206 @@
+//! Corbeille : une fiche supprimée y reste trente jours, avec ses liens, ses
+//! canaux et les relations qui la désignaient, et peut en revenir.
+
+use crate::canaux::CanauxDeFiche;
+use crate::champ::{Champ, Valeur};
+use crate::fiche::Fiche;
+use crate::identifiants::FicheId;
+use crate::referentiel::Referentiel;
+use crate::relations::Relation;
+use crate::temps::Horodatage;
+
+/// Durée de garde d'une fiche supprimée, en millisecondes : trente jours.
+pub const DUREE: i64 = 30 * 24 * 60 * 60 * 1000;
+
+/// Fiche supprimée, telle qu'elle était.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FicheSupprimee {
+    pub(crate) fiche: Fiche,
+    pub(crate) canaux: Option<CanauxDeFiche>,
+    /// Vrai si c'était la fiche « moi ».
+    pub(crate) moi: bool,
+    /// Relations d'autres fiches qui la désignaient, avec leur porteuse.
+    pub(crate) entrantes: Vec<(FicheId, Valeur)>,
+    pub(crate) le: Horodatage,
+}
+
+impl FicheSupprimee {
+    /// La fiche, telle qu'à sa suppression.
+    #[must_use]
+    pub const fn fiche(&self) -> &Fiche {
+        &self.fiche
+    }
+
+    /// Date de la suppression.
+    #[must_use]
+    pub const fn supprimee_le(&self) -> Horodatage {
+        self.le
+    }
+
+    /// Date à laquelle elle quitte la corbeille.
+    #[must_use]
+    pub const fn expire_le(&self) -> Horodatage {
+        Horodatage::depuis_millis(self.le.millis().saturating_add(DUREE))
+    }
+}
+
+/// Aucune fiche de cet identifiant dans la corbeille.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("fiche absente de la corbeille : {0}")]
+pub struct AbsenteDeLaCorbeille(pub FicheId);
+
+impl Referentiel {
+    /// Fiches supprimées, la plus récente d'abord.
+    // [impl->req~corbeille-de-trente-jours~1]
+    #[must_use]
+    pub fn corbeille(&self) -> Vec<&FicheSupprimee> {
+        let mut fiches: Vec<&FicheSupprimee> = self.corbeille.values().collect();
+        fiches.sort_by_key(|f| std::cmp::Reverse(f.le));
+        fiches
+    }
+
+    /// Garde une fiche qui vient de quitter le référentiel, avant que les
+    /// autres n'en oublient la trace.
+    // [impl->req~corbeille-de-trente-jours~1]
+    pub(crate) fn jeter(&mut self, fiche: Fiche, le: Horodatage) {
+        let id = fiche.id();
+        let entrantes = self
+            .fiches
+            .values()
+            .flat_map(|f| f.valeurs(Champ::Relation).iter().map(|v| (f.id(), v)))
+            .filter(|(_, v)| designe(v, id))
+            .map(|(porteuse, v)| (porteuse, v.clone()))
+            .collect();
+        // Une copie n'appartient qu'à une fiche : la dernière jetée la garde.
+        for lien in fiche.liens() {
+            for ancienne in self.corbeille.values_mut() {
+                if ancienne
+                    .fiche
+                    .lien(lien.source)
+                    .is_some_and(|l| l.uid == lien.uid)
+                {
+                    ancienne.fiche.detacher(lien.source);
+                }
+            }
+        }
+        let jetee = FicheSupprimee {
+            canaux: self.canaux.get(&id).cloned(),
+            moi: self.moi == Some(id),
+            entrantes,
+            le,
+            fiche,
+        };
+        self.corbeille.insert(id, jetee);
+    }
+
+    /// Remet une fiche supprimée dans le référentiel, sous le même
+    /// identifiant.
+    ///
+    /// Une suppression qui n'est pas encore partie vers une source est
+    /// annulée ; une copie laissée sur une source se relie ; une copie déjà
+    /// supprimée y est recréée si la source s'écrit, sinon la fiche s'en
+    /// détache. Les relations reviennent avec les fiches qui existent
+    /// encore, ou attendent dans la corbeille avec les autres.
+    ///
+    /// # Errors
+    ///
+    /// [`AbsenteDeLaCorbeille`].
+    // [impl->req~restauration-d-une-fiche~1]
+    pub fn sortir_de_la_corbeille(&mut self, id: FicheId) -> Result<(), AbsenteDeLaCorbeille> {
+        let Some(jetee) = self.corbeille.remove(&id) else {
+            return Err(AbsenteDeLaCorbeille(id));
+        };
+        let mut fiche = jetee.fiche;
+        let liens: Vec<_> = fiche.liens().cloned().collect();
+        for mut lien in liens {
+            let copie = (lien.source, lien.uid.clone());
+            let reprise = self
+                .fiches
+                .values()
+                .any(|f| f.lien(lien.source).is_some_and(|l| l.uid == lien.uid));
+            if reprise || self.sources.source(lien.source).is_none() {
+                fiche.detacher(lien.source);
+            } else if self.a_supprimer.remove(&copie) || self.ignorees.remove(&copie) {
+                // La copie est toujours sur la source : le lien reprend.
+            } else if self.sources.ecrit_vers(lien.source) {
+                lien.etag = None;
+                lien.base.clear();
+                lien.a_restaurer = true;
+                fiche.lier(lien);
+            } else {
+                fiche.detacher(lien.source);
+            }
+        }
+
+        let mut relations = Vec::new();
+        for valeur in fiche.valeurs(Champ::Relation) {
+            let Some(relation) = Relation::depuis_texte(&valeur.texte) else {
+                relations.push(valeur.clone());
+                continue;
+            };
+            if self.fiches.contains_key(&relation.fiche) {
+                relations.push(valeur.clone());
+            } else if let Some(autre) = self.corbeille.get_mut(&relation.fiche) {
+                autre.entrantes.push((id, valeur.clone()));
+            }
+        }
+        fiche.definir_multivalue(Champ::Relation, relations);
+        self.fiches.insert(id, fiche);
+
+        for (porteuse, valeur) in jetee.entrantes {
+            let porteuse = match self.fiches.get_mut(&porteuse) {
+                Some(vivante) => vivante,
+                None => match self.corbeille.get_mut(&porteuse) {
+                    Some(autre) => &mut autre.fiche,
+                    None => continue,
+                },
+            };
+            let mut valeurs = porteuse.valeurs(Champ::Relation).to_vec();
+            if !valeurs.iter().any(|v| v.texte == valeur.texte) {
+                valeurs.push(valeur);
+                porteuse.definir_multivalue(Champ::Relation, valeurs);
+            }
+        }
+        if let Some(canaux) = jetee.canaux {
+            self.canaux.insert(id, canaux);
+        }
+        if jetee.moi && self.moi.is_none() {
+            self.moi = Some(id);
+        }
+        Ok(())
+    }
+
+    /// Retire définitivement une fiche de la corbeille.
+    ///
+    /// # Errors
+    ///
+    /// [`AbsenteDeLaCorbeille`].
+    pub fn effacer_de_la_corbeille(&mut self, id: FicheId) -> Result<(), AbsenteDeLaCorbeille> {
+        self.corbeille
+            .remove(&id)
+            .map(|_| ())
+            .ok_or(AbsenteDeLaCorbeille(id))
+    }
+
+    /// Vide la corbeille.
+    pub fn vider_corbeille(&mut self) {
+        self.corbeille.clear();
+    }
+
+    /// Retire définitivement les fiches dont la garde est échue ; rend leur
+    /// nombre.
+    // [impl->req~corbeille-de-trente-jours~1]
+    pub fn purger_corbeille(&mut self, maintenant: Horodatage) -> usize {
+        let avant = self.corbeille.len();
+        self.corbeille.retain(|_, f| f.expire_le() > maintenant);
+        avant - self.corbeille.len()
+    }
+}
+
+/// Vrai si la relation désigne cette fiche.
+fn designe(valeur: &Valeur, fiche: FicheId) -> bool {
+    Relation::depuis_texte(&valeur.texte).is_some_and(|r| r.fiche == fiche)
+}
+
+#[cfg(test)]
+mod tests;

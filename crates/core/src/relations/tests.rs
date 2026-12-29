@@ -61,7 +61,7 @@ mod fiche_moi {
         referentiel.designer_moi(fiches.first().copied())?;
         let eric = fiches.first().copied().ok_or("fiche attendue")?;
 
-        referentiel.supprimer_fiche(eric, &[])?;
+        referentiel.supprimer_fiche(eric, &[], Horodatage::depuis_millis(9))?;
 
         assert_eq!(referentiel.moi(), None);
         Ok(())
@@ -166,7 +166,7 @@ mod liens {
         };
         referentiel.lier(camille, TypeRelation::Ami, dominique, date(2))?;
 
-        referentiel.supprimer_fiche(dominique, &[])?;
+        referentiel.supprimer_fiche(dominique, &[], Horodatage::depuis_millis(9))?;
 
         assert!(referentiel.relations(camille).is_empty());
         Ok(())

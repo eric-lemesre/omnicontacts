@@ -84,6 +84,59 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Corbeille de trente jours
+
+`req~corbeille-de-trente-jours~1`
+
+**Statut : approuvée**
+
+Quand une fiche est supprimée, par l'utilisateur, par une source dont les
+suppressions se propagent ou par le retrait d'une source, le système DOIT la
+garder trente jours dans une corbeille d'où l'utilisateur peut l'effacer,
+seule ou avec toutes les autres.
+
+Critères d'acceptation :
+
+- Étant donné une fiche supprimée depuis moins de trente jours, quand la
+  corbeille s'ouvre, alors elle y figure avec le temps qui lui reste ; à
+  trente jours, elle n'y est plus.
+- Étant donné une fiche à la corbeille, quand les contacts sont listés,
+  cherchés ou publiés, alors elle n'y paraît pas.
+- Étant donné une suppression encore à envoyer à une source, quand la
+  corbeille est vidée, alors la suppression part tout de même.
+
+Covers:
+
+- feat~donnees-protegees~1
+
+Needs: impl, utest, mtest
+
+## Restauration d'une fiche
+
+`req~restauration-d-une-fiche~1`
+
+**Statut : approuvée**
+
+Quand l'utilisateur restaure une fiche de la corbeille, le système DOIT la
+rendre sous son identifiant, avec ses valeurs, ses canaux, ses relations dans
+les deux sens et ses liens, et recréer sa copie sur les sources en écriture
+d'où elle a été supprimée.
+
+Critères d'acceptation :
+
+- Étant donné une suppression pas encore envoyée, quand la fiche est
+  restaurée, alors le référentiel est tel qu'avant la suppression.
+- Étant donné une copie déjà supprimée sur une source en écriture, quand la
+  fiche est restaurée, alors la synchronisation suivante l'y recrée.
+- Étant donné deux fiches liées, supprimées toutes les deux, quand elles sont
+  restaurées dans un ordre quelconque, alors leur relation revient.
+
+Covers:
+
+- feat~donnees-protegees~1
+
+Needs: impl, utest, mtest
+
 ## Restauration sur un autre appareil
 
 `req~restauration-sur-un-autre-appareil~1`

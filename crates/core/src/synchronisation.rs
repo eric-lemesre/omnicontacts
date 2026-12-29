@@ -533,7 +533,7 @@ impl Referentiel {
                     self.soumettre(Nature::Suppression, id, source, versions, contexte.date);
                 rapport.decisions.push(decision);
             }
-            Suppressions::Propager => self.propager_suppression(id, source),
+            Suppressions::Propager => self.propager_suppression(id, source, contexte.date),
             Suppressions::Ignorer => {
                 fiche.detacher(source);
             }

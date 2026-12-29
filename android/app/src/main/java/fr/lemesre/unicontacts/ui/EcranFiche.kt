@@ -317,7 +317,8 @@ private fun DialogueSuppression(
         title = { Text("Supprimer « $nom » ?") },
         text = {
             Column {
-                Text(if (possibles.isEmpty()) "Elle n'existe que dans unicontacts." else "Supprimer aussi de :")
+                Text("Vous pourrez restaurer ce contact depuis la corbeille pendant trente jours.")
+                if (possibles.isNotEmpty()) Text("Supprimer aussi de :", Modifier.padding(top = 12.dp))
                 possibles.forEach { source ->
                     val changer = { coche: Boolean -> if (coche) choisies += source.id else choisies -= source.id }
                     Row(

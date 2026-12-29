@@ -10,6 +10,7 @@ use crate::decisions::{Nature, Statut};
 use crate::fiche::{Fiche, Lien};
 use crate::identifiants::{FicheId, SourceId};
 use crate::referentiel::Referentiel;
+use crate::temps::Horodatage;
 use crate::vcard::{Annuaire, Carte, lire};
 
 /// Sort d'un contact venu de la seule source retirée.
@@ -97,6 +98,7 @@ impl Referentiel {
         &mut self,
         source: SourceId,
         sorts: &BTreeMap<FicheId, Sort>,
+        date: Horodatage,
     ) -> Result<(), ErreurRetrait> {
         let apercu = self.apercu_retrait(source)?;
         let inadmise = sorts.values().find_map(|sort| match sort {
@@ -117,22 +119,11 @@ impl Referentiel {
         for (id, sort) in choisis {
             match sort {
                 Sort::Garder => {}
-                Sort::Retirer => self.retirer_fiche(id),
+                Sort::Retirer => self.retirer_fiche(id, date),
                 Sort::Affecter(arrivee) => self.affecter(id, (source, &depart), arrivee),
             }
         }
-        for fiche in self.fiches.values_mut() {
-            fiche.detacher(source);
-        }
-        for decision in self
-            .decisions
-            .iter_mut()
-            .filter(|d| d.est_ouverte() && d.source == source)
-        {
-            decision.statut = Statut::Resolue;
-        }
-        self.a_supprimer.retain(|(s, _)| *s != source);
-        self.ignorees.retain(|(s, _)| *s != source);
+        self.oublier_copies(source);
         self.sources.retirer(source);
         Ok(())
     }
@@ -145,7 +136,8 @@ impl Referentiel {
     /// contacts, comme les rangs d'une SIM lue sur un autre téléphone.
     // [impl->req~restauration-sur-un-autre-appareil~1]
     pub fn oublier_copies(&mut self, source: SourceId) {
-        for fiche in self.fiches.values_mut() {
+        let jetees = self.corbeille.values_mut().map(|j| &mut j.fiche);
+        for fiche in self.fiches.values_mut().chain(jetees) {
             fiche.detacher(source);
         }
         for decision in self
@@ -160,8 +152,10 @@ impl Referentiel {
     }
 
     /// Retire une fiche du référentiel, sans suppression sur aucune source.
-    fn retirer_fiche(&mut self, id: FicheId) {
-        self.fiches.remove(&id);
+    fn retirer_fiche(&mut self, id: FicheId, date: Horodatage) {
+        if let Some(fiche) = self.fiches.remove(&id) {
+            self.jeter(fiche, date);
+        }
         self.clore_decisions_de(id);
         for decision in self.decisions.iter_mut().filter(|d| {
             d.est_ouverte() && matches!(d.nature, Nature::DoublonProbable { autre } if autre == id)

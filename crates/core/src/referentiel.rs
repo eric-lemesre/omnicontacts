@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::canaux::CanauxDeFiche;
 use crate::champ::{Champ, Provenance, Valeur};
+use crate::corbeille::FicheSupprimee;
 use crate::decisions::{
     Action, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut, Versions,
 };
@@ -69,6 +70,8 @@ pub struct Referentiel {
     pub(crate) groupes: BTreeSet<String>,
     /// Canaux déclarés, notes et classements, par fiche (ADR-0014).
     pub(crate) canaux: BTreeMap<FicheId, CanauxDeFiche>,
+    /// Fiches supprimées, gardées trente jours.
+    pub(crate) corbeille: BTreeMap<FicheId, FicheSupprimee>,
 }
 
 impl Referentiel {
@@ -241,7 +244,9 @@ impl Referentiel {
         }
         match &resolution {
             Resolution::Divergence(action) => self.appliquer_divergence(&decision, action, date)?,
-            Resolution::Suppression(issue) => self.appliquer_suppression(&decision, *issue)?,
+            Resolution::Suppression(issue) => {
+                self.appliquer_suppression(&decision, *issue, date)?
+            }
             Resolution::Doublon(issue) => self.appliquer_doublon(&decision, *issue)?,
         }
         if let Some(resolue) = self.decisions.iter_mut().find(|d| d.id == id) {
@@ -332,6 +337,7 @@ impl Referentiel {
         &mut self,
         decision: &Decision,
         issue: IssueSuppression,
+        date: Horodatage,
     ) -> Result<(), ErreurDecision> {
         let fiche = self
             .fiches
@@ -347,7 +353,7 @@ impl Referentiel {
                 }
             }
             IssueSuppression::Propager => {
-                self.propager_suppression(decision.fiche, decision.source)
+                self.propager_suppression(decision.fiche, decision.source, date);
             }
         }
         Ok(())
@@ -356,7 +362,7 @@ impl Referentiel {
     /// Supprime une fiche disparue d'une source : du référentiel, et des
     /// autres sources où elle est liée et que leurs réglages autorisent en
     /// écriture, à leur prochaine synchronisation.
-    pub(crate) fn propager_suppression(&mut self, id: FicheId, depuis: SourceId) {
+    pub(crate) fn propager_suppression(&mut self, id: FicheId, depuis: SourceId, date: Horodatage) {
         let Some(fiche) = self.fiches.remove(&id) else {
             return;
         };
@@ -365,6 +371,7 @@ impl Referentiel {
                 self.a_supprimer.insert((lien.source, lien.uid.clone()));
             }
         }
+        self.jeter(fiche, date);
         self.clore_decisions_de(id);
         self.oublier_fiche(id);
     }
@@ -438,7 +445,7 @@ impl Referentiel {
             .collect())
     }
 
-    /// Supprime une fiche dans l'application, et de chacune des sources
+    /// Met une fiche à la corbeille, et la supprime de chacune des sources
     /// choisies à leur prochaine synchronisation. Les copies des sources non
     /// choisies y restent, sans plus être importées.
     ///
@@ -452,6 +459,7 @@ impl Referentiel {
         &mut self,
         id: FicheId,
         choisies: &[SourceId],
+        date: Horodatage,
     ) -> Result<(), ErreurSuppression> {
         let possibles = self.sources_de_suppression(id)?;
         if let Some(refusee) = choisies.iter().find(|s| !possibles.contains(s)) {
@@ -468,6 +476,7 @@ impl Referentiel {
                 self.ignorees.insert(copie);
             }
         }
+        self.jeter(fiche, date);
         self.clore_decisions_de(id);
         self.oublier_fiche(id);
         Ok(())

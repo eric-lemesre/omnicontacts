@@ -137,7 +137,7 @@ fn referentiel_complet() -> Result<Referentiel, Box<dyn std::error::Error>> {
             _ => referentiel.reporter(id)?,
         }
     }
-    referentiel.supprimer_fiche(c, &[nextcloud])?;
+    referentiel.supprimer_fiche(c, &[nextcloud], Horodatage::depuis_millis(9))?;
     referentiel.synchroniser(
         google,
         // Homonyme de la fiche « d » de Nextcloud, sans autre donnée
@@ -190,7 +190,7 @@ mod aller_retour {
             .next()
             .map(Fiche::id)
             .ok_or("aucune fiche")?;
-        referentiel.supprimer_fiche(premiere, &[])?;
+        referentiel.supprimer_fiche(premiere, &[], Horodatage::depuis_millis(9))?;
 
         stockage.enregistrer(&referentiel)?;
 
@@ -398,5 +398,33 @@ fn une_valeur_alteree_est_signalee_et_non_devinee() -> Essai {
         ),
         "{refus:?}"
     );
+    Ok(())
+}
+
+// [utest->req~corbeille-de-trente-jours~1]
+#[test]
+fn la_corbeille_garde_relations_et_fiche_moi_a_la_reouverture() -> Essai {
+    let mut referentiel = Referentiel::new();
+    let (alix, camille) = (
+        referentiel.ajouter(Fiche::nouvelle()),
+        referentiel.ajouter(Fiche::nouvelle()),
+    );
+    for (id, nom) in [(alix, "Alix"), (camille, "Camille")] {
+        if let Some(fiche) = referentiel.fiche_mut(id) {
+            fiche.modifier(Champ::NomAffiche, &[nom], date(1))?;
+        }
+    }
+    referentiel.lier(alix, TypeRelation::Conjoint, camille, date(2))?;
+    referentiel.designer_moi(Some(alix))?;
+    if let Some(fiche) = referentiel.fiche_mut(alix) {
+        fiche.modifier(Champ::Telephone, &["+33639980000"], date(1))?;
+    }
+    referentiel.declarer_canal(alix, TypeCanal::Signal, "+33639980000")?;
+    referentiel.supprimer_fiche(alix, &[], date(3))?;
+    let mut stockage = Stockage::en_memoire()?;
+
+    stockage.enregistrer(&referentiel)?;
+
+    assert_eq!(stockage.charger()?, referentiel);
     Ok(())
 }

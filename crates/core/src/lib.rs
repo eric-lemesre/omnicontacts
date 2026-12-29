@@ -9,6 +9,7 @@
 
 pub mod canaux;
 pub mod champ;
+pub mod corbeille;
 pub mod dates;
 pub mod decisions;
 pub mod doublons;
