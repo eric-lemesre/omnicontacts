@@ -8,11 +8,8 @@ code.
 
 ## Reste à faire
 
-- Croisement des deux signes : une courte formule pour chacune des 144
-  combinaisons, sur un ton léger ; textes rédigés pour l'application, jamais
-  recopiés d'un livre ou d'un site, et relus avant livraison.
-  Ton retenu : « Fonce d'abord, mais jamais sans ses amis » (Bélier et
-  Chien), « Remplit le grenier, puis cache la clé » (Taureau et Rat).
+- Essais sur l'appareil des rappels, des signes, de « Qui recontacter ? » et des
+  widgets (`docs/verification-manuelle/android.md`).
 
 ## Renvois
 

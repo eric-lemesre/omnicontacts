@@ -17,3 +17,4 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | `req~signes-de-naissance~1` | écart | réalisée, vérification sur l'appareil à exécuter : `signes.rs` (bornes d'usage, table des nouvel an), `SectionDates`, `EcranAVenir.kt` ; `mtest~signes-de-naissance~1` |
 | `req~qui-recontacter~1` | écart | réalisée, vérification sur l'appareil à exécuter : `recontacter.rs` (échéance, report), schéma 8, `EcranRecontacter.kt` ; `mtest~qui-recontacter~1` |
 | `req~widgets~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Widgets.kt`, dispositions `widget_*.xml` ; `mtest~widgets~1` |
+| `req~croisement-des-signes~1` | écart | réalisée, vérification sur l'appareil à exécuter : `croisement` et ses 144 formules, comptées par un test ; affichage par `SectionDates` ; `mtest~croisement-des-signes~1` |

@@ -244,6 +244,9 @@ pub struct DateFfi {
     /// Signe chinois d'une naissance dont l'année est connue.
     #[uniffi(default = None)]
     pub chinois: Option<String>,
+    /// Formule du croisement de ces deux signes.
+    #[uniffi(default = None)]
+    pub croisement: Option<String>,
 }
 
 /// Rappel d'une fiche, au regard du réglage général.
@@ -404,6 +407,7 @@ pub(crate) fn date(date: &DateDeFiche) -> DateFfi {
         jour: date.date.jour,
         astrologique: naissance.and_then(signes::astrologique).map(str::to_owned),
         chinois: naissance.and_then(signes::chinois).map(str::to_owned),
+        croisement: naissance.and_then(signes::croisement).map(str::to_owned),
     }
 }
 

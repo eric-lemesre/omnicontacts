@@ -85,7 +85,8 @@ fun SectionDates(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> 
                     Column(Modifier.weight(1f)) {
                         Text("${date.libelle} : ${dateLisible(date)}")
                         // [impl->req~signes-de-naissance~1]
-                        signes(date).takeIf { app.signes }?.let {
+                        // [impl->req~croisement-des-signes~1]
+                        listOfNotNull(signes(date), date.croisement).takeIf { app.signes }?.forEach {
                             Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
