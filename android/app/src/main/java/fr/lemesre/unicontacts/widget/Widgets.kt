@@ -22,6 +22,7 @@ import fr.lemesre.unicontacts.partage.Raccourci
 import fr.lemesre.unicontacts.ui.ActivitePrincipale
 import fr.lemesre.unicontacts.ui.FILTRE_VIDE
 import fr.lemesre.unicontacts.ui.echeance
+import fr.lemesre.unicontacts.ui.parNom
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.concurrent.thread
@@ -31,15 +32,17 @@ object Widgets {
     private const val PERSONNES = 24
     private const val DATES = 12
     private const val PORTRAIT = 96
+    private const val FENETRE_MS = 10 * 60 * 1000L
 
-    /** Proches d'abord, puis favoris, chacun une fois. */
+    /** Proches d'abord, puis favoris par nom, chacun une fois. */
     fun personnes(proches: List<ResumeFicheFfi>, favoris: List<ResumeFicheFfi>): List<ResumeFicheFfi> =
-        (proches + favoris).distinctBy { it.id }.take(PERSONNES)
+        (proches + parNom(favoris)).distinctBy { it.id }.take(PERSONNES)
 
     /** Prochaines dates, sans les personnes enlevées des rappels. */
     fun dates(aVenir: List<DateAVenirFfi>): List<DateAVenirFfi> = aVenir.filter { it.rappel != RappelFfi.JAMAIS }.take(DATES)
 
     /** Redessine les widgets posés ; sans effet s'il n'y en a pas. À appeler hors du fil de l'interface. */
+    @Synchronized // un calcul ancien ne doit pas s'afficher après un plus récent
     fun actualiser(app: UnicontactsApp) {
         val gestionnaire = AppWidgetManager.getInstance(app)
         val pose = { genre: Class<*> -> ComponentName(app, genre).takeIf { gestionnaire.getAppWidgetIds(it).isNotEmpty() } }
@@ -92,7 +95,7 @@ object Widgets {
         val minuit = LocalDate.now().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val reveil = Intent(app, WidgetDates::class.java).setAction(MINUIT)
         app.getSystemService(AlarmManager::class.java)
-            .set(AlarmManager.RTC, minuit, PendingIntent.getBroadcast(app, 0, reveil, PendingIntent.FLAG_IMMUTABLE))
+            .setWindow(AlarmManager.RTC, minuit, FENETRE_MS, PendingIntent.getBroadcast(app, 0, reveil, PendingIntent.FLAG_IMMUTABLE))
     }
 
     internal const val MINUIT = "fr.lemesre.unicontacts.MINUIT"

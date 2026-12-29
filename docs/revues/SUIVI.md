@@ -56,6 +56,9 @@
 | soldé | moyenne | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 5 | `fiche.rs` : deux postes d'un même standard (`;ext=`) étaient pris pour un même numéro, et l'un perdu sur le serveur | Corrigé |
 | soldé | moyenne | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 6 | `EcranMoyensPreferes.kt` : un classement emprunté à l'autre contexte se figeait à l'enregistrement, et une liste vidée revenait | Corrigé |
 | soldé | moyenne | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 7 | `RouesDate.kt` : en paysage, « Indiquer l'année » pouvait sortir du dialogue | Corrigé |
+| soldé | moyenne | [2026-12-29-widgets.md](2026-12-29-widgets.md) | 1 | Deux dessins simultanés : l'ancien pouvait s'afficher après le nouveau | Corrigé |
+| soldé | moyenne | [2026-12-29-widgets.md](2026-12-29-widgets.md) | 2 | Un Android récent peut accepter ces widgets sur l'écran verrouillé, noms visibles | Corrigé |
+| soldé | moyenne | [2026-12-29-widgets.md](2026-12-29-widgets.md) | 3 | Un changement d'heure ou de fuseau laissait « aujourd'hui » faux | Corrigé |
 | soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 13 | `transposer` perdait le libellé personnalisé d'une valeur | Corrigé |
 | soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 14 | `transposer` régénère les propriétés interprétées sans leurs autres paramètres | Rejeté |
 | soldé | basse | [2026-12-28-application-fonctionnelle.md](2026-12-28-application-fonctionnelle.md) | 15 | `ffi/src/lib.rs` : un enregistrement refusé laissait la modification en mémoire, écrite avec la suivante | Corrigé |
@@ -96,3 +99,6 @@
 | soldé | basse | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 12 | `EcranMoyensPreferes.kt` : abandon sans confirmation | Corrigé |
 | soldé | basse | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 8 | `fiche.rs` : le type d'une écriture en double était perdu | Corrigé |
 | soldé | basse | [2026-12-29-suites-pr-23-a-27.md](2026-12-29-suites-pr-23-a-27.md) | 9 | `Raccourci.kt` : un raccourci survivait à la suppression ou à la réunion de sa fiche | Corrigé |
+| soldé | basse | [2026-12-29-widgets.md](2026-12-29-widgets.md) | 4 | « Demain » pouvait durer bien après minuit | Corrigé |
+| soldé | basse | [2026-12-29-widgets.md](2026-12-29-widgets.md) | 5 | Réduit à une ligne, le widget des dates ne montrait que son titre | Corrigé |
+| soldé | basse | [2026-12-29-widgets.md](2026-12-29-widgets.md) | 6 | Favoris dans un ordre arbitraire | Corrigé |

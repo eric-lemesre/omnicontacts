@@ -14,9 +14,9 @@ class WidgetsTest {
 
     @Test
     fun `un proche favori ne parait qu'une fois, a sa place de proche`() {
-        val retenues = Widgets.personnes(listOf(fiche("Alix"), fiche("Eva")), listOf(fiche("Zoé"), fiche("Alix")))
+        val retenues = Widgets.personnes(listOf(fiche("Alix"), fiche("Eva")), listOf(fiche("Zoé"), fiche("Élise"), fiche("Alix")))
 
-        assertEquals(listOf("Alix", "Eva", "Zoé"), retenues.map { it.id })
+        assertEquals(listOf("Alix", "Eva", "Élise", "Zoé"), retenues.map { it.id })
     }
 
     @Test
