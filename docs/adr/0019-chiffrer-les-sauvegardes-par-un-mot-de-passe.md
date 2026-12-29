@@ -24,7 +24,7 @@ le sel et le vecteur.
 
 Le fichier s'écrit dans un **dossier choisi** par le sélecteur du système,
 sans autorisation de stockage ; il est relu et comparé avant que les plus
-anciens soient retirés. Le mot de passe n'est pas gardé : la clé dérivée
+anciens de ceux que la même installation a écrits soient retirés. Le mot de passe n'est pas gardé : la clé dérivée
 l'est, chiffrée par le Keystore, pour les sauvegardes planifiées
 (`JobScheduler`).
 
@@ -33,8 +33,11 @@ restauration, un secret présent sur l'appareil n'est gardé que pour une
 source dont l'adresse et le compte sont inchangés.
 
 La restauration contrôle la copie entière avant d'écrire, remplace le
-référentiel en une transaction, et garde l'état précédent dans l'espace
-privé de l'application pour pouvoir revenir en arrière.
+référentiel en une transaction, et garde chaque état précédent dans l'espace
+privé de l'application pour pouvoir revenir en arrière. L'archive porte
+l'identifiant de son installation : restaurée ailleurs, elle oublie les copies
+de la SIM et du stockage local, dont les identifiants ne valent que sur
+l'appareil d'origine.
 
 ## Alternatives écartées
 

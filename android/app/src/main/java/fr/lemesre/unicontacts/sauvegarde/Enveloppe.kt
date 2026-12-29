@@ -21,7 +21,7 @@ class SauvegardeRefusee(message: String, cause: Throwable? = null) : Exception(m
 class CleSauvegarde(val sel: ByteArray, val tours: Int, val cle: ByteArray)
 
 object Enveloppe {
-    private val MARQUE = "OMNICONTACTS1\n".toByteArray(Charsets.US_ASCII)
+    internal val MARQUE = "OMNICONTACTS1\n".toByteArray(Charsets.US_ASCII)
     private const val TOURS = 600_000
 
     /** Bornes admises à l'ouverture : l'en-tête d'un fichier forgé ne doit ni affaiblir la clé ni figer le téléphone. */
@@ -51,12 +51,18 @@ object Enveloppe {
         return entete + chiffreur(Cipher.ENCRYPT_MODE, cle.cle, vecteur, entete).doFinal(clair)
     }
 
+    /** Refuse un fichier qui ne commence pas comme une sauvegarde. */
+    fun reconnaitre(octets: ByteArray) {
+        if (octets.size < MARQUE.size || !octets.copyOf(MARQUE.size).contentEquals(MARQUE)) {
+            throw SauvegardeRefusee("Ce fichier n'est pas une sauvegarde d'OmniContacts")
+        }
+    }
+
     /** Contenu en clair ; [SauvegardeRefusee] si le fichier est étranger, altéré, ou le mot de passe faux. */
     fun ouvrir(octets: ByteArray, motDePasse: String): ByteArray {
         val taille = MARQUE.size + Int.SIZE_BYTES + SEL + VECTEUR
-        if (octets.size <= taille || !octets.copyOf(MARQUE.size).contentEquals(MARQUE)) {
-            throw SauvegardeRefusee("Ce fichier n'est pas une sauvegarde d'OmniContacts")
-        }
+        reconnaitre(octets)
+        if (octets.size <= taille) throw SauvegardeRefusee("Sauvegarde altérée")
         val lecture = ByteBuffer.wrap(octets, MARQUE.size, octets.size - MARQUE.size)
         val tours = lecture.getInt()
         if (tours !in TOURS_ADMIS) throw SauvegardeRefusee("Sauvegarde altérée")

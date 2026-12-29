@@ -137,6 +137,28 @@ impl Referentiel {
         Ok(())
     }
 
+    /// Oublie toutes les copies d'une source sans toucher aux fiches : liens,
+    /// copies écartées ou à supprimer, décisions ouvertes. La source reste
+    /// configurée ; sa prochaine lecture passe par la détection des doublons.
+    ///
+    /// Sert quand les identifiants de la source ne désignent plus les mêmes
+    /// contacts, comme les rangs d'une SIM lue sur un autre téléphone.
+    // [impl->req~restauration-sur-un-autre-appareil~1]
+    pub fn oublier_copies(&mut self, source: SourceId) {
+        for fiche in self.fiches.values_mut() {
+            fiche.detacher(source);
+        }
+        for decision in self
+            .decisions
+            .iter_mut()
+            .filter(|d| d.est_ouverte() && d.source == source)
+        {
+            decision.statut = Statut::Resolue;
+        }
+        self.a_supprimer.retain(|(s, _)| *s != source);
+        self.ignorees.retain(|(s, _)| *s != source);
+    }
+
     /// Retire une fiche du référentiel, sans suppression sur aucune source.
     fn retirer_fiche(&mut self, id: FicheId) {
         self.fiches.remove(&id);

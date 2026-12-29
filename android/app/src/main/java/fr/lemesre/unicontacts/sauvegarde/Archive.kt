@@ -79,4 +79,17 @@ object ReglagesSources {
         }
         return propres + gardes
     }
+
+    /**
+     * Réglages au retour en arrière : ceux d'avant la restauration, secrets
+     * compris, sauf si un secret plus récent vaut pour la même connexion.
+     */
+    // [impl->req~restauration-complete~1]
+    fun revenir(precedents: Map<String, String>, presents: Map<String, String>): Map<String, String> =
+        precedents.filterKeys { !it.startsWith("google.attente.") } + restaurer(precedents, presents)
+
+    /** Sources lues sur le téléphone même : leurs identifiants ne valent que là où la sauvegarde a été écrite. */
+    // [impl->req~restauration-sur-un-autre-appareil~1]
+    fun propresAuTelephone(reglages: Map<String, String>): List<String> =
+        listOfNotNull(reglages["sim.source"], reglages["stockage-local.source"])
 }

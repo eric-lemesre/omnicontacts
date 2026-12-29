@@ -14,6 +14,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   dossier choisi, chaque semaine par défaut ; restauration après aperçu, et
   annulation possible (`req~sauvegarde-chiffree~1`,
   `req~sauvegarde-automatique~1`, `req~restauration-complete~1`, ADR-0019).
+- Une sauvegarde restaurée sur un autre téléphone garde les fiches venues de
+  la SIM sans les confondre avec la SIM présente
+  (`req~restauration-sur-un-autre-appareil~1`).
 - Une source dont le mot de passe manque le signale à la synchronisation.
 
 ## [0.13.0] - 2026-12-29

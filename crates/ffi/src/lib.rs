@@ -204,14 +204,27 @@ impl Coeur {
     /// seule transaction : la copie est lue et contrôlée avant toute
     /// écriture, et un refus laisse le référentiel tel quel.
     ///
+    /// `etrangeres` : sources de la copie dont les identifiants ne valent que
+    /// sur l'appareil d'où elle vient ; leurs copies sont oubliées, les
+    /// fiches gardées. Une source inconnue de la copie est sans effet.
+    ///
     /// # Errors
     ///
     /// [`ErreurFfi::Stockage`] si la copie est étrangère, altérée ou d'une
-    /// version plus récente, ou si l'écriture échoue.
+    /// version plus récente, ou si l'écriture échoue ;
+    /// [`ErreurFfi::Introuvable`] si un identifiant de source est mal formé.
     // [impl->req~restauration-complete~1]
-    pub fn restaurer_base(&self, chemin: String) -> Result<(), ErreurFfi> {
-        let restaure = Stockage::lire_copie(&PathBuf::from(chemin))
+    // [impl->req~restauration-sur-un-autre-appareil~1]
+    pub fn restaurer_base(&self, chemin: String, etrangeres: Vec<String>) -> Result<(), ErreurFfi> {
+        let etrangeres = etrangeres
+            .iter()
+            .map(|s| identifiant::<SourceId>(s, "source"))
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut restaure = Stockage::lire_copie(&PathBuf::from(chemin))
             .map_err(|e| ErreurFfi::Stockage(e.to_string()))?;
+        for source in etrangeres {
+            restaure.oublier_copies(source);
+        }
         let mut etat = self.verrou()?;
         etat.referentiel = restaure;
         etat.enregistrer()
@@ -1385,7 +1398,7 @@ mod tests {
         fiche_nommee(&coeur, "Basile")?;
 
         assert_eq!(apercu_base(copie.chemin())?.fiches, 1);
-        coeur.restaurer_base(copie.chemin())?;
+        coeur.restaurer_base(copie.chemin(), Vec::new())?;
 
         let noms = |c: &Coeur| -> Result<Vec<String>, ErreurFfi> {
             Ok(c.fiches()?.into_iter().map(|f| f.nom).collect())
@@ -1393,6 +1406,35 @@ mod tests {
         assert_eq!(noms(&coeur)?, ["Alix"]);
         drop(coeur);
         assert_eq!(noms(&*Coeur::ouvrir(base.chemin())?)?, ["Alix"]);
+        Ok(())
+    }
+
+    // [utest->req~restauration-sur-un-autre-appareil~1]
+    #[test]
+    fn une_sim_lue_sur_un_autre_telephone_ne_change_aucune_fiche_restauree() -> Essai {
+        let entree = |nom: &str, numero: &str| ContactLuFfi {
+            uid: "sim-1-3".to_owned(),
+            valeurs: [(ChampFfi::NomAffiche, nom), (ChampFfi::Telephone, numero)]
+                .map(|(champ, texte)| ValeurLueFfi {
+                    champ,
+                    texte: texte.to_owned(),
+                    types: Vec::new(),
+                })
+                .into(),
+            dates: Vec::new(),
+        };
+        let (base, copie) = (Base::new(), Base::new());
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let sim = coeur.ajouter_source_import("SIM".to_owned())?;
+        coeur.importer(sim.clone(), vec![entree("Alix", "+33600000001")])?;
+        coeur.copier_base(copie.chemin())?;
+
+        coeur.restaurer_base(copie.chemin(), vec![sim.clone()])?;
+        coeur.importer(sim, vec![entree("Basile", "+33600000002")])?;
+
+        let mut noms: Vec<String> = coeur.fiches()?.into_iter().map(|f| f.nom).collect();
+        noms.sort();
+        assert_eq!(noms, ["Alix", "Basile"]);
         Ok(())
     }
 
@@ -1404,7 +1446,7 @@ mod tests {
         fiche_nommee(&coeur, "Alix")?;
         std::fs::write(&copie.0, b"pas une base")?;
 
-        assert!(coeur.restaurer_base(copie.chemin()).is_err());
+        assert!(coeur.restaurer_base(copie.chemin(), Vec::new()).is_err());
 
         assert_eq!(coeur.fiches()?.len(), 1);
         Ok(())

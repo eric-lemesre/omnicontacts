@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.sauvegarde.EtatSauvegarde
-import fr.lemesre.unicontacts.sauvegarde.SauvegardeOuverte
 import fr.lemesre.unicontacts.sauvegarde.SauvegardeRefusee
 import fr.lemesre.unicontacts.sauvegarde.Sauvegardes
 import java.io.IOException
@@ -45,11 +44,10 @@ private val COPIES = listOf(3, 5, 10, 20)
 fun EcranSauvegarde(app: UnicontactsApp, retour: () -> Unit) {
     var etat by remember { mutableStateOf<EtatSauvegarde?>(null) }
     var retourPossible by remember { mutableStateOf(false) }
-    var message by rememberSaveable { mutableStateOf<String?>(null) }
-    var occupe by remember { mutableStateOf(false) }
+    val operations = app.sauvegardes
+    var entree by rememberSaveable { mutableStateOf(true) }
     var dossier by rememberSaveable { mutableStateOf<Uri?>(null) }
     var fichier by rememberSaveable { mutableStateOf<Uri?>(null) }
-    var ouverte by remember { mutableStateOf<SauvegardeOuverte?>(null) }
     var aRevenir by remember { mutableStateOf(false) }
     var aArreter by remember { mutableStateOf(false) }
     val portee = rememberCoroutineScope()
@@ -58,16 +56,24 @@ fun EcranSauvegarde(app: UnicontactsApp, retour: () -> Unit) {
         etat = it.first
         retourPossible = it.second
     }
-    LaunchedEffect(Unit) { charger() }
+    // Rechargé aussi quand une opération lancée avant une rotation s'achève.
+    LaunchedEffect(operations.occupe) {
+        if (entree && !operations.occupe) {
+            operations.message = null
+            operations.ouverte = null
+        }
+        entree = false
+        charger()
+    }
 
     /** Lance une action longue ; elle rend le message à montrer. */
     fun lancer(action: () -> String) {
-        if (occupe) return
-        occupe = true
-        message = null
+        if (operations.occupe) return
+        operations.occupe = true
+        operations.message = null
         // La portée de l'application : une restauration entamée s'achève même si l'écran est quitté.
         app.portee.launch {
-            message = try {
+            operations.message = try {
                 horsInterface(action)
             } catch (erreur: SauvegardeRefusee) {
                 erreur.message
@@ -79,9 +85,10 @@ fun EcranSauvegarde(app: UnicontactsApp, retour: () -> Unit) {
                 "Accès refusé au fichier ou au dossier (${erreur.javaClass.simpleName})"
             } catch (erreur: GeneralSecurityException) {
                 "Coffre indisponible (${erreur.javaClass.simpleName})"
+            } catch (_: OutOfMemoryError) {
+                "Mémoire insuffisante"
             }
-            occupe = false
-            charger()
+            operations.occupe = false
         }
     }
 
@@ -93,8 +100,8 @@ fun EcranSauvegarde(app: UnicontactsApp, retour: () -> Unit) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            if (occupe) Note("En cours…")
-            message?.let { Note(it) }
+            if (operations.occupe) Note("En cours…")
+            operations.message?.let { Note(it) }
             TitreBloc("Sauvegarde automatique")
             Bloc {
                 val reglage = etat
@@ -111,7 +118,7 @@ fun EcranSauvegarde(app: UnicontactsApp, retour: () -> Unit) {
                     }
                     Filet()
                     LigneReglage("Sauvegarder maintenant", dernier(reglage)) {
-                        lancer { app.sauvegardes.executer(System.currentTimeMillis()) ?: "Sauvegarde écrite et relue" }
+                        lancer { app.sauvegardes.executer(System.currentTimeMillis()) ?: "Sauvegarde écrite dans le dossier" }
                     }
                     Filet()
                     LigneReglage("Changer de dossier ou de mot de passe") { choixDossier.launch(reglage.dossier) }
@@ -141,7 +148,7 @@ fun EcranSauvegarde(app: UnicontactsApp, retour: () -> Unit) {
             dossier = null
             lancer {
                 app.sauvegardes.activer(choisi, motDePasse)
-                app.sauvegardes.executer(System.currentTimeMillis()) ?: "Sauvegarde activée ; la première est écrite et relue"
+                app.sauvegardes.executer(System.currentTimeMillis()) ?: "Sauvegarde activée ; la première est écrite dans le dossier"
             }
         }
     }
@@ -149,19 +156,19 @@ fun EcranSauvegarde(app: UnicontactsApp, retour: () -> Unit) {
         DialogueMotDePasse(onFermer = { fichier = null }) { motDePasse ->
             fichier = null
             lancer {
-                ouverte = app.sauvegardes.ouvrir(choisi, motDePasse)
+                operations.ouverte = operations.ouvrir(choisi, motDePasse)
                 "Sauvegarde ouverte"
             }
         }
     }
-    ouverte?.let { sauvegarde ->
+    operations.ouverte?.let { sauvegarde ->
         Confirmation(
             "Restaurer cette sauvegarde ?",
             "Elle contient ${sauvegarde.apercu.fiches} ${if (sauvegarde.apercu.fiches > 1u) "contacts" else "contact"}" +
                 (sauvegarde.apercu.sources.takeIf { it.isNotEmpty() }?.joinToString(prefix = " et les sources ", transform = { "« $it »" }) ?: "") +
                 ". Tous vos contacts et réglages présents seront remplacés ; vous pourrez annuler.",
             "Restaurer",
-            onFermer = { ouverte = null },
+            onFermer = { operations.ouverte = null },
         ) {
             lancer {
                 app.sauvegardes.restaurer(sauvegarde.archive)

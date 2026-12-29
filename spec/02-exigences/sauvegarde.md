@@ -46,6 +46,8 @@ Critères d'acceptation :
 
 - Étant donné cinq copies gardées, quand la sixième est écrite, alors la plus
   ancienne est retirée, et aucun autre fichier du dossier.
+- Étant donné une copie d'un autre téléphone dans le même dossier, quand une
+  sauvegarde est écrite, alors elle n'est ni comptée ni retirée.
 - Étant donné une écriture qui échoue, quand elle s'achève, alors aucune
   copie n'est retirée et l'écran de sauvegarde montre le motif.
 
@@ -72,9 +74,38 @@ Critères d'acceptation :
 - Étant donné une source dont l'adresse diffère dans la sauvegarde, quand elle
   est restaurée, alors le mot de passe présent sur l'appareil ne lui est pas
   donné.
+- Étant donné deux restaurations de suite, quand elles sont annulées l'une
+  après l'autre, alors les contacts, réglages et mots de passe d'origine
+  reviennent.
 
 Covers:
 
 - feat~donnees-protegees~1
 
 Needs: impl, utest, mtest
+
+## Restauration sur un autre appareil
+
+`req~restauration-sur-un-autre-appareil~1`
+
+**Statut : approuvée**
+
+Quand une sauvegarde écrite par une autre installation est restaurée, le
+système DOIT garder les fiches venues de la carte SIM et du stockage local
+sans les rattacher aux entrées de même identifiant de l'appareil présent.
+
+Rationale:
+Le rang d'une entrée de SIM et le numéro d'un contact local ne valent que sur
+l'appareil où ils ont été lus ; ailleurs, ils désignent quelqu'un d'autre.
+
+Critères d'acceptation :
+
+- Étant donné une fiche venue du rang 3 d'une SIM, quand elle est restaurée
+  ailleurs et que le rang 3 y porte un autre contact, alors la fiche garde ses
+  valeurs et l'autre contact a la sienne.
+
+Covers:
+
+- feat~donnees-protegees~1
+
+Needs: impl, utest

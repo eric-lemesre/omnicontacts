@@ -2,6 +2,7 @@
 // restauration et retour en arrière (ADR-0019).
 // [impl->req~sauvegarde-automatique~1]
 // [impl->req~restauration-complete~1]
+// [impl->req~restauration-sur-un-autre-appareil~1]
 package fr.lemesre.unicontacts.sauvegarde
 
 import android.content.ContentResolver
@@ -11,6 +12,9 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import fr.lemesre.unicontacts.UnicontactsApp
@@ -19,8 +23,11 @@ import fr.lemesre.unicontacts.coeur.apercuBase
 import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.sources.Chiffre
 import fr.lemesre.unicontacts.sources.Coffre
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.InputStream
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Base64
@@ -37,10 +44,27 @@ class Sauvegardes(private val app: UnicontactsApp) {
     private val preferences = app.getSharedPreferences("sauvegarde", Context.MODE_PRIVATE)
     private val resolveur: ContentResolver get() = app.contentResolver
 
-    /** Archive d'avant la dernière restauration, dans l'espace privé, comme la base elle-même. */
-    private val precedente get() = File(app.filesDir, "avant-restauration.zip")
+    /** Opération en cours, son résultat et la sauvegarde ouverte : l'écran peut être recréé entre-temps. */
+    var occupe by mutableStateOf(false)
+    var message by mutableStateOf<String?>(null)
+    var ouverte by mutableStateOf<SauvegardeOuverte?>(null)
 
-    val retourPossible: Boolean get() = precedente.exists()
+    /** Tenu le temps de lire ou de remplacer ensemble la base et les réglages. */
+    private val ensemble = Any()
+
+    /** États d'avant chaque restauration, dans l'espace privé, comme la base elle-même ; le nom porte leur rang. */
+    private val dossierPrecedents get() = File(app.filesDir, "avant-restauration")
+    private val precedents: List<File>
+        get() = dossierPrecedents.listFiles { f -> f.extension == "zip" }.orEmpty().sortedBy { it.nameWithoutExtension.toLongOrNull() ?: 0 }
+
+    val retourPossible: Boolean get() = precedents.isNotEmpty()
+
+    /** Tiré une fois par installation : une archive d'une autre installation se reconnaît à lui. */
+    private val installation: String
+        get() = synchronized(ensemble) {
+            val propres = prefs(INSTALLATION)
+            propres.getString(ID, null) ?: UUID.randomUUID().toString().also { propres.edit(commit = true) { putString(ID, it) } }
+        }
 
     /** Réglage en vigueur ; null tant qu'aucun dossier n'est choisi. */
     fun etat(): EtatSauvegarde? = preferences.getString(DOSSIER, null)?.let {
@@ -59,7 +83,12 @@ class Sauvegardes(private val app: UnicontactsApp) {
         val encodeur = Base64.getEncoder()
         val chiffre = Coffre.chiffrer(encodeur.encodeToString(cle.cle))
         resolveur.takePersistableUriPermission(dossier, DROITS)
+        val autreDossier = preferences.getString(DOSSIER, null) != dossier.toString()
         preferences.edit {
+            if (autreDossier) {
+                remove(ECRITES)
+                remove(EN_COURS)
+            }
             putString(DOSSIER, dossier.toString())
             putString(SEL, encodeur.encodeToString(cle.sel))
             putInt(TOURS, cle.tours)
@@ -92,29 +121,32 @@ class Sauvegardes(private val app: UnicontactsApp) {
         if (due(etat.derniere, etat.jours, maintenant)) executer(maintenant)
     }
 
-    /** Écrit une sauvegarde, la relit, puis retire les plus anciennes ; rend le motif d'un échec, ou null. */
+    /**
+     * Écrit une sauvegarde, la relit, puis retire les plus anciennes de
+     * celles que cette installation a écrites et relues ; rend le motif d'un
+     * échec, ou null.
+     */
     @Synchronized
     fun executer(maintenant: Long): String? {
         val etat = etat() ?: return "Aucun dossier choisi"
-        // Fournisseurs de documents tiers (nuages) : ils lèvent ce qu'ils veulent.
-        @Suppress("TooGenericExceptionCaught")
-        val echec = try {
-            val octets = Enveloppe.sceller(composer().octets(), cle())
-            ecrire(etat.dossier, nom(LocalDateTime.now()), octets)
-            elaguer(etat.dossier, etat.garder)
-            null
-        } catch (erreur: Exception) {
-            "Sauvegarde impossible : ${erreur.message ?: erreur.javaClass.simpleName}"
-        }
-        preferences.edit {
-            if (echec == null) {
-                putLong(DERNIERE, maintenant)
-                remove(ECHEC)
-            } else {
-                putString(ECHEC, echec)
-            }
-        }
+        val echec = essayer("Sauvegarde impossible") {
+            retirerInachevee()
+            ecrire(etat.dossier, nom(LocalDateTime.now()), Enveloppe.sceller(composer().octets(), cle()))
+            preferences.edit { putLong(DERNIERE, maintenant) }
+        } ?: essayer("Copie écrite, mais les anciennes restent") { elaguer(etat.dossier, etat.garder) }
+        preferences.edit { if (echec == null) remove(ECHEC) else putString(ECHEC, echec) }
         return echec
+    }
+
+    /** Motif de l'échec de [action], ou null : les fournisseurs de documents tiers (nuages) lèvent ce qu'ils veulent. */
+    @Suppress("TooGenericExceptionCaught")
+    private fun essayer(quoi: String, action: () -> Unit): String? = try {
+        action()
+        null
+    } catch (erreur: Exception) {
+        "$quoi : ${erreur.message ?: erreur.javaClass.simpleName}"
+    } catch (_: OutOfMemoryError) {
+        "$quoi : mémoire insuffisante"
     }
 
     private fun cle(): CleSauvegarde {
@@ -136,13 +168,17 @@ class Sauvegardes(private val app: UnicontactsApp) {
         }
     }
 
-    private fun composer(): Archive {
+    /** Base et réglages pris ensemble ; [avecSecrets] pour le seul état précédent, qui ne quitte pas l'espace privé. */
+    private fun composer(avecSecrets: Boolean = false): Archive = synchronized(ensemble) {
         val base = avecFichier { copie ->
             app.coeur.copierBase(copie.path)
             copie.readBytes()
         }
-        val sources = ReglagesSources.sansSecrets(textes(prefs(SOURCES)))
-        return Archive(base, mapOf(AFFICHAGE to textes(prefs(AFFICHAGE)), SOURCES to sources))
+        val sources = textes(prefs(SOURCES)).let { if (avecSecrets) it else ReglagesSources.sansSecrets(it) }
+        Archive(
+            base,
+            mapOf(AFFICHAGE to textes(prefs(AFFICHAGE)), SOURCES to sources, INSTALLATION to mapOf(ID to installation)),
+        )
     }
 
     private fun prefs(nom: String) = app.getSharedPreferences(nom, Context.MODE_PRIVATE)
@@ -156,31 +192,57 @@ class Sauvegardes(private val app: UnicontactsApp) {
     private fun ecrire(dossier: Uri, nom: String, octets: ByteArray) {
         val fichier = DocumentsContract.createDocument(resolveur, racine(dossier), TYPE, nom)
             ?: throw IOException("le dossier refuse le fichier")
+        val id = DocumentsContract.getDocumentId(fichier)
+        // Le processus peut mourir pendant l'écriture : la suivante retirera ce fichier incomplet.
+        preferences.edit(commit = true) { putString(EN_COURS, id) }
+        var bonne = false
         try {
             resolveur.openOutputStream(fichier, "w")?.use { it.write(octets) } ?: throw IOException("écriture refusée")
             val relu = resolveur.openInputStream(fichier)?.use { it.readBytes() }
             if (relu == null || !relu.contentEquals(octets)) throw IOException("le fichier relu diffère de ce qui a été écrit")
-        } catch (erreur: IOException) {
+            bonne = true
+            preferences.edit(commit = true) {
+                putString(ECRITES, (ecrites() + id).joinToString("\n"))
+                remove(EN_COURS)
+            }
+        } finally {
             // Une sauvegarde incomplète ne doit pas passer pour bonne.
-            DocumentsContract.deleteDocument(resolveur, fichier)
-            throw erreur
+            if (!bonne) essayer("Retrait") { retirerInachevee() }
+        }
+    }
+
+    /** Identifiants des copies écrites et relues par cette installation, de la plus ancienne à la plus récente. */
+    private fun ecrites(): List<String> = preferences.getString(ECRITES, null)?.lines().orEmpty()
+
+    private fun retirerInachevee() {
+        val id = preferences.getString(EN_COURS, null) ?: return
+        etat()?.let { retirer(it.dossier, id) }
+        preferences.edit { remove(EN_COURS) }
+    }
+
+    private fun retirer(dossier: Uri, id: String) {
+        try {
+            DocumentsContract.deleteDocument(resolveur, DocumentsContract.buildDocumentUriUsingTree(dossier, id))
+        } catch (_: FileNotFoundException) {
+            // Déjà retirée par l'utilisateur.
         }
     }
 
     private fun elaguer(dossier: Uri, garder: Int) {
         val enfants = DocumentsContract.buildChildDocumentsUriUsingTree(dossier, DocumentsContract.getTreeDocumentId(dossier))
-        val fichiers = mutableMapOf<String, String>()
-        resolveur.query(enfants, arrayOf(Document.COLUMN_DISPLAY_NAME, Document.COLUMN_DOCUMENT_ID), null, null, null)?.use {
-            while (it.moveToNext()) fichiers[it.getString(0)] = it.getString(1)
-        }
-        for (nom in aRetirer(fichiers.keys, garder)) {
-            DocumentsContract.deleteDocument(resolveur, DocumentsContract.buildDocumentUriUsingTree(dossier, fichiers.getValue(nom)))
+        val presentes = mutableSetOf<String>()
+        resolveur.query(enfants, arrayOf(Document.COLUMN_DOCUMENT_ID), null, null, null)?.use {
+            while (it.moveToNext()) presentes += it.getString(0)
+        } ?: return
+        for (id in aRetirer(ecrites(), presentes, garder)) {
+            retirer(dossier, id)
+            preferences.edit { putString(ECRITES, (ecrites() - id).joinToString("\n")) }
         }
     }
 
     /** Ouvre et contrôle une sauvegarde, sans rien changer. */
     fun ouvrir(fichier: Uri, motDePasse: String): SauvegardeOuverte {
-        val octets = resolveur.openInputStream(fichier)?.use { it.readBytes() } ?: throw IOException("fichier illisible")
+        val octets = resolveur.openInputStream(fichier)?.use(::lireBornee) ?: throw IOException("fichier illisible")
         val archive = Archive.lire(Enveloppe.ouvrir(octets, motDePasse))
         val apercu = avecFichier { copie ->
             copie.writeBytes(archive.base)
@@ -190,25 +252,52 @@ class Sauvegardes(private val app: UnicontactsApp) {
     }
 
     /** Remplace contacts et réglages par ceux de la sauvegarde ; l'état présent reste récupérable. */
-    fun restaurer(archive: Archive) = remplacer(archive) { precedente.writeBytes(composer().octets()) }
-
-    /** Revient à l'état d'avant la dernière restauration. */
-    fun revenir() {
-        remplacer(Archive.lire(precedente.readBytes())) {}
-        precedente.delete()
+    fun restaurer(archive: Archive) = app.verrouSynchro.withLock {
+        val precedent = garderPresent()
+        var faite = false
+        try {
+            remplacer(archive, ReglagesSources::restaurer)
+            faite = true
+        } finally {
+            if (!faite) precedent.delete()
+        }
+        // Le premier état, celui d'avant toute restauration, n'est jamais retiré.
+        precedents.drop(1).dropLast(PRECEDENTS_GARDES - 1).forEach(File::delete)
     }
 
-    private fun remplacer(archive: Archive, avant: () -> Unit) {
+    /** Écrit l'état présent à côté des précédents ; complet, ou absent. */
+    private fun garderPresent(): File {
+        dossierPrecedents.mkdirs()
+        val rang = (precedents.lastOrNull()?.nameWithoutExtension?.toLongOrNull() ?: 0) + 1
+        val provisoire = File(dossierPrecedents, "$rang.partiel")
+        val fichier = File(dossierPrecedents, "$rang.zip")
+        provisoire.writeBytes(composer(avecSecrets = true).octets())
+        if (!provisoire.renameTo(fichier)) throw IOException("l'état présent n'a pas pu être gardé")
+        return fichier
+    }
+
+    /** Revient à l'état d'avant la dernière restauration ; les états plus anciens restent récupérables. */
+    fun revenir() = app.verrouSynchro.withLock {
+        val precedent = precedents.lastOrNull() ?: throw IOException("aucun état précédent")
+        remplacer(Archive.lire(precedent.readBytes()), ReglagesSources::revenir)
+        precedent.delete()
+        Unit
+    }
+
+    private fun remplacer(archive: Archive, fusionner: (Map<String, String>, Map<String, String>) -> Map<String, String>) {
         // Une synchronisation en cours rapporterait dans la base restaurée ce qu'elle a lu pour l'ancienne.
-        app.verrouSynchro.withLock {
-            avant()
+        check(app.verrouSynchro.isHeldByCurrentThread)
+        // D'un autre téléphone, le rang 3 de la SIM ou le contact local 12 désignent quelqu'un d'autre.
+        val memeTelephone = archive.reglages[INSTALLATION]?.get(ID) == installation
+        val etrangeres = if (memeTelephone) emptyList() else ReglagesSources.propresAuTelephone(archive.reglages[SOURCES].orEmpty())
+        synchronized(ensemble) {
             avecFichier { copie ->
                 copie.writeBytes(archive.base)
-                app.coeur.restaurerBase(copie.path)
+                app.coeur.restaurerBase(copie.path, etrangeres)
             }
             archive.reglages[AFFICHAGE]?.let { remplacerTextes(prefs(AFFICHAGE), it) }
             archive.reglages[SOURCES]?.let {
-                remplacerTextes(prefs(SOURCES), ReglagesSources.restaurer(it, textes(prefs(SOURCES))))
+                remplacerTextes(prefs(SOURCES), fusionner(it, textes(prefs(SOURCES))))
             }
             app.reglerNoms(app.noms)
         }
@@ -233,6 +322,12 @@ class Sauvegardes(private val app: UnicontactsApp) {
         private const val CLE_IV = "cle.iv"
         private const val AFFICHAGE = "affichage"
         private const val SOURCES = "sources"
+        private const val INSTALLATION = "installation"
+        private const val ID = "id"
+        private const val ECRITES = "ecrites"
+        private const val EN_COURS = "en-cours"
+        private const val PRECEDENTS_GARDES = 5
+        private const val TAILLE_MAX = 200 * 1024 * 1024
         private const val TYPE = "application/octet-stream"
         private const val JOURS_PROPOSES = 7
         private const val GARDER_PROPOSE = 5
@@ -243,17 +338,35 @@ class Sauvegardes(private val app: UnicontactsApp) {
         private const val MARGE = 6 * 60 * 60 * 1000L
         private val HORODATAGE = DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmmss")
 
-        /** Un fournisseur ajoute « (1) » au nom déjà pris : c'est encore une sauvegarde. */
-        private val NOM = Regex("""omnicontacts-\d{4}-\d{2}-\d{2}-\d{6}( \(\d+\))?\.omni""")
-
         /** Longueur minimale du mot de passe d'une sauvegarde. */
         const val MOT_DE_PASSE_MIN = 10
 
         fun nom(date: LocalDateTime) = "omnicontacts-${HORODATAGE.format(date)}.omni"
 
-        /** Sauvegardes au-delà des [garder] plus récentes ; tout autre fichier du dossier est ignoré. */
-        fun aRetirer(noms: Collection<String>, garder: Int): List<String> =
-            noms.filter(NOM::matches).sortedDescending().drop(garder.coerceAtLeast(1))
+        /**
+         * Copies à retirer, parmi les seules [ecrites] encore [presentes] :
+         * l'ordre est celui des écritures, pas celui de l'horloge, et la
+         * dernière écrite n'en est jamais.
+         */
+        fun aRetirer(ecrites: List<String>, presentes: Set<String>, garder: Int): List<String> =
+            ecrites.dropLast(1).filter(presentes::contains).dropLast(garder.coerceAtLeast(1) - 1)
+
+        /** Contenu d'un fichier choisi, contrôlé avant d'être lu en entier. */
+        fun lireBornee(flux: InputStream, max: Int = TAILLE_MAX): ByteArray {
+            val lu = ByteArrayOutputStream()
+            val tampon = ByteArray(64 * 1024)
+            var reconnue = false
+            while (true) {
+                val nombre = flux.read(tampon)
+                if (nombre < 0) return lu.toByteArray()
+                lu.write(tampon, 0, nombre)
+                if (!reconnue && lu.size() >= Enveloppe.MARQUE.size) {
+                    Enveloppe.reconnaitre(lu.toByteArray())
+                    reconnue = true
+                }
+                if (lu.size() > max) throw SauvegardeRefusee("Sauvegarde trop volumineuse")
+            }
+        }
 
         /** Échéance passée, ou horloge revenue en arrière. */
         fun due(derniere: Long, jours: Int, maintenant: Long): Boolean =
