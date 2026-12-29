@@ -286,6 +286,9 @@ Critères d'acceptation :
   raccourci, alors chaque numéro se propose pour l'appel et pour le message.
 - Étant donné un raccourci d'appel, quand l'utilisateur le touche, alors le
   composeur s'ouvre sur le numéro sans appeler.
+- Étant donné deux raccourcis vers deux fiches, quand l'utilisateur les touche
+  l'un après l'autre, alors chacun montre sa propre fiche, et une saisie en
+  cours se retrouve au retour.
 
 Covers:
 
