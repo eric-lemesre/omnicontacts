@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.14.0] - 2026-12-29
+
 ### Ajouté
 
 - Sauvegarde (« Plus d'options », « Sauvegarde ») : contacts, relations,
