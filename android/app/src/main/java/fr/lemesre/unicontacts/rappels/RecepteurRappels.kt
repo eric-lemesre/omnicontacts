@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import fr.lemesre.unicontacts.UnicontactsApp
+import fr.lemesre.unicontacts.widget.Widgets
 import kotlin.concurrent.thread
 
 class RecepteurRappels : BroadcastReceiver() {
@@ -17,6 +18,8 @@ class RecepteurRappels : BroadcastReceiver() {
         thread(name = "rappels") {
             try {
                 Rappels.reveiller(app)
+                // Une horloge ou un fuseau changés déplacent « aujourd'hui ».
+                Widgets.actualiser(app)
             } finally {
                 attente.finish()
             }

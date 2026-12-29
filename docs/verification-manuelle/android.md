@@ -651,3 +651,19 @@ dernier échange est « aujourd'hui » ; aucune autorisation n'est demandée.
 
 Covers:
 - req~qui-recontacter~1
+
+## Les widgets montrent les bonnes personnes
+
+`mtest~widgets~1`
+
+**Geste** — poser les widgets « Proches et favoris » et « Dates à venir » ;
+toucher une personne dans chacun ; ôter un favori fictif, quitter
+l'application ; passer en thème sombre ; regarder le lendemain matin, avant
+d'ouvrir l'application.
+
+**Critère** — portraits et noms justes, la fiche touchée s'ouvre ; le favori
+ôté disparaît ; texte lisible dans les deux thèmes ; le lendemain, les
+échéances ont avancé d'un jour.
+
+Covers:
+- req~widgets~1

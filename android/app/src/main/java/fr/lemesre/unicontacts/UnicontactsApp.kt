@@ -4,11 +4,11 @@
 package fr.lemesre.unicontacts
 
 import android.app.Application
-import androidx.core.content.edit
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import fr.lemesre.unicontacts.coeur.Coeur
 import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.photos.PhotosTelephone
@@ -20,9 +20,12 @@ import fr.lemesre.unicontacts.sources.ConfigurationsSources
 import fr.lemesre.unicontacts.ui.ReglageAVenir
 import fr.lemesre.unicontacts.ui.ReglageBalayage
 import fr.lemesre.unicontacts.ui.ReglageNoms
+import fr.lemesre.unicontacts.widget.Widgets
 import java.io.File
 import java.util.concurrent.locks.ReentrantLock
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 
 /** Issue d'un enregistrement : la fiche écrite, ou le motif du refus ; ni l'une ni l'autre tant qu'il dure. */
 data class Enregistrement(val saisie: String, val fiche: String? = null, val refus: String? = null)
@@ -96,6 +99,12 @@ class UnicontactsApp : Application() {
 
     fun terminerSynchronisation() {
         synchronisations++
+        actualiserWidgets()
+    }
+
+    /** Les widgets suivent ce qui vient de changer. */
+    fun actualiserWidgets() {
+        portee.launch(Dispatchers.IO) { Widgets.actualiser(this@UnicontactsApp) }
     }
 
     override fun onCreate() {

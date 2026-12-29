@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OmniContacts</string>
+    <string name="widget_proches">Proches et favoris</string>
+    <string name="widget_proches_description">Ouvrir la fiche d\'un proche ou d\'un favori</string>
+    <string name="widget_proches_vide">Ajoutez des proches à votre fiche, ou des favoris</string>
+    <string name="widget_dates">Dates à venir</string>
+    <string name="widget_dates_description">Les prochains anniversaires et autres dates</string>
+    <string name="widget_dates_titre">À venir</string>
+    <string name="widget_dates_vide">Aucune date à venir</string>
 </resources>

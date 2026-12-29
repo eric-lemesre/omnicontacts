@@ -37,7 +37,7 @@ fun initiale(nom: String): String {
 }
 
 /** Contacts dans l'ordre alphabétique français du nom de tri. */
-private fun parNom(fiches: List<ResumeFicheFfi>): List<ResumeFicheFfi> {
+fun parNom(fiches: List<ResumeFicheFfi>): List<ResumeFicheFfi> {
     val ordre = Collator.getInstance(Locale.FRENCH)
     return fiches.sortedWith { a, b -> ordre.compare(a.cleTri, b.cleTri) }
 }
