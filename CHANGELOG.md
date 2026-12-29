@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.9.0] - 2026-12-29
+
 ### Ajouté
 
 - Écran de modification par blocs : type de chaque valeur, « − » et « Ajouter »,
