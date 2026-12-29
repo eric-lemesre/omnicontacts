@@ -148,3 +148,31 @@ Covers:
 - feat~agir-depuis-la-liste~1
 
 Needs: impl, utest, mtest
+
+## Sonnerie d'un contact
+
+`req~sonnerie-d-un-contact~1`
+**Statut : approuvée**
+
+Le système DOIT permettre de choisir, depuis une fiche, la sonnerie que le
+téléphone joue quand cette personne appelle : une sonnerie du téléphone, le
+silence, ou celle d'origine.
+
+Rationale:
+D-2026-12-31. Android garde ce choix avec le contact et le joue de lui-même. Il
+n'offre pas de réglage de la vibration par contact aux applications. Limite
+constatée sur Android 16 : il oublie la sonnerie quand il réunit le contact à
+celui d'un autre compte ; elle est alors à choisir de nouveau.
+
+Critères d'acceptation :
+
+- Étant donné une sonnerie choisie, quand la fiche est modifiée puis
+  synchronisée, alors le choix demeure.
+- Étant donné le silence choisi, alors il ne se confond pas avec la sonnerie
+  d'origine.
+
+Covers:
+
+- feat~agir-depuis-la-liste~1
+
+Needs: impl, utest, mtest

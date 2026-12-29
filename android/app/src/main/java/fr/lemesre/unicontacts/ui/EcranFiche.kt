@@ -56,6 +56,7 @@ import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.partage.FormePartage
 import fr.lemesre.unicontacts.partage.Partage
 import fr.lemesre.unicontacts.partage.Raccourci
+import fr.lemesre.unicontacts.sonnerie.choixSonnerie
 import fr.lemesre.unicontacts.synchro.LignesContacts
 import kotlinx.coroutines.launch
 
@@ -92,6 +93,7 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
     var raccourci by remember { mutableStateOf(false) }
     val portee = rememberCoroutineScope()
     val contexte = LocalContext.current
+    val sonnerie = choixSonnerie(app, id)
 
     suspend fun charger() {
         try {
@@ -159,6 +161,7 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                                     charger()
                                 }
                             },
+                            "Sonnerie" to sonnerie,
                             "Ajouter à l'écran d'accueil" to { raccourci = true },
                             (if (lue.estMoi) "Ce n'est pas moi" else "C'est moi") to {
                                 agir {

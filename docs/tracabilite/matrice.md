@@ -489,6 +489,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/ffi/src/qr.rs:66
   - `utest` — crates/ffi/src/qr.rs:80
 
+#### `req~sonnerie-d-un-contact~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (2) :
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/sonnerie/Sonnerie.kt:4
+  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/sonnerie/SonnerieTest.kt:1
+
 ### spec/02-exigences/photos.md
 
 #### `req~fournisseurs-desactives-par-defaut~1`
@@ -673,7 +681,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest
 - Couvertures réelles (10) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranFiche.kt:317
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranFiche.kt:320
   - `impl` — crates/core/src/champ.rs:127
   - `impl` — crates/core/src/fiche.rs:201
   - `impl` — crates/core/src/fiche.rs:243
@@ -1246,7 +1254,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-95/96 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.0 %) — 1 à couvrir.
+96/97 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.0 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 
