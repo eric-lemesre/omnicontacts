@@ -25,12 +25,22 @@ elle est optionnelle, les scripts de `tools/` s'appelant aussi directement.
 
 ## Flux
 
-1. Branche `type/sujet-court` depuis `main`.
+1. Branche `type/sujet-court` depuis `main` : un seul sujet, logique ou
+   fonctionnel, par branche et par pull request. Un sujet qui s'appuie sur un
+   autre non fusionné part de sa branche, et sa pull request la prend pour base.
 2. Suivre la boucle de travail d'AGENTS.md §2 : exigence d'abord, tags de
    couverture, tests du niveau déclaré, `just ci` vert.
 3. Commits conventionnels en français, l'identifiant d'exigence dans le sujet.
 4. Pull request : la checklist du modèle est la Definition of Done.
 5. Revue par un second regard ; chaque constat est soldé avant fusion.
+6. Version : une pull request qui change le logiciel livré finit par un commit
+   `chore: version X.Y.Z`. Une correction seule augmente le correctif ; une
+   fonction ajoutée, le mineur ; un retrait ou une rupture, le majeur, ou le
+   mineur tant que la version commence par 0. `tools/bump.sh X.Y.Z`, puis le
+   même numéro dans les `Cargo.toml`, `Cargo.lock` et
+   `android/app/build.gradle.kts`, où `versionCode` augmente de un ; la section
+   « Non publié » du journal prend ce numéro. L'étiquette `vX.Y.Z` se pose
+   après la fusion.
 
 ## Ce qui bloque une contribution
 
