@@ -71,7 +71,7 @@ import kotlinx.coroutines.launch
 private const val SEUIL_INDEX = 20
 
 /** Contenu lu du cœur pour la liste. */
-private data class ContenuListe(val elements: List<ElementListe>, val decisions: UInt, val groupes: List<String>)
+private data class ContenuListe(val elements: List<ElementListe>, val decisions: UInt, val groupes: List<String>, val moi: String?)
 
 @Composable
 fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
@@ -82,18 +82,20 @@ fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
     BackHandler(enabled = coches != null) { coches = null }
     LaunchedEffect(app.synchronisations, choisis) {
         contenu = horsInterface {
+            val moi = app.coeur.moi()
             val elements = if (choisis.isEmpty()) {
-                elementsListe(app.coeur.moi(), app.coeur.favoris(), app.coeur.proches(), app.coeur.fiches())
+                elementsListe(moi, app.coeur.favoris(), app.coeur.proches(), app.coeur.fiches())
             } else {
                 elementsListe(null, emptyList(), emptyList(), app.coeur.fichesFiltrees(FILTRE_VIDE.copy(groupes = choisis)))
             }
-            ContenuListe(elements, app.coeur.nombreDecisions(), app.coeur.groupes())
+            ContenuListe(elements, app.coeur.nombreDecisions(), app.coeur.groupes(), moi?.id)
         }
+        // Ce qui n'est plus montré n'est plus choisi : on n'écrit à personne sans le voir.
+        coches = coches?.let { voulus -> aChoisir(contenu?.elements.orEmpty(), contenu?.moi).filter { it in voulus } }
     }
     val lu = contenu
     val decisions = lu?.decisions ?: 0u
-    // Un contact disparu entre-temps ne reste pas coché.
-    val montres = lu?.elements.orEmpty().filterIsInstance<ElementListe.Contact>().filter { it.section != PROFIL }.map { it.fiche.id }.distinct()
+    val montres = aChoisir(lu?.elements.orEmpty(), lu?.moi)
     val retenus = coches?.let { voulus -> montres.filter { it in voulus }.toSet() }
     Cadre(
         titre = when {
@@ -201,11 +203,11 @@ private fun ListeContacts(
                                         element.fiche.nom,
                                         filet = !element.dernier,
                                         modifier = actions,
-                                        onAppuiLong = { onCocher(id) }.takeIf { element.section != PROFIL },
+                                        onAppuiLong = { onCocher(id) }.takeIf { id != contenu.moi },
                                     ) { ouvrir(Ecran.Fiche(id)) }
                                 }
                                 // On n'écrit pas à soi-même.
-                                element.section == PROFIL -> LigneContact(id, element.fiche.nom, filet = !element.dernier) {}
+                                id == contenu.moi -> LigneContact(id, element.fiche.nom, filet = !element.dernier, onClick = null)
                                 else -> LigneContact(id, element.fiche.nom, filet = !element.dernier, coche = id in coches) { onCocher(id) }
                             }
                         }

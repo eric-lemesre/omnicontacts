@@ -9,17 +9,21 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.canaux.Destinataires
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import kotlinx.coroutines.launch
+import java.io.Serializable
 
 /** Noms cités dans une phrase avant de compter les autres. */
 private const val NOMS_CITES = 3
+
+/** Au-delà, Android peut refuser de transmettre la liste à l'autre application. */
+private const val DESTINATAIRES_MAX = 200
 
 /** « Alix, Basile, Chloé et 2 autres ». */
 fun citer(noms: List<String>): String {
@@ -46,14 +50,14 @@ fun avertissement(geste: Geste, destinataires: Destinataires): String? {
     return phrases.joinToString(" ").ifEmpty { null }
 }
 
-private data class Envoi(val geste: Geste, val destinataires: Destinataires, val avertissement: String)
+private data class Envoi(val geste: Geste, val destinataires: Destinataires, val avertissement: String) : Serializable
 
 /** Barre d'actions de la sélection. */
 @Composable
 fun BarreSelection(app: UnicontactsApp, choisis: Set<String>, onFait: () -> Unit) {
     val contexte = LocalContext.current
     val portee = rememberCoroutineScope()
-    var attente by remember { mutableStateOf<Envoi?>(null) }
+    var attente by rememberSaveable { mutableStateOf<Envoi?>(null) }
 
     fun dire(texte: String) = Toast.makeText(contexte, texte, Toast.LENGTH_LONG).show()
 
@@ -74,6 +78,7 @@ fun BarreSelection(app: UnicontactsApp, choisis: Set<String>, onFait: () -> Unit
                 val avertissement = avertissement(geste, destinataires)
                 when {
                     destinataires.adresses.isEmpty() -> dire(geste.manque)
+                    destinataires.adresses.size > DESTINATAIRES_MAX -> dire("Choisissez au plus $DESTINATAIRES_MAX destinataires")
                     avertissement == null -> ouvrir(geste, destinataires.adresses)
                     else -> attente = Envoi(geste, destinataires, avertissement)
                 }
@@ -84,8 +89,8 @@ fun BarreSelection(app: UnicontactsApp, choisis: Set<String>, onFait: () -> Unit
     }
 
     BarreBasse {
-        ActionBasse(Icones.Message, "SMS") { if (choisis.isNotEmpty()) ecrire(Geste.ECRIRE) }
-        ActionBasse(Icones.Email, "E-mail") { if (choisis.isNotEmpty()) ecrire(Geste.COURRIEL) }
+        ActionBasse(Icones.Message, "SMS", actif = choisis.isNotEmpty()) { ecrire(Geste.ECRIRE) }
+        ActionBasse(Icones.Email, "E-mail", actif = choisis.isNotEmpty()) { ecrire(Geste.COURRIEL) }
     }
     attente?.let { envoi ->
         val nombre = envoi.destinataires.adresses.size

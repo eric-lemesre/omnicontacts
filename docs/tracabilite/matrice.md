@@ -455,9 +455,10 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
-- Couvertures réelles (3) :
+- Couvertures réelles (4) :
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/canaux/Destinataires.kt:2
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/Selection.kt:2
+  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/ElementsListeTest.kt:63
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/SelectionTest.kt:2
 
 ### spec/02-exigences/photos.md

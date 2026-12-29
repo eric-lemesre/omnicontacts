@@ -60,6 +60,16 @@ class ElementsListeTest {
         assertEquals(listOf("Élise", "Ève", "Zoé"), elements.filterIsInstance<ElementListe.Contact>().map { it.fiche.nom })
     }
 
+    // [utest->req~ecrire-a-plusieurs~1]
+    @Test
+    fun `sa propre fiche ne se choisit ni favorite ni filtree`() {
+        val (moi, alice) = listOf("Moi", "Alice").map { fiche(it) }
+        val favorite = elementsListe(moi, listOf(moi, alice), emptyList(), listOf(alice, moi))
+        val filtree = elementsListe(null, emptyList(), emptyList(), listOf(alice, moi))
+
+        assertEquals(listOf(listOf(alice.id), listOf(alice.id)), listOf(favorite, filtree).map { aChoisir(it, moi.id) })
+    }
+
     @Test
     fun `sans profil ni proche la liste commence aux initiales`() {
         val elements = elementsListe(null, emptyList(), emptyList(), listOf("Alice", "Anne", "Bruno").map { fiche(it) })

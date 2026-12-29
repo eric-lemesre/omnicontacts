@@ -8,9 +8,10 @@ import android.content.Intent
 import androidx.core.net.toUri
 import fr.lemesre.unicontacts.coeur.CanalFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
+import java.io.Serializable
 
 /** Adresses retenues, sans doublon, et personnes qui n'en ont pas. */
-data class Destinataires(val adresses: List<String>, val sans: List<String>) {
+data class Destinataires(val adresses: List<String>, val sans: List<String>) : Serializable {
     companion object {
         /** Un canal par fiche, choisi par [canal] ; deux personnes au même numéro ne comptent qu'une fois. */
         fun de(fiches: List<FicheFfi>, canal: (FicheFfi) -> CanalFfi?): Destinataires {

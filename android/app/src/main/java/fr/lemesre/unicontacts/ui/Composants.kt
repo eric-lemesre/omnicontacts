@@ -305,12 +305,13 @@ fun LigneContact(
     precision: String? = null,
     coche: Boolean? = null,
     onAppuiLong: (() -> Unit)? = null,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
-    val toucher = if (coche == null) {
-        Modifier.combinedClickable(onLongClickLabel = "Choisir".takeIf { onAppuiLong != null }, onLongClick = onAppuiLong, onClick = onClick)
-    } else {
-        Modifier.toggleable(coche, role = Role.Checkbox) { onClick() }
+    val toucher = when {
+        onClick == null -> Modifier
+        coche != null -> Modifier.toggleable(coche, role = Role.Checkbox) { onClick() }
+        else ->
+            Modifier.combinedClickable(onLongClickLabel = "Choisir".takeIf { onAppuiLong != null }, onLongClick = onAppuiLong, onClick = onClick)
     }
     Column(modifier.fillMaxWidth().then(toucher)) {
         Row(
@@ -344,9 +345,10 @@ fun BoutonPilule(texte: String, onClick: () -> Unit) {
 
 /** Action de la barre du bas : icône et libellé. */
 @Composable
-fun RowScope.ActionBasse(icone: ImageVector, libelle: String, onClick: () -> Unit) {
+fun RowScope.ActionBasse(icone: ImageVector, libelle: String, actif: Boolean = true, onClick: () -> Unit) {
     Column(
-        Modifier.weight(1f).clip(FORME_BLOC).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
+        Modifier.weight(1f).clip(FORME_BLOC).clickable(enabled = actif, role = Role.Button, onClick = onClick)
+            .alpha(if (actif) 1f else 0.4f).padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icone, contentDescription = null, Modifier.size(24.dp))
