@@ -5,6 +5,13 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.12.0] - 2026-12-29
+
+### Ajouté
+
+- Toute relation se montre des deux côtés, avec le type inverse, même quand le
+  carnet ne l'écrit que d'un seul (D-2026-12-17).
+
 ## [0.11.0] - 2026-12-29
 
 ### Ajouté

@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 
 use crate::champ::{Champ, Provenance, Valeur};
 use crate::identifiants::FicheId;
+use crate::normalisation::mots_plies;
 use crate::referentiel::Referentiel;
 use crate::temps::Horodatage;
 use crate::vcard::lire;
@@ -123,6 +124,91 @@ impl TypeRelation {
             Self::Medecin | Self::Personnalise(_) => None,
         }
     }
+
+    /// Inverse naturel d'un type que l'utilisateur n'a pas déclaré : tout
+    /// lien en a un. À défaut d'un mot connu, « Parrain » a pour inverse
+    /// « Parrain de », qui se lit devant le nom de l'autre personne.
+    // [impl->req~reciproques-deduites~1]
+    fn inverse_naturel(&self) -> Self {
+        if let Some(inverse) = self.inverse_predefini() {
+            return inverse;
+        }
+        let code = plier(self.jeton());
+        if SYMETRIQUES.contains(&code.as_str()) {
+            return self.clone();
+        }
+        let connu = INVERSES_NATURELS.iter().find_map(|(a, b)| {
+            if plier(a) == code {
+                Some(*b)
+            } else if plier(b) == code {
+                Some(*a)
+            } else {
+                None
+            }
+        });
+        let inverse = connu.map_or_else(
+            || {
+                self.jeton().strip_suffix(SUFFIXE_INVERSE).map_or_else(
+                    || format!("{}{SUFFIXE_INVERSE}", self.jeton()),
+                    str::to_owned,
+                )
+            },
+            str::to_owned,
+        );
+        Self::depuis_texte(&inverse)
+    }
+
+    /// Vrai si les deux types disent le même lien : une fiche déjà
+    /// « conjoint » n'a pas à se montrer aussi « partenaire ».
+    fn equivaut(&self, autre: &Self) -> bool {
+        let couple = |t: &Self| *t == Self::Conjoint || COUPLE.contains(&plier(t.jeton()).as_str());
+        plier(self.jeton()) == plier(autre.jeton()) || (couple(self) && couple(autre))
+    }
+}
+
+/// Fin du libellé de l'inverse d'un type que rien d'autre ne nomme.
+const SUFFIXE_INVERSE: &str = " de";
+
+/// Codes et libellés, pliés, des partenaires de vie.
+const COUPLE: [&str; 3] = ["domesticpartner", "partner", "partenaire"];
+
+/// Codes et libellés, pliés, des liens qui valent dans les deux sens.
+const SYMETRIQUES: [&str; 11] = [
+    "domesticpartner",
+    "partner",
+    "partenaire",
+    "relative",
+    "famille",
+    "cousin",
+    "cousine",
+    "voisin",
+    "voisine",
+    "associe",
+    "exconjoint",
+];
+
+/// Types personnalisés courants et leur inverse, valables dans les deux
+/// sens ; le premier couple qui porte un type l'emporte. « Manager »,
+/// « Assistant » et « Referred by » sont des codes de Google.
+const INVERSES_NATURELS: [(&str, &str); 12] = [
+    ("Médecin", "Patient"),
+    ("Manager", "Collaborateur"),
+    ("Responsable", "Collaborateur"),
+    ("Assistant", "Manager"),
+    ("Referred by", "Personne recommandée"),
+    ("Parrain", "Filleul"),
+    ("Marraine", "Filleul"),
+    ("Grand-parent", "Petit-enfant"),
+    ("Oncle", "Neveu ou nièce"),
+    ("Tante", "Neveu ou nièce"),
+    ("Employeur", "Employé"),
+    ("Client", "Fournisseur"),
+];
+
+/// Type sans casse, accents ni séparateurs : `DOMESTIC_PARTNER` et
+/// `Domestic partner` se rejoignent, comme le jeton `medecin` et « Médecin ».
+fn plier(jeton: &str) -> String {
+    mots_plies(jeton).concat()
 }
 
 /// Relation portée par une fiche : son type et la fiche liée.
@@ -218,6 +304,12 @@ impl Inverses {
         })
     }
 
+    /// Inverse d'un type : fixé ou déclaré, sinon son inverse naturel.
+    fn inverse_ou_naturel(&self, type_relation: &TypeRelation) -> TypeRelation {
+        self.inverse(type_relation)
+            .unwrap_or_else(|| type_relation.inverse_naturel())
+    }
+
     /// Déclare deux types inverses l'un de l'autre ; un type peut être son
     /// propre inverse. Remplace les déclarations précédentes de l'un et de
     /// l'autre.
@@ -294,6 +386,40 @@ impl Referentiel {
         })
     }
 
+    /// Relations d'une fiche à montrer : les siennes, puis celles que
+    /// d'autres fiches déclarent envers elle, prises dans l'autre sens. Un
+    /// carnet n'écrit souvent le lien que d'un côté.
+    ///
+    /// Une réciproque se déduit à la lecture : elle n'est ni enregistrée ni
+    /// écrite dans une source. Elle ne double pas un lien équivalent que la
+    /// fiche porte déjà vers la même personne.
+    // [impl->req~reciproques-deduites~1]
+    #[must_use]
+    pub fn relations_montrees(&self, fiche: FicheId) -> Vec<Relation> {
+        let mut relations = self.relations(fiche);
+        if !self.fiches.contains_key(&fiche) {
+            return relations;
+        }
+        for autre in self.fiches.keys().filter(|autre| **autre != fiche) {
+            for envers in self.relations(*autre) {
+                if envers.fiche != fiche {
+                    continue;
+                }
+                let type_relation = self.inverses.inverse_ou_naturel(&envers.type_relation);
+                let deja = relations
+                    .iter()
+                    .any(|r| r.fiche == *autre && r.type_relation.equivaut(&type_relation));
+                if !deja {
+                    relations.push(Relation {
+                        type_relation,
+                        fiche: *autre,
+                    });
+                }
+            }
+        }
+        relations
+    }
+
     /// Relations que les sources d'une fiche écrivent par un simple nom,
     /// sans qu'une fiche le porte seule ; sans doublon entre sources, ni
     /// répétition d'une relation déjà reliée.
@@ -332,8 +458,8 @@ impl Referentiel {
         vues.split_off(reliees)
     }
 
-    /// Fiches liées à la fiche « moi », dans l'ordre de ses relations, sans
-    /// doublon : la section « Proches ».
+    /// Fiches liées à la fiche « moi », dans l'ordre de ses relations,
+    /// réciproques comprises, sans doublon : la section « Proches ».
     // [impl->req~section-proches~1]
     #[must_use]
     pub fn proches(&self) -> Vec<FicheId> {
@@ -341,7 +467,7 @@ impl Referentiel {
             return Vec::new();
         };
         let mut proches = Vec::new();
-        for relation in self.relations(moi) {
+        for relation in self.relations_montrees(moi) {
             if self.fiches.contains_key(&relation.fiche) && !proches.contains(&relation.fiche) {
                 proches.push(relation.fiche);
             }
@@ -391,13 +517,20 @@ impl Referentiel {
                 return Err(ErreurRelation::FicheInconnue(id));
             }
         }
-        let inverse = self.inverses.inverse(type_relation);
         self.retirer_relations(fiche, |r| {
             r.type_relation == *type_relation && r.fiche == liee
         });
-        if let Some(inverse) = inverse {
-            self.retirer_relations(liee, |r| r.type_relation == inverse && r.fiche == fiche);
-        }
+        // La réciproque, et tout lien d'où celui-ci se déduisait : resté là,
+        // il le ferait reparaître.
+        let inverses = self.inverses.clone();
+        let inverse = inverses.inverse_ou_naturel(type_relation);
+        self.retirer_relations(liee, |r| {
+            r.fiche == fiche
+                && (r.type_relation.equivaut(&inverse)
+                    || inverses
+                        .inverse_ou_naturel(&r.type_relation)
+                        .equivaut(type_relation))
+        });
         Ok(())
     }
 

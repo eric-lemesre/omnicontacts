@@ -745,7 +745,7 @@ pub(crate) fn fiche(
             .map(|s| s.nom.clone())
             .collect(),
         relations: referentiel
-            .relations(fiche.id())
+            .relations_montrees(fiche.id())
             .iter()
             .map(|r| relation(r, referentiel, affichage))
             .collect(),
