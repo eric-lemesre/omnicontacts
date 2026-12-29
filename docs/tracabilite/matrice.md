@@ -480,13 +480,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
-- Couvertures réelles (6) :
+- Couvertures réelles (7) :
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranCodeQr.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/CodeQrTest.kt:1
+  - `utest` — crates/core/src/vcard/tests.rs:395
   - `utest` — crates/ffi/src/lib.rs:2229
   - `impl` — crates/ffi/src/qr.rs:2
-  - `utest` — crates/ffi/src/qr.rs:43
-  - `utest` — crates/ffi/src/qr.rs:56
+  - `utest` — crates/ffi/src/qr.rs:66
+  - `utest` — crates/ffi/src/qr.rs:80
 
 ### spec/02-exigences/photos.md
 

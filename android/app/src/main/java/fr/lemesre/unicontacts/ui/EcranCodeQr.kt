@@ -104,7 +104,7 @@ fun EcranCodeQr(nom: String, carte: String, retour: () -> Unit) {
             val traits = remember(lu) { traits(lu) }
             // Noir sur blanc dans les deux thèmes : inversé, bien des lecteurs ne le voient pas.
             Canvas(
-                Modifier.widthIn(max = minOf(420.dp, hauteur * 0.6f)).fillMaxWidth().aspectRatio(1f).clip(FORME_BLOC).background(Color.White)
+                Modifier.widthIn(max = minOf(420.dp, hauteur * 0.6f)).fillMaxWidth().clip(FORME_BLOC).background(Color.White).padding(12.dp).aspectRatio(1f)
                     .semantics { contentDescription = "Code QR de $nom" },
             ) {
                 val case = size.width / (lu.cote.toInt() + 2 * MARGE)

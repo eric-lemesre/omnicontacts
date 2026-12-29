@@ -40,16 +40,40 @@ pub fn code_qr(texte: &str) -> Result<CodeQrFfi, ErreurFfi> {
 mod tests {
     use super::*;
 
+    /// Code de « Zoé », relu une fois par un décodeur indépendant.
+    const REFERENCE: &str = "#######....#..#######\n\
+        #.....#....##.#.....#\n\
+        #.###.#.##.#..#.###.#\n\
+        #.###.#.#..##.#.###.#\n\
+        #.###.#...#...#.###.#\n\
+        #.....#..##...#.....#\n\
+        #######.#.#.#.#######\n\
+        .....................\n\
+        ...##.##...#.....##..\n\
+        #.#.##.#..###.#.##...\n\
+        ..#...##.####.#.#..##\n\
+        .#####.#..#..##.....#\n\
+        #...#.####..#....###.\n\
+        ........###..###..#.#\n\
+        #######.####.#.###...\n\
+        #.....#..#..#.###...#\n\
+        #.###.#.##.##.##.#.##\n\
+        #.###.#.#..####.##...\n\
+        #.###.#.....##....###\n\
+        #.....#...##....#.###\n\
+        #######..###......#..";
+
     // [utest->req~code-qr-d-un-contact~1]
     #[test]
-    fn un_code_est_carre_et_porte_ses_reperes() -> Result<(), ErreurFfi> {
-        let code = code_qr("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Zoé\r\nEND:VCARD\r\n")?;
+    fn les_cases_se_lisent_ligne_par_ligne() -> Result<(), ErreurFfi> {
+        let code = code_qr("Zoé")?;
 
-        let cote = code.cote as usize;
-        // Premier bord du repère d'angle : sept cases noires, puis une claire.
-        let bord: Vec<bool> = code.cases.iter().take(8).copied().collect();
-        assert_eq!(code.cases.len(), cote * cote);
-        assert_eq!(bord, [true, true, true, true, true, true, true, false]);
+        let dessin: Vec<String> = code
+            .cases
+            .chunks(code.cote as usize)
+            .map(|ligne| ligne.iter().map(|n| if *n { '#' } else { '.' }).collect())
+            .collect();
+        assert_eq!(dessin.join("\n"), REFERENCE);
         Ok(())
     }
 

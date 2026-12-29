@@ -417,7 +417,7 @@ impl Carte {
             && let Some(n) = carte
                 .proprietes
                 .iter_mut()
-                .find(|p| p.nom == "N" && p.valeur == ";;;;")
+                .find(|p| p.nom == "N" && p.valeur.chars().all(|c| c == ';' || c.is_whitespace()))
         {
             n.valeur = format!(";{affiche};;;");
         }

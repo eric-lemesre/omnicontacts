@@ -391,3 +391,19 @@ mod conservation {
         Ok(())
     }
 }
+
+// [utest->req~code-qr-d-un-contact~1]
+#[test]
+fn un_nom_structure_sans_composante_cede_au_nom_affiche_dans_la_carte_partagee() {
+    let provenance = crate::champ::Provenance {
+        origine: crate::champ::Origine::Referentiel,
+        date: Horodatage::depuis_millis(0),
+    };
+    let mut fiche = Fiche::nouvelle();
+    fiche.definir_unique(Champ::NomAffiche, Valeur::new("Zoé", provenance));
+    fiche.definir_unique(Champ::NomStructure, Valeur::new(";;", provenance));
+
+    let carte = Carte::a_partager(&fiche).ecrire();
+
+    assert!(carte.contains("\r\nN:;Zoé;;;\r\n"), "{carte}");
+}
