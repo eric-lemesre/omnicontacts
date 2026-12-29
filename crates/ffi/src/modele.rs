@@ -7,6 +7,7 @@ use unicontacts_core::decisions::{
     Action, Choix, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut,
 };
 use unicontacts_core::noms::{OrdreNom, dans_l_ordre};
+use unicontacts_core::rappels::{Portee, Rappel, Regle};
 use unicontacts_core::referentiel::Referentiel;
 use unicontacts_core::reglages::{
     Autorite, Conflits, Direction, Reglages, Source, Sources, Suppressions,
@@ -176,6 +177,8 @@ pub struct FicheFfi {
     pub est_moi: bool,
     /// Vrai si la fiche est favorite.
     pub favori: bool,
+    /// Exception aux rappels.
+    pub rappel: RappelFfi,
     /// Groupes de la fiche, par leur chemin.
     pub groupes: Vec<String>,
     /// Dates de la fiche, naissance comprise.
@@ -227,6 +230,76 @@ pub struct DateFfi {
     pub jour: u8,
 }
 
+/// Rappel d'une fiche, au regard du réglage général.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum RappelFfi {
+    /// Selon le réglage général.
+    Suivre,
+    /// Toujours.
+    Toujours,
+    /// Jamais.
+    Jamais,
+}
+
+impl From<Rappel> for RappelFfi {
+    fn from(rappel: Rappel) -> Self {
+        match rappel {
+            Rappel::Suivre => Self::Suivre,
+            Rappel::Toujours => Self::Toujours,
+            Rappel::Jamais => Self::Jamais,
+        }
+    }
+}
+
+impl From<RappelFfi> for Rappel {
+    fn from(rappel: RappelFfi) -> Self {
+        match rappel {
+            RappelFfi::Suivre => Self::Suivre,
+            RappelFfi::Toujours => Self::Toujours,
+            RappelFfi::Jamais => Self::Jamais,
+        }
+    }
+}
+
+/// Personnes rappelées d'office.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PorteeRappelsFfi {
+    /// Tout le monde.
+    Tous,
+    /// Les proches et les favoris.
+    ProchesEtFavoris,
+    /// Seulement les fiches ajoutées une à une.
+    Ajoutes,
+}
+
+/// Réglage général des rappels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct RegleRappelsFfi {
+    /// Personnes rappelées d'office.
+    pub portee: PorteeRappelsFfi,
+    /// Vrai pour toutes les dates ; sinon les seuls anniversaires.
+    pub toutes_dates: bool,
+    /// Jours d'avance du rappel préalable ; 0 : aucun.
+    pub avance: u32,
+    /// Vrai pour rappeler chaque jour, du rappel préalable à la date.
+    pub chaque_jour: bool,
+}
+
+impl From<RegleRappelsFfi> for Regle {
+    fn from(regle: RegleRappelsFfi) -> Self {
+        Self {
+            portee: match regle.portee {
+                PorteeRappelsFfi::Tous => Portee::Tous,
+                PorteeRappelsFfi::ProchesEtFavoris => Portee::ProchesEtFavoris,
+                PorteeRappelsFfi::Ajoutes => Portee::Ajoutes,
+            },
+            toutes_dates: regle.toutes_dates,
+            avance: regle.avance,
+            chaque_jour: regle.chaque_jour,
+        }
+    }
+}
+
 /// Date à venir d'une fiche.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct DateAVenirFfi {
@@ -240,6 +313,8 @@ pub struct DateAVenirFfi {
     pub dans_jours: u32,
     /// Âge ou années atteintes à cette occurrence, si l'année est connue.
     pub annees: Option<u32>,
+    /// Exception de la fiche aux rappels.
+    pub rappel: RappelFfi,
 }
 
 /// Date traduite.
@@ -794,6 +869,7 @@ pub(crate) fn fiche(
             .collect(),
         est_moi: referentiel.moi() == Some(fiche.id()),
         favori: referentiel.suivi(fiche.id()).favori,
+        rappel: referentiel.suivi(fiche.id()).rappel.into(),
         groupes: fiche.textes(Champ::Groupes),
         dates: referentiel.dates(fiche.id()).iter().map(date).collect(),
         canaux: canaux(fiche, referentiel),

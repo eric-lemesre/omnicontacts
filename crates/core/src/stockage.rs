@@ -25,6 +25,7 @@ use crate::decisions::{
 };
 use crate::fiche::{Fiche, Lien};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
+use crate::rappels::Rappel;
 use crate::referentiel::Referentiel;
 use crate::reglages::{Autorite, Conflits, Direction, Reglages, Source, Suppressions};
 use crate::relations::TypeRelation;
@@ -33,16 +34,17 @@ use crate::temps::Horodatage;
 use crate::vcard::Version;
 
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 6;
+const VERSION_SCHEMA: i64 = 7;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 6] = [
+const MIGRATIONS: [(i64, &str); 7] = [
     (1, SCHEMA_1),
     (2, SCHEMA_2),
     (3, SCHEMA_3),
     (4, SCHEMA_4),
     (5, SCHEMA_5),
     (6, SCHEMA_6),
+    (7, SCHEMA_7),
 ];
 
 /// Schéma d'origine.
@@ -207,6 +209,12 @@ CREATE TABLE suivis (
     fiche_id TEXT    PRIMARY KEY REFERENCES fiches (id) ON DELETE CASCADE,
     favori   INTEGER NOT NULL CHECK (favori IN (0, 1))
 ) STRICT;
+";
+
+/// Version 7 : exception aux rappels (lot 9).
+const SCHEMA_7: &str = "
+ALTER TABLE suivis ADD COLUMN rappel TEXT NOT NULL DEFAULT 'suivre'
+    CHECK (rappel IN ('suivre', 'toujours', 'jamais'));
 ";
 
 /// Erreur de stockage.
@@ -510,14 +518,14 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
 }
 
 fn ecrire_suivis(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
-    let mut suivi =
-        transaction.prepare_cached("INSERT INTO suivis (fiche_id, favori) VALUES (?1, ?2)")?;
+    let mut suivi = transaction
+        .prepare_cached("INSERT INTO suivis (fiche_id, favori, rappel) VALUES (?1, ?2, ?3)")?;
     let jetes = referentiel
         .corbeille
         .iter()
         .filter_map(|(id, jetee)| Some((id, jetee.suivi.as_ref()?)));
     for (fiche, s) in referentiel.suivis.iter().chain(jetes) {
-        suivi.execute(params![fiche.to_string(), s.favori])?;
+        suivi.execute(params![fiche.to_string(), s.favori, s.rappel.code()])?;
     }
     Ok(())
 }
@@ -855,13 +863,22 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
 }
 
 fn lire_suivis(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
-    let mut requete = connexion.prepare("SELECT fiche_id, favori FROM suivis")?;
-    let lignes = requete.query_map([], |l| Ok((l.get::<_, String>(0)?, l.get::<_, bool>(1)?)))?;
+    let mut requete = connexion.prepare("SELECT fiche_id, favori, rappel FROM suivis")?;
+    let lignes = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, bool>(1)?,
+            l.get::<_, String>(2)?,
+        ))
+    })?;
     for ligne in lignes {
-        let (fiche, favori) = ligne?;
-        referentiel
-            .suivis
-            .insert(identifiant(&fiche, "suivis.fiche_id")?, Suivi { favori });
+        let (fiche, favori, rappel) = ligne?;
+        // La base n'admet que les trois codes.
+        let rappel = Rappel::depuis_code(&rappel).unwrap_or_default();
+        referentiel.suivis.insert(
+            identifiant(&fiche, "suivis.fiche_id")?,
+            Suivi { favori, rappel },
+        );
     }
     Ok(())
 }

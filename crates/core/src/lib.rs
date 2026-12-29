@@ -20,6 +20,7 @@ pub mod identifiants;
 pub mod import;
 pub mod noms;
 pub mod normalisation;
+pub mod rappels;
 pub mod referentiel;
 pub mod reglages;
 pub mod relations;

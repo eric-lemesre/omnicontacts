@@ -1,0 +1,66 @@
+# Exigences — domaine rappels
+
+**Statut : ACTIVE** — domaine acté le 2026-12-29 (D-2026-12-25) au lot 9 :
+être prévenu des dates par l'application, sans rien écrire dans l'agenda
+(OQ-004, addendum du 2026-12-29).
+
+## Rappels d'anniversaire
+
+`req~rappels-d-anniversaire~1`
+**Statut : approuvée**
+
+Tant que l'utilisateur a activé les rappels, le système DOIT afficher chaque
+jour, à l'heure choisie ou dans l'heure qui suit, une seule notification qui réunit les
+anniversaires à fêter des personnes concernées.
+
+Rationale:
+D-2026-12-20, D-2026-12-25. Éteints à l'origine ; activés, ils portent sur les
+proches et les favoris, ou sur tout le monde, ou sur les seules personnes
+ajoutées. Un rappel à l'avance, de 1 à 364 jours, s'ajoute à celui du jour,
+une fois ou chaque jour. Fêtes, mariages et autres dates s'ajoutent sur
+demande. L'alarme est inexacte : une exactitude à la
+minute ne vaut ni une autorisation de plus ni la batterie.
+
+Critères d'acceptation :
+
+- Étant donné un anniversaire du jour, quand l'heure arrive, alors la
+  notification donne le nom et, si l'année est connue, l'âge ; la toucher
+  ouvre la fiche, ou les dates à venir s'il y a plusieurs personnes.
+- Étant donné un téléphone éteint à l'heure du rappel, quand il redémarre le
+  même jour, alors le rappel se fait encore, une seule fois.
+- Étant donné un 29 février et une année ordinaire, alors le rappel se fait le
+  28.
+- Étant donné un écran verrouillé qui masque les contenus, alors aucun nom n'y
+  paraît.
+- Étant donné la fiche « moi », alors elle n'est rappelée que si on l'a ajoutée.
+
+Covers:
+
+- feat~rappels-des-dates~1
+
+Needs: impl, utest, mtest
+
+## Ajouter ou enlever une personne
+
+`req~exception-de-rappel~1`
+**Statut : approuvée**
+
+Quand l'utilisateur demande de toujours ou de ne jamais rappeler les dates
+d'une fiche, le système DOIT s'y tenir, quel que soit le réglage général.
+
+Rationale:
+D-2026-12-20. L'exception reste au référentiel, comme les favoris ; la
+corbeille, la réunion de fiches et la sauvegarde la gardent.
+
+Critères d'acceptation :
+
+- Étant donné une fiche ajoutée, quand le réglage passe aux seuls proches,
+  alors elle est encore rappelée.
+- Étant donné une fiche enlevée, quand le réglage passe à tout le monde, alors
+  elle ne l'est pas.
+
+Covers:
+
+- feat~rappels-des-dates~1
+
+Needs: impl, utest, mtest

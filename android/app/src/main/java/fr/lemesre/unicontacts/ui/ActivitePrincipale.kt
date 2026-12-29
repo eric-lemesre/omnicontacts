@@ -5,6 +5,7 @@
 package fr.lemesre.unicontacts.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -29,6 +30,7 @@ import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.partage.Partage
 import fr.lemesre.unicontacts.partage.Raccourci
+import fr.lemesre.unicontacts.rappels.Rappels
 import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -47,6 +49,7 @@ sealed interface Ecran : Serializable {
     data object Sources : Ecran
     data object Noms : Ecran
     data object Gestes : Ecran
+    data object Rappels : Ecran
     data object Sauvegarde : Ecran
     data object Corbeille : Ecran
     data object AjoutCarnet : Ecran
@@ -76,8 +79,8 @@ private const val DELAI_COMPTE = 500L
 private const val AGE_PARTAGE = 24 * 60 * 60 * 1000L
 
 class ActivitePrincipale : ComponentActivity() {
-    /** Fiche demandée par un raccourci alors que l'application était déjà ouverte. */
-    private var demandee by mutableStateOf<String?>(null)
+    /** Écran demandé par un raccourci ou une notification alors que l'application était déjà ouverte. */
+    private var demande by mutableStateOf<Ecran?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -87,7 +90,7 @@ class ActivitePrincipale : ComponentActivity() {
             ThemeUnicontacts {
                 DemandePermissions()
                 CompositionLocalProvider(LocalApplication provides app) {
-                    Navigation(app, intent.getStringExtra(Raccourci.FICHE), demandee) { demandee = null }
+                    Navigation(app, ecranDemande(intent), demande) { demande = null }
                 }
             }
         }
@@ -95,7 +98,7 @@ class ActivitePrincipale : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(Raccourci.FICHE)?.let { demandee = it }
+        ecranDemande(intent)?.let { demande = it }
     }
 
     /**
@@ -113,6 +116,12 @@ class ActivitePrincipale : ComponentActivity() {
             } catch (erreur: ErreurFfi) {
                 Log.w("unicontacts", "raccourcis non vérifiés : ${erreur.javaClass.simpleName}")
             }
+            // Un arrêt forcé efface les alarmes : l'ouverture les remet.
+            try {
+                Rappels.executer(application as UnicontactsApp)
+            } catch (erreur: ErreurFfi) {
+                Log.w("unicontacts", "rappel non fait : ${erreur.javaClass.simpleName}")
+            }
         }
         lifecycleScope.launch {
             var essais = 1
@@ -121,6 +130,17 @@ class ActivitePrincipale : ComponentActivity() {
                 delay(DELAI_COMPTE)
             }
         }
+    }
+
+    companion object {
+        private const val A_VENIR = "fr.lemesre.unicontacts.A_VENIR"
+
+        private fun ecranDemande(intention: Intent): Ecran? =
+            intention.getStringExtra(Raccourci.FICHE)?.let { Ecran.Fiche(it) } ?: Ecran.AVenir.takeIf { intention.action == A_VENIR }
+
+        /** Ouvre les dates à venir, dans l'activité déjà ouverte s'il y en a une. */
+        fun ouvrirAVenir(contexte: Context): Intent = Intent(contexte, ActivitePrincipale::class.java).setAction(A_VENIR)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     }
 }
 
@@ -133,19 +153,19 @@ private fun DemandePermissions() {
 }
 
 /**
- * Pile d'écrans ; [fiche] : celle qu'un raccourci ouvre au démarrage ;
- * [demandee] : celle qu'il demande ensuite, posée sur la pile pour garder
- * dessous une saisie en cours.
+ * Pile d'écrans ; [depart] : celui qu'un raccourci ou une notification ouvre
+ * au démarrage ; [demande] : celui qu'ils demandent ensuite, posé sur la pile
+ * pour garder dessous une saisie en cours.
  */
 @Composable
-private fun Navigation(app: UnicontactsApp, fiche: String?, demandee: String?, onDemandeSuivie: () -> Unit) {
-    var pile by rememberSaveable { mutableStateOf(listOfNotNull(Visite(0, Ecran.Liste), fiche?.let { Visite(1, Ecran.Fiche(it)) })) }
+private fun Navigation(app: UnicontactsApp, depart: Ecran?, demande: Ecran?, onDemandeSuivie: () -> Unit) {
+    var pile by rememberSaveable { mutableStateOf(listOfNotNull(Visite(0, Ecran.Liste), depart?.let { Visite(1, it) })) }
     var visites by rememberSaveable { mutableIntStateOf(2) }
     val visiter = { ecran: Ecran -> Visite(visites++, ecran) }
     val ouvrir: (Ecran) -> Unit = { pile = pile + visiter(it) }
-    LaunchedEffect(demandee) {
-        if (demandee == null) return@LaunchedEffect
-        if (pile.last().ecran != Ecran.Fiche(demandee)) ouvrir(Ecran.Fiche(demandee))
+    LaunchedEffect(demande) {
+        if (demande == null) return@LaunchedEffect
+        if (pile.last().ecran != demande) ouvrir(demande)
         onDemandeSuivie()
     }
     // Chaque écran de la pile garde son état : la liste se retrouve où on l'a laissée.
@@ -177,6 +197,7 @@ private fun Affichage(app: UnicontactsApp, ecran: Ecran, ouvrir: (Ecran) -> Unit
         is Ecran.MoyensPreferes -> EcranMoyensPreferes(app, ecran.id, retour)
         Ecran.Noms -> EcranNoms(app, retour)
         Ecran.Gestes -> EcranGestes(app, retour)
+        Ecran.Rappels -> EcranRappels(app, retour)
         Ecran.Sauvegarde -> EcranSauvegarde(app, retour)
         Ecran.Corbeille -> EcranCorbeille(app, retour)
         Ecran.Sources -> EcranSources(app, ouvrir, retour)

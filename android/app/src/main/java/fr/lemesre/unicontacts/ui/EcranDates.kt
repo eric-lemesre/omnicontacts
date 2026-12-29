@@ -37,6 +37,8 @@ import fr.lemesre.unicontacts.coeur.DateFfi
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.compte.Compte
+import fr.lemesre.unicontacts.rappels.quand
+import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 /** Mois en toutes lettres. */
@@ -103,6 +105,10 @@ fun SectionDates(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> 
             message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             TextButton(onClick = { ajout = true }, contentPadding = PaddingValues(0.dp)) { Text("Ajouter une date") }
         }
+        if (fiche.dates.isNotEmpty()) {
+            Filet()
+            LigneRappel(app, fiche, recharger)
+        }
     }
 
     if (ajout) {
@@ -141,20 +147,13 @@ private fun DialogueDate(onAnnuler: () -> Unit, onConfirmer: (code: String, date
 /** Marqueur du choix « Autre… » : un libellé saisi. */
 private const val AUTRE_DATE = "\u0000autre"
 
-/** Quand tombe une date à venir. */
-private fun quand(date: DateAVenirFfi): String = when (date.dansJours) {
-    0u -> "aujourd'hui"
-    1u -> "demain"
-    else -> "dans ${date.dansJours} jours"
-}
-
 /** Dates à venir, de la plus proche à la plus lointaine, filtrables par groupe. */
 @Composable
 fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var dates by remember { mutableStateOf(emptyList<DateAVenirFfi>()) }
     var filtre by rememberSaveable(stateSaver = FILTRE_GARDE) { mutableStateOf(FILTRE_VIDE) }
     var choixFiltre by remember { mutableStateOf(false) }
-    LaunchedEffect(filtre) { dates = horsInterface { app.coeur.aVenir(filtre) } }
+    LaunchedEffect(filtre) { dates = horsInterface { app.coeur.aVenir(filtre, LocalDate.now().toEpochDay()) } }
     Cadre(
         titre = "À venir",
         retour = retour,
@@ -172,7 +171,7 @@ fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit
                     Text(date.nom, style = MaterialTheme.typography.titleMedium)
                     val annees = date.annees?.let { " — $it ans" }.orEmpty()
                     Text(
-                        "${date.date.libelle} : ${dateLisible(date.date.copy(annee = null))}, ${quand(date)}$annees",
+                        "${date.date.libelle} : ${dateLisible(date.date.copy(annee = null))}, ${quand(date.dansJours)}$annees",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }

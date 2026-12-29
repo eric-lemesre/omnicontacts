@@ -25,7 +25,7 @@ use unicontacts_carddav::{
     ClientCardDav, Compte, ErreurCardDav, MotDePasse, decouvrir, envoyer, lire_carnet, reporter,
 };
 use unicontacts_core::canaux::{Contexte, TypeCanal};
-use unicontacts_core::dates::{Date, DateDeFiche, TypeDate};
+use unicontacts_core::dates::{AVenir, Date, DateDeFiche, TypeDate};
 use unicontacts_core::referentiel::Referentiel;
 use unicontacts_core::reglages::{Direction, Reglages};
 use unicontacts_core::relations::{RelationSansFiche, TypeRelation};
@@ -42,6 +42,7 @@ pub use modele::{
     OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi,
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
+pub use modele::{PorteeRappelsFfi, RappelFfi, RegleRappelsFfi};
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
 };
@@ -112,6 +113,26 @@ impl Etat {
 #[derive(uniffi::Object)]
 pub struct Coeur {
     etat: Mutex<Etat>,
+}
+
+/// Minuit d'un jour compté depuis le 1er janvier 1970.
+const fn minuit(jour: i64) -> Horodatage {
+    Horodatage::depuis_millis(jour.saturating_mul(86_400_000))
+}
+
+fn a_venir(etat: &Etat, date: &AVenir) -> DateAVenirFfi {
+    DateAVenirFfi {
+        fiche_id: date.fiche.to_string(),
+        nom: etat
+            .referentiel
+            .fiche(date.fiche)
+            .map(|f| modele::nom(f, etat.noms.affichage))
+            .unwrap_or_default(),
+        date: modele::date(&date.date),
+        dans_jours: date.dans_jours,
+        annees: date.annees,
+        rappel: etat.referentiel.suivi(date.fiche).rappel.into(),
+    }
 }
 
 fn identifiant<T: FromStr>(texte: &str, quoi: &str) -> Result<T, ErreurFfi> {
@@ -746,29 +767,48 @@ impl Coeur {
     }
 
     /// Dates à venir des fiches qui passent le filtre, de la plus proche à
-    /// la plus lointaine.
+    /// la plus lointaine. `jour` : le jour du téléphone, en jours depuis le
+    /// 1er janvier 1970.
     ///
     /// # Errors
     ///
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     // [impl->req~vue-a-venir~1]
-    pub fn a_venir(&self, filtre: FiltreFfi) -> Result<Vec<DateAVenirFfi>, ErreurFfi> {
+    pub fn a_venir(&self, filtre: FiltreFfi, jour: i64) -> Result<Vec<DateAVenirFfi>, ErreurFfi> {
         let etat = self.verrou()?;
-        let referentiel = &etat.referentiel;
-        Ok(referentiel
-            .a_venir(Horodatage::maintenant(), &filtre.into())
-            .iter()
-            .map(|d| DateAVenirFfi {
-                fiche_id: d.fiche.to_string(),
-                nom: referentiel
-                    .fiche(d.fiche)
-                    .map(|f| modele::nom(f, etat.noms.affichage))
-                    .unwrap_or_default(),
-                date: modele::date(&d.date),
-                dans_jours: d.dans_jours,
-                annees: d.annees,
-            })
-            .collect())
+        let dates = etat.referentiel.a_venir(minuit(jour), &filtre.into());
+        Ok(dates.iter().map(|d| a_venir(&etat, d)).collect())
+    }
+
+    /// Dates à rappeler ce jour, selon le réglage et les exceptions.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~rappels-d-anniversaire~1]
+    pub fn rappels(
+        &self,
+        jour: i64,
+        regle: RegleRappelsFfi,
+    ) -> Result<Vec<DateAVenirFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        let dates = etat.referentiel.rappels(minuit(jour), regle.into());
+        Ok(dates.iter().map(|d| a_venir(&etat, d)).collect())
+    }
+
+    /// Règle l'exception d'une fiche aux rappels.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~exception-de-rappel~1]
+    pub fn regler_rappel(&self, id: String, rappel: RappelFfi) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .regler_rappel(identifiant(&id, "fiche")?, rappel.into())
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
     }
 
     /// Déclare une messagerie pour une fiche (code ou nom), rattachée à un

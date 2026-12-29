@@ -8,6 +8,7 @@ import fr.lemesre.unicontacts.coeur.ChampFfi
 import fr.lemesre.unicontacts.coeur.ChampValeursFfi
 import fr.lemesre.unicontacts.coeur.DateFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
+import fr.lemesre.unicontacts.coeur.RappelFfi
 import fr.lemesre.unicontacts.coeur.RelationFfi
 import fr.lemesre.unicontacts.coeur.ValeurFfi
 import org.junit.Assert.assertEquals
@@ -26,6 +27,7 @@ class LignesContactsTest {
         relationsSansFiche = emptyList(),
         estMoi = false,
         favori = false,
+        rappel = RappelFfi.SUIVRE,
         groupes = emptyList(),
         dates = emptyList(),
         canaux = emptyList(),

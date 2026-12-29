@@ -589,3 +589,23 @@ fiche n'a pas changé.
 
 Covers:
 - req~choix-des-champs-partages~1
+
+## Le rappel du jour s'affiche
+
+`mtest~rappel-du-jour~1`
+
+**Geste** — donner à une fiche fictive un anniversaire au jour même, l'ajouter
+sur sa fiche (« Rappel », « Toujours rappeler ») ; « Rappels d'anniversaire »,
+activer, accorder les notifications, choisir une heure deux minutes plus tard ;
+verrouiller le téléphone. Toucher la notification. Recommencer un autre jour en
+éteignant le téléphone avant l'heure et en le rallumant après. Puis régler
+« Ne jamais rappeler ».
+
+**Critère** — une seule notification, dans l'heure qui suit ; sans nom sur l'écran
+verrouillé s'il masque les contenus ; elle ouvre la fiche, « Appeler » ouvre le
+composeur ; rallumé, le téléphone rappelle encore, une fois ; la fiche enlevée
+n'est plus rappelée ; rien dans l'agenda.
+
+Covers:
+- req~rappels-d-anniversaire~1
+- req~exception-de-rappel~1

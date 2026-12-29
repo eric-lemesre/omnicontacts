@@ -1,0 +1,15 @@
+# Audit — rappels
+
+<!-- Miroir de spec/02-exigences/rappels.md. Les verdicts sont écrits À LA MAIN :
+     c'est le jugement que la porte ne sait pas rendre. Le tableau de bord
+     docs/audit/README.md, lui, est généré — ne pas l'éditer.
+     Squelette des lignes manquantes :
+       sh tools/audit.sh --squelette rappels -->
+
+Miroir de [`spec/02-exigences/rappels.md`](../../spec/02-exigences/rappels.md).
+Verdicts admis : `conforme` · `écart` · `non examiné`.
+
+| Exigence | Verdict | Preuve / écart |
+| --- | --- | --- |
+| `req~rappels-d-anniversaire~1` | écart | réalisée, vérification sur l'appareil à exécuter : `rappels.rs` (qui, quoi, avance), `rappels/` (échéance, rattrapage, notification unique), `EcranRappels.kt` ; `mtest~rappel-du-jour~1` |
+| `req~exception-de-rappel~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Rappel` au suivi de la fiche, schéma 7, `LigneRappel` ; `mtest~rappel-du-jour~1` |

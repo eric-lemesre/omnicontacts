@@ -13,5 +13,5 @@
 | [todo-0007-lot-6-fournisseurs-de-photos.md](todo-0007-lot-6-fournisseurs-de-photos.md) | ⏳ à venir | ToDo-0007 — Lot 6 : fournisseurs de photos |
 | [todo-0008-lot-7-sauvegarde-et-corbeille.md](todo-0008-lot-7-sauvegarde-et-corbeille.md) | 🚧 en cours | ToDo-0008 — Lot 7 : sauvegarde et corbeille |
 | [todo-0009-lot-8-agir-depuis-la-liste.md](todo-0009-lot-8-agir-depuis-la-liste.md) | 🚧 en cours | ToDo-0009 — Lot 8 : agir depuis la liste |
-| [todo-0010-lot-9-anniversaires-et-liens.md](todo-0010-lot-9-anniversaires-et-liens.md) | ⏳ à venir | ToDo-0010 — Lot 9 : anniversaires et liens entretenus |
+| [todo-0010-lot-9-anniversaires-et-liens.md](todo-0010-lot-9-anniversaires-et-liens.md) | 🚧 en cours | ToDo-0010 — Lot 9 : anniversaires et liens entretenus |
 | [todo-0011-idees-a-planifier.md](todo-0011-idees-a-planifier.md) | ⏳ à venir | ToDo-0011 — Idées à planifier |
