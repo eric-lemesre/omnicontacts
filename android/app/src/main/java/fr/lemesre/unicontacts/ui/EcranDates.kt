@@ -1,21 +1,14 @@
-// Dates : section de la fiche (dates, fête proposée, ajout), vue « À
-// venir » filtrable par groupe. Les dates ne sont reportées dans aucun
-// agenda (OQ-004, addendum du 2026-12-02).
+// Dates : section de la fiche (dates, fête proposée, ajout). Les dates ne sont
+// reportées dans aucun agenda (OQ-004, addendum du 2026-12-02).
 // [impl->req~types-de-dates~1]
 // [impl->req~fete-du-prenom-proposee~1]
-// [impl->req~vue-a-venir~1]
 package fr.lemesre.unicontacts.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,13 +25,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import fr.lemesre.unicontacts.UnicontactsApp
-import fr.lemesre.unicontacts.coeur.DateAVenirFfi
 import fr.lemesre.unicontacts.coeur.DateFfi
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.compte.Compte
-import fr.lemesre.unicontacts.rappels.quand
-import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 /** Mois en toutes lettres. */
@@ -146,43 +136,3 @@ private fun DialogueDate(onAnnuler: () -> Unit, onConfirmer: (code: String, date
 
 /** Marqueur du choix « Autre… » : un libellé saisi. */
 private const val AUTRE_DATE = "\u0000autre"
-
-/** Dates à venir, de la plus proche à la plus lointaine, filtrables par groupe. */
-@Composable
-fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
-    var dates by remember { mutableStateOf(emptyList<DateAVenirFfi>()) }
-    var filtre by rememberSaveable(stateSaver = FILTRE_GARDE) { mutableStateOf(FILTRE_VIDE) }
-    var choixFiltre by remember { mutableStateOf(false) }
-    LaunchedEffect(filtre) { dates = horsInterface { app.coeur.aVenir(filtre, LocalDate.now().toEpochDay()) } }
-    Cadre(
-        titre = "À venir",
-        retour = retour,
-        actions = {
-            TextButton(onClick = { choixFiltre = true }) {
-                Text(if (filtre.groupes.isEmpty()) "Groupes…" else "Groupes (${filtre.groupes.size})")
-            }
-        },
-    ) {
-        LazyColumn(Modifier.fillMaxSize()) {
-            items(dates, key = { it.ficheId + it.date.code + it.date.texte }) { date ->
-                Column(
-                    Modifier.fillMaxWidth().clickable { ouvrir(Ecran.Fiche(date.ficheId)) }.padding(16.dp),
-                ) {
-                    Text(date.nom, style = MaterialTheme.typography.titleMedium)
-                    val annees = date.annees?.let { " — $it ans" }.orEmpty()
-                    Text(
-                        "${date.date.libelle} : ${dateLisible(date.date.copy(annee = null))}, ${quand(date.dansJours.toInt())}$annees",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                HorizontalDivider()
-            }
-        }
-    }
-    if (choixFiltre) {
-        DialogueFiltre(app, filtre, onAnnuler = { choixFiltre = false }) {
-            filtre = it
-            choixFiltre = false
-        }
-    }
-}

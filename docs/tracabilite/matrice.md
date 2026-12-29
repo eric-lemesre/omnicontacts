@@ -226,13 +226,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, utest
-- Couvertures réelles (8) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:4
+- Couvertures réelles (9) :
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:3
   - `impl` — crates/core/src/dates.rs:8
-  - `impl` — crates/core/src/dates.rs:411
+  - `impl` — crates/core/src/dates.rs:418
   - `utest` — crates/core/src/dates/tests.rs:84
   - `utest` — crates/core/src/dates/tests.rs:112
   - `utest` — crates/core/src/dates/tests.rs:146
+  - `utest` — crates/core/src/dates/tests.rs:330
   - `utest` — crates/core/src/synchronisation/tests.rs:1326
   - `impl` — crates/ffi/src/lib.rs:720
 
@@ -241,9 +242,9 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest
 - Couvertures réelles (8) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:5
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:4
   - `impl` — crates/core/src/dates.rs:357
-  - `impl` — crates/core/src/dates.rs:482
+  - `impl` — crates/core/src/dates.rs:489
   - `utest` — crates/core/src/dates/tests.rs:192
   - `utest` — crates/core/src/dates/tests.rs:208
   - `utest` — crates/core/src/dates/tests.rs:232
@@ -255,8 +256,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, mtest
 - Couvertures réelles (3) :
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranDates.kt:6
-  - `impl` — crates/core/src/dates.rs:511
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranAVenir.kt:3
+  - `impl` — crates/core/src/dates.rs:518
   - `impl` — crates/ffi/src/lib.rs:776
 
 #### `req~synchronisation-dates~1`
@@ -547,6 +548,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/rappels.rs:148
   - `utest` — crates/core/src/suivi.rs:138
   - `impl` — crates/ffi/src/lib.rs:805
+
+#### `req~a-venir-triee-et-cherchee~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (2) :
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/EcranAVenir.kt:4
+  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/AVenirTest.kt:2
 
 ### spec/02-exigences/referentiel.md
 
@@ -1143,7 +1152,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-83/91 exigence(s) testable(s) couverte(s) par au moins une trace réelle (91.2 %) — 8 à couvrir.
+84/92 exigence(s) testable(s) couverte(s) par au moins une trace réelle (91.3 %) — 8 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

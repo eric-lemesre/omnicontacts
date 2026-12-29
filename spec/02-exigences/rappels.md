@@ -64,3 +64,32 @@ Covers:
 - feat~rappels-des-dates~1
 
 Needs: impl, utest, mtest
+
+## Trier et chercher les dates à venir
+
+`req~a-venir-triee-et-cherchee~1`
+**Statut : approuvée**
+
+Quand l'utilisateur ouvre les dates à venir, le système DOIT donner pour
+chacune le jour de la semaine, les jours restants et l'âge atteint, et
+permettre de les trier par date, âge ou nom, de chercher un nom et de masquer
+les personnes enlevées des rappels.
+
+Rationale:
+D-2026-12-20. Complète `req~vue-a-venir~1` sans en changer le contenu. Le tri
+et le masquage se gardent d'une visite à l'autre.
+
+Critères d'acceptation :
+
+- Étant donné un 29 février et une année ordinaire, alors la ligne donne le 28
+  et son jour de la semaine.
+- Étant donné un tri par âge, alors les dates sans année, les fêtes et les
+  mariages viennent en dernier.
+- Étant donné une personne enlevée des rappels, quand on masque les personnes
+  enlevées, alors ses dates disparaissent de la vue, non de sa fiche.
+
+Covers:
+
+- feat~rappels-des-dates~1
+
+Needs: impl, utest, mtest

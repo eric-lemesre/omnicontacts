@@ -16,6 +16,7 @@ import fr.lemesre.unicontacts.rappels.ReglageRappels
 import fr.lemesre.unicontacts.sauvegarde.Sauvegardes
 import fr.lemesre.unicontacts.sauvegarde.TravailSauvegarde
 import fr.lemesre.unicontacts.sources.ConfigurationsSources
+import fr.lemesre.unicontacts.ui.ReglageAVenir
 import fr.lemesre.unicontacts.ui.ReglageBalayage
 import fr.lemesre.unicontacts.ui.ReglageNoms
 import java.io.File
@@ -35,6 +36,11 @@ class UnicontactsApp : Application() {
     val balayage: ReglageBalayage get() = ReglageBalayage.lire(affichage)
 
     fun reglerBalayage(voulu: ReglageBalayage) = voulu.enregistrer(affichage)
+
+    /** Présentation des dates à venir. */
+    val aVenir: ReglageAVenir get() = ReglageAVenir.lire(affichage)
+
+    fun reglerAVenir(voulu: ReglageAVenir) = voulu.enregistrer(affichage)
 
     /** Rappels d'anniversaire. */
     val rappels: ReglageRappels get() = ReglageRappels.lire(affichage)
