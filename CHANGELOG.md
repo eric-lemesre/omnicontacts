@@ -5,6 +5,16 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.7.0] - 2026-12-29
+
+### Ajouté
+
+- Relations vers une personne sans fiche : la fiche les montre, avec le nom
+  que donne la source et un portrait neutre (D-2026-12-06). Les codes de
+  Google, tel `DOMESTIC_PARTNER`, s'affichent en français.
+- Relier à une fiche une relation qui n'en a pas : la toucher propose les noms
+  ressemblants (D-2026-12-07).
+
 ## [0.6.0] - 2026-12-29
 
 ### Ajouté

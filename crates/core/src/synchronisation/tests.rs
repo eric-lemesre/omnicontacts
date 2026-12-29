@@ -748,7 +748,7 @@ mod echec_d_ecriture {
 
 mod relations {
     use super::*;
-    use crate::relations::{Relation, TypeRelation};
+    use crate::relations::{Relation, RelationSansFiche, TypeRelation};
 
     /// Copie d'une vCard de la version donnée portant les lignes données.
     fn copie_en(version: Version, uid: &str, lignes: &[&str]) -> CopieDistante {
@@ -967,6 +967,140 @@ mod relations {
 
         assert!(ecrit(&rapport, "a").is_none());
         assert_eq!(relations(&referentiel, a).len(), 1);
+        Ok(())
+    }
+
+    /// Relations sans fiche d'Alix.
+    fn sans_fiche(
+        version: Version,
+        lignes: &[&str],
+        autres: &[&str],
+    ) -> Result<Vec<RelationSansFiche>, Box<dyn std::error::Error>> {
+        let mut copies = vec![copie_en(version, "a", &[&["FN:Alix"], lignes].concat())];
+        copies.extend(
+            autres
+                .iter()
+                .enumerate()
+                .map(|(i, nom)| copie_en(version, &format!("autre-{i}"), &[&format!("FN:{nom}")])),
+        );
+        let (mut referentiel, source) = source_en(version, &copies)?;
+        referentiel.synchroniser(source, &copies, date(2))?;
+        let a = fiche_de(&referentiel, source, "a")?;
+        Ok(referentiel.relations_sans_fiche(a))
+    }
+
+    fn vers(type_relation: Option<TypeRelation>, nom: &str) -> RelationSansFiche {
+        RelationSansFiche {
+            type_relation,
+            nom: nom.to_owned(),
+        }
+    }
+
+    // [utest->req~relations-sans-fiche~1]
+    #[test]
+    fn une_relation_dont_le_nom_n_a_pas_de_fiche_se_presente_par_ce_nom() -> Resultat {
+        let lignes = [
+            "item1.X-ABRELATEDNAMES:Basile",
+            "item1.X-ABLabel:_$!<Mother>!$_",
+            "item2.X-ABRELATEDNAMES:Chloé",
+            "item2.X-ABLabel:_$!<Friend>!$_",
+            "X-ABRELATEDNAMES:Denis",
+        ];
+
+        let vues = sans_fiche(Version::V3, &lignes, &["Chloé"])?;
+
+        assert_eq!(
+            vues,
+            [
+                vers(Some(TypeRelation::Parent), "Basile"),
+                vers(None, "Denis")
+            ]
+        );
+        Ok(())
+    }
+
+    // [utest->req~relations-sans-fiche~1]
+    #[test]
+    fn un_nom_porte_par_deux_fiches_ne_se_relie_a_aucune() -> Resultat {
+        let lignes = [
+            "item1.X-ABRELATEDNAMES:Basile",
+            "item1.X-ABLabel:_$!<Friend>!$_",
+        ];
+
+        let vues = sans_fiche(Version::V3, &lignes, &["Basile", "Basile"])?;
+
+        assert_eq!(vues, [vers(Some(TypeRelation::Ami), "Basile")]);
+        Ok(())
+    }
+
+    // [utest->req~relations-sans-fiche~1]
+    #[test]
+    fn en_4_0_seul_un_nom_se_presente_jamais_un_identifiant() -> Resultat {
+        let lignes = [
+            "RELATED;TYPE=partner;VALUE=TEXT:Basile",
+            "RELATED;TYPE=friend:urn:uuid:inconnue",
+        ];
+
+        let vues = sans_fiche(Version::V4, &lignes, &[])?;
+
+        assert_eq!(vues, [vers(Some(TypeRelation::Conjoint), "Basile")]);
+        Ok(())
+    }
+
+    // [utest->req~relier-une-relation~1]
+    #[test]
+    fn une_relation_reliee_le_reste_sans_rien_ecrire_de_la_carte_qui_la_porte() -> Resultat {
+        for ligne in ["item1.X-ABLabel:_$!<Friend>!$_", "NOTE:sans type"] {
+            let mut copies = vec![
+                copie("a", &["FN:Alix", "item1.X-ABRELATEDNAMES:Basil", ligne]),
+                copie("b", &["FN:Basile"]),
+            ];
+            let (mut referentiel, source) = source_en(Version::V3, &copies)?;
+            let (a, b) = (
+                fiche_de(&referentiel, source, "a")?,
+                fiche_de(&referentiel, source, "b")?,
+            );
+            let vue = referentiel
+                .relations_sans_fiche(a)
+                .pop()
+                .ok_or("une relation sans fiche attendue")?;
+
+            referentiel.relier(a, &vue, b, date(2))?;
+            let premier = referentiel.synchroniser(source, &copies, date(3))?;
+            // La carte change ensuite sur le serveur : le choix tient.
+            if let Some(carte) = copies.first_mut() {
+                carte.etag = Some("etag-a-2".to_owned());
+                carte.contenu = carte.contenu.replace("FN:Alix", "FN:Alix\r\nTITLE:Essai");
+            }
+            let second = referentiel.synchroniser(source, &copies, date(4))?;
+
+            assert_eq!((ecrit(&premier, "a"), ecrit(&second, "a")), (None, None));
+            assert!(premier.decisions.is_empty() && second.decisions.is_empty());
+            assert_eq!(
+                relations(&referentiel, a)
+                    .iter()
+                    .map(|r| r.fiche)
+                    .collect::<Vec<_>>(),
+                [b]
+            );
+            assert!(referentiel.relations_sans_fiche(a).is_empty());
+        }
+        Ok(())
+    }
+
+    // [utest->req~relier-une-relation~1]
+    #[test]
+    fn une_relation_que_nulle_source_ne_donne_ne_se_relie_pas() -> Resultat {
+        let copies = [copie("a", &["FN:Alix"]), copie("b", &["FN:Basile"])];
+        let (mut referentiel, source) = source_en(Version::V3, &copies)?;
+        let (a, b) = (
+            fiche_de(&referentiel, source, "a")?,
+            fiche_de(&referentiel, source, "b")?,
+        );
+
+        let refus = referentiel.relier(a, &vers(Some(TypeRelation::Ami), "Basil"), b, date(2));
+
+        assert!(refus.is_err() && relations(&referentiel, a).is_empty());
         Ok(())
     }
 

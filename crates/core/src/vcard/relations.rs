@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use super::{Carte, Parametre, Propriete, Version};
 use crate::identifiants::FicheId;
-use crate::relations::{Relation, TypeRelation};
+use crate::relations::{Relation, RelationSansFiche, TypeRelation};
 
 /// Mémoire des relations d'une copie : chaque écriture de relation déjà lue
 /// ou écrite dans la source, et le texte de la relation qu'elle désigne.
@@ -83,24 +83,30 @@ pub(super) struct Lue {
     pub(super) rendu: String,
 }
 
-/// Relation portée par la propriété d'indice donné, si c'en est une que
-/// l'on sait résoudre ; sinon la propriété reste conservée telle quelle.
-pub(super) fn lire(
-    carte: &Carte,
-    indice: usize,
-    annuaire: &Annuaire,
-    memoire: &Memoire,
-) -> Option<Lue> {
+/// Relation telle que la carte l'écrit, avant de chercher la fiche liée.
+struct Ecrite {
+    /// Type, si l'écriture en porte un que l'on sait lire.
+    type_relation: Option<TypeRelation>,
+    /// Nom ou identifiant de la personne liée.
+    valeur: String,
+    /// Vrai si la valeur est un nom, et non un identifiant.
+    par_nom: bool,
+    compagnon: Option<usize>,
+    rendu: String,
+}
+
+/// Écriture de relation portée par la propriété d'indice donné.
+fn ecrite(carte: &Carte, indice: usize) -> Option<Ecrite> {
     let propriete = carte.proprietes.get(indice)?;
-    let (type_relation, valeur, compagnon, rendu) = if propriete.nom == "RELATED" {
+    if propriete.nom == "RELATED" {
         let types = propriete.types();
         let libelle = parametre(propriete, "X-ABLABEL");
         let type_relation = match &libelle {
-            Some(libelle) => TypeRelation::depuis_texte(libelle),
-            None => types.iter().find_map(|t| type_rfc(t))?,
+            Some(libelle) => Some(TypeRelation::depuis_texte(libelle)),
+            None => types.iter().find_map(|t| type_rfc(t)),
         };
-        let texte = parametre(propriete, "VALUE").is_some_and(|v| v.eq_ignore_ascii_case("text"));
-        let valeur = if texte {
+        let par_nom = parametre(propriete, "VALUE").is_some_and(|v| v.eq_ignore_ascii_case("text"));
+        let valeur = if par_nom {
             decoder(&propriete.valeur)
         } else {
             propriete.valeur.trim().to_owned()
@@ -110,23 +116,82 @@ pub(super) fn lire(
             types.join(","),
             libelle.unwrap_or_default()
         );
-        (type_relation, valeur, None, rendu)
+        Some(Ecrite {
+            type_relation,
+            valeur,
+            par_nom,
+            compagnon: None,
+            rendu,
+        })
     } else if propriete.nom == "X-ABRELATEDNAMES" {
-        let groupe = propriete.groupe.as_deref()?;
-        let (indice_libelle, libelle) =
+        let trouve = propriete.groupe.as_deref().and_then(|groupe| {
             carte.proprietes.iter().enumerate().find_map(|(i, p)| {
                 (p.nom == "X-ABLABEL"
                     && p.groupe
                         .as_deref()
                         .is_some_and(|g| g.eq_ignore_ascii_case(groupe)))
                 .then(|| (i, decoder(&p.valeur)))
-            })?;
+            })
+        });
+        let (compagnon, libelle) = trouve.unzip();
+        let libelle = libelle.unwrap_or_default();
         let valeur = decoder(&propriete.valeur);
-        let rendu = format!("X-ABRELATEDNAMES|{libelle}|{valeur}");
-        (type_apple(&libelle)?, valeur, Some(indice_libelle), rendu)
+        Some(Ecrite {
+            type_relation: type_apple(&libelle),
+            rendu: format!("X-ABRELATEDNAMES|{libelle}|{valeur}"),
+            valeur,
+            par_nom: true,
+            compagnon,
+        })
     } else {
-        return None;
-    };
+        None
+    }
+}
+
+/// Relations écrites par un nom qui n'a mené à aucune fiche : elles sont
+/// absentes de la mémoire de la copie. Chacune vient avec son écriture, clé
+/// de cette mémoire.
+// [impl->req~relations-sans-fiche~1]
+pub(super) fn sans_fiche(carte: &Carte, memoire: &Memoire) -> Vec<(String, RelationSansFiche)> {
+    (0..carte.proprietes.len())
+        .filter_map(|indice| {
+            let ecrite = ecrite(carte, indice)?;
+            let nom = ecrite.valeur.trim();
+            if !ecrite.par_nom || nom.is_empty() || memoire.contains_key(&ecrite.rendu) {
+                return None;
+            }
+            // Un type hors du RFC 6350 (`TYPE=partner`) se lit comme le
+            // libellé Apple de même nom.
+            let type_relation = ecrite.type_relation.or_else(|| {
+                let types = carte.proprietes.get(indice)?.types();
+                type_apple(&format!("_$!<{}>!$_", types.first()?))
+            });
+            let relation = RelationSansFiche {
+                type_relation,
+                nom: nom.to_owned(),
+            };
+            Some((ecrite.rendu, relation))
+        })
+        .collect()
+}
+
+/// Relation portée par la propriété d'indice donné, si c'en est une que
+/// l'on sait résoudre ; sinon la propriété reste conservée telle quelle.
+pub(super) fn lire(
+    carte: &Carte,
+    indice: usize,
+    annuaire: &Annuaire,
+    memoire: &Memoire,
+) -> Option<Lue> {
+    let Ecrite {
+        type_relation,
+        valeur,
+        par_nom,
+        compagnon,
+        rendu,
+    } = ecrite(carte, indice)?;
+    // La mémoire d'abord : une relation reliée à la main peut être d'un type
+    // que l'écriture ne donne pas.
     if let Some(texte) = memoire.get(&rendu) {
         return Some(Lue {
             texte: texte.clone(),
@@ -134,9 +199,8 @@ pub(super) fn lire(
             rendu,
         });
     }
-    let fiche = if propriete.nom == "X-ABRELATEDNAMES"
-        || parametre(propriete, "VALUE").is_some_and(|v| v.eq_ignore_ascii_case("text"))
-    {
+    let type_relation = type_relation?;
+    let fiche = if par_nom {
         annuaire.fiche_de_nom(&valeur)?
     } else {
         let uid = valeur

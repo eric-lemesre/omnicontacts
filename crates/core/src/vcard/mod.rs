@@ -19,6 +19,7 @@ pub use relations::{Annuaire, Memoire};
 
 use crate::champ::{Champ, Provenance, Valeur};
 use crate::identifiants::SourceId;
+use crate::relations::RelationSansFiche;
 use crate::temps::Horodatage;
 
 /// Version d'une vCard.
@@ -143,6 +144,13 @@ pub struct Carte {
 }
 
 impl Carte {
+    /// Relations que la carte écrit par un nom sans fiche connue, chacune
+    /// avec son écriture, clé de la mémoire.
+    #[must_use]
+    pub fn relations_sans_fiche(&self, memoire: &Memoire) -> Vec<(String, RelationSansFiche)> {
+        relations::sans_fiche(self, memoire)
+    }
+
     /// UID de la carte, s'il est déclaré.
     #[must_use]
     pub fn uid(&self) -> Option<String> {

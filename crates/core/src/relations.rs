@@ -8,12 +8,25 @@
 // [impl->req~liens-types~1]
 // [impl->req~lien-par-identifiant-maitre~1]
 
+mod reliure;
+
 use std::collections::BTreeMap;
 
 use crate::champ::{Champ, Provenance, Valeur};
 use crate::identifiants::FicheId;
 use crate::referentiel::Referentiel;
 use crate::temps::Horodatage;
+use crate::vcard::lire;
+
+/// Relation dont une source ne donne que le nom de la personne liée,
+/// qu'aucune fiche ne porte seule. Elle se montre, mais ne mène nulle part.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelationSansFiche {
+    /// Type de la relation, si la source en donne un lisible.
+    pub type_relation: Option<TypeRelation>,
+    /// Nom de la personne liée, tel que la source l'écrit.
+    pub nom: String,
+}
 
 /// Type d'une relation : l'un des types prédéfinis, ou un libellé choisi par
 /// l'utilisateur.
@@ -171,6 +184,9 @@ pub enum ErreurRelation {
     /// Le libellé d'un type personnalisé est vide.
     #[error("le libellé d'un type de relation ne peut être vide")]
     LibelleVide,
+    /// Aucune source ne donne cette relation sans fiche.
+    #[error("la relation vers « {0} » n'est plus à relier")]
+    DejaReliee(String),
     /// Ce type a déjà un inverse fixé.
     #[error("le type « {0} » a déjà un inverse fixé")]
     InverseFixe(String),
@@ -276,6 +292,44 @@ impl Referentiel {
                 .filter_map(|v| Relation::depuis_texte(&v.texte))
                 .collect()
         })
+    }
+
+    /// Relations que les sources d'une fiche écrivent par un simple nom,
+    /// sans qu'une fiche le porte seule ; sans doublon entre sources, ni
+    /// répétition d'une relation déjà reliée.
+    // [impl->req~relations-sans-fiche~1]
+    #[must_use]
+    pub fn relations_sans_fiche(&self, fiche: FicheId) -> Vec<RelationSansFiche> {
+        let Some(porteuse) = self.fiches.get(&fiche) else {
+            return Vec::new();
+        };
+        let mut vues: Vec<RelationSansFiche> = self
+            .relations(fiche)
+            .into_iter()
+            .filter_map(|r| {
+                let nom = self.fiches.get(&r.fiche)?.textes(Champ::NomAffiche);
+                Some(RelationSansFiche {
+                    type_relation: Some(r.type_relation),
+                    nom: nom.first()?.trim().to_owned(),
+                })
+            })
+            .collect();
+        let reliees = vues.len();
+        for lien in porteuse.liens() {
+            let cartes = lien.carte.as_deref().and_then(|c| lire(c).ok());
+            for relation in cartes
+                .iter()
+                .flatten()
+                .take(1)
+                .flat_map(|carte| carte.relations_sans_fiche(&lien.memoire))
+                .map(|(_, relation)| relation)
+            {
+                if !vues.contains(&relation) {
+                    vues.push(relation);
+                }
+            }
+        }
+        vues.split_off(reliees)
     }
 
     /// Fiches liées à la fiche « moi », dans l'ordre de ses relations, sans

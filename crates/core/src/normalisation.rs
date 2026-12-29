@@ -5,6 +5,9 @@
 //! clé ne sert qu'à comparer ; la valeur affichée et écrite reste celle
 //! qu'a saisie l'utilisateur ou que porte la source.
 
+use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::is_combining_mark;
+
 use crate::champ::Champ;
 
 /// Indicatif téléphonique appliqué aux numéros nationaux (`0…`), faute de
@@ -26,6 +29,19 @@ pub fn cle(champ: Champ, texte: &str) -> String {
         Champ::Groupes => crate::groupes::chemin(texte),
         Champ::Dates => texte.trim().to_owned(),
     }
+}
+
+/// Mots d'un nom, pour le comparer : sans casse, accents ni ponctuation.
+pub(crate) fn mots_plies(texte: &str) -> Vec<String> {
+    texte
+        .nfd()
+        .filter(|c| !is_combining_mark(*c))
+        .flat_map(char::to_lowercase)
+        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+        .collect::<String>()
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect()
 }
 
 /// Numéro au format international : chiffres seuls, précédés de `+`.

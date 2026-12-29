@@ -142,6 +142,8 @@ pub struct FicheFfi {
     pub sources: Vec<String>,
     /// Relations vers d'autres fiches, dans leur ordre.
     pub relations: Vec<RelationFfi>,
+    /// Relations connues par un simple nom, sans fiche liée.
+    pub relations_sans_fiche: Vec<RelationSansFicheFfi>,
     /// Vrai pour la fiche du propriétaire.
     pub est_moi: bool,
     /// Groupes de la fiche, par leur chemin.
@@ -272,6 +274,17 @@ pub struct RelationFfi {
     /// Identifiant de la fiche liée.
     pub fiche_id: String,
     /// Nom de la fiche liée.
+    pub nom: String,
+}
+
+/// Relation vers une personne qui n'a pas de fiche.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RelationSansFicheFfi {
+    /// Code du type, si la source en donne un.
+    pub code: Option<String>,
+    /// Libellé du type ; « Relation » si la source n'en donne pas.
+    pub libelle: String,
+    /// Nom de la personne, tel que la source l'écrit.
     pub nom: String,
 }
 
@@ -700,6 +713,18 @@ pub(crate) fn fiche(fiche: &Fiche, referentiel: &Referentiel) -> FicheFfi {
             .iter()
             .map(|r| relation(r, referentiel))
             .collect(),
+        // [impl->req~relations-sans-fiche~1]
+        relations_sans_fiche: referentiel
+            .relations_sans_fiche(fiche.id())
+            .into_iter()
+            .map(|r| RelationSansFicheFfi {
+                code: r.type_relation.as_ref().map(|t| t.jeton().to_owned()),
+                libelle: r
+                    .type_relation
+                    .map_or_else(|| "Relation".to_owned(), |t| libelle_relation(&t)),
+                nom: r.nom,
+            })
+            .collect(),
         est_moi: referentiel.moi() == Some(fiche.id()),
         groupes: fiche.textes(Champ::Groupes),
         dates: referentiel.dates(fiche.id()).iter().map(date).collect(),
@@ -737,12 +762,30 @@ fn canaux(fiche: &Fiche, referentiel: &Referentiel) -> Vec<CanalFfi> {
         .collect()
 }
 
+/// Libellé à afficher d'un type de relation.
+///
+/// Google et Apple nomment certains types par un code (`DOMESTIC_PARTNER`) :
+/// il se traduit ici seulement, pour que la source garde le sien.
+// [impl->req~relations-sans-fiche~1]
+fn libelle_relation(type_relation: &TypeRelation) -> String {
+    let libelle = type_relation.libelle();
+    match libelle.to_lowercase().replace(['_', ' ', '-'], "").as_str() {
+        "domesticpartner" => "Partenaire",
+        "relative" => "Famille",
+        "manager" => "Responsable",
+        "assistant" => "Assistant",
+        "referredby" => "Recommandé par",
+        _ => libelle,
+    }
+    .to_owned()
+}
+
 /// Relation traduite, avec le nom de la fiche liée.
 // [impl->req~synchronisation-relations~1]
 pub(crate) fn relation(relation: &Relation, referentiel: &Referentiel) -> RelationFfi {
     RelationFfi {
         code: relation.type_relation.jeton().to_owned(),
-        libelle: relation.type_relation.libelle().to_owned(),
+        libelle: libelle_relation(&relation.type_relation),
         fiche_id: relation.fiche.to_string(),
         nom: referentiel
             .fiche(relation.fiche)
@@ -785,8 +828,8 @@ pub(crate) fn types_relation(referentiel: &Referentiel) -> Vec<TypeRelationFfi> 
         .chain(autres)
         .map(|t| TypeRelationFfi {
             code: t.jeton().to_owned(),
-            libelle: t.libelle().to_owned(),
-            inverse: inverses.inverse(&t).map(|i| i.libelle().to_owned()),
+            libelle: libelle_relation(&t),
+            inverse: inverses.inverse(&t).map(|i| libelle_relation(&i)),
             predefini: !matches!(t, TypeRelation::Personnalise(_)),
         })
         .collect()
