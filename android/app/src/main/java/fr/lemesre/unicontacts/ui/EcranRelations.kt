@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
+import fr.lemesre.unicontacts.canaux.Numeros.lisible
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.coeur.RelationFfi
@@ -356,7 +357,7 @@ private fun DialogueReliure(
                 )
                 proposees.forEach { proposee ->
                     // Deux fiches peuvent porter le même nom : le numéro ou l'e-mail les distingue.
-                    val detail = proposee.telephone ?: proposee.email
+                    val detail = proposee.telephone?.let { lisible(it) } ?: proposee.email
                     LigneChoix(proposee.nom + (detail?.let { "\n$it" } ?: ""), liee == proposee.id) { liee = proposee.id }
                 }
                 if (proposees.isEmpty() && ressemblantes != null) Text("Aucune fiche de ce nom")

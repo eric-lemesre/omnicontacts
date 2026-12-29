@@ -129,6 +129,33 @@ ouvre sa fiche ; rien n'est coupé ni illisible.
 Covers:
 - req~presentation-des-contacts~1
 
+## Les portraits montrent la photo du téléphone
+
+`mtest~portrait-du-telephone-sur-l-appareil~1`
+
+**Geste** — sur un téléphone dont un autre compte a une photo pour un contact
+que porte aussi unicontacts, ouvrir la liste, puis la fiche de ce contact et
+celle d'une personne liée ; faire défiler vite la liste.
+
+**Critère** — la photo remplace l'initiale partout, nette sur la fiche ; un
+contact sans photo garde son initiale ; le défilement reste fluide.
+
+Covers:
+- req~portrait-du-telephone~1
+
+## Les numéros se lisent par groupes
+
+`mtest~numeros-lisibles-sur-l-appareil~1`
+
+**Geste** — chercher un contact dont le numéro est enregistré sans espaces,
+ouvrir sa fiche, puis la modifier.
+
+**Critère** — le numéro est groupé dans la liste et sur la fiche, et ne se
+coupe pas en bout de ligne ; dans la saisie, il est tel qu'enregistré.
+
+Covers:
+- req~numeros-lisibles~1
+
 ## Une relation sans fiche s'affiche par son nom
 
 `mtest~relations-sans-fiche-sur-l-appareil~1`
@@ -254,19 +281,22 @@ réglages ; une fois la date retirée, l'événement disparaît.
 Covers:
 - req~dates-dans-l-agenda~1
 
-## Les messageries installées sont suggérées, ajoutées après confirmation
+## Les messageries installées se voient à leur icône, à côté du numéro
 
 `mtest~detection-messageries-sur-l-appareil~1`
 
 **Geste** — sur un téléphone où Signal (ou WhatsApp) est installé et
 connaît un contact, ouvrir la fiche de ce contact dans unicontacts.
 
-**Critère** — la fiche affiche « Signal détecté pour … » avec « Ajouter » et
-« Ignorer » ; tant qu'on n'a pas touché « Ajouter », aucun canal Signal ne
-figure parmi ses canaux ; après « Ajouter », un bouton Signal apparaît.
+Toucher l'icône de Signal ; revenir, toucher le numéro, puis « Enregistrer ».
+
+**Critère** — l'icône de l'application figure sur la ligne du numéro, sans
+texte ; elle ouvre la conversation dans Signal ; tant qu'on n'a pas touché
+« Enregistrer », Signal ne figure pas dans « Préférences » ; il y figure
+ensuite.
 
 Covers:
-- req~detection-assistee-canaux~1
+- req~detection-assistee-canaux~2
 
 ## Les boutons d'action ouvrent l'application, préférés pro et perso marqués
 

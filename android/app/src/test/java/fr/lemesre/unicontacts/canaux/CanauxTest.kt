@@ -1,6 +1,7 @@
 // Actions et détection des canaux, éprouvées sur la JVM.
 // [impl->req~actions-triees-par-preference~2]
-// [impl->req~detection-assistee-canaux~1]
+// [impl->req~detection-assistee-canaux~2]
+// [utest->req~numeros-lisibles~1]
 package fr.lemesre.unicontacts.canaux
 
 import fr.lemesre.unicontacts.coeur.CanalFfi
@@ -72,25 +73,52 @@ class CanauxTest {
     }
 
     @Test
-    fun uneMessagerieQuiADeclareUnNumeroDeLaFicheEstSuggeree() {
-        val suggestions = DetectionCanaux.suggestions(
+    fun uneMessagerieQuiADeclareUnNumeroDeLaFicheEstDetecteeSansEtreEnregistree() {
+        val detectes = DetectionCanaux.detectes(
             fiche(listOf("06 39 98 00 00")),
             listOf(Declaration("signal", listOf("+33 6 39 98 00 00")), Declaration("whatsapp", listOf("+33611111111"))),
         )
 
-        assertEquals(listOf(Suggestion("signal", "Signal", "06 39 98 00 00")), suggestions)
+        assertEquals(
+            listOf(CanalFfi("signal:+33639980000", "signal", "Signal", "06 39 98 00 00", null, false, false, false)),
+            detectes,
+        )
+        assertEquals(listOf(true), detectes.map { DetectionCanaux.estDetecte(it) })
     }
 
     @Test
-    fun unCanalDejaDeclareNEstPlusSuggere() {
+    fun unCanalDejaEnregistreNEstPlusDetecte() {
         val signal = CanalFfi("signal:+33639980000", "signal", "Signal", "+33639980000", null, true, false, false)
 
-        val suggestions = DetectionCanaux.suggestions(
+        val detectes = DetectionCanaux.detectes(
             fiche(listOf("06 39 98 00 00"), listOf(signal)),
             listOf(Declaration("signal", listOf("+33639980000"))),
         )
 
-        assertEquals(emptyList<Suggestion>(), suggestions)
+        assertEquals(emptyList<CanalFfi>(), detectes)
+    }
+
+    @Test
+    fun unNumeroNAQuUneLigneQuelleQueSoitSonEcriture() {
+        fun canal(code: String, identifiant: String) = CanalFfi("$code:$identifiant", code, code, identifiant, null, false, false, false)
+
+        val lignes = DetectionCanaux.parCoordonnee(
+            listOf(
+                canal("appel", "06 39 98 00 00"),
+                canal("email", "camille0639980000@example.org"),
+                canal("telegram", "@camille"),
+                canal("whatsapp", "+33639980000"),
+            ),
+        )
+
+        assertEquals(listOf(listOf("appel", "whatsapp"), listOf("email"), listOf("telegram")), lignes.map { l -> l.map { it.code } })
+    }
+
+    @Test
+    fun seulUnNumeroSeRegroupePourLAffichage() {
+        val textes = listOf("+33639980000", "06.39.98.00.00", "3639", "camille0639980000@example.org", "@camille2", "+")
+
+        assertEquals(listOf(true, true, true, false, false, false), textes.map { Numeros.estNumero(it) })
     }
 
     @Test

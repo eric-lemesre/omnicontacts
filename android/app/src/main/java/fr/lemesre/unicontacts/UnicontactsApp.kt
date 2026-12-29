@@ -9,12 +9,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import fr.lemesre.unicontacts.coeur.Coeur
 import fr.lemesre.unicontacts.compte.Compte
+import fr.lemesre.unicontacts.photos.PhotosTelephone
 import fr.lemesre.unicontacts.sources.ConfigurationsSources
 import java.io.File
 
 class UnicontactsApp : Application() {
     val coeur: Coeur by lazy { Coeur.ouvrir(File(filesDir, "referentiel.sqlite").path) }
     val configurations: ConfigurationsSources by lazy { ConfigurationsSources(this) }
+
+    val photos: PhotosTelephone by lazy { PhotosTelephone(contentResolver) }
 
     /** Dernier échec de synchronisation par source, pour l'écran des sources. */
     val echecs: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()

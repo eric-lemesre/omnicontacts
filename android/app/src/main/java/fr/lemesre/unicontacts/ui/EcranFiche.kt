@@ -38,6 +38,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
+import fr.lemesre.unicontacts.canaux.DetectionCanaux
+import fr.lemesre.unicontacts.canaux.LecteurMessageries
+import fr.lemesre.unicontacts.coeur.CanalFfi
 import fr.lemesre.unicontacts.coeur.ChampFfi
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
@@ -46,7 +49,7 @@ import fr.lemesre.unicontacts.compte.Compte
 import kotlinx.coroutines.launch
 
 /** Nombre de boutons ronds sous le nom. */
-private const val BOUTONS_RAPIDES = 4
+private const val BOUTONS_RAPIDES = 5
 
 /** Champs montrés tels quels, dans leur ordre ; les autres ont leur section. */
 private val INFORMATIONS = listOf(
@@ -85,6 +88,12 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
         }
     }
     LaunchedEffect(id, app.synchronisations) { charger() }
+    var detectes by remember { mutableStateOf(emptyList<CanalFfi>()) }
+    LaunchedEffect(fiche) {
+        detectes = fiche?.let { lue ->
+            horsInterface { DetectionCanaux.detectes(lue, LecteurMessageries(contexte.contentResolver).declarations()) }
+        }.orEmpty()
+    }
 
     Cadre(
         titre = "",
@@ -134,7 +143,7 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                     }
                     Portrait(lue.id, lue.nom, 60.dp)
                 }
-                val rapides = lue.canaux.distinctBy { it.code }.take(BOUTONS_RAPIDES)
+                val rapides = (lue.canaux + detectes).distinctBy { it.code }.take(BOUTONS_RAPIDES)
                 if (rapides.isNotEmpty()) {
                     Row(
                         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
@@ -144,7 +153,7 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                     }
                 }
             }
-            SectionCanaux(app, lue, recharger = { charger() })
+            SectionCanaux(app, lue, detectes, recharger = { charger() })
             SectionRelations(app, lue, ouvrir, recharger = { charger() })
             SectionInformations(lue)
             SectionGroupes(app, lue, recharger = { charger() })

@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -69,7 +70,7 @@ class ActivitePrincipale : ComponentActivity() {
         setContent {
             ThemeUnicontacts {
                 DemandePermissions()
-                Navigation(app)
+                CompositionLocalProvider(LocalApplication provides app) { Navigation(app) }
             }
         }
     }

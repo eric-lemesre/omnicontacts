@@ -1,6 +1,6 @@
 // Lecture des contacts que les messageries installées ont déclarés dans
 // Android : pour chacun, le code de la messagerie et ses numéros.
-// [impl->req~detection-assistee-canaux~1]
+// [impl->req~detection-assistee-canaux~2]
 package fr.lemesre.unicontacts.canaux
 
 import android.content.ContentResolver

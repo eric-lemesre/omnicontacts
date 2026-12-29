@@ -5,6 +5,17 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.8.0] - 2026-12-29
+
+### Ajouté
+
+- Portraits en photo : celle que le téléphone a déjà pour le contact, sans
+  requête réseau (D-2026-12-09).
+- Numéros de téléphone affichés par groupes, « +33 6 39 98 00 00 » ; la valeur
+  enregistrée ne change pas.
+- Messageries détectées (WhatsApp, Signal, Telegram) : leur icône figure à
+  côté du numéro et ouvre la conversation, sans confirmation (D-2026-12-08).
+
 ## [0.7.0] - 2026-12-29
 
 ### Ajouté
