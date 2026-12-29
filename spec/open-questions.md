@@ -85,6 +85,10 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
   rappel n'est plus émis : la vue « À venir » reste le moyen de voir les
   dates qui approchent. Des notifications par l'application (option A) ne
   sont pas décidées ; elles appelleraient une nouvelle exigence.
+- **Addendum (2026-12-29)** : option A retenue pour les anniversaires (Eric
+  Lemesre, D-2026-12-20) : notifications de l'application, activables dans les
+  paramètres, avec des personnes ajoutées ou enlevées une par une. L'agenda
+  n'est toujours pas écrit ; l'exigence s'écrit à l'ouverture du lot 9.
 
 ## OQ-005 — Détermination du contexte pro / perso
 
