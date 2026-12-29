@@ -7,6 +7,7 @@ use unicontacts_core::decisions::{
     Action, Choix, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut,
 };
 use unicontacts_core::noms::{OrdreNom, dans_l_ordre};
+use unicontacts_core::photos::Album;
 use unicontacts_core::rappels::{Portee, Rappel, Regle};
 use unicontacts_core::referentiel::Referentiel;
 use unicontacts_core::reglages::{
@@ -185,6 +186,9 @@ pub struct FicheFfi {
     /// Jour du dernier échange noté, compté depuis le 1er janvier 1970.
     #[uniffi(default = None)]
     pub dernier_echange: Option<i64>,
+    /// Photo retenue.
+    #[uniffi(default = None)]
+    pub photo: Option<String>,
     /// Groupes de la fiche, par leur chemin.
     pub groupes: Vec<String>,
     /// Dates de la fiche, naissance comprise.
@@ -327,6 +331,19 @@ pub struct DateAVenirFfi {
     pub annees: Option<u32>,
     /// Exception de la fiche aux rappels.
     pub rappel: RappelFfi,
+}
+
+/// Photo candidate d'une fiche, sans son image.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PhotoFfi {
+    /// Identifiant de la candidate.
+    pub id: String,
+    /// D'où elle vient.
+    pub provenance: String,
+    /// Date de son ajout, en millisecondes depuis le 1er janvier 1970.
+    pub date: i64,
+    /// Vrai si c'est la photo retenue.
+    pub retenue: bool,
 }
 
 /// Personne suivie, avec l'échéance du prochain échange.
@@ -903,6 +920,10 @@ pub(crate) fn fiche(
         rappel: suivi.rappel.into(),
         rythme: suivi.cadence.rythme,
         dernier_echange: suivi.cadence.dernier,
+        photo: referentiel
+            .album(fiche.id())
+            .and_then(Album::retenue)
+            .map(|p| p.id.to_string()),
         groupes: fiche.textes(Champ::Groupes),
         dates: referentiel.dates(fiche.id()).iter().map(date).collect(),
         canaux: canaux(fiche, referentiel),

@@ -38,6 +38,9 @@
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 5 | `relations.rs` : une fusion de doublons ignorait la corbeille, et la relation se perdait au retour | Corrigé |
 | soldé | moyenne | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 2 | La sauvegarde automatique ne suit pas dans la nouvelle application, sans que rien ne le dise | Corrigé |
 | soldé | moyenne | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 3 | Le client Google repris de l'ancienne application ne vaut pas pour le nouvel identifiant | Corrigé |
+| soldé | moyenne | [2026-12-29-photos.md](2026-12-29-photos.md) | 1 | Écran tourné pendant l'enregistrement : photo gardée, mais ni affichée ni envoyée | Corrigé |
+| soldé | moyenne | [2026-12-29-photos.md](2026-12-29-photos.md) | 2 | Une capture très longue pouvait épuiser la mémoire | Corrigé |
+| soldé | moyenne | [2026-12-29-photos.md](2026-12-29-photos.md) | 3 | Le dernier contact ouvert s'oubliait avec le processus | Corrigé |
 | soldé | moyenne | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 1 | Régler le rappel d'une fiche disparue entre-temps arrêtait l'application | Corrigé |
 | soldé | moyenne | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 2 | Une alarme réglée tard le soir et livrée après minuit ne rappelait rien | Corrigé |
 | soldé | moyenne | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 3 | Une restauration ne reprogrammait pas les rappels et ne disait rien de l'autorisation | Corrigé |
@@ -82,6 +85,9 @@
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 8 | `lib.rs` du pont : les fiches échues ne s'effaçaient qu'à l'ouverture de la corbeille, et restaient dans les sauvegardes | Corrigé |
 | soldé | basse | [2026-12-29-favoris.md](2026-12-29-favoris.md) | 1 | `lib.rs`, `favoris` : tri par points de code, « Zoé » avant « Élise » | Corrigé |
 | soldé | basse | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 4 | `docs/verification-manuelle/android.md` attendait encore un compte « unicontacts » | Corrigé |
+| soldé | basse | [2026-12-29-photos.md](2026-12-29-photos.md) | 4 | Revenir à une photo déjà écrite ne la réécrivait pas, même changée par la source | Corrigé |
+| soldé | basse | [2026-12-29-photos.md](2026-12-29-photos.md) | 5 | Écran tourné pendant la copie d'une image partagée : image perdue | Corrigé |
+| soldé | basse | [2026-12-29-photos.md](2026-12-29-photos.md) | 6 | La carte de chaque source, photo comprise, se réécrit à chaque enregistrement | Rejeté |
 | soldé | basse | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 4 | Fiche supprimée pendant le rappel : aucune notification | Corrigé |
 | soldé | basse | [2026-12-29-rappels.md](2026-12-29-rappels.md) | 5 | Notification laissée jusqu'au lendemain, « aujourd'hui » devenu faux | Corrigé |
 | soldé | basse | [2026-12-29-recontacter.md](2026-12-29-recontacter.md) | 5 | Un report plus court que l'attente ne faisait rien | Corrigé |

@@ -42,7 +42,7 @@ pub use modele::{
     OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi,
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
-pub use modele::{PorteeRappelsFfi, RappelFfi, RegleRappelsFfi, RelanceFfi};
+pub use modele::{PhotoFfi, PorteeRappelsFfi, RappelFfi, RegleRappelsFfi, RelanceFfi};
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
 };
@@ -864,6 +864,121 @@ impl Coeur {
         etat.referentiel
             .differer(identifiant(&id, "fiche")?, jour)
             .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
+    /// Photos candidates d'une fiche, sans leurs images.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si l'identifiant est mal formé.
+    // [impl->req~photos-candidates~1]
+    pub fn photos(&self, id: String) -> Result<Vec<PhotoFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        let Some(album) = etat.referentiel.album(identifiant(&id, "fiche")?) else {
+            return Ok(Vec::new());
+        };
+        let retenue = album.retenue().map(|p| p.id);
+        Ok(album
+            .candidates()
+            .iter()
+            .map(|p| PhotoFfi {
+                id: p.id.to_string(),
+                provenance: p.provenance.clone(),
+                date: p.date.millis(),
+                retenue: retenue == Some(p.id),
+            })
+            .collect())
+    }
+
+    /// Photo retenue de chaque fiche qui en a une.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    pub fn photos_retenues(&self) -> Result<HashMap<String, String>, ErreurFfi> {
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .fiches()
+            .filter_map(|f| {
+                let photo = etat.referentiel.album(f.id())?.retenue()?;
+                Some((f.id().to_string(), photo.id.to_string()))
+            })
+            .collect())
+    }
+
+    /// Image d'une photo candidate, en JPEG ; rien si elle n'existe plus.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si un identifiant est mal formé.
+    pub fn image_photo(&self, id: String, photo: String) -> Result<Option<Vec<u8>>, ErreurFfi> {
+        let (id, photo) = (identifiant(&id, "fiche")?, identifiant(&photo, "photo")?);
+        let etat = self.verrou()?;
+        Ok(etat.referentiel.album(id).and_then(|album| {
+            let trouvee = album.candidates().iter().find(|p| p.id == photo)?;
+            Some(trouvee.octets.to_vec())
+        }))
+    }
+
+    /// Ajoute une photo candidate, en JPEG, et la retient si c'est voulu ;
+    /// rend son identifiant.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche n'existe pas ou si l'image est
+    /// refusée ; [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~photos-candidates~1]
+    pub fn ajouter_photo(
+        &self,
+        id: String,
+        octets: Vec<u8>,
+        provenance: String,
+        retenir: bool,
+    ) -> Result<String, ErreurFfi> {
+        let id = identifiant(&id, "fiche")?;
+        let mut etat = self.verrou()?;
+        let photo = etat
+            .referentiel
+            .proposer_photo(id, octets, &provenance, Horodatage::maintenant())
+            .map_err(ErreurFfi::refuse)?;
+        if retenir {
+            etat.referentiel
+                .retenir_photo(id, Some(photo))
+                .map_err(ErreurFfi::refuse)?;
+        }
+        etat.enregistrer()?;
+        Ok(photo.to_string())
+    }
+
+    /// Retient une photo candidate, ou aucune.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche ne porte pas cette photo ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~photos-candidates~1]
+    pub fn retenir_photo(&self, id: String, photo: Option<String>) -> Result<(), ErreurFfi> {
+        let photo = photo.map(|p| identifiant(&p, "photo")).transpose()?;
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .retenir_photo(identifiant(&id, "fiche")?, photo)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Oublie une photo candidate.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche ne porte pas cette photo ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    pub fn retirer_photo(&self, id: String, photo: String) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .retirer_photo(identifiant(&id, "fiche")?, identifiant(&photo, "photo")?)
+            .map_err(ErreurFfi::refuse)?;
         etat.enregistrer()
     }
 
@@ -1915,6 +2030,24 @@ mod tests {
             .collect();
 
         assert_eq!(preferes, [("signal:+33639980000".to_owned(), true, true)]);
+        Ok(())
+    }
+
+    // [utest->req~photos-candidates~1]
+    #[test]
+    fn la_photo_retenue_se_retrouve_a_la_reouverture() -> Essai {
+        let base = Base::new();
+        let jpeg = vec![0xFF, 0xD8, 0xFF, 1];
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = coeur.enregistrer_fiche(None, saisie_complete())?;
+        let photo = coeur.ajouter_photo(id.clone(), jpeg.clone(), "Galerie".to_owned(), true)?;
+        drop(coeur);
+
+        let relu = Coeur::ouvrir(base.chemin())?;
+
+        assert_eq!(relu.fiche(id.clone())?.photo, Some(photo.clone()));
+        assert_eq!(relu.photos_retenues()?.get(&id), Some(&photo));
+        assert_eq!(relu.image_photo(id, photo)?, Some(jpeg));
         Ok(())
     }
 

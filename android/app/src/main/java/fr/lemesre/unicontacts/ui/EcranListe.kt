@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -338,6 +339,27 @@ private fun IndexInitiales(lettres: List<String>, modifier: Modifier, onChoix: (
 private fun rangTouche(y: Float, hauteur: Int, nombre: Int): Int =
     (y / hauteur.coerceAtLeast(1) * nombre).toInt().coerceIn(0, nombre - 1)
 
+/** Barre de recherche : retour, saisie, effacement. */
+@Composable
+fun RowScope.ChampRecherche(recherche: String, foyer: FocusRequester, retour: () -> Unit, changer: (String) -> Unit) {
+    BoutonIcone(Icones.Retour, "Retour", Modifier.padding(start = 10.dp), onClick = retour)
+    BasicTextField(
+        recherche,
+        changer,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        modifier = Modifier.width(0.dp).weight(1f).focusRequester(foyer).semantics { contentDescription = "Rechercher" },
+        decorationBox = { champ ->
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (recherche.isEmpty()) Text("Rechercher", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                champ()
+            }
+        },
+    )
+    if (recherche.isNotEmpty()) BoutonIcone(Icones.Fermer, "Effacer la recherche") { changer("") }
+}
+
 /** Recherche par nom, numéro ou adresse, et filtre par groupes et par canal. */
 @Composable
 fun EcranRecherche(app: UnicontactsApp, filtrer: Boolean, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
@@ -352,24 +374,7 @@ fun EcranRecherche(app: UnicontactsApp, filtrer: Boolean, ouvrir: (Ecran) -> Uni
         fiches = horsInterface { if (complet.estActif()) app.coeur.fichesFiltrees(complet) else emptyList() }
     }
     Cadre(titre = "", retour = null, panneau = false, actions = {
-        BoutonIcone(Icones.Retour, "Retour", Modifier.padding(start = 10.dp), onClick = retour)
-        BasicTextField(
-            recherche,
-            { recherche = it },
-            singleLine = true,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurface),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-            modifier = Modifier.width(0.dp).weight(1f).focusRequester(foyer).semantics { contentDescription = "Rechercher" },
-            decorationBox = { champ ->
-                Box(contentAlignment = Alignment.CenterStart) {
-                    if (recherche.isEmpty()) {
-                        Text("Rechercher", fontSize = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    champ()
-                }
-            },
-        )
-        if (recherche.isNotEmpty()) BoutonIcone(Icones.Fermer, "Effacer la recherche") { recherche = "" }
+        ChampRecherche(recherche, foyer, retour) { recherche = it }
         BoutonIcone(Icones.Filtrer, "Filtrer") { choixFiltre = true }
     }) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {

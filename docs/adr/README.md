@@ -75,6 +75,7 @@ Proposé ──▶ Accepté ──▶ Déprécié
 | [ADR-0018](0018-lire-la-sim-par-le-fournisseur-historique-quand-le-contrat-la-refuse.md) | Lire la SIM par le fournisseur historique quand le contrat refuse son annuaire | Accepté |
 | [ADR-0019](0019-chiffrer-les-sauvegardes-par-un-mot-de-passe.md) | Chiffrer les sauvegardes par un mot de passe, dans un dossier choisi | Accepté |
 | [ADR-0020](0020-identifier-l-application-par-omnicontacts.md) | Identifier l'application par fr.lemesre.omnicontacts | Accepté |
+| [ADR-0021](0021-garder-les-photos-en-carres-jpeg-dans-la-base.md) | Garder les photos en carrés JPEG de 512 points dans la base | Accepté |
 
 Les décisions fondatrices du gabarit alm-forge restent consultables dans son
 dépôt d'origine.

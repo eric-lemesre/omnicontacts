@@ -4,22 +4,30 @@
 package fr.lemesre.unicontacts
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import fr.lemesre.unicontacts.coeur.Coeur
+import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.compte.Compte
+import fr.lemesre.unicontacts.photos.Cadrage
+import fr.lemesre.unicontacts.photos.Images
 import fr.lemesre.unicontacts.photos.PhotosTelephone
 import fr.lemesre.unicontacts.rappels.Rappels
 import fr.lemesre.unicontacts.rappels.ReglageRappels
 import fr.lemesre.unicontacts.sauvegarde.Sauvegardes
 import fr.lemesre.unicontacts.sauvegarde.TravailSauvegarde
 import fr.lemesre.unicontacts.sources.ConfigurationsSources
+import fr.lemesre.unicontacts.ui.Ecran
 import fr.lemesre.unicontacts.ui.ReglageAVenir
 import fr.lemesre.unicontacts.ui.ReglageBalayage
 import fr.lemesre.unicontacts.ui.ReglageNoms
+import fr.lemesre.unicontacts.ui.horsInterface
 import fr.lemesre.unicontacts.widget.Widgets
 import java.io.File
 import java.util.concurrent.locks.ReentrantLock
@@ -75,7 +83,7 @@ class UnicontactsApp : Application() {
     /** Tenu par une synchronisation ou une restauration : jamais les deux à la fois. */
     val verrouSynchro = ReentrantLock()
 
-    val photos: PhotosTelephone by lazy { PhotosTelephone(contentResolver) }
+    val photos: PhotosTelephone by lazy { PhotosTelephone(contentResolver) { coeur } }
 
     /** Dernier échec de synchronisation par source, pour l'écran des sources. */
     val echecs: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
@@ -102,6 +110,51 @@ class UnicontactsApp : Application() {
         actualiserWidgets()
     }
 
+    /** Une photo vient de changer : les portraits se relisent, puis Android et les sources la reçoivent. */
+    fun photoChangee() {
+        terminerSynchronisation()
+        Compte.synchroniser()
+    }
+
+    /** Dernière fiche ouverte, proposée d'emblée à une image reçue. */
+    var derniereFiche: String?
+        get() = affichage.getString(DERNIERE_FICHE, null)
+        set(fiche) = affichage.edit { putString(DERNIERE_FICHE, fiche) }
+
+    /** Photo en cours d'enregistrement, reconnue par son fichier de travail ; l'écran peut être recréé entre-temps. */
+    var enregistrementPhoto by mutableStateOf<Enregistrement?>(null)
+
+    /** Écran à ouvrir dès qu'une image est copiée, même si celui qui l'a demandée est recréé. */
+    var ecranPret by mutableStateOf<Ecran?>(null)
+
+    /** Copie une image, puis ouvre l'écran que [suite] donne pour son fichier. */
+    fun preparerImage(adresse: Uri, suite: (String) -> Ecran) {
+        portee.launch {
+            val fichier = horsInterface { Images.copier(this@UnicontactsApp, adresse) }
+            if (fichier == null) {
+                Toast.makeText(this@UnicontactsApp, "Cette image n'a pas pu être lue", Toast.LENGTH_LONG).show()
+            } else {
+                ecranPret = suite(fichier.path)
+            }
+        }
+    }
+
+    /** Enregistre et retient la photo cadrée dans [image], tirée du fichier de travail [fichier]. */
+    fun enregistrerPhoto(fiche: String, fichier: String, image: Bitmap, cadrage: Cadrage, provenance: String) {
+        if (enregistrementPhoto?.let { it.saisie == fichier && it.refus == null } == true) return
+        enregistrementPhoto = Enregistrement(fichier)
+        portee.launch {
+            enregistrementPhoto = try {
+                horsInterface { coeur.ajouterPhoto(fiche, Images.cadrer(image, cadrage), provenance, true) }
+                photoChangee()
+                Enregistrement(fichier, fiche = fiche)
+            } catch (erreur: ErreurFfi) {
+                Enregistrement(fichier, refus = erreur.message)
+            }
+            if (enregistrementPhoto?.refus == null) horsInterface { File(fichier).delete() }
+        }
+    }
+
     /** Les widgets suivent ce qui vient de changer. */
     fun actualiserWidgets() {
         portee.launch(Dispatchers.IO) { Widgets.actualiser(this@UnicontactsApp) }
@@ -115,5 +168,6 @@ class UnicontactsApp : Application() {
 
     private companion object {
         const val SIGNES = "signes"
+        const val DERNIERE_FICHE = "derniere_fiche"
     }
 }

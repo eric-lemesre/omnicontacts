@@ -1,6 +1,7 @@
 // Photos que le téléphone connaît déjà : Android réunit chaque contact publié
 // par unicontacts à ceux des autres comptes, et en choisit la photo. Elle se
-// lit sur l'appareil : aucune requête ne part vers un serveur.
+// lit sur l'appareil : aucune requête ne part vers un serveur. Une photo
+// retenue dans l'application passe avant.
 // [impl->req~portrait-du-telephone~1]
 package fr.lemesre.unicontacts.photos
 
@@ -12,6 +13,8 @@ import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.RawContacts
 import android.util.LruCache
 import androidx.core.net.toUri
+import fr.lemesre.unicontacts.coeur.Coeur
+import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.compte.Compte
 import java.io.IOException
 
@@ -22,7 +25,16 @@ fun reduction(largeur: Int, hauteur: Int, cote: Int): Int {
     return facteur
 }
 
-class PhotosTelephone(private val resolveur: ContentResolver) {
+/** Image d'au moins [cote] points de côté si l'original les a ; null si elle est illisible. */
+fun decoder(octets: ByteArray, cote: Int): Bitmap? {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(octets, 0, octets.size, options)
+    options.inSampleSize = reduction(options.outWidth, options.outHeight, cote)
+    options.inJustDecodeBounds = false
+    return BitmapFactory.decodeByteArray(octets, 0, octets.size, options)
+}
+
+class PhotosTelephone(private val resolveur: ContentResolver, private val ouvrirCoeur: () -> Coeur) {
     /** Photo d'un contact : la vignette, et l'image entière si elle est distincte. */
     private data class Adresses(val vignette: Uri, val entiere: Uri)
 
@@ -31,6 +43,10 @@ class PhotosTelephone(private val resolveur: ContentResolver) {
 
     @Volatile
     private var index: Index? = null
+
+    /** Photos retenues par fiche, à l'état d'une synchronisation donnée. */
+    @Volatile
+    private var retenues: Pair<Int, Map<String, String>>? = null
 
     private val images = object : LruCache<String, Bitmap>(MEMOIRE) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
@@ -49,20 +65,24 @@ class PhotosTelephone(private val resolveur: ContentResolver) {
      */
     fun lire(fiche: String, cote: Int, etat: Int): Bitmap? {
         enMemoire(fiche, cote, etat)?.let { return it }
-        val adresses = indexer(etat)[fiche] ?: return null
-        val adresse = if (cote > COTE_VIGNETTE) adresses.entiere else adresses.vignette
-        val image = decoder(adresse, cote) ?: return null
+        val image = retenue(fiche, cote, etat) ?: duTelephone(fiche, cote, etat) ?: return null
         images.put(cle(fiche, cote, etat), image)
         return image
     }
 
-    private fun decoder(adresse: Uri, cote: Int): Bitmap? = try {
-        val octets = resolveur.openInputStream(adresse)?.use { it.readBytes() } ?: return null
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(octets, 0, octets.size, options)
-        options.inSampleSize = reduction(options.outWidth, options.outHeight, cote)
-        options.inJustDecodeBounds = false
-        BitmapFactory.decodeByteArray(octets, 0, octets.size, options)
+    private fun retenue(fiche: String, cote: Int, etat: Int): Bitmap? = try {
+        val connues = retenues?.takeIf { it.first == etat }?.second
+            ?: ouvrirCoeur().photosRetenues().also { retenues = etat to it }
+        connues[fiche]?.let { ouvrirCoeur().imagePhoto(fiche, it) }?.let { decoder(it, cote) }
+    } catch (_: ErreurFfi) {
+        null
+    }
+
+    private fun duTelephone(fiche: String, cote: Int, etat: Int): Bitmap? = try {
+        indexer(etat)[fiche]?.let { adresses ->
+            val adresse = if (cote > COTE_VIGNETTE) adresses.entiere else adresses.vignette
+            resolveur.openInputStream(adresse)?.use { it.readBytes() }?.let { decoder(it, cote) }
+        }
     } catch (_: IOException) {
         // Photo retirée depuis la lecture de l'index : l'initiale demeure.
         null

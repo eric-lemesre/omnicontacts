@@ -2,6 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use base64::Engine as _;
+use base64::prelude::BASE64_STANDARD;
+
 use super::{
     Annuaire, Carte, Interpretee, Memoire, Parametre, Propriete, Version, dates, relations,
 };
@@ -404,6 +407,37 @@ impl Carte {
             .proprietes
             .retain(|p| !matches!(p.nom.as_str(), "UID" | "NOTE" | "CATEGORIES"));
         carte
+    }
+
+    /// La carte, sa photo remplacée par ce JPEG ; telle quelle sans photo.
+    // [impl->req~photo-poussee-redimensionnee~1]
+    #[must_use]
+    pub fn avec_photo(mut self, jpeg: Option<&[u8]>) -> Self {
+        let Some(jpeg) = jpeg else {
+            return self;
+        };
+        let donnees = BASE64_STANDARD.encode(jpeg);
+        let photo = match self.version {
+            Version::V3 => {
+                let parametre = |nom: &str, valeur: &str| Parametre {
+                    nom: nom.to_owned(),
+                    valeurs: vec![valeur.to_owned()],
+                };
+                Propriete::nouvelle(
+                    "PHOTO",
+                    vec![parametre("ENCODING", "b"), parametre("TYPE", "JPEG")],
+                    donnees,
+                )
+            }
+            Version::V4 => Propriete::nouvelle(
+                "PHOTO",
+                Vec::new(),
+                format!("data:image/jpeg;base64,{donnees}"),
+            ),
+        };
+        self.proprietes.retain(|p| p.nom != "PHOTO");
+        self.proprietes.push(photo);
+        self
     }
 
     fn uid_produit(uid: &str) -> Propriete {

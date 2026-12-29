@@ -35,6 +35,14 @@ class LignesContactsTest {
         classementPerso = emptyList(),
     )
 
+    // [utest->req~photo-poussee-redimensionnee~1]
+    @Test
+    fun uneAutrePhotoRetenueChangeLEmpreinte() {
+        fun empreinte(photo: String?) = LignesContacts.empreinte(LignesContacts.lignes(fiche().copy(photo = photo)))
+
+        assertEquals(3, listOf(null, "p1", "p2").map(::empreinte).distinct().size)
+    }
+
     @Test
     fun unConjointSEcritParSonNomEtLeTypeAndroidConjoint() {
         val lignes = LignesContacts.lignes(

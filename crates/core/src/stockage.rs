@@ -25,6 +25,7 @@ use crate::decisions::{
 };
 use crate::fiche::{Fiche, Lien};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
+use crate::photos::Photo;
 use crate::rappels::Rappel;
 use crate::recontacter::Cadence;
 use crate::referentiel::Referentiel;
@@ -35,10 +36,10 @@ use crate::temps::Horodatage;
 use crate::vcard::Version;
 
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 8;
+const VERSION_SCHEMA: i64 = 9;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 8] = [
+const MIGRATIONS: [(i64, &str); 9] = [
     (1, SCHEMA_1),
     (2, SCHEMA_2),
     (3, SCHEMA_3),
@@ -47,6 +48,7 @@ const MIGRATIONS: [(i64, &str); 8] = [
     (6, SCHEMA_6),
     (7, SCHEMA_7),
     (8, SCHEMA_8),
+    (9, SCHEMA_9),
 ];
 
 /// Schéma d'origine.
@@ -226,6 +228,25 @@ ALTER TABLE suivis ADD COLUMN dernier_echange INTEGER;
 ALTER TABLE suivis ADD COLUMN reporte_au INTEGER;
 ";
 
+/// Version 9 : photos candidates (lot 6). Les images sont à part : seules les
+/// nouvelles s'écrivent, quand le reste se réécrit à chaque enregistrement.
+const SCHEMA_9: &str = "
+CREATE TABLE images (
+    id     TEXT PRIMARY KEY,
+    octets BLOB NOT NULL
+) STRICT;
+CREATE TABLE photos (
+    fiche_id   TEXT    NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
+    rang       INTEGER NOT NULL,
+    image_id   TEXT    NOT NULL REFERENCES images (id),
+    provenance TEXT    NOT NULL,
+    date       INTEGER NOT NULL,
+    retenue    INTEGER NOT NULL CHECK (retenue IN (0, 1)),
+    PRIMARY KEY (fiche_id, rang)
+) STRICT;
+ALTER TABLE liens ADD COLUMN photo TEXT;
+";
+
 /// Erreur de stockage.
 #[derive(Debug, thiserror::Error)]
 pub enum ErreurStockage {
@@ -353,6 +374,7 @@ impl Stockage {
         vider(&transaction)?;
         ecrire_sources(&transaction, referentiel)?;
         ecrire_fiches(&transaction, referentiel)?;
+        ecrire_photos(&transaction, referentiel)?;
         ecrire_decisions(&transaction, referentiel)?;
         ecrire_copies(&transaction, referentiel)?;
         transaction.commit()?;
@@ -372,6 +394,7 @@ impl Stockage {
         lire_fiches(&self.connexion, &mut referentiel)?;
         lire_decisions(&self.connexion, &mut referentiel)?;
         lire_copies(&self.connexion, &mut referentiel)?;
+        lire_photos(&self.connexion, &mut referentiel)?;
         lire_corbeille(&self.connexion, &mut referentiel)?;
         Ok(referentiel)
     }
@@ -381,7 +404,8 @@ impl Stockage {
 
 fn vider(transaction: &Transaction<'_>) -> Resultat<()> {
     transaction.execute_batch(
-        "DELETE FROM suivis;
+        "DELETE FROM photos;
+         DELETE FROM suivis;
          DELETE FROM reliures_perdues;
          DELETE FROM relations_perdues;
          DELETE FROM classements;
@@ -438,8 +462,8 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
     )?;
     let mut lien = transaction.prepare_cached(
-        "INSERT INTO liens (fiche_id, source_id, uid, etag, carte, a_restaurer)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO liens (fiche_id, source_id, uid, etag, carte, a_restaurer, photo)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
     )?;
     let mut base = transaction.prepare_cached(
         "INSERT INTO bases (fiche_id, source_id, champ, rang, texte) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -489,7 +513,15 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
                 continue;
             }
             let source = l.source.to_string();
-            lien.execute(params![id, source, l.uid, l.etag, l.carte, l.a_restaurer])?;
+            lien.execute(params![
+                id,
+                source,
+                l.uid,
+                l.etag,
+                l.carte,
+                l.a_restaurer,
+                l.photo.map(|p| p.to_string())
+            ])?;
             for (champ, textes) in &l.base {
                 for (rang, texte) in textes.iter().enumerate() {
                     base.execute(params![
@@ -545,6 +577,48 @@ fn ecrire_suivis(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
             s.cadence.reporte_au
         ])?;
     }
+    Ok(())
+}
+
+fn ecrire_photos(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
+    let mut presentes = BTreeSet::new();
+    {
+        let mut requete = transaction.prepare_cached("SELECT id FROM images")?;
+        for id in requete.query_map([], |l| l.get::<_, String>(0))? {
+            presentes.insert(id?);
+        }
+    }
+    let mut image =
+        transaction.prepare_cached("INSERT INTO images (id, octets) VALUES (?1, ?2)")?;
+    let mut photo = transaction.prepare_cached(
+        "INSERT INTO photos (fiche_id, rang, image_id, provenance, date, retenue)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+    )?;
+    let jetes = referentiel
+        .corbeille
+        .iter()
+        .filter_map(|(id, jetee)| Some((id, jetee.album.as_ref()?)));
+    for (fiche, album) in referentiel.albums.iter().chain(jetes) {
+        let retenue = album.retenue().map(|p| p.id);
+        for (rang, p) in album.candidates().iter().enumerate() {
+            let id = p.id.to_string();
+            if !presentes.contains(&id) {
+                image.execute(params![id, &*p.octets])?;
+            }
+            photo.execute(params![
+                fiche.to_string(),
+                rang_sql(rang),
+                id,
+                p.provenance,
+                p.date.millis(),
+                retenue == Some(p.id)
+            ])?;
+        }
+    }
+    transaction.execute(
+        "DELETE FROM images WHERE id NOT IN (SELECT image_id FROM photos)",
+        [],
+    )?;
     Ok(())
 }
 
@@ -820,7 +894,7 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
 
     let mut liens: BTreeMap<FicheId, Vec<Lien>> = BTreeMap::new();
     let mut requete = connexion
-        .prepare("SELECT fiche_id, source_id, uid, etag, carte, a_restaurer FROM liens")?;
+        .prepare("SELECT fiche_id, source_id, uid, etag, carte, a_restaurer, photo FROM liens")?;
     let lignes = requete.query_map([], |l| {
         Ok((
             l.get::<_, String>(0)?,
@@ -829,10 +903,11 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
             l.get::<_, Option<String>>(3)?,
             l.get::<_, Option<String>>(4)?,
             l.get::<_, bool>(5)?,
+            l.get::<_, Option<String>>(6)?,
         ))
     })?;
     for ligne in lignes {
-        let (fiche, source, uid, etag, carte, a_restaurer) = ligne?;
+        let (fiche, source, uid, etag, carte, a_restaurer, photo) = ligne?;
         let (fiche, source) = (
             identifiant(&fiche, "liens.fiche_id")?,
             identifiant(&source, "liens.source_id")?,
@@ -841,6 +916,7 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
         lien.etag = etag;
         lien.carte = carte;
         lien.a_restaurer = a_restaurer;
+        lien.photo = photo.map(|p| identifiant(&p, "liens.photo")).transpose()?;
         lien.base = bases.remove(&(fiche, source)).unwrap_or_default();
         lien.memoire = memoires.remove(&(fiche, source)).unwrap_or_default();
         liens.entry(fiche).or_default().push(lien);
@@ -878,6 +954,38 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
     }
     lire_suivis(connexion, referentiel)?;
     lire_canaux(connexion, referentiel)
+}
+
+fn lire_photos(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
+    let mut requete = connexion.prepare(
+        "SELECT fiche_id, image_id, octets, provenance, date, retenue
+         FROM photos JOIN images ON images.id = image_id ORDER BY fiche_id, rang",
+    )?;
+    let lignes = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, String>(1)?,
+            l.get::<_, Vec<u8>>(2)?,
+            l.get::<_, String>(3)?,
+            l.get::<_, i64>(4)?,
+            l.get::<_, bool>(5)?,
+        ))
+    })?;
+    for ligne in lignes {
+        let (fiche, id, octets, provenance, date, retenue) = ligne?;
+        let photo = Photo {
+            id: identifiant(&id, "photos.image_id")?,
+            octets: octets.into(),
+            provenance,
+            date: Horodatage::depuis_millis(date),
+        };
+        referentiel
+            .albums
+            .entry(identifiant(&fiche, "photos.fiche_id")?)
+            .or_default()
+            .ranger(photo, retenue);
+    }
+    Ok(())
 }
 
 fn lire_suivis(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
@@ -1068,6 +1176,7 @@ fn lire_corbeille(connexion: &Connection, referentiel: &mut Referentiel) -> Resu
                 fiche,
                 canaux: referentiel.canaux.remove(&id),
                 suivi: referentiel.suivis.remove(&id),
+                album: referentiel.albums.remove(&id),
                 moi,
                 entrantes: Vec::new(),
                 reliures: Vec::new(),

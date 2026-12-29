@@ -667,3 +667,19 @@ d'ouvrir l'application.
 
 Covers:
 - req~widgets~1
+
+## Une photo s'ajoute à la main
+
+`mtest~photo-ajoutee-a-la-main~1`
+
+**Geste** — sur une fiche fictive, toucher le portrait ; ajouter une photo de la
+galerie, puis une prise de vue, en les cadrant ; revenir à la première ; depuis
+une autre application, partager une image vers OmniContacts et choisir la même
+fiche ; retenir enfin « Celle du téléphone ».
+
+**Critère** — le portrait suit chaque choix, dans l'application et dans celle du
+téléphone ; les photos écartées restent proposées ; une photo prise de côté est
+droite.
+
+Covers:
+- req~photo-manuelle~2

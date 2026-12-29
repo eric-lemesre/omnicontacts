@@ -63,6 +63,11 @@ identifiant!(
     DecisionId
 );
 
+identifiant!(
+    /// Identifiant d'une photo candidate.
+    PhotoId
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;

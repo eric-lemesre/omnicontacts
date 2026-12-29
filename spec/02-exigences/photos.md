@@ -1,8 +1,8 @@
 # Exigences — domaine photos
 
-**Statut : PROPOSITION** — rédigé le 2026-11-14 depuis la spécification v0.1
-(§ 2 et 9) ; passe ACTIVE à l'ouverture de son lot, par une décision du registre. Les
-conditions d'accès de chaque fournisseur sont à vérifier à l'implémentation.
+**Statut : ACTIVE** — domaine acté le 2026-12-29 (D-2026-12-28) au lot 6, en
+commençant par les photos ajoutées à la main. Les exigences des fournisseurs
+restent proposées : leurs conditions d'accès sont à vérifier avant.
 
 ## Fournisseurs désactivés par défaut
 
@@ -83,17 +83,18 @@ Needs: impl, mtest
 ## Photos candidates, une seule retenue
 
 `req~photos-candidates~1`
-Status: proposed
-
-**Statut : proposée**
+**Statut : approuvée**
 
 Le système DOIT conserver pour une fiche plusieurs photos candidates, chacune
-avec sa provenance et sa date, dont une seule est retenue.
+avec sa provenance et sa date, dont une au plus est retenue. Sans photo
+retenue, le portrait reste celui du téléphone.
 
 Critères d'acceptation :
 
 - Étant donné deux candidates, quand la seconde est retenue, alors la
   première reste candidate et n'est plus retenue.
+- Étant donné une fiche supprimée puis restaurée, alors ses photos reviennent
+  avec elle.
 
 Covers:
 
@@ -104,13 +105,18 @@ Needs: impl, utest
 ## Photo retenue poussée redimensionnée
 
 `req~photo-poussee-redimensionnee~1`
-Status: proposed
-
-**Statut : proposée**
+**Statut : approuvée**
 
 Quand une photo est retenue, le système DOIT l'écrire vers les sources en
-écriture et vers Android, redimensionnée à la taille que chaque cible
-accepte.
+écriture et vers Android, en un carré d'au plus 512 points de côté, que toutes
+acceptent (ADR-0021).
+
+Critères d'acceptation :
+
+- Étant donné une copie qui portait une autre photo, quand la source se
+  synchronise, alors la photo retenue la remplace, une seule fois.
+- Étant donné qu'aucune photo n'est plus retenue, alors la source garde la
+  dernière reçue.
 
 Covers:
 
@@ -120,21 +126,20 @@ Needs: impl, utest
 
 ## Photo ajoutée à la main
 
-`req~photo-manuelle~1`
-Status: proposed
-
-**Statut : proposée**
+`req~photo-manuelle~2`
+**Statut : approuvée**
 
 Le système DOIT permettre d'ajouter une photo candidate par prise de vue, par
 choix dans la galerie ou par partage d'une image vers l'application, et de la
-recadrer.
+recadrer. Une image partagée DOIT proposer d'emblée le contact que nomme le
+texte qui l'accompagne, à défaut le dernier ouvert ; l'utilisateur choisit.
 
 Rationale:
 Seul recours pour les services fermés (Facebook, Instagram, LinkedIn, X,
-WhatsApp, Signal) (§ 9.1).
+WhatsApp, Signal) (§ 9.1), sans aucune collecte automatisée (D-2026-11-14).
 
 Covers:
 
 - feat~photos-maitrisees~1
 
-Needs: impl, mtest
+Needs: impl, utest, mtest

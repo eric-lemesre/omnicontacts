@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::champ::{Champ, Provenance, Valeur, libelle_personnalise};
-use crate::identifiants::{FicheId, SourceId};
+use crate::identifiants::{FicheId, PhotoId, SourceId};
 use crate::normalisation::cle;
 use crate::temps::Horodatage;
 
@@ -38,6 +38,8 @@ pub struct Lien {
     /// Mémoire des relations de la copie : chaque écriture de relation lue
     /// ou écrite dans la source, et la relation qu'elle désigne (ADR-0011).
     pub memoire: BTreeMap<String, String>,
+    /// Dernière photo retenue écrite vers la source.
+    pub photo: Option<PhotoId>,
     /// Vrai si la fiche doit être réécrite sur la source à la prochaine
     /// synchronisation, après une suppression que l'utilisateur a choisi de
     /// défaire.
@@ -55,6 +57,7 @@ impl Lien {
             base: BTreeMap::new(),
             carte: None,
             memoire: BTreeMap::new(),
+            photo: None,
             a_restaurer: false,
         }
     }
@@ -297,6 +300,11 @@ impl Fiche {
     /// Lien modifiable de la fiche vers une source, s'il existe.
     pub fn lien_mut(&mut self, source: SourceId) -> Option<&mut Lien> {
         self.liens.get_mut(&source)
+    }
+
+    /// Liens de la fiche, modifiables.
+    pub(crate) fn liens_mut(&mut self) -> impl Iterator<Item = &mut Lien> {
+        self.liens.values_mut()
     }
 
     /// Liens de la fiche vers ses sources.

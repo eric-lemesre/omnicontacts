@@ -20,6 +20,7 @@ pub mod identifiants;
 pub mod import;
 pub mod noms;
 pub mod normalisation;
+pub mod photos;
 pub mod rappels;
 pub mod recontacter;
 pub mod referentiel;
@@ -35,7 +36,7 @@ pub mod vcard;
 
 pub use champ::{Champ, Origine, Provenance, Valeur};
 pub use fiche::{ErreurFiche, Fiche, Lien};
-pub use identifiants::{DecisionId, FicheId, IdentifiantInvalide, SourceId};
+pub use identifiants::{DecisionId, FicheId, IdentifiantInvalide, PhotoId, SourceId};
 pub use temps::Horodatage;
 
 /// Version de la spécification réalisée.
