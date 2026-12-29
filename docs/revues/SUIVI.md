@@ -54,6 +54,7 @@
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 6 | `synchronisation.rs` : l'échec d'une écriture n'était pas annulé sur une fiche supprimée entre-temps | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 7 | `groupes.rs` : un groupe renommé ou supprimé réapparaissait avec une fiche restaurée | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 8 | `lib.rs` du pont : les fiches échues ne s'effaçaient qu'à l'ouverture de la corbeille, et restaient dans les sauvegardes | Corrigé |
+| soldé | basse | [2026-12-29-favoris.md](2026-12-29-favoris.md) | 1 | `lib.rs`, `favoris` : tri par points de code, « Zoé » avant « Élise » | Corrigé |
 | soldé | basse | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 4 | `docs/verification-manuelle/android.md` attendait encore un compte « unicontacts » | Corrigé |
 | soldé | basse | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 8 | Une sauvegarde pendant une restauration pouvait réunir la nouvelle base et les anciens réglages | Corrigé |
 | soldé | basse | [2026-12-29-sauvegarde.md](2026-12-29-sauvegarde.md) | 9 | Un fichier choisi démesuré, ou une mémoire insuffisante, arrêtait l'application | Corrigé |
