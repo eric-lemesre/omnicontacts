@@ -318,3 +318,33 @@ Covers:
 - feat~integration-android~1
 
 Needs: impl, utest, mtest
+
+## Ordre du prénom et du nom
+
+`req~ordre-des-noms~1`
+
+**Statut : approuvée**
+
+Le système DOIT permettre de choisir l'ordre d'affichage des noms (« Prénom
+Nom » ou « Nom Prénom ») et, indépendamment, de trier la liste par prénom ou
+par nom.
+
+Rationale:
+D-2026-12-16. Le réglage ne vaut que pour les écrans de l'application : ni les
+fiches, ni les carnets, ni les contacts publiés dans Android ne changent.
+
+Critères d'acceptation :
+
+- Étant donné l'affichage « Prénom Nom » et le tri par nom, quand la liste
+  s'affiche, alors « Camille Exemple » se range sous la lettre E.
+- Étant donné une source qui écrit « EXEMPLE Camille » et sépare le nom du
+  prénom, quand l'affichage est « Prénom Nom », alors la fiche se lit
+  « Camille EXEMPLE ».
+- Étant donné un surnom, une raison sociale ou un nom dont la source ne sépare
+  pas le prénom, quand l'ordre change, alors ce nom reste tel quel.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest

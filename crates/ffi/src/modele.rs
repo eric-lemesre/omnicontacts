@@ -6,6 +6,7 @@ use unicontacts_carddav::Bilan;
 use unicontacts_core::decisions::{
     Action, Choix, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut,
 };
+use unicontacts_core::noms::{OrdreNom, dans_l_ordre};
 use unicontacts_core::referentiel::Referentiel;
 use unicontacts_core::reglages::{
     Autorite, Conflits, Direction, Reglages, Source, Sources, Suppressions,
@@ -308,6 +309,8 @@ pub struct ResumeFicheFfi {
     pub id: String,
     /// Nom à afficher.
     pub nom: String,
+    /// Nom dans l'ordre du tri, sous l'initiale duquel la fiche se range.
+    pub cle_tri: String,
     /// Premier téléphone.
     pub telephone: Option<String>,
     /// Premier e-mail.
@@ -639,11 +642,39 @@ pub(crate) fn bilan(bilan: &Bilan) -> BilanFfi {
     }
 }
 
+/// Ordre d'un nom de personne.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum OrdreNomFfi {
+    /// Prénom, puis nom de famille.
+    PrenomNom,
+    /// Nom de famille, puis prénom.
+    NomPrenom,
+}
+
+impl From<OrdreNomFfi> for OrdreNom {
+    fn from(ordre: OrdreNomFfi) -> Self {
+        match ordre {
+            OrdreNomFfi::PrenomNom => Self::PrenomNom,
+            OrdreNomFfi::NomPrenom => Self::NomPrenom,
+        }
+    }
+}
+
+/// Ordre des noms à l'écran et ordre du tri, indépendants ; sans réglage, le
+/// nom tel que la fiche le porte.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct ReglageNoms {
+    pub(crate) affichage: Option<OrdreNom>,
+    pub(crate) tri: Option<OrdreNom>,
+}
+
 /// Nom à afficher : nom affiché, sinon prénom et nom, sinon organisation,
 /// sinon premier e-mail ou téléphone.
-pub(crate) fn nom(fiche: &Fiche) -> String {
+pub(crate) fn nom(fiche: &Fiche, ordre: Option<OrdreNom>) -> String {
     let premier = |champ: Champ| fiche.valeurs(champ).first().map(|v| v.texte.clone());
-    premier(Champ::NomAffiche)
+    ordre
+        .and_then(|ordre| dans_l_ordre(fiche, ordre))
+        .or_else(|| premier(Champ::NomAffiche))
         .or_else(|| {
             premier(Champ::NomStructure).map(|n| {
                 let parties: Vec<&str> = n.split(';').collect();
@@ -680,21 +711,26 @@ fn valeur(valeur: &Valeur, sources: &Sources) -> ValeurFfi {
     }
 }
 
-pub(crate) fn resume(fiche: &Fiche) -> ResumeFicheFfi {
+pub(crate) fn resume(fiche: &Fiche, noms: ReglageNoms) -> ResumeFicheFfi {
     let premier = |champ: Champ| fiche.valeurs(champ).first().map(|v| v.texte.clone());
     ResumeFicheFfi {
         id: fiche.id().to_string(),
-        nom: nom(fiche),
+        nom: nom(fiche, noms.affichage),
+        cle_tri: nom(fiche, noms.tri),
         telephone: premier(Champ::Telephone),
         email: premier(Champ::Email),
     }
 }
 
-pub(crate) fn fiche(fiche: &Fiche, referentiel: &Referentiel) -> FicheFfi {
+pub(crate) fn fiche(
+    fiche: &Fiche,
+    referentiel: &Referentiel,
+    affichage: Option<OrdreNom>,
+) -> FicheFfi {
     let sources = referentiel.sources();
     FicheFfi {
         id: fiche.id().to_string(),
-        nom: nom(fiche),
+        nom: nom(fiche, affichage),
         champs: fiche
             .champs()
             .filter(|(champ, _)| !matches!(champ, Champ::Relation | Champ::Groupes | Champ::Dates))
@@ -711,7 +747,7 @@ pub(crate) fn fiche(fiche: &Fiche, referentiel: &Referentiel) -> FicheFfi {
         relations: referentiel
             .relations(fiche.id())
             .iter()
-            .map(|r| relation(r, referentiel))
+            .map(|r| relation(r, referentiel, affichage))
             .collect(),
         // [impl->req~relations-sans-fiche~1]
         relations_sans_fiche: referentiel
@@ -781,23 +817,27 @@ fn libelle_relation(type_relation: &TypeRelation) -> String {
 
 /// Relation traduite, avec le nom de la fiche liée.
 // [impl->req~synchronisation-relations~1]
-pub(crate) fn relation(relation: &Relation, referentiel: &Referentiel) -> RelationFfi {
+pub(crate) fn relation(
+    relation: &Relation,
+    referentiel: &Referentiel,
+    affichage: Option<OrdreNom>,
+) -> RelationFfi {
     RelationFfi {
         code: relation.type_relation.jeton().to_owned(),
         libelle: libelle_relation(&relation.type_relation),
         fiche_id: relation.fiche.to_string(),
         nom: referentiel
             .fiche(relation.fiche)
-            .map_or_else(|| "(fiche disparue)".to_owned(), nom),
+            .map_or_else(|| "(fiche disparue)".to_owned(), |f| nom(f, affichage)),
     }
 }
 
 /// Texte lisible d'une valeur de relation : « Parent : Basile ».
-fn relation_lisible(texte: &str, referentiel: &Referentiel) -> String {
+fn relation_lisible(texte: &str, referentiel: &Referentiel, affichage: Option<OrdreNom>) -> String {
     Relation::depuis_texte(texte).map_or_else(
         || texte.to_owned(),
         |r| {
-            let lue = relation(&r, referentiel);
+            let lue = relation(&r, referentiel, affichage);
             format!("{} : {}", lue.libelle, lue.nom)
         },
     )
@@ -867,7 +907,11 @@ fn choix(choix: Choix) -> ChoixFfi {
 /// viennent de la fiche, avec leur provenance ; celles de la source portent
 /// le nom de la source et la date de la décision, qui est celle de leur
 /// réception.
-pub(crate) fn decision(decision: &Decision, referentiel: &Referentiel) -> DecisionFfi {
+pub(crate) fn decision(
+    decision: &Decision,
+    referentiel: &Referentiel,
+    affichage: Option<OrdreNom>,
+) -> DecisionFfi {
     let sources = referentiel.sources();
     let source_nom = sources
         .source(decision.source)
@@ -879,7 +923,7 @@ pub(crate) fn decision(decision: &Decision, referentiel: &Referentiel) -> Decisi
     };
     let relations = champ_divergent == Some(Champ::Relation);
     let lisible = |texte: &str| match champ_divergent {
-        Some(Champ::Relation) => relation_lisible(texte, referentiel),
+        Some(Champ::Relation) => relation_lisible(texte, referentiel, affichage),
         Some(Champ::Dates) => date_lisible(texte),
         _ => texte.to_owned(),
     };
@@ -901,7 +945,10 @@ pub(crate) fn decision(decision: &Decision, referentiel: &Referentiel) -> Decisi
         Nature::Suppression => NatureFfi::Suppression,
         Nature::DoublonProbable { autre } => NatureFfi::DoublonProbable {
             autre_fiche: autre.to_string(),
-            autre_nom: referentiel.fiche(autre).map(nom).unwrap_or_default(),
+            autre_nom: referentiel
+                .fiche(autre)
+                .map(|f| nom(f, affichage))
+                .unwrap_or_default(),
         },
         Nature::NouvellePhoto => NatureFfi::NouvellePhoto,
     };
@@ -920,7 +967,7 @@ pub(crate) fn decision(decision: &Decision, referentiel: &Referentiel) -> Decisi
         id: decision.id.to_string(),
         nature,
         fiche_id: decision.fiche.to_string(),
-        fiche_nom: fiche.map(nom).unwrap_or_default(),
+        fiche_nom: fiche.map(|f| nom(f, affichage)).unwrap_or_default(),
         source_nom: source_nom.clone(),
         creee_le_millis: decision.creee_le.millis(),
         statut: match decision.statut {

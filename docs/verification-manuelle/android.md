@@ -455,3 +455,18 @@ lui.
 
 Covers:
 - req~adresse-sur-une-carte~1
+
+## L'ordre des noms se règle
+
+`mtest~ordre-des-noms-sur-l-appareil~1`
+
+**Geste** — « Plus d'options », « Affichage des noms » : choisir « Nom
+Prénom » et trier par prénom, revenir à la liste ; inverser les deux ; fermer
+et rouvrir l'application.
+
+**Critère** — l'affichage et le rangement suivent chacun leur réglage ; le
+réglage survit à la fermeture ; l'application Contacts du téléphone n'en est
+pas changée.
+
+Covers:
+- req~ordre-des-noms~1

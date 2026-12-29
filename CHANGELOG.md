@@ -7,6 +7,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Un numéro ou une adresse électronique ne figure qu'une fois par fiche, et
+  l'ordre des noms se règle séparément pour l'affichage et le tri
+  (D-2026-12-16).
 - Adresse d'une fiche ouverte sur une carte ou en itinéraire, dans l'application
   de cartes du téléphone (D-2026-12-15).
 - Partage d'un contact en vCard ou en texte, sans note, groupes ni relations, et

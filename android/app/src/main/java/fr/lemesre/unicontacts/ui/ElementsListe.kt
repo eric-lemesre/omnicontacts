@@ -35,14 +35,14 @@ fun initiale(nom: String): String {
     return if (lettre != null && lettre in 'A'..'Z') lettre.toString() else RUBRIQUE_AUTRES
 }
 
-/** Contacts rangés par initiale, dans l'ordre alphabétique français, « # » en dernier. */
+/** Contacts rangés par initiale du nom de tri, qui peut différer du nom affiché, dans l'ordre alphabétique français, « # » en dernier. */
 fun parInitiale(fiches: List<ResumeFicheFfi>): List<Pair<String, List<ResumeFicheFfi>>> {
     val ordre = Collator.getInstance(Locale.FRENCH)
     return fiches
-        .groupBy { initiale(it.nom) }
+        .groupBy { initiale(it.cleTri) }
         .toList()
         .sortedWith(compareBy({ it.first == RUBRIQUE_AUTRES }, { it.first }))
-        .map { (lettre, rangees) -> lettre to rangees.sortedWith { a, b -> ordre.compare(a.nom, b.nom) } }
+        .map { (lettre, rangees) -> lettre to rangees.sortedWith { a, b -> ordre.compare(a.cleTri, b.cleTri) } }
 }
 
 private fun bloc(titre: String, fiches: List<ResumeFicheFfi>): List<ElementListe> =

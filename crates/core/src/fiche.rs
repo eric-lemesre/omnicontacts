@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::champ::{Champ, Provenance, Valeur};
 use crate::identifiants::{FicheId, SourceId};
+use crate::normalisation::cle;
 use crate::temps::Horodatage;
 
 /// Erreur de modification d'une fiche.
@@ -77,6 +78,29 @@ pub struct Fiche {
     liens: BTreeMap<SourceId, Lien>,
 }
 
+/// Valeurs d'un champ, un numéro ou une adresse électronique n'y figurant
+/// qu'une fois : `06…` et `+336…` sont le même numéro.
+///
+/// L'écriture gardée est la plus complète — avec un type, puis au format
+/// international —, à défaut la première ; elle prend la place de celle-ci.
+// [impl->req~numero-unique-par-fiche~1]
+pub(crate) fn sans_doublon(champ: Champ, valeurs: Vec<Valeur>) -> Vec<Valeur> {
+    if !matches!(champ, Champ::Telephone | Champ::Email) || valeurs.len() < 2 {
+        return valeurs;
+    }
+    let completude = |v: &Valeur| (!v.types.is_empty(), v.texte.trim_start().starts_with('+'));
+    let mut uniques: Vec<(String, Valeur)> = Vec::with_capacity(valeurs.len());
+    for valeur in valeurs {
+        let cle_valeur = cle(champ, &valeur.texte);
+        match uniques.iter_mut().find(|(connue, _)| *connue == cle_valeur) {
+            Some((_, gardee)) if completude(&valeur) > completude(gardee) => *gardee = valeur,
+            Some(_) => {}
+            None => uniques.push((cle_valeur, valeur)),
+        }
+    }
+    uniques.into_iter().map(|(_, valeur)| valeur).collect()
+}
+
 impl Fiche {
     /// Nouvelle fiche vide, d'identifiant neuf.
     // [impl->req~fiche-maitre-identifiant-stable~1]
@@ -94,7 +118,11 @@ impl Fiche {
     ) -> Self {
         Self {
             id,
-            valeurs,
+            // Une base antérieure peut porter des doublons.
+            valeurs: valeurs
+                .into_iter()
+                .map(|(champ, valeurs)| (champ, sans_doublon(champ, valeurs)))
+                .collect(),
             liens: liens.into_iter().map(|l| (l.source, l)).collect(),
         }
     }
@@ -143,7 +171,7 @@ impl Fiche {
         if valeurs.is_empty() {
             self.valeurs.remove(&champ);
         } else {
-            self.valeurs.insert(champ, valeurs);
+            self.valeurs.insert(champ, sans_doublon(champ, valeurs));
         }
         Ok(())
     }
@@ -154,7 +182,7 @@ impl Fiche {
         if valeurs.is_empty() {
             self.valeurs.remove(&champ);
         } else {
-            self.valeurs.insert(champ, valeurs);
+            self.valeurs.insert(champ, sans_doublon(champ, valeurs));
         }
     }
 

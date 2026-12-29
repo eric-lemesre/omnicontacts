@@ -12,6 +12,7 @@ import fr.lemesre.unicontacts.coeur.Coeur
 import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.photos.PhotosTelephone
 import fr.lemesre.unicontacts.sources.ConfigurationsSources
+import fr.lemesre.unicontacts.ui.ReglageNoms
 import java.io.File
 import kotlinx.coroutines.MainScope
 
@@ -19,7 +20,19 @@ import kotlinx.coroutines.MainScope
 data class Enregistrement(val saisie: String, val fiche: String? = null, val refus: String? = null)
 
 class UnicontactsApp : Application() {
-    val coeur: Coeur by lazy { Coeur.ouvrir(File(filesDir, "referentiel.sqlite").path) }
+    private val affichage by lazy { getSharedPreferences("affichage", MODE_PRIVATE) }
+
+    /** Ordre des noms, à l'écran et pour le tri. */
+    val noms: ReglageNoms get() = ReglageNoms.lire(affichage)
+
+    fun reglerNoms(voulu: ReglageNoms) {
+        voulu.enregistrer(affichage)
+        coeur.reglerNoms(voulu.affichage, voulu.tri)
+    }
+
+    val coeur: Coeur by lazy {
+        Coeur.ouvrir(File(filesDir, "referentiel.sqlite").path).also { it.reglerNoms(noms.affichage, noms.tri) }
+    }
     val configurations: ConfigurationsSources by lazy { ConfigurationsSources(this) }
 
     val photos: PhotosTelephone by lazy { PhotosTelephone(contentResolver) }
