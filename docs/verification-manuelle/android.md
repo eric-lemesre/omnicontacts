@@ -726,7 +726,7 @@ Covers:
 « Sonnerie », en choisir une ; modifier la fiche, synchroniser ; appeler depuis
 le second téléphone. Recommencer avec le silence, puis la sonnerie d'origine.
 
-**Critère** — le choix fait est celui que le menu montre en revenant ; le
+**Critère** — le choix de sonnerie, rouvert, montre celui qui a été fait ; le
 téléphone le joue à l'appel, se tait avec le silence, et reprend sa sonnerie
 d'origine à la fin.
 

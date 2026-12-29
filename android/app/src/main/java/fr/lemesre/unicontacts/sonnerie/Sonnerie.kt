@@ -20,6 +20,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import fr.lemesre.unicontacts.UnicontactsApp
@@ -86,6 +87,8 @@ fun choixSonnerie(app: UnicontactsApp, fiche: String): () -> Unit {
     val lanceur = rememberLauncherForActivityResult(StartActivityForResult()) { retour ->
         val donnees = retour.data
         if (retour.resultCode != Activity.RESULT_OK || donnees == null) return@rememberLauncherForActivityResult
+        // Absent, il ne vaut pas silence.
+        if (!donnees.hasExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)) return@rememberLauncherForActivityResult
         val choisie = IntentCompat.getParcelableExtra(donnees, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
         app.portee.launch {
             dire(
@@ -99,8 +102,10 @@ fun choixSonnerie(app: UnicontactsApp, fiche: String): () -> Unit {
             )
         }
     }
+    // Annulée avec l'écran : un lanceur disparu ne peut plus rien ouvrir.
+    val ouverture = rememberCoroutineScope()
     return {
-        app.portee.launch {
+        ouverture.launch {
             try {
                 val intention = horsInterface { choix(app.contentResolver, fiche) }
                 if (intention == null) dire(ABSENTE) else lanceur.launch(intention)

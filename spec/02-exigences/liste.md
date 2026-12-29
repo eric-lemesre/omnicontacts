@@ -160,9 +160,10 @@ silence, ou celle d'origine.
 
 Rationale:
 D-2026-12-31. Android garde ce choix avec le contact et le joue de lui-même. Il
-n'offre pas de réglage de la vibration par contact aux applications. Limite
-constatée sur Android 16 : il oublie la sonnerie quand il réunit le contact à
-celui d'un autre compte ; elle est alors à choisir de nouveau.
+n'offre pas de réglage de la vibration par contact aux applications. Limites
+admises : la sonnerie vaut pour toutes les fiches qu'Android réunit en un
+contact ; il l'oublie quand il en réunit de nouvelles (constaté sur Android 16) ;
+elle se perd avec la fiche supprimée, même restaurée, et avec l'application.
 
 Critères d'acceptation :
 
