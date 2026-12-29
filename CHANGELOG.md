@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.16.0] - 2026-12-29
+
 ### Modifié
 
 - **Rupture** : l'application prend l'identifiant `fr.lemesre.omnicontacts` et
