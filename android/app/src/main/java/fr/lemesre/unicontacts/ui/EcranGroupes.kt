@@ -32,6 +32,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +47,14 @@ import fr.lemesre.unicontacts.compte.Compte
 import kotlinx.coroutines.launch
 
 /** Filtre vide : toutes les fiches. */
+/** Garde un filtre à la rotation, et pendant la visite d'une fiche. */
+val FILTRE_GARDE = listSaver<FiltreFfi, Any?>(
+    save = { listOf(ArrayList(it.groupes), it.intersection, it.sousGroupes, it.recherche, it.canal) },
+    restore = { (groupes, intersection, sousGroupes, recherche, canal) ->
+        FiltreFfi((groupes as List<*>).map { it as String }, intersection as Boolean, sousGroupes as Boolean, recherche as String, canal as String?)
+    },
+)
+
 val FILTRE_VIDE = FiltreFfi(groupes = emptyList(), intersection = false, sousGroupes = true, recherche = "", canal = null)
 
 /** Vrai si le filtre restreint la liste. */
@@ -205,16 +215,19 @@ fun SectionGroupes(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -
 }
 
 @Composable
-private fun DialogueChoixGroupes(
+fun DialogueChoixGroupes(
     app: UnicontactsApp,
     actuels: List<String>,
     onAnnuler: () -> Unit,
     onConfirmer: (List<String>) -> Unit,
 ) {
     var groupes by remember { mutableStateOf(emptyList<String>()) }
-    val retenus = remember { mutableStateListOf<String>().apply { addAll(actuels) } }
-    var nouveau by remember { mutableStateOf("") }
+    var retenus by rememberSaveable { mutableStateOf(actuels) }
+    var nouveau by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { groupes = horsInterface { app.coeur.groupes() } }
+
+    /** Groupes retenus, avec celui qui est écrit sans avoir été ajouté. */
+    fun avecSaisi(): List<String> = (retenus + nouveau.trim()).filter { it.isNotEmpty() }.distinct()
     AlertDialog(
         onDismissRequest = onAnnuler,
         title = { Text("Groupes de la fiche") },
@@ -222,7 +235,7 @@ private fun DialogueChoixGroupes(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 (groupes + retenus.filter { it !in groupes }).forEach { chemin ->
                     LigneCase(chemin, chemin in retenus) { coche ->
-                        if (coche) retenus += chemin else retenus -= chemin
+                        retenus = if (coche) retenus + chemin else retenus - chemin
                     }
                 }
                 OutlinedTextField(
@@ -232,12 +245,12 @@ private fun DialogueChoixGroupes(
                     singleLine = true,
                 )
                 TextButton(onClick = {
-                    if (nouveau.isNotBlank()) retenus += nouveau.trim()
+                    retenus = avecSaisi()
                     nouveau = ""
                 }) { Text("Ajouter") }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirmer(retenus.toList()) }) { Text("Enregistrer") } },
+        confirmButton = { TextButton(onClick = { onConfirmer(avecSaisi()) }) { Text("Enregistrer") } },
         dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
     )
 }

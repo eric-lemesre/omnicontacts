@@ -129,6 +129,24 @@ ouvre sa fiche ; rien n'est coupé ni illisible.
 Covers:
 - req~presentation-des-contacts~1
 
+## L'écran de modification enregistre tout d'un coup
+
+`mtest~edition-par-blocs-sur-l-appareil~1`
+
+**Geste** — ouvrir « Nouveau contact », saisir un nom, deux numéros de types
+différents, une adresse, un groupe et une date sans année ; enregistrer.
+Rouvrir « Modifier », changer le type d'un numéro pour un type personnalisé,
+retirer l'autre par « − », toucher la date, passer du 31 janvier à février,
+taper une année au clavier, valider, enregistrer.
+
+**Critère** — la fiche porte tout ce qui a été saisi ; la roulette des jours
+s'arrête au dernier de février, et l'année tapée est retenue ;
+la seconde saisie ne change que les numéros et la date, et le libellé
+personnalisé se lit sur la fiche.
+
+Covers:
+- req~edition-par-blocs~1
+
 ## Les portraits montrent la photo du téléphone
 
 `mtest~portrait-du-telephone-sur-l-appareil~1`

@@ -5,6 +5,27 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.9.0] - 2026-12-29
+
+### Ajouté
+
+- Écran de modification par blocs : type de chaque valeur, « − » et « Ajouter »,
+  adresse en parties, groupes, dates et relations, le tout enregistré d'un
+  coup ; le type d'une valeur se synchronise (D-2026-12-10).
+- Dates et relations modifiables sur place ; types personnalisés des numéros,
+  e-mails et adresses, synchronisés (D-2026-12-11).
+
+### Corrigé
+
+- Une date se choisit par des roulettes (jour, mois, année facultative) au lieu
+  de se taper, et son type se change au-dessus d'elle (D-2026-12-13).
+- Suites de la revue de la PR 16 (`docs/revues/`) : le mot de passe ne part
+  plus vers un carnet annoncé sur un autre domaine ; un type du serveur n'est
+  plus effacé par une valeur sans type ; une saisie n'écrase plus ce qu'une
+  synchronisation a apporté entre-temps ; le nom affiché suit le nom détaillé ;
+  une relation déliée reste sur sa source ; une SIM illisible sur deux
+  n'efface plus ses contacts.
+
 ## [0.8.0] - 2026-12-29
 
 ### Ajouté

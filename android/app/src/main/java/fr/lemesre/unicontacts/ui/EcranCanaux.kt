@@ -103,12 +103,12 @@ fun SectionCanaux(app: UnicontactsApp, fiche: FicheFfi, detectes: List<CanalFfi>
     Bloc {
         DetectionCanaux.parCoordonnee(fiche.canaux + detectes).forEachIndexed { rang, canaux ->
             if (rang > 0) Filet()
-            LigneCoordonnee(canaux, onOuvrir = ::ouvrir) { details = canaux }
+            LigneCoordonnee(canaux, typeDe(fiche, canaux), onOuvrir = ::ouvrir) { details = canaux }
         }
         message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
         FlowRow(Modifier.padding(horizontal = 12.dp)) {
             TextButton(onClick = { ajout = true }) { Text("Ajouter une messagerie") }
-            TextButton(onClick = { classement = true }, enabled = fiche.canaux.isNotEmpty()) { Text("Préférences") }
+            TextButton(onClick = { classement = true }, enabled = fiche.canaux.isNotEmpty()) { Text("Moyens préférés") }
         }
     }
 
@@ -225,6 +225,21 @@ fun BoutonCanal(canal: CanalFfi, taille: Dp, onClick: () -> Unit) {
     }
 }
 
+/** Type sous lequel la fiche range un numéro ou un e-mail : « Mobile », « E-mail pro. »… ; null s'il n'en dit rien. */
+private fun typeDe(fiche: FicheFfi, canaux: List<CanalFfi>): String? {
+    val identifiants = canaux.map { it.identifiant }
+    for (champ in listOf(ChampFfi.TELEPHONE, ChampFfi.EMAIL)) {
+        val valeur = fiche.champs.filter { it.champ == champ }.flatMap { it.valeurs }.firstOrNull { it.texte in identifiants } ?: continue
+        val nom = nomDuType(champ, valeur.types)?.takeIf { it != "Autre" } ?: return null
+        return when {
+            champ != ChampFfi.EMAIL -> nom
+            libellePersonnalise(valeur.types) != null -> "E-mail — $nom"
+            else -> "E-mail ${nom.lowercase()}"
+        }
+    }
+    return null
+}
+
 /** Nature d'une coordonnée : « Téléphone » pour un numéro, dont les messageries se voient à leur icône. */
 private fun nature(canaux: List<CanalFfi>): String =
     if (canaux.any { it.code == "appel" }) "Téléphone" else canaux.map { it.libelle }.distinct().joinToString(", ")
@@ -234,19 +249,19 @@ private const val BOUTONS_A_COTE = 3
 
 /** Un numéro ou une adresse, et les canaux qui y mènent ; la toucher ouvre ses réglages. */
 @Composable
-private fun LigneCoordonnee(canaux: List<CanalFfi>, onOuvrir: (CanalFfi) -> Unit, onDetails: () -> Unit) {
+private fun LigneCoordonnee(canaux: List<CanalFfi>, type: String?, onOuvrir: (CanalFfi) -> Unit, onDetails: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = "Notes et réglages", onClick = onDetails)
             .padding(start = MARGE_CONTENU, end = 12.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(nature(canaux), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(type ?: nature(canaux), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(lisible(canaux.first().identifiant), fontSize = 18.sp)
             canaux.forEach { canal ->
-                val marques = listOfNotNull("★ pro".takeIf { canal.preferePro }, "★ perso".takeIf { canal.preferePerso })
+                val marques = listOfNotNull("travail".takeIf { canal.preferePro }, "privé".takeIf { canal.preferePerso })
                 if (marques.isNotEmpty()) {
-                    Text("${marques.joinToString("  ")} : ${canal.libelle}", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+                    Text("★ ${canal.libelle} préféré (${marques.joinToString(" et ")})", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
                 }
                 canal.note?.let { Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
@@ -363,11 +378,17 @@ private fun DialogueClassements(fiche: FicheFfi, onAnnuler: () -> Unit, onConfir
     val perso = remember { mutableStateListOf<String>().apply { addAll(fiche.classementPerso) } }
     AlertDialog(
         onDismissRequest = onAnnuler,
-        title = { Text("Préférences") },
+        title = { Text("Moyens préférés") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                listOf("Pro" to pro, "Perso" to perso).forEach { (titre, ordre) ->
-                    Text("$titre — toucher dans l'ordre de préférence", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Comment préférez-vous joindre cette personne ? Le premier choix porte une étoile ★ sur sa fiche. " +
+                        "Si une liste reste vide, l'autre vaut pour les deux.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                listOf("Pour le travail" to pro, "En privé" to perso).forEach { (titre, ordre) ->
+                    Text("$titre : touchez dans l'ordre", style = MaterialTheme.typography.titleSmall)
                     fiche.canaux.forEach { canal ->
                         val rang = ordre.indexOf(canal.cle)
                         Text(

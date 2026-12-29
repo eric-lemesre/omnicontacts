@@ -45,4 +45,11 @@ class EntreesSimTest {
     fun `sans fichier declare, aucune SIM n'est lue`() {
         assertEquals(emptyMap<Int, VoieSim>(), EntreesSim.voies(emptyList()))
     }
+
+    @Test
+    fun `une sim illisible parmi deux rend la lecture incomplete`() {
+        assertNull(EntreesSim.reunir(listOf(emptyList(), null)))
+        assertNull(EntreesSim.reunir(emptyList()))
+        assertEquals(emptyList<ContactLuFfi>(), EntreesSim.reunir(listOf(emptyList(), emptyList())))
+    }
 }

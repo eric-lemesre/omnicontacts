@@ -30,6 +30,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,19 +40,25 @@ import androidx.compose.ui.unit.dp
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.ApercuRetraitFfi
 import fr.lemesre.unicontacts.coeur.ErreurFfi
-import fr.lemesre.unicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.unicontacts.coeur.SortFfi
 import fr.lemesre.unicontacts.compte.Compte
 import kotlinx.coroutines.launch
 
+/** Gardent les choix à la rotation : ils peuvent porter sur des centaines de contacts. */
+private val SORT_GARDE = Saver<SortFfi, String>(save = { codeDe(it) }, restore = { sortDe(it) })
+private val EXCEPTIONS_GARDEES = Saver<Map<String, SortFfi>, HashMap<String, String>>(
+    save = { HashMap(it.mapValues { (_, sort) -> codeDe(sort) }) },
+    restore = { it.mapValues { (_, code) -> sortDe(code) } },
+)
+
 @Composable
 fun EcranRetrait(app: UnicontactsApp, id: String, nom: String, retour: () -> Unit) {
     var apercu by remember { mutableStateOf<ApercuRetraitFfi?>(null) }
-    var commun by remember { mutableStateOf<SortFfi>(SortFfi.Garder) }
-    var exceptions by remember { mutableStateOf(emptyMap<String, SortFfi>()) }
-    var recherche by remember { mutableStateOf("") }
-    var aExcepter by remember { mutableStateOf<ResumeFicheFfi?>(null) }
-    var aConfirmer by remember { mutableStateOf(false) }
+    var commun by rememberSaveable(stateSaver = SORT_GARDE) { mutableStateOf<SortFfi>(SortFfi.Garder) }
+    var exceptions by rememberSaveable(stateSaver = EXCEPTIONS_GARDEES) { mutableStateOf(emptyMap<String, SortFfi>()) }
+    var recherche by rememberSaveable { mutableStateOf("") }
+    var aExcepter by rememberSaveable { mutableStateOf<String?>(null) }
+    var aConfirmer by rememberSaveable { mutableStateOf(false) }
     var enCours by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     val portee = rememberCoroutineScope()
@@ -116,7 +124,7 @@ fun EcranRetrait(app: UnicontactsApp, id: String, nom: String, retour: () -> Uni
             }
             items(contacts.filter { it.nom.contains(recherche.trim(), ignoreCase = true) }, key = { it.id }) { contact ->
                 Column(
-                    Modifier.fillMaxWidth().clickable { aExcepter = contact }.heightIn(min = 48.dp)
+                    Modifier.fillMaxWidth().clickable { aExcepter = contact.id }.heightIn(min = 48.dp)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text(contact.nom)
@@ -132,7 +140,7 @@ fun EcranRetrait(app: UnicontactsApp, id: String, nom: String, retour: () -> Uni
         }
     }
 
-    aExcepter?.let { contact ->
+    contacts.firstOrNull { it.id == aExcepter }?.let { contact ->
         val choisir: (SortFfi?) -> Unit = { sort ->
             exceptions = if (sort == null) exceptions - contact.id else exceptions + (contact.id to sort)
             aExcepter = null

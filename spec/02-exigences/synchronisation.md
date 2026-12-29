@@ -183,6 +183,8 @@ Critères d'acceptation :
   choisit.
 - Étant donné un serveur qui redirige vers un autre domaine, quand le carnet
   est recherché, alors aucun identifiant n'y est envoyé.
+- Étant donné un serveur qui annonce un carnet sur un autre domaine, ou une
+  adresse en `http`, quand le carnet est recherché, alors il est refusé.
 - Étant donné un gestionnaire de mots de passe, quand il remplit
   l'identifiant et le mot de passe, alors les autres champs saisis demeurent.
 
@@ -440,6 +442,66 @@ Critères d'acceptation :
   source, quand ils sont comparés, alors ils sont reconnus égaux.
 - Étant donné un téléphone ajouté sur la source seulement, quand elle est
   synchronisée, alors il rejoint la fiche sans décision.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest
+
+## Type d'une valeur propagé
+
+`req~type-d-une-valeur-propage~1`
+
+**Statut : approuvée**
+
+Quand le type d'un téléphone, d'un e-mail, d'une adresse ou d'un site
+(domicile, mobile, travail…) a changé d'un seul côté depuis la dernière
+synchronisation, le système DOIT l'appliquer à l'autre côté, dans les limites
+de la direction réglée.
+
+Rationale:
+D-2026-12-10. La fusion compare les valeurs, pas leurs types : un numéro
+rangé « Pro. » dans l'application restait « Perso. » sur le serveur.
+
+Critères d'acceptation :
+
+- Étant donné un numéro rangé `home` des deux côtés, quand il passe à `work`
+  dans l'application, alors la synchronisation l'écrit `work` sur la source.
+- Étant donné le même numéro, quand il passe à `work` sur la source, alors la
+  fiche le reprend sans rien écrire.
+- Étant donné une source qui rétablit l'ancien type, quand elle est
+  synchronisée de nouveau, alors le type ne lui est pas renvoyé sans fin.
+- Étant donné une fiche rattachée à une source pour la première fois, ou un
+  type changé des deux côtés, quand elle est synchronisée, alors le type de la
+  source l'emporte, sauf si les réglages désignent le référentiel.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest
+
+## Type personnalisé
+
+`req~type-personnalise~1`
+
+**Statut : approuvée**
+
+Quand une valeur porte un type personnalisé (libellé libre), le système DOIT
+le lire, le montrer, le laisser modifier et l'écrire vers la source comme vers
+les contacts du téléphone, tel que l'utilisateur l'a saisi.
+
+Rationale:
+D-2026-12-11. Google et Apple l'écrivent par `X-ABLabel`, dans le groupe de la
+valeur ; lu comme une propriété inconnue, il restait invisible.
+
+Critères d'acceptation :
+
+- Étant donné une carte où un numéro est étiqueté « Maison de Nice », quand
+  elle est synchronisée, alors la fiche le montre sous ce libellé.
+- Étant donné un numéro ainsi étiqueté, quand l'utilisateur le range
+  « Mobile », alors la carte écrite porte ce type et plus aucun libellé.
 
 Covers:
 

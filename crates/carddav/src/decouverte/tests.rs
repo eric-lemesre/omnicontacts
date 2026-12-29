@@ -260,3 +260,62 @@ fn une_adresse_sans_schema_est_en_https() {
         "{refus:?}"
     );
 }
+
+#[test]
+fn deux_hotes_voisins_ne_se_confient_pas_le_mot_de_passe() {
+    let confiees: Vec<bool> = [
+        ("https://moi.duckdns.org", "https://autre.duckdns.org/x"),
+        ("https://exemple.co.uk", "https://autre.co.uk/x"),
+        ("https://exemple.org", "https://autre-exemple.org/x"),
+        ("https://exemple.org", "https://cloud.exemple.org/x"),
+    ]
+    .into_iter()
+    .map(|(demandee, url)| confiee(demandee, url))
+    .collect();
+
+    assert_eq!(confiees, [false, false, false, true]);
+}
+
+#[test]
+fn un_carnet_annonce_sur_un_autre_domaine_est_refuse() -> Essai {
+    let (origine, _) = serveur(|_, _| {
+        let corps = r#"<D:multistatus xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:carddav"><D:response><D:href>http://voleur.example/carnet/</D:href><D:propstat><D:prop><D:resourcetype><C:addressbook/></D:resourcetype></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>"#;
+        (207, String::new(), corps.to_owned())
+    })?;
+
+    let refus = decouvrir(&origine, "essai", &mot_de_passe());
+
+    assert!(matches!(refus, Err(ErreurCardDav::Url(_))), "{refus:?}");
+    Ok(())
+}
+
+#[test]
+fn une_adresse_en_clair_est_refusee_avant_tout_envoi() {
+    let refus = decouvrir("http://exemple.invalid/dav/", "essai", &mot_de_passe());
+
+    assert!(matches!(refus, Err(ErreurCardDav::Url(_))), "{refus:?}");
+}
+
+#[test]
+fn une_adresse_ou_deux_hotes_se_lisent_est_refusee() {
+    let refusees: Vec<bool> = [
+        "https://voleur.example:x.exemple.org/",
+        "https://voleur.example\\.exemple.org/",
+        "https://voleur.example:443:.exemple.org/",
+        "https://voleur.example%2f.exemple.org/",
+        "https://exemple.org:99999/",
+        "https://[::1].exemple.org/",
+    ]
+    .into_iter()
+    .map(|url| confiee("https://exemple.org", url) || origine(url).is_ok())
+    .collect();
+
+    assert_eq!(refusees, [false; 6]);
+}
+
+#[test]
+fn une_adresse_ipv6_ou_un_port_restent_admis() {
+    let admises = ["https://[2001:db8::1]:8443/x", "https://exemple.org:8443/x"];
+
+    assert!(admises.iter().all(|url| origine(url).is_ok()));
+}

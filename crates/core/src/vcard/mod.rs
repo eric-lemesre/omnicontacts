@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 pub use lecture::lire;
 pub use relations::{Annuaire, Memoire};
 
-use crate::champ::{Champ, Provenance, Valeur};
+use crate::champ::{Champ, PREFIXE_LIBELLE, Provenance, Valeur};
 use crate::identifiants::SourceId;
 use crate::relations::RelationSansFiche;
 use crate::temps::Horodatage;
@@ -212,13 +212,18 @@ impl Carte {
             }
             if champ.est_multivalue() || !vus.contains(&champ) {
                 vus.push(champ);
+                let mut types = propriete.types();
+                let compagnon = libelle_de(self, champ, propriete).map(|(indice, libelle)| {
+                    types.push(format!("{PREFIXE_LIBELLE}{libelle}"));
+                    indice
+                });
                 interpretees.insert(
                     indice,
                     Interpretee {
                         champ,
                         textes,
-                        types: propriete.types(),
-                        compagnon: None,
+                        types,
+                        compagnon,
                         rendu: None,
                     },
                 );
@@ -281,6 +286,31 @@ impl Carte {
             })
             .map(|(_, propriete)| propriete)
     }
+}
+
+/// Libellé personnalisé d'une valeur (`X-ABLabel` du même groupe, convention
+/// d'Apple que suit Google) et indice de la propriété qui le porte. Un
+/// libellé interne d'Apple (`_$!<Home>!$_`) n'est pas personnalisé : il reste
+/// conservé tel quel.
+// [impl->req~type-personnalise~1]
+fn libelle_de(carte: &Carte, champ: Champ, propriete: &Propriete) -> Option<(usize, String)> {
+    if !champ.porte_des_types() {
+        return None;
+    }
+    let groupe = propriete.groupe.as_deref()?;
+    carte
+        .proprietes
+        .iter()
+        .enumerate()
+        .find(|(_, p)| {
+            p.nom == "X-ABLABEL"
+                && p.groupe
+                    .as_deref()
+                    .is_some_and(|g| g.eq_ignore_ascii_case(groupe))
+        })
+        .map(|(indice, p)| (indice, ecriture::decoder(Champ::Note, &p.valeur)))
+        .map(|(indice, libelle)| (indice, libelle.trim().to_owned()))
+        .filter(|(_, libelle)| !libelle.is_empty() && !libelle.starts_with("_$!<"))
 }
 
 /// Propriété interprétée d'une carte.

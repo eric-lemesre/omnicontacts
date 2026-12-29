@@ -15,7 +15,7 @@ use crate::champ::{Champ, Valeur};
 use crate::decisions::{Nature, Versions};
 use crate::doublons::{self, Certitude};
 use crate::fiche::{ErreurFiche, Fiche, Lien};
-use crate::fusion::{Fusion, fusionner};
+use crate::fusion::{Fusion, fusionner, fusionner_types};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
 use crate::normalisation::cle;
 use crate::referentiel::Referentiel;
@@ -173,7 +173,16 @@ impl Referentiel {
                 .fiche(fiche)
                 .and_then(|f| f.lien(source))
                 .is_some_and(|l| l.uid == uid);
-            if encore_liee && !vues.contains(&uid) {
+            // Une fiche affectée à la source y a peut-être déjà sa copie : la
+            // créer avant la décision laisserait un doublon sur le serveur.
+            let en_doute =
+                self.fiche(fiche)
+                    .and_then(|f| f.lien(source))
+                    .is_some_and(Lien::est_a_creer) && self.ouvertes().any(|d| {
+                    d.source == source
+                        && matches!(d.nature, Nature::DoublonProbable { autre } if autre == fiche)
+                });
+            if encore_liee && !en_doute && !vues.contains(&uid) {
                 self.traiter_disparition(fiche, &contexte, &mut rapport);
             }
         }
@@ -276,6 +285,8 @@ impl Referentiel {
         };
         let recues = carte.valeurs_avec(source, contexte.date, &contexte.annuaire, &lien.memoire);
         let mut a_ecrire = lien.a_restaurer;
+        // Dernière carte connue de la source, relue au premier besoin.
+        let mut connues = None;
         let mut base = BTreeMap::new();
         let mut divergences = Vec::new();
         let mut en_attente = Vec::new();
@@ -319,6 +330,17 @@ impl Referentiel {
                 accords.push(champ);
             }
             let mut valeurs = fusion.referentiel;
+            if !fusion.divergence && champ.porte_des_types() {
+                let connues = connues.get_or_insert_with(|| {
+                    // Sans base, la copie n'a jamais été synchronisée : sa
+                    // carte vient d'être reçue et ne prouve aucun changement.
+                    let carte = lien.carte.as_deref().filter(|_| !lien.base.is_empty());
+                    valeurs_de(carte, contexte, &lien.memoire)
+                });
+                let connues = connues.get(&champ).map_or(&[][..], Vec::as_slice);
+                a_ecrire |=
+                    fusionner_types(champ, &mut valeurs, recu, connues, gagnant, contexte.lit);
+            }
             valeurs.extend(hors_source);
             fiche.definir(champ, valeurs)?;
             if !nouvelle_base.is_empty() {
@@ -552,6 +574,26 @@ fn portees(
                 .annuaire
                 .peut_porter(&v.texte, contexte.source.version)
     })
+}
+
+/// Valeurs d'une carte connue de la source ; aucune si elle manque.
+fn valeurs_de(
+    carte: Option<&str>,
+    contexte: &Contexte,
+    memoire: &Memoire,
+) -> BTreeMap<Champ, Vec<Valeur>> {
+    carte
+        .and_then(|texte| lire(texte).ok())
+        .and_then(|cartes| cartes.into_iter().next())
+        .map(|carte| {
+            carte.valeurs_avec(
+                contexte.source.id,
+                contexte.date,
+                &contexte.annuaire,
+                memoire,
+            )
+        })
+        .unwrap_or_default()
 }
 
 /// Mémoire des relations d'une carte écrite ou reçue.

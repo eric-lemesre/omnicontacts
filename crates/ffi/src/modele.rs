@@ -766,7 +766,6 @@ fn canaux(fiche: &Fiche, referentiel: &Referentiel) -> Vec<CanalFfi> {
 ///
 /// Google et Apple nomment certains types par un code (`DOMESTIC_PARTNER`) :
 /// il se traduit ici seulement, pour que la source garde le sien.
-// [impl->req~relations-sans-fiche~1]
 fn libelle_relation(type_relation: &TypeRelation) -> String {
     let libelle = type_relation.libelle();
     match libelle.to_lowercase().replace(['_', ' ', '-'], "").as_str() {

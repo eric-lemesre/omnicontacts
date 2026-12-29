@@ -71,6 +71,16 @@ impl Champ {
         )
     }
 
+    /// Vrai si les valeurs du champ se rangent sous un type (domicile,
+    /// mobile…).
+    #[must_use]
+    pub const fn porte_des_types(self) -> bool {
+        matches!(
+            self,
+            Self::Telephone | Self::Email | Self::Adresse | Self::Url
+        )
+    }
+
     /// Nom de la propriété vCard qui porte ce champ.
     #[must_use]
     pub const fn propriete_vcard(self) -> &'static str {
@@ -142,6 +152,15 @@ impl Provenance {
     }
 }
 
+/// Début d'un type personnalisé, suivi de son libellé.
+pub const PREFIXE_LIBELLE: &str = "libelle:";
+
+/// Libellé d'un type personnalisé ; aucun pour un type ordinaire.
+#[must_use]
+pub fn libelle_personnalise(type_valeur: &str) -> Option<&str> {
+    type_valeur.strip_prefix(PREFIXE_LIBELLE)
+}
+
 /// Valeur d'un champ, avec ses types et sa provenance.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Valeur {
@@ -150,7 +169,8 @@ pub struct Valeur {
     /// vCard.
     pub texte: String,
     /// Types de la valeur (`home`, `work`, `cell`…), en minuscules, triés et
-    /// sans doublon.
+    /// sans doublon ; un type personnalisé s'y trouve sous
+    /// [`PREFIXE_LIBELLE`], son libellé écrit comme l'utilisateur l'a saisi.
     pub types: Vec<String>,
     /// Provenance de la valeur.
     pub provenance: Provenance,
@@ -167,8 +187,8 @@ impl Valeur {
         }
     }
 
-    /// Même valeur, avec les types donnés, ramenés en minuscules, triés et
-    /// dédoublonnés.
+    /// Même valeur, avec les types donnés, ramenés en minuscules (sauf le
+    /// libellé d'un type personnalisé), triés et dédoublonnés.
     #[must_use]
     pub fn avec_types<I, S>(mut self, types: I) -> Self
     where
@@ -177,7 +197,11 @@ impl Valeur {
     {
         let mut types: Vec<String> = types
             .into_iter()
-            .map(|t| t.as_ref().to_ascii_lowercase())
+            .filter_map(|t| match libelle_personnalise(t.as_ref()) {
+                Some(libelle) if libelle.trim().is_empty() => None,
+                Some(libelle) => Some(format!("{PREFIXE_LIBELLE}{}", libelle.trim())),
+                None => Some(t.as_ref().to_ascii_lowercase()),
+            })
             .collect();
         types.sort();
         types.dedup();
@@ -208,6 +232,14 @@ mod tests {
             .collect();
 
         assert_eq!(retrouves, Champ::TOUS);
+    }
+
+    #[test]
+    fn le_libelle_d_un_type_personnalise_garde_sa_casse() {
+        let valeur = Valeur::new("x", Provenance::referentiel(Horodatage::depuis_millis(0)))
+            .avec_types(["libelle: Maison de Nice ", "libelle: "]);
+
+        assert_eq!(valeur.types, ["libelle:Maison de Nice"]);
     }
 
     #[test]

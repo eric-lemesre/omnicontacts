@@ -12,7 +12,7 @@ use crate::identifiants::FicheId;
 use crate::normalisation::mots_plies;
 use crate::referentiel::Referentiel;
 use crate::temps::Horodatage;
-use crate::vcard::lire;
+use crate::vcard::{Memoire, lire};
 
 /// Longueur à partir de laquelle deux mots se rejoignent à une lettre près.
 const MOT_LONG: usize = 4;
@@ -78,6 +78,57 @@ impl Referentiel {
             }
         }
         Ok(())
+    }
+
+    /// Défait le rattachement des relations retirées dont le nom, dans la
+    /// source, ne mène pas de lui-même à la fiche liée.
+    pub(super) fn oublier_reliures(&mut self, fiche: FicheId, retirer: impl Fn(&Relation) -> bool) {
+        let Some(porteuse) = self.fiches.get(&fiche) else {
+            return;
+        };
+        let mut oubliees = Vec::new();
+        for lien in porteuse.liens() {
+            let retirees: Vec<(&String, &String, FicheId)> = lien
+                .memoire
+                .iter()
+                .filter_map(|(rendu, texte)| {
+                    let relation = Relation::depuis_texte(texte)?;
+                    retirer(&relation).then_some((rendu, texte, relation.fiche))
+                })
+                .collect();
+            if retirees.is_empty() {
+                continue;
+            }
+            let Some(carte) = lien
+                .carte
+                .as_deref()
+                .and_then(|c| lire(c).ok())
+                .and_then(|cartes| cartes.into_iter().next())
+            else {
+                continue;
+            };
+            let annuaire = self.annuaire(lien.source);
+            let par_nom = carte.relations_sans_fiche(&Memoire::new());
+            for (rendu, texte, liee) in retirees {
+                let a_la_main = par_nom
+                    .iter()
+                    .any(|(r, vue)| r == rendu && annuaire.fiche_de_nom(&vue.nom) != Some(liee));
+                if a_la_main {
+                    oubliees.push((lien.source, rendu.clone(), texte.clone()));
+                }
+            }
+        }
+        let Some(porteuse) = self.fiches.get_mut(&fiche) else {
+            return;
+        };
+        for (source, rendu, texte) in oubliees {
+            if let Some(lien) = porteuse.lien_mut(source) {
+                lien.memoire.remove(&rendu);
+                if let Some(base) = lien.base.get_mut(&Champ::Relation) {
+                    base.retain(|t| *t != texte);
+                }
+            }
+        }
     }
 
     /// Fiches dont le nom ressemble à celui d'une relation, de la plus

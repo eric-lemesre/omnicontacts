@@ -15,13 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,44 +113,29 @@ fun SectionDates(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> 
     }
 }
 
+/** Types de date proposés : code et nom. */
+val TYPES_DATE = listOf("naissance" to "Anniversaire", "mariage" to "Anniversaire de mariage", "fete" to "Fête du prénom")
+
 /** Ajout d'une date : type, libellé d'une date personnalisée, date. */
 @Composable
 private fun DialogueDate(onAnnuler: () -> Unit, onConfirmer: (code: String, date: String) -> Unit) {
-    val types = listOf("naissance" to "Anniversaire", "mariage" to "Anniversaire de mariage", "fete" to "Fête du prénom")
-    var code by remember { mutableStateOf("naissance") }
-    var libelle by remember { mutableStateOf("") }
-    var texte by remember { mutableStateOf("") }
+    var code by rememberSaveable { mutableStateOf("naissance") }
+    var libelle by rememberSaveable { mutableStateOf("") }
     val autre = code == AUTRE_DATE
-    AlertDialog(
-        onDismissRequest = onAnnuler,
-        title = { Text("Ajouter une date") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                (types + (AUTRE_DATE to "Autre…")).forEach { (valeur, nom) ->
-                    Row(Modifier.fillMaxWidth().clickable { code = valeur }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = code == valeur, onClick = { code = valeur })
-                        Text(nom)
-                    }
-                }
-                if (autre) {
-                    OutlinedTextField(libelle, { libelle = it }, label = { Text("Libellé") }, singleLine = true)
-                }
-                OutlinedTextField(
-                    texte,
-                    { texte = it },
-                    label = { Text("Date (JJ/MM/AAAA, ou JJ/MM sans année)") },
-                    singleLine = true,
-                )
+    DialogueRoues(
+        initial = null,
+        onAnnuler = onAnnuler,
+        valide = !autre || libelle.isNotBlank(),
+        entete = {
+            EtiquetteMenu(
+                TYPES_DATE.firstOrNull { it.first == code }?.second ?: "Personnalisé",
+                (TYPES_DATE + (AUTRE_DATE to "Personnalisé…")).map { (valeur, nom) -> nom to { code = valeur } },
+            )
+            if (autre) {
+                OutlinedTextField(libelle, { libelle = it }, label = { Text("Libellé") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
         },
-        confirmButton = {
-            TextButton(
-                enabled = texte.isNotBlank() && (!autre || libelle.isNotBlank()),
-                onClick = { onConfirmer(if (autre) libelle.trim() else code, texte.trim()) },
-            ) { Text("Ajouter") }
-        },
-        dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
-    )
+    ) { onConfirmer(if (autre) libelle.trim() else code, it.texte) }
 }
 
 /** Marqueur du choix « Autre… » : un libellé saisi. */
@@ -170,7 +152,7 @@ private fun quand(date: DateAVenirFfi): String = when (date.dansJours) {
 @Composable
 fun EcranAVenir(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var dates by remember { mutableStateOf(emptyList<DateAVenirFfi>()) }
-    var filtre by remember { mutableStateOf(FILTRE_VIDE) }
+    var filtre by rememberSaveable(stateSaver = FILTRE_GARDE) { mutableStateOf(FILTRE_VIDE) }
     var choixFiltre by remember { mutableStateOf(false) }
     LaunchedEffect(filtre) { dates = horsInterface { app.coeur.aVenir(filtre) } }
     Cadre(

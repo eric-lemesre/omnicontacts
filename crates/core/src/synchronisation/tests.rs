@@ -1374,3 +1374,263 @@ mod dates {
         Ok(())
     }
 }
+
+// [utest->req~type-d-une-valeur-propage~1]
+mod types {
+    use super::*;
+
+    const NUMERO: &str = "+33639980000";
+
+    fn portee(types: &str) -> CopieDistante {
+        copie("a", &["FN:Camille", &format!("TEL;TYPE={types}:{NUMERO}")])
+    }
+
+    fn types_de(referentiel: &Referentiel, fiche: FicheId) -> Vec<String> {
+        referentiel
+            .fiche(fiche)
+            .and_then(|f| f.valeurs(Champ::Telephone).first())
+            .map(|v| v.types.clone())
+            .unwrap_or_default()
+    }
+
+    /// Fiche au numéro reçu « home », rangé « work » dans l'application.
+    fn requalifiee(
+        reglages: Reglages,
+    ) -> Result<(Referentiel, SourceId, FicheId), Box<dyn std::error::Error>> {
+        let (mut referentiel, source) = importe(reglages, &[portee("home")])?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        if let Some(f) = referentiel.fiche_mut(fiche) {
+            f.modifier_avec_types(Champ::Telephone, &[(NUMERO, &["work".to_owned()])], date(2))?;
+        }
+        Ok((referentiel, source, fiche))
+    }
+
+    #[test]
+    fn un_type_change_dans_l_application_part_vers_la_source() -> Resultat {
+        let (mut referentiel, source, _) = requalifiee(Reglages::default())?;
+
+        let rapport = referentiel.synchroniser(source, &[portee("home")], date(3))?;
+
+        let ecrite = ecrit(&rapport, "a").ok_or("écriture attendue")?;
+        assert!(
+            ecrite.contains(&format!("TEL;TYPE=work:{NUMERO}")),
+            "{ecrite}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn un_type_change_sur_la_source_rejoint_la_fiche_sans_ecriture() -> Resultat {
+        let (mut referentiel, source) = importe(Reglages::default(), &[portee("home")])?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+
+        let rapport = referentiel.synchroniser(source, &[portee("work")], date(2))?;
+
+        assert_eq!(
+            (types_de(&referentiel, fiche), rapport.ecritures.len()),
+            (vec!["work".to_owned()], 0)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn une_source_qui_refuse_le_type_ne_le_recoit_pas_sans_fin() -> Resultat {
+        let (mut referentiel, source, _) = requalifiee(Reglages::default())?;
+        let mut ecritures = Vec::new();
+
+        for tour in 3..7 {
+            let rapport = referentiel.synchroniser(source, &[portee("home")], date(tour))?;
+            ecritures.push(rapport.ecritures.len());
+        }
+
+        assert_eq!(ecritures, [1, 0, 0, 0]);
+        Ok(())
+    }
+
+    #[test]
+    fn une_source_en_lecture_seule_ne_recoit_rien_et_la_fiche_garde_son_type() -> Resultat {
+        let (mut referentiel, source, fiche) = requalifiee(Reglages {
+            direction: Direction::LectureSeule,
+            ..Reglages::default()
+        })?;
+
+        let rapport = referentiel.synchroniser(source, &[portee("home")], date(3))?;
+
+        assert_eq!(
+            (types_de(&referentiel, fiche), rapport.ecritures.len()),
+            (vec!["work".to_owned()], 0)
+        );
+        Ok(())
+    }
+
+    const LIBELLE: &str = "libelle:Maison de Nice, été";
+    const LIGNES_LIBELLE: [&str; 3] = [
+        "FN:Camille",
+        "item4.TEL:+33639980000",
+        "item4.X-ABLabel:Maison de Nice\\, été",
+    ];
+
+    // [utest->req~type-personnalise~1]
+    #[test]
+    fn un_libelle_personnalise_se_lit_de_la_source() -> Resultat {
+        let (referentiel, source) = importe(Reglages::default(), &[copie("a", &LIGNES_LIBELLE)])?;
+
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        assert_eq!(types_de(&referentiel, fiche), [LIBELLE]);
+        Ok(())
+    }
+
+    // [utest->req~type-personnalise~1]
+    #[test]
+    fn un_libelle_personnalise_s_ecrit_puis_se_remplace_sans_reste() -> Resultat {
+        let (mut referentiel, source, fiche) = requalifiee(Reglages::default())?;
+        let mut contenu = String::new();
+        for (tour, type_choisi) in [(3, LIBELLE), (4, "cell")] {
+            if let Some(f) = referentiel.fiche_mut(fiche) {
+                f.modifier_avec_types(
+                    Champ::Telephone,
+                    &[(NUMERO, &[type_choisi.to_owned()])],
+                    date(tour),
+                )?;
+            }
+            let recue = if contenu.is_empty() {
+                portee("home")
+            } else {
+                CopieDistante {
+                    uid: "a".to_owned(),
+                    etag: None,
+                    contenu: contenu.clone(),
+                }
+            };
+            let rapport = referentiel.synchroniser(source, &[recue], date(tour))?;
+            contenu = ecrit(&rapport, "a").ok_or("écriture attendue")?;
+            if tour == 3 {
+                assert!(
+                    contenu.contains(&format!(
+                        "item1.TEL:{NUMERO}\r\nitem1.X-ABLABEL:Maison de Nice\\, été\r\n"
+                    )),
+                    "{contenu}"
+                );
+            }
+        }
+
+        assert!(
+            contenu.contains(&format!("TEL;TYPE=cell:{NUMERO}")) && !contenu.contains("X-ABLABEL"),
+            "{contenu}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn une_fiche_reecrite_n_impose_pas_a_une_source_les_types_d_une_autre() -> Resultat {
+        let (mut referentiel, _) = importe(Reglages::default(), &[portee("home")])?;
+        let seconde = referentiel.sources_mut().ajouter("Autre", Version::V3);
+        referentiel.synchroniser(seconde, &[portee("work")], date(2))?;
+        let fiche = fiche_de(&referentiel, seconde, "a")?;
+        if let Some(f) = referentiel.fiche_mut(fiche) {
+            f.modifier(Champ::Fonction, &["Responsable"], date(3))?;
+        }
+
+        let rapport = referentiel.synchroniser(seconde, &[portee("work")], date(4))?;
+
+        let ecrite = ecrit(&rapport, "a").ok_or("écriture attendue")?;
+        assert!(
+            ecrite.contains(&format!("TEL;TYPE=work:{NUMERO}")),
+            "{ecrite}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn un_premier_rattachement_garde_le_type_du_serveur() -> Resultat {
+        for types in [Vec::new(), vec!["work".to_owned()]] {
+            let mut referentiel = Referentiel::new();
+            let source = referentiel.sources_mut().ajouter("Nextcloud", Version::V3);
+            let mut fiche = Fiche::nouvelle();
+            fiche.modifier(Champ::NomAffiche, &["Camille"], date(1))?;
+            fiche.modifier_avec_types(Champ::Telephone, &[(NUMERO, &types)], date(1))?;
+            let id = referentiel.ajouter(fiche);
+
+            for tour in 2..4 {
+                let rapport = referentiel.synchroniser(source, &[portee("cell")], date(tour))?;
+                assert_eq!(rapport.ecritures, []);
+            }
+
+            assert_eq!(types_de(&referentiel, id), ["cell"]);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn un_type_change_des_deux_cotes_n_ecrase_pas_le_serveur() -> Resultat {
+        let (mut referentiel, source, fiche) = requalifiee(Reglages::default())?;
+
+        for tour in 3..5 {
+            let rapport = referentiel.synchroniser(source, &[portee("cell")], date(tour))?;
+            assert_eq!(rapport.ecritures, []);
+        }
+
+        assert_eq!(types_de(&referentiel, fiche), ["cell"]);
+        Ok(())
+    }
+}
+
+// [utest->req~relier-une-relation~1]
+mod reliure_defaite {
+    use super::*;
+    use crate::relations::{RelationSansFiche, TypeRelation};
+
+    const ALIX: [&str; 3] = [
+        "FN:Alix",
+        "item1.X-ABRELATEDNAMES:Basil",
+        "item1.X-ABLabel:_$!<Friend>!$_",
+    ];
+
+    /// Alix, dont la relation « Basil » est reliée à la main à Basile, après
+    /// le geste donné et une synchronisation : relations écrites et vues.
+    fn apres(
+        geste: impl Fn(&mut Referentiel, FicheId, FicheId) -> Resultat,
+    ) -> Result<(Option<String>, usize), Box<dyn std::error::Error>> {
+        let copies = [copie("a", &ALIX), copie("b", &["FN:Basile Exemple"])];
+        let (mut referentiel, source) = importe(Reglages::default(), &copies)?;
+        let (a, b) = (
+            fiche_de(&referentiel, source, "a")?,
+            fiche_de(&referentiel, source, "b")?,
+        );
+        let vue = RelationSansFiche {
+            type_relation: Some(TypeRelation::Ami),
+            nom: "Basil".to_owned(),
+        };
+        referentiel.relier(a, &vue, b, date(2))?;
+        referentiel.synchroniser(source, &copies, date(3))?;
+
+        geste(&mut referentiel, a, b)?;
+        let rapport = referentiel.synchroniser(source, &copies, date(4))?;
+
+        let sans_fiche = referentiel
+            .fiche(a)
+            .and_then(|f| f.lien(source))
+            .and_then(|l| {
+                let carte = lire(l.carte.as_deref()?).ok()?.into_iter().next()?;
+                Some(carte.relations_sans_fiche(&l.memoire).len())
+            })
+            .unwrap_or_default();
+        Ok((ecrit(&rapport, "a"), sans_fiche))
+    }
+
+    #[test]
+    fn delier_rend_la_relation_sans_fiche_et_la_source_la_garde() -> Resultat {
+        let issue = apres(|r, a, b| Ok(r.delier(a, &TypeRelation::Ami, b)?))?;
+
+        assert_eq!(issue, (None, 1));
+        Ok(())
+    }
+
+    #[test]
+    fn supprimer_la_fiche_liee_laisse_la_relation_sur_la_source() -> Resultat {
+        let issue = apres(|r, _, b| Ok(r.supprimer_fiche(b, &[])?))?;
+
+        assert_eq!(issue, (None, 1));
+        Ok(())
+    }
+}

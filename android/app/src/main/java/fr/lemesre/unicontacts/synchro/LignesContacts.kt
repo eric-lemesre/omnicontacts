@@ -11,6 +11,7 @@ import fr.lemesre.unicontacts.coeur.DateFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
 import fr.lemesre.unicontacts.coeur.RelationFfi
 import fr.lemesre.unicontacts.coeur.ValeurFfi
+import fr.lemesre.unicontacts.ui.libellePersonnalise
 import java.security.MessageDigest
 
 /** Une ligne de la table `Data` : son type MIME et ses colonnes. */
@@ -38,10 +39,10 @@ object LignesContacts {
         val lignes = mutableListOf<Ligne>()
         lignes += nom(fiche.nom, de(ChampFfi.NOM_STRUCTURE).firstOrNull()?.texte)
         de(ChampFfi.TELEPHONE).forEach {
-            lignes += Ligne(Mime.TELEPHONE, mapOf("data1" to it.texte, "data2" to typeTelephone(it.types)))
+            lignes += Ligne(Mime.TELEPHONE, mapOf("data1" to it.texte) + type(it.types, ::typeTelephone))
         }
         de(ChampFfi.EMAIL).forEach {
-            lignes += Ligne(Mime.EMAIL, mapOf("data1" to it.texte, "data2" to typeAdresse(it.types)))
+            lignes += Ligne(Mime.EMAIL, mapOf("data1" to it.texte) + type(it.types, ::typeAdresse))
         }
         de(ChampFfi.ADRESSE).forEach { lignes += adresse(it) }
         val organisation = de(ChampFfi.ORGANISATION).firstOrNull()?.texte
@@ -138,7 +139,7 @@ object LignesContacts {
     /** Adresse : boîte postale, complément, rue, ville, région, code postal, pays. */
     private fun adresse(valeur: ValeurFfi): Ligne {
         val parties = composantes(valeur.texte)
-        val colonnes = mutableMapOf("data2" to typeAdresse(valeur.types))
+        val colonnes = type(valeur.types, ::typeAdresse).toMutableMap()
         val ordre = listOf("data5", "data6", "data4", "data7", "data8", "data9", "data10")
         ordre.forEachIndexed { i, colonne ->
             parties.getOrNull(i)?.takeIf { it.isNotBlank() }?.let { colonnes[colonne] = it }
@@ -152,8 +153,16 @@ object LignesContacts {
         return Ligne(Mime.ADRESSE, colonnes)
     }
 
+    /** Colonnes du type : personnalisé (0) avec son libellé, sinon celui que donne [ordinaire]. */
+    // [impl->req~type-personnalise~1]
+    private fun type(types: List<String>, ordinaire: (List<String>) -> String): Map<String, String> =
+        libellePersonnalise(types)?.let { mapOf("data2" to "0", "data3" to it) } ?: mapOf("data2" to ordinaire(types))
+
     /** Types de téléphone : 2 mobile, 3 travail, 1 domicile, 7 autre. */
     fun typeTelephone(types: List<String>): String = when {
+        "fax" in types -> if ("work" in types) "4" else "5"
+        "pager" in types -> "6"
+        "main" in types -> "12"
         "cell" in types -> "2"
         "work" in types -> "3"
         "home" in types -> "1"

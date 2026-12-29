@@ -13,6 +13,7 @@
 uniffi::setup_scaffolding!();
 
 mod modele;
+mod saisie;
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
@@ -24,7 +25,7 @@ use unicontacts_carddav::{
     ClientCardDav, Compte, ErreurCardDav, MotDePasse, decouvrir, envoyer, lire_carnet, reporter,
 };
 use unicontacts_core::canaux::{Contexte, TypeCanal};
-use unicontacts_core::dates::{Date, DateDeFiche, TypeDate};
+use unicontacts_core::dates::{Date, TypeDate};
 use unicontacts_core::referentiel::Referentiel;
 use unicontacts_core::reglages::{Direction, Reglages};
 use unicontacts_core::relations::{RelationSansFiche, TypeRelation};
@@ -38,6 +39,9 @@ pub use modele::{
     DateAVenirFfi, DateFfi, DateLueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi,
     FiltreFfi, ImportFfi, NatureFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi,
     SortFfi, SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
+};
+pub use saisie::{
+    ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
 };
 
 /// Erreur rendue à Kotlin.
@@ -79,10 +83,16 @@ struct Etat {
 }
 
 impl Etat {
+    /// Enregistre le référentiel. En cas d'échec, il redevient ce que porte
+    /// la base : une modification annoncée refusée ne doit pas s'enregistrer
+    /// avec la suivante.
     fn enregistrer(&mut self) -> Result<(), ErreurFfi> {
-        self.stockage
-            .enregistrer(&self.referentiel)
-            .map_err(|e| ErreurFfi::Stockage(e.to_string()))
+        self.stockage.enregistrer(&self.referentiel).map_err(|e| {
+            if let Ok(relu) = self.stockage.charger() {
+                self.referentiel = relu;
+            }
+            ErreurFfi::Stockage(e.to_string())
+        })
     }
 }
 
@@ -220,14 +230,7 @@ impl Coeur {
         champ: ChampFfi,
         valeurs: Vec<String>,
     ) -> Result<(), ErreurFfi> {
-        if matches!(
-            champ,
-            ChampFfi::Relation | ChampFfi::Groupes | ChampFfi::Dates
-        ) {
-            return Err(ErreurFfi::Refuse(
-                "relations, groupes et dates ont leurs propres opérations".to_owned(),
-            ));
-        }
+        let champ = saisie::champ_de_texte(champ)?;
         let mut etat = self.verrou()?;
         let fiche = etat
             .referentiel
@@ -239,9 +242,36 @@ impl Coeur {
             .filter(|v| !v.is_empty())
             .collect();
         fiche
-            .modifier(champ.into(), &textes, Horodatage::maintenant())
+            .modifier(champ, &textes, Horodatage::maintenant())
             .map_err(ErreurFfi::refuse)?;
         etat.enregistrer()
+    }
+
+    /// Enregistre la saisie d'une fiche, nouvelle si `id` est absent, et rend
+    /// son identifiant. Tout s'écrit, ou rien : un refus laisse le
+    /// référentiel tel qu'il était.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si une fiche n'existe pas ;
+    /// [`ErreurFfi::Refuse`] si une valeur, un groupe, une date ou une
+    /// relation est refusé ; [`ErreurFfi::Stockage`] si l'écriture échoue.
+    // [impl->req~edition-par-blocs~1]
+    pub fn enregistrer_fiche(
+        &self,
+        id: Option<String>,
+        saisie: SaisieFicheFfi,
+    ) -> Result<String, ErreurFfi> {
+        let mut etat = self.verrou()?;
+        let mut essai = etat.referentiel.clone();
+        let fiche = match id {
+            Some(id) => identifiant(&id, "fiche")?,
+            None => essai.ajouter(Fiche::nouvelle()),
+        };
+        saisie::appliquer(&mut essai, fiche, &saisie, Horodatage::maintenant())?;
+        etat.referentiel = essai;
+        etat.enregistrer()?;
+        Ok(fiche.to_string())
     }
 
     /// Lie une fiche à une autre par un type de relation (code ou libellé),
@@ -444,11 +474,7 @@ impl Coeur {
     /// [`ErreurFfi::Refuse`] : fiche inconnue, date invalide.
     pub fn retirer_date(&self, id: String, code: String, date: String) -> Result<(), ErreurFfi> {
         let fiche = identifiant(&id, "fiche")?;
-        let retiree = DateDeFiche {
-            type_date: TypeDate::depuis_texte(&code),
-            date: Date::lire(&date)
-                .ok_or_else(|| ErreurFfi::Refuse(format!("date invalide : {date}")))?,
-        };
+        let retiree = saisie::date_de_fiche(&code, &date)?;
         let mut etat = self.verrou()?;
         etat.referentiel
             .retirer_date(fiche, &retiree)
@@ -1228,7 +1254,6 @@ mod tests {
         Ok(id)
     }
 
-    // [utest->req~relations-sans-fiche~1]
     #[test]
     fn un_code_de_relation_s_affiche_traduit_et_garde_son_code() -> Essai {
         let base = Base::new();
@@ -1461,6 +1486,120 @@ mod tests {
             .collect();
 
         assert_eq!(preferes, [("signal:+33639980000".to_owned(), true, true)]);
+        Ok(())
+    }
+
+    /// Saisie d'un nom, d'un numéro professionnel et d'un groupe.
+    fn saisie_complete() -> SaisieFicheFfi {
+        let champ = |champ, texte: &str, types: &[&str]| ChampSaisiFfi {
+            champ,
+            initiales: Vec::new(),
+            valeurs: vec![ValeurSaisieFfi {
+                texte: texte.to_owned(),
+                types: types.iter().map(|t| (*t).to_owned()).collect(),
+            }],
+        };
+        SaisieFicheFfi {
+            champs: vec![
+                champ(ChampFfi::NomAffiche, "Camille Exemple", &[]),
+                champ(ChampFfi::Telephone, "+33639980000", &["work"]),
+            ],
+            groupes_ajoutes: vec!["Travail".to_owned()],
+            ..SaisieFicheFfi::default()
+        }
+    }
+
+    // [utest->req~edition-par-blocs~1]
+    #[test]
+    fn une_saisie_cree_une_fiche_avec_ses_types_et_ses_groupes() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+
+        let id = coeur.enregistrer_fiche(None, saisie_complete())?;
+
+        let fiche = Coeur::ouvrir(base.chemin())?.fiche(id)?;
+        let types: Vec<String> = fiche
+            .champs
+            .into_iter()
+            .filter(|c| c.champ == ChampFfi::Telephone)
+            .flat_map(|c| c.valeurs)
+            .flat_map(|v| v.types)
+            .collect();
+        assert_eq!(
+            (fiche.nom.as_str(), types, fiche.groupes),
+            (
+                "Camille Exemple",
+                vec!["work".to_owned()],
+                vec!["Travail".to_owned()]
+            )
+        );
+        Ok(())
+    }
+
+    // [utest->req~edition-par-blocs~1]
+    #[test]
+    fn une_saisie_garde_ce_qu_une_synchronisation_a_ajoute_entre_temps() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = coeur.enregistrer_fiche(None, saisie_complete())?;
+        let valeur = |texte: &str, types: &[&str]| ValeurSaisieFfi {
+            texte: texte.to_owned(),
+            types: types.iter().map(|t| (*t).to_owned()).collect(),
+        };
+        let ouverte = vec![valeur("+33639980000", &["work"])];
+        coeur.modifier_fiche(
+            id.clone(),
+            ChampFfi::Telephone,
+            vec!["+33639980000".to_owned(), "+33639980001".to_owned()],
+        )?;
+
+        coeur.enregistrer_fiche(
+            Some(id.clone()),
+            SaisieFicheFfi {
+                champs: vec![ChampSaisiFfi {
+                    champ: ChampFfi::Telephone,
+                    initiales: ouverte,
+                    valeurs: vec![valeur("+33639980000", &["cell"])],
+                }],
+                ..SaisieFicheFfi::default()
+            },
+        )?;
+
+        let telephones: Vec<(String, Vec<String>)> = coeur
+            .fiche(id)?
+            .champs
+            .into_iter()
+            .filter(|c| c.champ == ChampFfi::Telephone)
+            .flat_map(|c| c.valeurs)
+            .map(|v| (v.texte, v.types))
+            .collect();
+        assert_eq!(
+            telephones,
+            [
+                ("+33639980000".to_owned(), vec!["cell".to_owned()]),
+                ("+33639980001".to_owned(), Vec::new())
+            ]
+        );
+        Ok(())
+    }
+
+    // [utest->req~edition-par-blocs~1]
+    #[test]
+    fn une_saisie_refusee_en_chemin_ne_laisse_aucune_trace() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let saisie = SaisieFicheFfi {
+            dates_ajoutees: vec![DateSaisieFfi {
+                code: "naissance".to_owned(),
+                texte: "31/02/1980".to_owned(),
+            }],
+            ..saisie_complete()
+        };
+
+        let refus = coeur.enregistrer_fiche(None, saisie);
+
+        assert!(matches!(refus, Err(ErreurFfi::Refuse(_))), "{refus:?}");
+        assert_eq!(coeur.fiches()?, []);
         Ok(())
     }
 

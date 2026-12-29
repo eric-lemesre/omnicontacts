@@ -91,6 +91,8 @@ fn referentiel_complet() -> Result<Referentiel, Box<dyn std::error::Error>> {
                 &[
                     "FN:C. Exemple",
                     "TEL;TYPE=cell,voice:+33639980000",
+                    "item1.URL:https://example.org",
+                    "item1.X-ABLabel:Blog\\, 50%2C",
                     "X-PROPRIETAIRE:garde",
                 ],
             ),

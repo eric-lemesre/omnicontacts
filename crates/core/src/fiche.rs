@@ -168,6 +168,35 @@ impl Fiche {
         self.valeurs.remove(&champ);
     }
 
+    /// Comme [`Fiche::modifier`], chaque valeur donnée avec ses types : une
+    /// valeur garde sa provenance si ni son texte ni ses types ne changent.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFiche::ValeurUniqueAttendue`], comme [`Fiche::definir`].
+    // [impl->req~provenance-par-champ~1]
+    // [impl->req~type-d-une-valeur-propage~1]
+    pub fn modifier_avec_types(
+        &mut self,
+        champ: Champ,
+        saisies: &[(&str, &[String])],
+        date: Horodatage,
+    ) -> Result<(), ErreurFiche> {
+        let anciennes = self.valeurs(champ);
+        let valeurs = saisies
+            .iter()
+            .map(|(texte, types)| {
+                let saisie = Valeur::new(*texte, Provenance::referentiel(date)).avec_types(*types);
+                anciennes
+                    .iter()
+                    .find(|v| v.texte == saisie.texte && v.types == saisie.types)
+                    .cloned()
+                    .unwrap_or(saisie)
+            })
+            .collect();
+        self.definir(champ, valeurs)
+    }
+
     /// Modifie un champ dans l'application : chaque valeur nouvelle prend
     /// pour provenance le référentiel, à la date donnée ; une valeur déjà
     /// présente à l'identique garde sa provenance et ses types.
