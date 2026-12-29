@@ -436,10 +436,13 @@ Covers:
 
 **Geste** — sur une fiche, « Plus », « Ajouter à l'écran d'accueil » : ajouter
 « Ouvrir la fiche », puis « Appeler » ; toucher chaque raccourci depuis
-l'accueil, l'application fermée.
+l'accueil, l'application fermée. Ajouter « Ouvrir la fiche » d'une autre
+personne ; toucher les deux raccourcis tour à tour, puis l'un d'eux pendant
+une saisie.
 
 **Critère** — le premier ouvre la fiche, « Retour » mène à la liste ; le
-second ouvre le composeur sur le numéro, sans appeler.
+second ouvre le composeur sur le numéro, sans appeler. Chaque raccourci montre
+sa propre fiche ; « Retour » rend la saisie en cours.
 
 Covers:
 - req~raccourci-d-accueil~1
