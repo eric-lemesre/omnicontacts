@@ -27,7 +27,7 @@ import fr.lemesre.unicontacts.partage.Partageable
 
 /** [onPartager] reçoit les éléments retenus. */
 @Composable
-fun DialoguePartage(elements: List<Partageable>, onAnnuler: () -> Unit, onPartager: (List<Partageable>) -> Unit) {
+fun DialoguePartage(elements: List<Partageable>, action: String, onAnnuler: () -> Unit, onPartager: (List<Partageable>) -> Unit) {
     // Clés des éléments décochés : la fiche peut changer sous le dialogue.
     var tus by rememberSaveable { mutableStateOf(emptyList<String>()) }
     AlertDialog(
@@ -51,7 +51,7 @@ fun DialoguePartage(elements: List<Partageable>, onAnnuler: () -> Unit, onPartag
             }
         },
         confirmButton = {
-            TextButton(onClick = { onPartager(elements.filter { it.cle !in tus }) }) { Text("Partager") }
+            TextButton(onClick = { onPartager(elements.filter { it.cle !in tus }) }) { Text(action) }
         },
         dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
     )

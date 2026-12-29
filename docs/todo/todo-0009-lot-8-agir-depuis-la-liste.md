@@ -7,7 +7,6 @@ Joindre et partager sans détour (D-2026-12-20).
 ## Reste à faire
 
 - Essais sur le téléphone des procédures de `docs/verification-manuelle/`.
-- Reprise du choix des champs par le code QR (lot 6).
 
 ## Renvois
 

@@ -406,6 +406,21 @@ impl Carte {
         carte
             .proprietes
             .retain(|p| !matches!(p.nom.as_str(), "UID" | "NOTE" | "CATEGORIES"));
+        // Des lecteurs ne regardent que `N` : vide, le contact arriverait
+        // sans nom. Sans nom structuré, le nom affiché tient lieu de prénom.
+        let affiche = carte
+            .proprietes
+            .iter()
+            .find(|p| p.nom == "FN")
+            .map(|p| p.valeur.clone());
+        if let Some(affiche) = affiche
+            && let Some(n) = carte
+                .proprietes
+                .iter_mut()
+                .find(|p| p.nom == "N" && p.valeur == ";;;;")
+        {
+            n.valeur = format!(";{affiche};;;");
+        }
         carte
     }
 

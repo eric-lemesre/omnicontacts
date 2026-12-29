@@ -13,6 +13,7 @@
 uniffi::setup_scaffolding!();
 
 mod modele;
+mod qr;
 mod saisie;
 
 use std::collections::{BTreeMap, HashMap};
@@ -43,6 +44,7 @@ pub use modele::{
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use modele::{PhotoFfi, PorteeRappelsFfi, RappelFfi, RegleRappelsFfi, RelanceFfi};
+pub use qr::{CodeQrFfi, code_qr};
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
 };
@@ -2224,6 +2226,7 @@ mod tests {
     }
 
     // [utest->req~partage-d-un-contact~1]
+    // [utest->req~code-qr-d-un-contact~1]
     #[test]
     fn une_carte_partagee_tait_ce_qui_est_au_proprietaire() -> Essai {
         let base = Base::new();
@@ -2247,7 +2250,7 @@ mod tests {
 
         assert_eq!(
             carte,
-            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Alix\r\nTEL:+33639980000\r\nN:;;;;\r\nEND:VCARD\r\n"
+            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Alix\r\nTEL:+33639980000\r\nN:;Alix;;;\r\nEND:VCARD\r\n"
         );
         Ok(())
     }

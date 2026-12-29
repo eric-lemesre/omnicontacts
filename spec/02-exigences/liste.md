@@ -121,3 +121,30 @@ Covers:
 - feat~agir-depuis-la-liste~1
 
 Needs: impl, utest, mtest
+
+## Code QR d'un contact
+
+`req~code-qr-d-un-contact~1`
+**Statut : approuvée**
+
+Quand l'utilisateur partage une fiche par code QR, le système DOIT afficher un
+code qui porte la carte vCard des seuls champs retenus, sans passer par un
+réseau ni par une autre application.
+
+Rationale:
+D-2026-12-29. Deux personnes côte à côte s'échangent un contact sans se donner
+de numéro au préalable ni installer la même application.
+
+Critères d'acceptation :
+
+- Étant donné une fiche sans nom structuré, quand sa carte est partagée, alors
+  le nom affiché y tient lieu de prénom, et le contact n'arrive pas sans nom.
+- Étant donné plus d'informations qu'un code n'en porte, alors le système le dit
+  et invite à en décocher.
+- Étant donné le thème sombre, alors le code reste noir sur blanc.
+
+Covers:
+
+- feat~agir-depuis-la-liste~1
+
+Needs: impl, utest, mtest
