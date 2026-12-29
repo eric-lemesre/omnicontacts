@@ -1,6 +1,6 @@
 [package]
-name = "unicontacts-ffi"
-description = "Interface étrangère d'unicontacts : le cœur et le connecteur CardDAV vus de Kotlin, par UniFFI"
+name = "omnicontacts-ffi"
+description = "Interface étrangère d'OmniContacts : le cœur et le connecteur CardDAV vus de Kotlin, par UniFFI"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,7 +10,7 @@ publish.workspace = true
 
 [lib]
 crate-type = ["cdylib", "lib"]
-name = "unicontacts_ffi"
+name = "omnicontacts_ffi"
 
 [[bin]]
 name = "uniffi-bindgen"
@@ -19,9 +19,9 @@ path = "src/bin/uniffi-bindgen.rs"
 [dependencies]
 qrcodegen = "1.8.0"
 thiserror = "2.0.21"
-unicontacts-carddav = { version = "0.30.0", path = "../carddav" }
-unicontacts-fournisseurs = { version = "0.30.0", path = "../fournisseurs" }
-unicontacts-core = { version = "0.30.0", path = "../core" }
+omnicontacts-carddav = { version = "0.30.0", path = "../carddav" }
+omnicontacts-fournisseurs = { version = "0.30.0", path = "../fournisseurs" }
+omnicontacts-core = { version = "0.30.0", path = "../core" }
 uniffi = { version = "0.32.2", features = ["cli"] }
 
 # Mêmes lints que le workspace, à une exception près (ADR-0009) : le code

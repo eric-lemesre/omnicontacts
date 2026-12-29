@@ -1,26 +1,26 @@
 //! Types échangés avec Kotlin, et leur traduction depuis le cœur.
 // [impl->req~vue-comparee~1]
 
-use std::collections::BTreeSet;
-use unicontacts_carddav::Bilan;
-use unicontacts_core::decisions::{
+use omnicontacts_carddav::Bilan;
+use omnicontacts_core::decisions::{
     Action, Choix, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut,
 };
-use unicontacts_core::noms::{OrdreNom, dans_l_ordre};
-use unicontacts_core::photos::Album;
-use unicontacts_core::rappels::{Portee, Rappel, Regle};
-use unicontacts_core::referentiel::Referentiel;
-use unicontacts_core::reglages::{
+use omnicontacts_core::noms::{OrdreNom, dans_l_ordre};
+use omnicontacts_core::photos::Album;
+use omnicontacts_core::rappels::{Portee, Rappel, Regle};
+use omnicontacts_core::referentiel::Referentiel;
+use omnicontacts_core::reglages::{
     Autorite, Conflits, Direction, Reglages, Source, Sources, Suppressions,
 };
-use unicontacts_core::vcard::Version;
+use omnicontacts_core::vcard::Version;
+use std::collections::BTreeSet;
 
-use unicontacts_core::canaux::Contexte;
-use unicontacts_core::dates::{DateDeFiche, TypeDate};
-use unicontacts_core::groupes::{Combinaison, Filtre};
-use unicontacts_core::import::{ContactLu, ValeurLue};
-use unicontacts_core::relations::{LiensRecus, Relation, TypeRelation};
-use unicontacts_core::{Champ, Fiche, Origine, Valeur, signes};
+use omnicontacts_core::canaux::Contexte;
+use omnicontacts_core::dates::{DateDeFiche, TypeDate};
+use omnicontacts_core::groupes::{Combinaison, Filtre};
+use omnicontacts_core::import::{ContactLu, ValeurLue};
+use omnicontacts_core::relations::{LiensRecus, Relation, TypeRelation};
+use omnicontacts_core::{Champ, Fiche, Origine, Valeur, signes};
 
 /// Contenu d'une copie de la base, montré avant de la restaurer.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -126,7 +126,7 @@ pub struct ValeurFfi {
     pub texte: String,
     /// Types (`home`, `work`, `cell`…).
     pub types: Vec<String>,
-    /// Nom de la source d'où vient la valeur, ou « unicontacts ».
+    /// Nom de la source d'où vient la valeur, ou « OmniContacts ».
     pub origine: String,
     /// Date de sa dernière modification, en millisecondes depuis 1970.
     pub date_millis: i64,

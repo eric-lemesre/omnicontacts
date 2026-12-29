@@ -5,6 +5,15 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Modifié
+
+- Le dépôt et le code portent le nom OmniContacts (D-2027-01-01).
+
+### Corrigé
+
+- Quelques écrans disaient encore « unicontacts » : retour de Google, choix
+  d'une décision, retrait d'une source et du stockage local.
+
 ## [0.30.0] - 2026-12-29
 
 ### Ajouté

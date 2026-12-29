@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "fr.lemesre.unicontacts"
+    namespace = "fr.lemesre.omnicontacts"
     // Compose exige la 37.1 au moins (AAR) ; targetSdk, le comportement à
     // l'exécution, ne bouge pas.
     compileSdk {

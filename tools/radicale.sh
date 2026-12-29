@@ -9,7 +9,7 @@
 # (mktemp) retiré à la sortie. Les tests d'intégration sont marqués #[ignore]
 # dans crates/carddav/tests/ : un simple « cargo test » les montre ignorés ;
 # ce script les lance avec --ignored, l'URL du serveur dans
-# UNICONTACTS_RADICALE.
+# OMNICONTACTS_RADICALE.
 #
 # Échoue — jamais ne passe sans rien tester (R3) — si Python ou son module
 # venv manque, si l'installation épinglée échoue, si Radicale ne répond pas
@@ -80,8 +80,8 @@ tester() {
     done
     echo "Radicale ${VERSION} sur ${url}" >&2
 
-    UNICONTACTS_RADICALE="${url}" CARGO_INCREMENTAL=0 \
-        cargo test --locked -p unicontacts-carddav --test radicale -- --ignored
+    OMNICONTACTS_RADICALE="${url}" CARGO_INCREMENTAL=0 \
+        cargo test --locked -p omnicontacts-carddav --test radicale -- --ignored
 }
 
 case "${1:-}" in

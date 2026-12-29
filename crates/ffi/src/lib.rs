@@ -1,4 +1,4 @@
-//! Interface étrangère d'unicontacts (ADR-0006, ADR-0009) : le cœur et le
+//! Interface étrangère d'OmniContacts (ADR-0006, ADR-0009) : le cœur et le
 //! connecteur CardDAV vus de Kotlin, par UniFFI.
 //!
 //! Un seul objet, [`Coeur`], tient le référentiel en mémoire et sa base
@@ -22,21 +22,21 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use unicontacts_carddav::oauth::{ClientOAuth, ErreurOAuth, Jeton, Points};
-use unicontacts_carddav::{
+use omnicontacts_carddav::oauth::{ClientOAuth, ErreurOAuth, Jeton, Points};
+use omnicontacts_carddav::{
     ClientCardDav, Compte, ErreurCardDav, MotDePasse, decouvrir, envoyer, lire_carnet, reporter,
 };
-use unicontacts_core::canaux::{Contexte, TypeCanal};
-use unicontacts_core::dates::{AVenir, Date, DateDeFiche, TypeDate};
-use unicontacts_core::referentiel::Referentiel;
-use unicontacts_core::reglages::{Direction, Reglages};
-use unicontacts_core::relations::{RelationSansFiche, TypeRelation};
-use unicontacts_core::retrait::Sort;
-use unicontacts_core::stockage::Stockage;
-use unicontacts_core::vcard::{Carte, Version};
-use unicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
+use omnicontacts_core::canaux::{Contexte, TypeCanal};
+use omnicontacts_core::dates::{AVenir, Date, DateDeFiche, TypeDate};
+use omnicontacts_core::referentiel::Referentiel;
+use omnicontacts_core::reglages::{Direction, Reglages};
+use omnicontacts_core::relations::{RelationSansFiche, TypeRelation};
+use omnicontacts_core::retrait::Sort;
+use omnicontacts_core::stockage::Stockage;
+use omnicontacts_core::vcard::{Carte, Version};
+use omnicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 
-use unicontacts_fournisseurs::{ErreurFournisseur, Fournisseur, Identite, Reseau};
+use omnicontacts_fournisseurs::{ErreurFournisseur, Fournisseur, Identite, Reseau};
 
 use modele::ReglageNoms;
 pub use modele::{
@@ -117,7 +117,7 @@ impl Etat {
     }
 }
 
-/// Le cœur d'unicontacts, ouvert sur sa base.
+/// Le cœur d'OmniContacts, ouvert sur sa base.
 #[derive(uniffi::Object)]
 pub struct Coeur {
     etat: Mutex<Etat>,
@@ -1799,8 +1799,8 @@ mod tests {
     impl Base {
         fn new() -> Self {
             Self(std::env::temp_dir().join(format!(
-                "unicontacts-ffi-{}.sqlite",
-                unicontacts_core::FicheId::nouveau()
+                "omnicontacts-ffi-{}.sqlite",
+                omnicontacts_core::FicheId::nouveau()
             )))
         }
 
@@ -2484,7 +2484,7 @@ mod tests {
     }
 
     #[test]
-    fn une_valeur_saisie_vient_de_unicontacts() -> Essai {
+    fn une_valeur_saisie_vient_de_omnicontacts() -> Essai {
         let base = Base::new();
         let coeur = Coeur::ouvrir(base.chemin())?;
         let id = coeur.creer_fiche()?;

@@ -1,4 +1,4 @@
-// Projet Android d'unicontacts (ADR-0006, ADR-0009).
+// Projet Android d'OmniContacts (ADR-0006, ADR-0009).
 // [impl->req~compte-systeme-dedie~1]
 pluginManagement {
     repositories {
@@ -16,5 +16,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "unicontacts"
+rootProject.name = "omnicontacts"
 include(":app")

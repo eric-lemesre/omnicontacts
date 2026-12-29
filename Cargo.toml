@@ -7,7 +7,7 @@ version = "0.30.0"
 edition = "2024"
 rust-version = "1.100"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/eric-lemesre/unicontacts"
+repository = "https://github.com/eric-lemesre/omnicontacts"
 publish = false
 
 # Le cœur tourne sur un téléphone : aucune panique hors tests, aucune

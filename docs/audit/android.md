@@ -15,7 +15,7 @@ Exigences du lot 3 (D-2026-11-12), jugées sur le code de `crates/ffi` et
 
 | Exigence | Verdict | Preuve / écart |
 | --- | --- | --- |
-| `req~compte-systeme-dedie~1` | écart | réalisée, vérification sur l'appareil à exécuter : `compte/` (authentificateur, compte créé au lancement, synchronisable et périodique) ; `mtest~compte-unicontacts-visible~1` |
+| `req~compte-systeme-dedie~1` | écart | réalisée, vérification sur l'appareil à exécuter : `compte/` (authentificateur, compte créé au lancement, synchronisable et périodique) ; `mtest~compte-omnicontacts-visible~1` |
 | `req~ecriture-sous-compte-unique~1` | écart | réalisée, vérification sur l'appareil à exécuter : `synchro/EcrivainContacts.kt` : un contact brut par fiche (`SOURCE_ID` = identifiant de la fiche), sous le seul compte, en lecture seule ; traduction testée sur la JVM (`LignesContactsTest`) ; `mtest~un-seul-bloc-dans-contacts~1` |
 | `req~synchronisation-directe~1` | écart | réalisée, vérification sur l'appareil à exécuter : `synchro/AdaptateurSynchro.kt` appelle `synchroniser_carddav` du crate `ffi` pour chaque source (connecteur éprouvé contre Radicale) ; mots de passe au Keystore (ADR-0010) ; `mtest~synchronisation-directe-sur-l-appareil~1` |
 | `req~presentation-des-contacts~1` | écart | réalisée : `ui/ElementsListe.kt` (sections, rangement par initiale, repères de l'index ; `ElementsListeTest`), `EcranListe.kt` (pastilles de groupes, index, position gardée au retour), `Composants.kt` (cadre au titre repliable, blocs, portraits), `EcranRelations.kt` (grille de portraits), `Theme.kt` (clair et sombre) ; à vérifier sur le Fairphone (`mtest~presentation-des-contacts-sur-l-appareil~1`) |

@@ -1,4 +1,4 @@
-//! Connecteur CardDAV d'unicontacts : relie le référentiel à un carnet
+//! Connecteur CardDAV d'OmniContacts : relie le référentiel à un carnet
 //! d'adresses CardDAV (Murena, Nextcloud), dans les deux sens.
 //!
 //! Le connecteur fait le travail réseau autour du moteur du cœur : il liste

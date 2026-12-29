@@ -6,8 +6,8 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use unicontacts_core::vcard::Version;
-use unicontacts_core::{Champ, Fiche};
+use omnicontacts_core::vcard::Version;
+use omnicontacts_core::{Champ, Fiche};
 
 use super::*;
 use crate::Ressource;
@@ -130,7 +130,7 @@ fn fiche_de(
     referentiel: &Referentiel,
     source: SourceId,
     uid: &str,
-) -> Result<unicontacts_core::FicheId, String> {
+) -> Result<omnicontacts_core::FicheId, String> {
     referentiel
         .fiches()
         .find(|f| f.lien(source).is_some_and(|l| l.uid == uid))

@@ -1,12 +1,12 @@
 //! Saisie d'une fiche, reçue de l'écran de modification.
 // [impl->req~edition-par-blocs~1]
 
-use unicontacts_core::champ::Valeur;
-use unicontacts_core::dates::{Date, DateDeFiche, TypeDate};
-use unicontacts_core::normalisation::cle;
-use unicontacts_core::referentiel::Referentiel;
-use unicontacts_core::relations::TypeRelation;
-use unicontacts_core::{Champ, FicheId, Horodatage};
+use omnicontacts_core::champ::Valeur;
+use omnicontacts_core::dates::{Date, DateDeFiche, TypeDate};
+use omnicontacts_core::normalisation::cle;
+use omnicontacts_core::referentiel::Referentiel;
+use omnicontacts_core::relations::TypeRelation;
+use omnicontacts_core::{Champ, FicheId, Horodatage};
 
 use crate::{ChampFfi, ErreurFfi, identifiant};
 

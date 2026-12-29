@@ -1,4 +1,4 @@
-# Unicontacts
+# OmniContacts
 
 Application Android de gestion unifiée des contacts, avec un cœur métier écrit
 en Rust.
@@ -43,7 +43,7 @@ l'instant ; prochain chantier : le lot 1, cœur Rust
 
 | Chemin | Contenu |
 | --- | --- |
-| `crates/core/` | `unicontacts-core` : modèle, stockage, fusion, décisions |
+| `crates/core/` | `omnicontacts-core` : modèle, stockage, fusion, décisions |
 | `spec/` | Besoins, exigences, questions ouvertes |
 | `docs/` | Méthode, ADR, registre des décisions, audit, revues |
 | `tools/` | Portes qualité (scripts POSIX) — point d'entrée `ci.sh` |

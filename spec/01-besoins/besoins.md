@@ -1,4 +1,4 @@
-# Besoins — unicontacts
+# Besoins — OmniContacts
 
 Porteur : Eric Lemesre, qui arbitre les questions ouvertes
 (`spec/open-questions.md`).
