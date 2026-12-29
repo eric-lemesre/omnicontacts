@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.28.0] - 2026-12-29
+
 ### Ajouté
 
 - Recherche de photos en ligne auprès de Gravatar, Libravatar, Mastodon, Bluesky,
