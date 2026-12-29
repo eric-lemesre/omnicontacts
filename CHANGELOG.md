@@ -5,6 +5,14 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.18.0] - 2026-12-29
+
+### Ajouté
+
+- Balayer un contact de la liste : vers la droite pour l'appeler, vers la
+  gauche pour lui écrire ; gestes réglables, et proposés aux lecteurs d'écran
+  (`req~balayage~1`).
+
 ## [0.17.0] - 2026-12-29
 
 ### Ajouté

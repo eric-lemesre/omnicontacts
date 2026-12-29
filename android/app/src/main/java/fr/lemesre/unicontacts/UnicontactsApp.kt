@@ -14,6 +14,7 @@ import fr.lemesre.unicontacts.photos.PhotosTelephone
 import fr.lemesre.unicontacts.sauvegarde.Sauvegardes
 import fr.lemesre.unicontacts.sauvegarde.TravailSauvegarde
 import fr.lemesre.unicontacts.sources.ConfigurationsSources
+import fr.lemesre.unicontacts.ui.ReglageBalayage
 import fr.lemesre.unicontacts.ui.ReglageNoms
 import java.io.File
 import java.util.concurrent.locks.ReentrantLock
@@ -27,6 +28,11 @@ class UnicontactsApp : Application() {
 
     /** Ordre des noms, à l'écran et pour le tri. */
     val noms: ReglageNoms get() = ReglageNoms.lire(affichage)
+
+    /** Gestes de la liste. */
+    val balayage: ReglageBalayage get() = ReglageBalayage.lire(affichage)
+
+    fun reglerBalayage(voulu: ReglageBalayage) = voulu.enregistrer(affichage)
 
     fun reglerNoms(voulu: ReglageNoms) {
         voulu.enregistrer(affichage)

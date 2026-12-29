@@ -12,3 +12,4 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | Exigence | Verdict | Preuve / écart |
 | --- | --- | --- |
 | `req~favoris~1` | écart | réalisée, vérification sur l'appareil à exécuter : `suivi.rs` (favori gardé par la corbeille, la réunion de fiches et la base), `elementsListe` (section « Favoris »), `EcranFiche` ; `mtest~favoris-en-tete~1` |
+| `req~balayage~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Balayage.kt` (seuil, choix du numéro, actions d'accessibilité, réglage) ; `mtest~balayer-un-contact~1` |

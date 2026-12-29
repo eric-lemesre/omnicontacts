@@ -542,3 +542,21 @@ disparaît si elle est vide.
 
 Covers:
 - req~favoris~1
+
+## Balayer un contact appelle ou écrit
+
+`mtest~balayer-un-contact~1`
+
+**Geste** — dans la liste, balayer un contact vers la droite, puis un autre
+vers la gauche ; amorcer un geste et le relâcher tôt ; balayer un contact sans
+numéro. Faire défiler la liste, glisser sur l'index des initiales. Avec
+TalkBack, ouvrir le menu des actions d'un contact. Changer les gestes dans
+« Balayer un contact ».
+
+**Critère** — le composeur s'ouvre avec le numéro, sans appeler ; le SMS
+s'ouvre vide ; le geste court ne fait rien ; un message dit l'absence de
+numéro ; ni le défilement ni l'index ne déclenchent un balayage ; TalkBack
+propose les mêmes actions ; le réglage vaut aussitôt.
+
+Covers:
+- req~balayage~1

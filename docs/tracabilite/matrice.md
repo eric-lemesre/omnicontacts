@@ -86,7 +86,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest, mtest
 - Couvertures réelles (3) :
   - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/photos/PhotosTelephone.kt:4
-  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/Composants.kt:211
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/Composants.kt:214
   - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/photos/PhotosTelephoneTest.kt:1
 
 #### `req~numeros-lisibles~1`
@@ -442,6 +442,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/suivi.rs:115
   - `impl` — crates/ffi/src/lib.rs:607
   - `impl` — crates/ffi/src/lib.rs:624
+
+#### `req~balayage~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (2) :
+  - `impl` — android/app/src/main/java/fr/lemesre/unicontacts/ui/Balayage.kt:3
+  - `utest` — android/app/src/test/java/fr/lemesre/unicontacts/ui/BalayageTest.kt:2
 
 ### spec/02-exigences/photos.md
 
@@ -1082,7 +1090,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-78/86 exigence(s) testable(s) couverte(s) par au moins une trace réelle (90.7 %) — 8 à couvrir.
+79/87 exigence(s) testable(s) couverte(s) par au moins une trace réelle (90.8 %) — 8 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

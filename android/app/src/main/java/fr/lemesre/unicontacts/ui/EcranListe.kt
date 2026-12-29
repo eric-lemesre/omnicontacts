@@ -7,6 +7,7 @@
 // [impl->req~presentation-des-contacts~1]
 package fr.lemesre.unicontacts.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -51,6 +52,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.canaux.Numeros.lisible
+import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.ResumeFicheFfi
 import kotlinx.coroutines.launch
 
@@ -99,6 +102,7 @@ fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
                     "Dates à venir" to { ouvrir(Ecran.AVenir) },
                     (if (decisions > 0u) "Décisions ($decisions)" else "Décisions") to { ouvrir(Ecran.Decisions) },
                     "Affichage des noms" to { ouvrir(Ecran.Noms) },
+                    "Balayer un contact" to { ouvrir(Ecran.Gestes) },
                     "Sources" to { ouvrir(Ecran.Sources) },
                     "Sauvegarde" to { ouvrir(Ecran.Sauvegarde) },
                     "Corbeille" to { ouvrir(Ecran.Corbeille) },
@@ -108,12 +112,13 @@ fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
     ) {
         // Rien n'est posé avant la lecture : la position retrouvée au retour
         // d'une fiche se perdrait sur une liste vide.
-        if (lu != null) ListeContacts(lu, choisis, onGroupes = { choisis = it }, ouvrir)
+        if (lu != null) ListeContacts(app, lu, choisis, onGroupes = { choisis = it }, ouvrir)
     }
 }
 
 @Composable
 private fun ListeContacts(
+    app: UnicontactsApp,
     contenu: ContenuListe,
     choisis: List<String>,
     onGroupes: (List<String>) -> Unit,
@@ -121,6 +126,21 @@ private fun ListeContacts(
 ) {
     val etat = rememberLazyListState()
     val portee = rememberCoroutineScope()
+    val contexte = LocalContext.current
+    val balayage = remember { app.balayage }
+
+    fun agir(id: String, geste: Geste) {
+        portee.launch {
+            val motif = try {
+                val canal = canalDuGeste(horsInterface { app.coeur.fiche(id) }, geste)
+                if (canal == null) geste.manque else ouvrirCanal(contexte, canal)
+            } catch (erreur: ErreurFfi) {
+                erreur.message
+            }
+            motif?.let { Toast.makeText(contexte, it, Toast.LENGTH_LONG).show() }
+        }
+    }
+
     val elements = contenu.elements
     // Un groupe renommé ou supprimé reste montré tant qu'il filtre, pour pouvoir l'ôter.
     val groupes = contenu.groupes + choisis.filter { it !in contenu.groupes }
@@ -145,8 +165,10 @@ private fun ListeContacts(
                             Modifier.clip(formeLigne(element.premier, element.dernier))
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow),
                         ) {
-                            LigneContact(element.fiche.id, element.fiche.nom, filet = !element.dernier) {
-                                ouvrir(Ecran.Fiche(element.fiche.id))
+                            LigneBalayable(balayage, onGeste = { agir(element.fiche.id, it) }) { actions ->
+                                LigneContact(element.fiche.id, element.fiche.nom, filet = !element.dernier, modifier = actions) {
+                                    ouvrir(Ecran.Fiche(element.fiche.id))
+                                }
                             }
                         }
                     }
@@ -323,7 +345,7 @@ fun EcranRecherche(app: UnicontactsApp, filtrer: Boolean, ouvrir: (Ecran) -> Uni
                     Modifier.clip(formeLigne(rang == 0, rang == fiches.lastIndex))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
-                    LigneContact(fiche.id, fiche.nom, fiche.telephone?.let { lisible(it) } ?: fiche.email, filet = rang != fiches.lastIndex) {
+                    LigneContact(fiche.id, fiche.nom, precision = fiche.telephone?.let { lisible(it) } ?: fiche.email, filet = rang != fiches.lastIndex) {
                         ouvrir(Ecran.Fiche(fiche.id))
                     }
                 }

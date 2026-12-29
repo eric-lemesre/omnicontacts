@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -30,6 +32,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -291,8 +294,15 @@ fun Filet(debut: Dp = 20.dp) {
 
 /** Contact dans une liste : portrait, nom, précision facultative. */
 @Composable
-fun LigneContact(id: String, nom: String, precision: String? = null, filet: Boolean, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+fun LigneContact(
+    id: String,
+    nom: String,
+    filet: Boolean,
+    modifier: Modifier = Modifier,
+    precision: String? = null,
+    onClick: () -> Unit,
+) {
+    Column(modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(start = 18.dp, end = MARGE_CONTENU, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -342,4 +352,24 @@ fun BarreBasse(contenu: @Composable RowScope.() -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         content = contenu,
     )
+}
+
+/** Bloc où choisir une valeur parmi plusieurs. */
+@Composable
+fun <T> BlocChoix(titre: String, choix: List<T>, choisi: T, nom: (T) -> String, onChoix: (T) -> Unit) {
+    TitreBloc(titre)
+    Bloc(Modifier.selectableGroup()) {
+        choix.forEachIndexed { rang, valeur ->
+            if (rang > 0) Filet()
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 60.dp)
+                    .selectable(selected = valeur == choisi, role = Role.RadioButton) { onChoix(valeur) }
+                    .padding(horizontal = MARGE_CONTENU),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = valeur == choisi, onClick = null)
+                Text(nom(valeur), Modifier.padding(start = 16.dp), fontSize = 18.sp)
+            }
+        }
+    }
 }

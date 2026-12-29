@@ -83,7 +83,7 @@ fun EcranCorbeille(app: UnicontactsApp, retour: () -> Unit) {
                 LigneContact(
                     fiche.id,
                     fiche.nom,
-                    resteEnCorbeille(fiche.expireLe, System.currentTimeMillis()),
+                    precision = resteEnCorbeille(fiche.expireLe, System.currentTimeMillis()),
                     filet = rang < lues.lastIndex,
                 ) { choisie = fiche.id }
             }
