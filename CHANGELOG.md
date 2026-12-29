@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.26.0] - 2026-12-29
+
 ### Ajouté
 
 - Photo d'un contact choisie dans la galerie, prise sur le moment ou partagée
