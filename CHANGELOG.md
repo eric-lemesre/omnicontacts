@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.17.0] - 2026-12-29
+
 ### Ajouté
 
 - Favoris (fiche, « Plus », « Ajouter aux favoris ») : les personnes choisies

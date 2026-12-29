@@ -18,8 +18,8 @@ path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
 thiserror = "2.0.21"
-unicontacts-carddav = { version = "0.16.0", path = "../carddav" }
-unicontacts-core = { version = "0.16.0", path = "../core" }
+unicontacts-carddav = { version = "0.17.0", path = "../carddav" }
+unicontacts-core = { version = "0.17.0", path = "../core" }
 uniffi = { version = "0.32.2", features = ["cli"] }
 
 # Mêmes lints que le workspace, à une exception près (ADR-0009) : le code
