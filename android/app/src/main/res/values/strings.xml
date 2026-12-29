@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OmniContacts</string>
+    <string name="nom_sous_l_icone">Contacts</string>
     <string name="widget_proches">Proches et favoris</string>
     <string name="widget_proches_description">Ouvrir la fiche d\'un proche ou d\'un favori</string>
     <string name="widget_proches_vide">Ajoutez des proches à votre fiche, ou des favoris</string>

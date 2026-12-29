@@ -37,9 +37,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.OmniContacts">
 
+        <!-- Nom court sous l'icône, où « OmniContacts » serait coupé. -->
         <activity
             android:name=".ui.ActivitePrincipale"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/nom_sous_l_icone">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

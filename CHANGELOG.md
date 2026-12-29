@@ -8,6 +8,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 ### Modifié
 
 - Le dépôt et le code portent le nom OmniContacts (D-2027-01-01).
+- Sous l'icône, l'application se nomme « Contacts », « OmniContacts » y étant
+  coupé (D-2027-01-02).
 
 ### Corrigé
 
