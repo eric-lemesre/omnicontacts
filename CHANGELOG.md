@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.12.1] - 2026-12-29
+
 ### Corrigé
 
 - Le clavier ne couvre plus les boutons des dialogues de saisie, une valeur
