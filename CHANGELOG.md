@@ -5,6 +5,11 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Au partage d'un contact, choix des coordonnées et des dates qui partent
+  (`req~choix-des-champs-partages~1`).
+
 ## [0.19.0] - 2026-12-29
 
 ### Ajouté

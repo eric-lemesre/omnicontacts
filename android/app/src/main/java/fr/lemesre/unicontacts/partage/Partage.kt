@@ -11,10 +11,14 @@ import androidx.core.content.FileProvider
 import fr.lemesre.unicontacts.canaux.Numeros
 import fr.lemesre.unicontacts.coeur.ChampFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
+import fr.lemesre.unicontacts.coeur.ValeurTueFfi
 import fr.lemesre.unicontacts.ui.nomDuType
 import fr.lemesre.unicontacts.ui.partiesLisibles
 import java.io.File
 import java.util.UUID
+
+/** Élément d'une fiche à partager ou à taire ; [valeurs] : ce qu'il désigne dans la fiche. */
+data class Partageable(val libelle: String, val valeurs: List<ValeurTueFfi>)
 
 object Partage {
     private const val DOSSIER = "partage"
@@ -22,16 +26,25 @@ object Partage {
         ChampFfi.ORGANISATION, ChampFfi.FONCTION, ChampFfi.TELEPHONE, ChampFfi.EMAIL, ChampFfi.ADRESSE, ChampFfi.URL,
     )
 
-    /** Coordonnées d'une fiche en texte, une par ligne ; ni note, ni groupes, ni relations. */
-    fun texte(fiche: FicheFfi, numero: (String) -> String = Numeros::lisible): String {
-        val lignes = CHAMPS.flatMap { champ ->
-            fiche.champs.filter { it.champ == champ }.flatMap { it.valeurs }.map { valeur ->
+    /** Ce qui se partage d'une fiche, à cocher : ni note, ni groupes, ni relations. Les dates ne vont que dans une carte. */
+    // [impl->req~choix-des-champs-partages~1]
+    fun elements(fiche: FicheFfi, carte: Boolean, numero: (String) -> String = Numeros::lisible): List<Partageable> {
+        fun valeurs(champ: ChampFfi) = fiche.champs.filter { it.champ == champ }.flatMap { it.valeurs }
+        val coordonnees = CHAMPS.flatMap { champ ->
+            valeurs(champ).distinctBy { it.texte }.map { valeur ->
                 val texte = if (champ == ChampFfi.TELEPHONE) numero(valeur.texte) else partiesLisibles(champ, valeur.texte)
-                nomDuType(champ, valeur.types)?.takeIf { it != "Autre" }?.let { "$it : $texte" } ?: texte
+                val ligne = nomDuType(champ, valeur.types)?.takeIf { it != "Autre" }?.let { "$it : $texte" } ?: texte
+                Partageable(ligne, listOf(ValeurTueFfi(champ, valeur.texte)))
             }
         }
-        return (listOf(fiche.nom) + lignes).joinToString("\n")
+        val dates = listOf(ChampFfi.ANNIVERSAIRE to "Date de naissance", ChampFfi.DATES to "Autres dates").mapNotNull { (champ, libelle) ->
+            valeurs(champ).map { ValeurTueFfi(champ, it.texte) }.takeIf { it.isNotEmpty() }?.let { Partageable(libelle, it) }
+        }
+        return if (carte) coordonnees + dates else coordonnees
     }
+
+    /** Le nom, puis un élément par ligne. */
+    fun texte(nom: String, elements: List<Partageable>): String = (listOf(nom) + elements.map { it.libelle }).joinToString("\n")
 
     /** Nom de fichier tiré du nom de la fiche, sans caractère gênant pour un système de fichiers. */
     fun nomFichier(nom: String): String =

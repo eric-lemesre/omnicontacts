@@ -172,6 +172,18 @@ impl Fiche {
             .collect()
     }
 
+    /// La même fiche, sans les valeurs que `tait` désigne.
+    // [impl->req~choix-des-champs-partages~1]
+    #[must_use]
+    pub fn sans(&self, tait: impl Fn(Champ, &str) -> bool) -> Self {
+        let mut reste = self.clone();
+        for (champ, valeurs) in &mut reste.valeurs {
+            valeurs.retain(|v| !tait(*champ, &v.texte));
+        }
+        reste.valeurs.retain(|_, valeurs| !valeurs.is_empty());
+        reste
+    }
+
     /// Champs renseignés et leurs valeurs.
     pub fn champs(&self) -> impl Iterator<Item = (Champ, &[Valeur])> {
         self.valeurs.iter().map(|(c, v)| (*c, v.as_slice()))

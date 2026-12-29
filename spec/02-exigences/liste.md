@@ -94,3 +94,28 @@ Covers:
 - feat~agir-depuis-la-liste~1
 
 Needs: impl, utest, mtest
+
+## Choisir les champs partagés
+
+`req~choix-des-champs-partages~1`
+**Statut : approuvée**
+
+Quand l'utilisateur partage une fiche, le système DOIT lui laisser retirer
+chaque coordonnée et chaque date de ce qui part, le nom restant toujours.
+
+Rationale:
+D-2026-12-24. On donne un numéro professionnel sans donner l'adresse du
+domicile. Tout est coché au départ, comme avant ce choix ; la note, les
+groupes et les relations ne se proposent pas (`req~partage-d-un-contact~1`).
+
+Critères d'acceptation :
+
+- Étant donné une fiche à deux numéros, quand l'un est décoché, alors la carte
+  ne porte que l'autre, et la fiche garde les deux.
+- Étant donné un partage en texte, alors les dates ne sont pas proposées.
+
+Covers:
+
+- feat~agir-depuis-la-liste~1
+
+Needs: impl, utest, mtest

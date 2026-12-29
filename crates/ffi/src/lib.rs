@@ -40,7 +40,7 @@ pub use modele::{
     ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi, DecisionFfi, DemandeGoogleFfi,
     DirectionFfi, FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi,
     ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi,
-    SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
+    SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurTueFfi,
 };
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
@@ -384,13 +384,22 @@ impl Coeur {
     ///
     /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas.
     // [impl->req~partage-d-un-contact~1]
-    pub fn carte_a_partager(&self, id: String) -> Result<String, ErreurFfi> {
+    // [impl->req~choix-des-champs-partages~1]
+    pub fn carte_a_partager(
+        &self,
+        id: String,
+        tues: Vec<ValeurTueFfi>,
+    ) -> Result<String, ErreurFfi> {
         let etat = self.verrou()?;
         let fiche = etat
             .referentiel
             .fiche(identifiant(&id, "fiche")?)
             .ok_or_else(|| ErreurFfi::Introuvable(format!("fiche {id}")))?;
-        Ok(Carte::a_partager(fiche).ecrire())
+        let fiche = fiche.sans(|champ, texte| {
+            tues.iter()
+                .any(|tue| Champ::from(tue.champ) == champ && tue.texte == texte)
+        });
+        Ok(Carte::a_partager(&fiche).ecrire())
     }
 
     /// Crée une fiche vide et rend son identifiant.
@@ -1907,6 +1916,38 @@ mod tests {
         Ok(())
     }
 
+    // [utest->req~choix-des-champs-partages~1]
+    #[test]
+    fn une_carte_partagee_ne_porte_que_les_valeurs_retenues() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = fiche_nommee(&coeur, "Alix")?;
+        let numeros = ["+33639980000", "+33639980001"].map(str::to_owned);
+        coeur.modifier_fiche(id.clone(), ChampFfi::Telephone, numeros.to_vec())?;
+        let tu = ValeurTueFfi {
+            champ: ChampFfi::Telephone,
+            texte: numeros[0].clone(),
+        };
+
+        let carte = coeur.carte_a_partager(id.clone(), vec![tu])?;
+
+        assert_eq!(
+            numeros.map(|n| carte.contains(&n)),
+            [false, true],
+            "{carte}"
+        );
+        assert_eq!(
+            coeur
+                .fiche(id)?
+                .champs
+                .iter()
+                .map(|c| c.valeurs.len())
+                .max(),
+            Some(2)
+        );
+        Ok(())
+    }
+
     // [utest->req~partage-d-un-contact~1]
     #[test]
     fn une_carte_partagee_tait_ce_qui_est_au_proprietaire() -> Essai {
@@ -1923,7 +1964,7 @@ mod tests {
         coeur.ranger(id.clone(), vec!["Travail".to_owned()])?;
         coeur.lier(id.clone(), "ami".to_owned(), amie)?;
 
-        let carte = coeur.carte_a_partager(id)?;
+        let carte = coeur.carte_a_partager(id, Vec::new())?;
 
         assert_eq!(
             carte,

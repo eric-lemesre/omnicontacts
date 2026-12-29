@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +83,8 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
     var origines by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var partage by remember { mutableStateOf(false) }
+    // Partage en cours de choix : une carte, ou un texte ; null sinon.
+    var choixPartage by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var raccourci by remember { mutableStateOf(false) }
     val portee = rememberCoroutineScope()
     val contexte = LocalContext.current
@@ -126,13 +129,8 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                     EntreesMenu(
                         partage,
                         listOf<Pair<String, () -> Unit>>(
-                            "Fichier vCard (VCF)" to {
-                                agir {
-                                    val fichier = horsInterface { Partage.ecrire(contexte, lue.nom, app.coeur.carteAPartager(id)) }
-                                    Partage.partagerCarte(contexte, fichier)
-                                }
-                            },
-                            "Texte" to { Partage.partagerTexte(contexte, Partage.texte(lue)) },
+                            "Fichier vCard (VCF)" to { choixPartage = true },
+                            "Texte" to { choixPartage = false },
                         ),
                     ) { partage = false }
                 }
@@ -161,6 +159,22 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
             }
         },
     ) {
+        choixPartage?.let { carte ->
+            val lue = fiche ?: return@let
+            DialoguePartage(Partage.elements(lue, carte), onAnnuler = { choixPartage = null }) { retenus, tus ->
+                choixPartage = null
+                agir {
+                    if (carte) {
+                        val fichier = horsInterface {
+                            Partage.ecrire(contexte, lue.nom, app.coeur.carteAPartager(id, tus.flatMap { it.valeurs }))
+                        }
+                        Partage.partagerCarte(contexte, fichier)
+                    } else {
+                        Partage.partagerTexte(contexte, Partage.texte(lue.nom, retenus))
+                    }
+                }
+            }
+        }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             message?.let { Text(it, Modifier.padding(MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
             val lue = fiche ?: return@Column
