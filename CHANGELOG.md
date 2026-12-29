@@ -5,6 +5,14 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Recherche de photos en ligne auprès de Gravatar, Libravatar, Mastodon, Bluesky,
+  GitHub et GitLab, chacun à activer ; elle se lance à la main, pour une personne,
+  un groupe ou tous, et rien n'est retenu sans revue
+  (`req~fournisseurs-desactives-par-defaut~1`, `req~recuperation-a-la-demande~1`,
+  `req~lancement-recuperation~1`, `req~revue-des-photos-recuperees~1`).
+
 ## [0.27.0] - 2026-12-29
 
 ### Ajouté

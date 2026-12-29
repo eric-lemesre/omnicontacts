@@ -18,6 +18,7 @@ import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.photos.Cadrage
 import fr.lemesre.unicontacts.photos.Images
 import fr.lemesre.unicontacts.photos.PhotosTelephone
+import fr.lemesre.unicontacts.photos.Recuperation
 import fr.lemesre.unicontacts.rappels.Rappels
 import fr.lemesre.unicontacts.rappels.ReglageRappels
 import fr.lemesre.unicontacts.sauvegarde.Sauvegardes
@@ -109,6 +110,9 @@ class UnicontactsApp : Application() {
         synchronisations++
         actualiserWidgets()
     }
+
+    /** Photos demandées aux services en ligne. */
+    val recuperation: Recuperation by lazy { Recuperation(affichage, portee) { coeur } }
 
     /** Une photo vient de changer : les portraits se relisent, puis Android et les sources la reçoivent. */
     fun photoChangee() {

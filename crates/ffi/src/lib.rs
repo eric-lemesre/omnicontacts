@@ -35,6 +35,8 @@ use unicontacts_core::stockage::Stockage;
 use unicontacts_core::vcard::{Carte, Version};
 use unicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 
+use unicontacts_fournisseurs::{ErreurFournisseur, Fournisseur, Identite, Reseau};
+
 use modele::ReglageNoms;
 pub use modele::{
     ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi,
@@ -43,7 +45,9 @@ pub use modele::{
     OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi,
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
-pub use modele::{PhotoFfi, PorteeRappelsFfi, RappelFfi, RegleRappelsFfi, RelanceFfi};
+pub use modele::{
+    FournisseurFfi, PhotoFfi, PorteeRappelsFfi, RappelFfi, RegleRappelsFfi, RelanceFfi,
+};
 pub use qr::{CodeQrFfi, code_qr};
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
@@ -70,6 +74,9 @@ pub enum ErreurFfi {
     /// autoriser à nouveau l'application (ADR-0017).
     #[error("autorisation à renouveler : {0}")]
     Autorisation(String),
+    /// Un service en ligne n'accepte plus de demande pour le moment.
+    #[error("{0}")]
+    Limite(String),
     /// État interne inutilisable : un fil a échoué en tenant le verrou.
     #[error("état interne inutilisable")]
     Interne,
@@ -115,6 +122,8 @@ impl Etat {
 #[derive(uniffi::Object)]
 pub struct Coeur {
     etat: Mutex<Etat>,
+    /// Client des services de photos.
+    reseau: Reseau,
 }
 
 /// Minuit d'un jour compté depuis le 1er janvier 1970.
@@ -218,6 +227,7 @@ impl Coeur {
         etat.purger()?;
         Ok(Arc::new(Self {
             etat: Mutex::new(etat),
+            reseau: Reseau::default(),
         }))
     }
 
@@ -984,6 +994,59 @@ impl Coeur {
         etat.enregistrer()
     }
 
+    /// Nombre de demandes qu'une récupération ferait à ces services pour ces
+    /// fiches. Aucune ne part.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] pour un identifiant ou un service inconnu.
+    // [impl->req~lancement-recuperation~1]
+    pub fn demandes_photos(
+        &self,
+        ids: Vec<String>,
+        fournisseurs: Vec<String>,
+    ) -> Result<u32, ErreurFfi> {
+        let fournisseurs = fournisseurs
+            .iter()
+            .map(|f| fournisseur(f))
+            .collect::<Result<Vec<_>, _>>()?;
+        let etat = self.verrou()?;
+        let mut demandes = 0_usize;
+        for id in ids {
+            let id = identifiant(&id, "fiche")?;
+            for f in &fournisseurs {
+                demandes += identites_photos(&etat.referentiel, id, *f).len();
+            }
+        }
+        Ok(u32::try_from(demandes).unwrap_or(u32::MAX))
+    }
+
+    /// Photos publiques qu'un service donne pour une fiche, dans leur format
+    /// d'origine. Une fiche sans adresse ni profil pour ce service n'y est
+    /// pas cherchée. Le référentiel reste libre pendant les demandes.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Limite`] si le service n'accepte plus de demande,
+    /// [`ErreurFfi::Carnet`] s'il ne répond pas ; [`ErreurFfi::Introuvable`]
+    /// pour un identifiant ou un service inconnu.
+    // [impl->req~recuperation-a-la-demande~1]
+    pub fn chercher_photos(
+        &self,
+        id: String,
+        fournisseur: String,
+    ) -> Result<Vec<Vec<u8>>, ErreurFfi> {
+        let service = self::fournisseur(&fournisseur)?;
+        let id = identifiant(&id, "fiche")?;
+        let identites = identites_photos(&self.verrou()?.referentiel, id, service);
+        service
+            .chercher(&self.reseau, &identites)
+            .map_err(|e| match e {
+                ErreurFournisseur::Limite => ErreurFfi::Limite(e.to_string()),
+                ErreurFournisseur::Reseau(motif) => ErreurFfi::Carnet(motif),
+            })
+    }
+
     /// Règle l'exception d'une fiche aux rappels.
     ///
     /// # Errors
@@ -1689,6 +1752,35 @@ impl Coeur {
     }
 }
 
+/// Services de photos en ligne, dans l'ordre de présentation.
+// [impl->req~fournisseurs-desactives-par-defaut~1]
+#[uniffi::export]
+#[must_use]
+pub fn fournisseurs_photos() -> Vec<FournisseurFfi> {
+    Fournisseur::TOUS
+        .into_iter()
+        .map(|f| FournisseurFfi {
+            code: f.code().to_owned(),
+            nom: f.nom().to_owned(),
+        })
+        .collect()
+}
+
+fn fournisseur(code: &str) -> Result<Fournisseur, ErreurFfi> {
+    Fournisseur::depuis_code(code).ok_or_else(|| ErreurFfi::Introuvable(format!("service {code}")))
+}
+
+/// Ce qui désigne une fiche auprès d'un service ; rien si elle n'existe plus.
+fn identites_photos(
+    referentiel: &Referentiel,
+    id: FicheId,
+    fournisseur: Fournisseur,
+) -> Vec<Identite> {
+    referentiel.fiche(id).map_or_else(Vec::new, |f| {
+        fournisseur.identites(&f.textes(Champ::Email), &f.textes(Champ::Url))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -2032,6 +2124,33 @@ mod tests {
             .collect();
 
         assert_eq!(preferes, [("signal:+33639980000".to_owned(), true, true)]);
+        Ok(())
+    }
+
+    // [utest->req~recuperation-a-la-demande~1]
+    // [utest->req~lancement-recuperation~1]
+    #[test]
+    fn les_demandes_se_comptent_par_adresse_et_par_profil() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = fiche_nommee(&coeur, "Alix")?;
+        coeur.modifier_fiche(
+            id.clone(),
+            ChampFfi::Email,
+            vec!["alix@exemple.org".to_owned(), "a@exemple.org".to_owned()],
+        )?;
+        coeur.modifier_fiche(
+            id.clone(),
+            ChampFfi::Url,
+            vec!["https://github.com/alix".to_owned()],
+        )?;
+        let demandes = |services: &[&str]| {
+            let services = services.iter().map(|s| (*s).to_owned()).collect();
+            coeur.demandes_photos(vec![id.clone()], services)
+        };
+
+        assert_eq!(demandes(&[])?, 0);
+        assert_eq!(demandes(&["gravatar", "github", "gitlab"])?, 3);
         Ok(())
     }
 

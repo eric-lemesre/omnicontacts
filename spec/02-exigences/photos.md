@@ -1,19 +1,20 @@
 # Exigences — domaine photos
 
 **Statut : ACTIVE** — domaine acté le 2026-12-29 (D-2026-12-28) au lot 6, en
-commençant par les photos ajoutées à la main. Les exigences des fournisseurs
-restent proposées : leurs conditions d'accès sont à vérifier avant.
+commençant par les photos ajoutées à la main, puis étendu aux fournisseurs en
+ligne (D-2026-12-30).
 
 ## Fournisseurs désactivés par défaut
 
 `req~fournisseurs-desactives-par-defaut~1`
-Status: proposed
+**Statut : approuvée**
 
-**Statut : proposée**
+Le système DOIT tenir chaque fournisseur de photos (Gravatar, Libravatar,
+Mastodon, Bluesky, GitHub, GitLab) désactivé tant que l'utilisateur ne l'a pas
+activé, un par un.
 
-Le système DOIT tenir chaque fournisseur de photos (Gravatar/Libravatar,
-Mastodon, Bluesky, GitHub, GitLab, Telegram, Matrix…) désactivé tant que
-l'utilisateur ne l'a pas activé, un par un.
+Rationale:
+Telegram et Matrix sont écartés : ils exigent un compte (ADR-0023).
 
 Covers:
 
@@ -24,9 +25,7 @@ Needs: impl, utest
 ## Aucune requête à l'insu de l'utilisateur
 
 `req~recuperation-a-la-demande~1`
-Status: proposed
-
-**Statut : proposée**
+**Statut : approuvée**
 
 Si aucune récupération de photos n'a été lancée par l'utilisateur, alors le
 système NE DOIT émettre aucune requête vers un fournisseur de photos.
@@ -39,6 +38,8 @@ Critères d'acceptation :
 
 - Étant donné des fournisseurs activés, quand une synchronisation complète
   des sources s'exécute, alors aucune requête n'est émise vers eux.
+- Étant donné une récupération auprès d'un fournisseur, quand il renvoie vers
+  un autre service, alors ce service n'est pas interrogé.
 
 Covers:
 
@@ -49,36 +50,34 @@ Needs: impl, utest
 ## Périmètre et fournisseurs choisis à chaque lancement
 
 `req~lancement-recuperation~1`
-Status: proposed
-
-**Statut : proposée**
+**Statut : approuvée**
 
 Quand l'utilisateur lance une récupération de photos, le système DOIT lui
 faire choisir le périmètre (une fiche, un groupe, tous les contacts) et les
-fournisseurs interrogés, parmi ceux activés.
+fournisseurs interrogés, parmi ceux activés, en annonçant le nombre de demandes
+à faire.
 
 Covers:
 
 - feat~photos-maitrisees~1
 
-Needs: impl, mtest
+Needs: impl, utest, mtest
 
 ## Récupération par lot en tâche de fond, puis revue
 
 `req~revue-des-photos-recuperees~1`
-Status: proposed
-
-**Statut : proposée**
+**Statut : approuvée**
 
 Quand une récupération porte sur plusieurs fiches, le système DOIT l'exécuter
 en tâche de fond avec sa progression, puis présenter les photos trouvées en
-revue, à valider fiche par fiche ou en lot.
+revue, à valider fiche par fiche ou en lot. Une photo déjà retenue NE DOIT PAS
+être remplacée sans que l'utilisateur coche la nouvelle.
 
 Covers:
 
 - feat~photos-maitrisees~1
 
-Needs: impl, mtest
+Needs: impl, utest, mtest
 
 ## Photos candidates, une seule retenue
 

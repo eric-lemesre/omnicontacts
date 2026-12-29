@@ -346,6 +346,15 @@ pub struct PhotoFfi {
     pub retenue: bool,
 }
 
+/// Service de photos en ligne.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct FournisseurFfi {
+    /// Code, à redonner pour l'interroger.
+    pub code: String,
+    /// Nom à afficher.
+    pub nom: String,
+}
+
 /// Personne suivie, avec l'échéance du prochain échange.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct RelanceFfi {

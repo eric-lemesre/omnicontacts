@@ -62,10 +62,10 @@ data class Cadrage(val x: Float = 0.5f, val y: Float = 0.5f, val zoom: Float = 1
 private const val COTE_CADRAGE = 1600
 private const val POINTS_MAX = 12_000_000L
 
-/** Réduction d'une image à cadrer : une capture très longue y perd en finesse plutôt que d'épuiser la mémoire. */
-fun echantillon(largeur: Int, hauteur: Int): Int {
-    var facteur = reduction(largeur, hauteur, COTE_CADRAGE)
-    while ((largeur / facteur).toLong() * (hauteur / facteur) > POINTS_MAX) facteur++
+/** Réduction d'une image dont on veut [cote] points de côté : une capture très longue y perd en finesse plutôt que d'épuiser la mémoire. */
+fun echantillon(largeur: Int, hauteur: Int, cote: Int = COTE_CADRAGE): Int {
+    var facteur = reduction(largeur, hauteur, cote)
+    while ((largeur / facteur).toLong() * (hauteur / facteur) > POINTS_MAX) facteur *= 2
     return facteur
 }
 

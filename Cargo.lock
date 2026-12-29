@@ -943,7 +943,18 @@ dependencies = [
  "thiserror",
  "unicontacts-carddav",
  "unicontacts-core",
+ "unicontacts-fournisseurs",
  "uniffi",
+]
+
+[[package]]
+name = "unicontacts-fournisseurs"
+version = "0.27.0"
+dependencies = [
+ "ring",
+ "serde_json",
+ "thiserror",
+ "ureq",
 ]
 
 [[package]]

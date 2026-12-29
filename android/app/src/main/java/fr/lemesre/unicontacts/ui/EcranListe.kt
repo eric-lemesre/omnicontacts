@@ -129,6 +129,7 @@ fun EcranListe(app: UnicontactsApp, ouvrir: (Ecran) -> Unit) {
                     "Rappels d'anniversaire" to { ouvrir(Ecran.Rappels) },
                     "Affichage des noms" to { ouvrir(Ecran.Noms) },
                     "Balayer un contact" to { ouvrir(Ecran.Gestes) },
+                    "Photos en ligne" to { ouvrir(Ecran.RecherchePhotos(null)) },
                     "Sources" to { ouvrir(Ecran.Sources) },
                     "Sauvegarde" to { ouvrir(Ecran.Sauvegarde) },
                     "Corbeille" to { ouvrir(Ecran.Corbeille) },

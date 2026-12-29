@@ -29,7 +29,7 @@ fun reduction(largeur: Int, hauteur: Int, cote: Int): Int {
 fun decoder(octets: ByteArray, cote: Int): Bitmap? {
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(octets, 0, octets.size, options)
-    options.inSampleSize = reduction(options.outWidth, options.outHeight, cote)
+    options.inSampleSize = echantillon(options.outWidth, options.outHeight, cote)
     options.inJustDecodeBounds = false
     return BitmapFactory.decodeByteArray(octets, 0, octets.size, options)
 }
