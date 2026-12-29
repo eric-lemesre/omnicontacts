@@ -5,6 +5,14 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Photo d'un contact choisie dans la galerie, prise sur le moment ou partagée
+  depuis une autre application, puis cadrée ; les précédentes restent proposées
+  (`req~photo-manuelle~2`, `req~photos-candidates~1`).
+- La photo retenue part vers les contacts du téléphone et les carnets en
+  écriture (`req~photo-poussee-redimensionnee~1`).
+
 ## [0.25.0] - 2026-12-29
 
 ### Ajouté

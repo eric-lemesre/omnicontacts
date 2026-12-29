@@ -75,7 +75,7 @@ class UnicontactsApp : Application() {
     /** Tenu par une synchronisation ou une restauration : jamais les deux à la fois. */
     val verrouSynchro = ReentrantLock()
 
-    val photos: PhotosTelephone by lazy { PhotosTelephone(contentResolver) }
+    val photos: PhotosTelephone by lazy { PhotosTelephone(contentResolver) { coeur } }
 
     /** Dernier échec de synchronisation par source, pour l'écran des sources. */
     val echecs: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()
@@ -101,6 +101,15 @@ class UnicontactsApp : Application() {
         synchronisations++
         actualiserWidgets()
     }
+
+    /** Une photo vient de changer : les portraits se relisent, puis Android et les sources la reçoivent. */
+    fun photoChangee() {
+        terminerSynchronisation()
+        Compte.synchroniser()
+    }
+
+    /** Dernière fiche ouverte, proposée d'emblée à une image reçue. */
+    var derniereFiche: String? = null
 
     /** Les widgets suivent ce qui vient de changer. */
     fun actualiserWidgets() {

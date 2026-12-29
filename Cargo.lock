@@ -922,6 +922,7 @@ dependencies = [
 name = "unicontacts-core"
 version = "0.25.0"
 dependencies = [
+ "base64",
  "rusqlite",
  "thiserror",
  "unicode-normalization",

@@ -28,6 +28,7 @@ object Mime {
     const val SITE = "vnd.android.cursor.item/website"
     const val EVENEMENT = "vnd.android.cursor.item/contact_event"
     const val RELATION = "vnd.android.cursor.item/relation"
+    const val PHOTO = "vnd.android.cursor.item/photo"
 }
 
 object LignesContacts {
@@ -62,6 +63,8 @@ object LignesContacts {
         de(ChampFfi.URL).forEach { lignes += Ligne(Mime.SITE, mapOf("data1" to it.texte, "data2" to "7")) }
         fiche.dates.forEach { lignes += evenement(it) }
         fiche.relations.forEach { lignes += relation(it) }
+        // L'identifiant tient lieu d'image : il suffit à l'empreinte.
+        fiche.photo?.let { lignes += Ligne(Mime.PHOTO, mapOf("data15" to it)) }
         return lignes
     }
 

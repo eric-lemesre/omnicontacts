@@ -6,6 +6,7 @@
 package fr.lemesre.unicontacts.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -109,7 +111,10 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
             }
         }
     }
-    LaunchedEffect(id, app.synchronisations) { charger() }
+    LaunchedEffect(id, app.synchronisations) {
+        app.derniereFiche = id
+        charger()
+    }
     // Au retour du composeur, l'échange vient d'être noté.
     LifecycleResumeEffect(id) {
         if (fiche?.rythme != null) portee.launch { charger() }
@@ -201,7 +206,12 @@ fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour:
                         val marques = listOfNotNull("Mon profil".takeIf { lue.estMoi }, "Favori".takeIf { lue.favori })
                         if (marques.isNotEmpty()) Text(marques.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Portrait(lue.id, lue.nom, 60.dp)
+                    Portrait(
+                        lue.id,
+                        lue.nom,
+                        60.dp,
+                        Modifier.clip(CircleShape).clickable(onClickLabel = "Changer la photo", role = Role.Button) { ouvrir(Ecran.Photos(id)) },
+                    )
                 }
                 val rapides = (lue.canaux + detectes).distinctBy { it.code }.take(BOUTONS_RAPIDES)
                 if (rapides.isNotEmpty()) {

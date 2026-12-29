@@ -8,4 +8,5 @@
     <string name="widget_dates_description">Les prochains anniversaires et autres dates</string>
     <string name="widget_dates_titre">À venir</string>
     <string name="widget_dates_vide">Aucune date à venir</string>
+    <string name="photo_d_un_contact">Photo d\'un contact</string>
 </resources>

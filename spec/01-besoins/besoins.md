@@ -102,7 +102,6 @@ Needs: req
 ## Des photos choisies, jamais récupérées à mon insu
 
 `feat~photos-maitrisees~1`
-Status: draft
 
 Je veux compléter les photos de mes contacts depuis des services en ligne que
 j'active un par un, seulement quand je le demande, et choisir moi-même la

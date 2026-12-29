@@ -3,6 +3,7 @@
 // du téléphone. Un contact inchangé n'est pas réécrit (empreinte en SYNC1) ;
 // un contact dont la fiche a disparu est retiré.
 // [impl->req~ecriture-sous-compte-unique~1]
+// [impl->req~photo-poussee-redimensionnee~1]
 package fr.lemesre.unicontacts.synchro
 
 import android.accounts.Account
@@ -10,11 +11,17 @@ import android.content.ContentProviderClient
 import android.content.ContentProviderOperation
 import android.net.Uri
 import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.RawContacts
 import fr.lemesre.unicontacts.coeur.FicheFfi
 
-class EcrivainContacts(private val client: ContentProviderClient, private val compte: Account) {
+/** [image] : photo retenue d'une fiche, par leurs deux identifiants ; null si elle n'existe plus. */
+class EcrivainContacts(
+    private val client: ContentProviderClient,
+    private val compte: Account,
+    private val image: (fiche: String, photo: String) -> ByteArray?,
+) {
     private fun commeSynchroniseur(uri: Uri): Uri = uri.buildUpon()
         .appendQueryParameter(ContactsContract.CALLER_IS_SYNCADAPTER, "true")
         .appendQueryParameter(RawContacts.ACCOUNT_NAME, compte.name)
@@ -49,12 +56,20 @@ class EcrivainContacts(private val client: ContentProviderClient, private val co
         val existants = existants()
         var ecrits = 0
         val operations = ArrayList<ContentProviderOperation>()
+        var poids = 0
         for (fiche in fiches) {
             val lignes = LignesContacts.lignes(fiche)
             val empreinte = LignesContacts.empreinte(lignes)
             val existant = existants[fiche.id]
             if (existant?.empreinte == empreinte) continue
             ecrits++
+            val photo = fiche.photo?.let { image(fiche.id, it) }
+            if (poids + (photo?.size ?: 0) > POIDS) {
+                appliquer(operations)
+                poids = 0
+            }
+            poids += photo?.size ?: 0
+            val aInserer = lignes.mapNotNull { insertion(it, photo) }
             if (existant == null) {
                 val debut = operations.size
                 operations += ContentProviderOperation.newInsert(contactsBruts)
@@ -64,18 +79,21 @@ class EcrivainContacts(private val client: ContentProviderClient, private val co
                     .withValue(RawContacts.SYNC1, empreinte)
                     .withValue(RawContacts.RAW_CONTACT_IS_READ_ONLY, 1)
                     .build()
-                lignes.forEach { operations += insertion(it).withValueBackReference(Data.RAW_CONTACT_ID, debut).build() }
+                aInserer.forEach { operations += it.withValueBackReference(Data.RAW_CONTACT_ID, debut).build() }
             } else {
                 operations += ContentProviderOperation.newDelete(donnees)
                     .withSelection("${Data.RAW_CONTACT_ID} = ?", arrayOf(existant.id.toString()))
                     .build()
-                lignes.forEach { operations += insertion(it).withValue(Data.RAW_CONTACT_ID, existant.id).build() }
+                aInserer.forEach { operations += it.withValue(Data.RAW_CONTACT_ID, existant.id).build() }
                 operations += ContentProviderOperation.newUpdate(contactsBruts)
                     .withSelection("${RawContacts._ID} = ?", arrayOf(existant.id.toString()))
                     .withValue(RawContacts.SYNC1, empreinte)
                     .build()
             }
-            if (operations.size >= LOT) appliquer(operations)
+            if (operations.size >= LOT) {
+                appliquer(operations)
+                poids = 0
+            }
         }
         val gardes = fiches.map { it.id }.toSet()
         val retires = existants.filterKeys { it !in gardes }.values
@@ -88,8 +106,13 @@ class EcrivainContacts(private val client: ContentProviderClient, private val co
         return ecrits to retires.size
     }
 
-    private fun insertion(ligne: Ligne): ContentProviderOperation.Builder {
+    /** Insertion d'une ligne ; null pour une photo qui n'existe plus. */
+    private fun insertion(ligne: Ligne, photo: ByteArray?): ContentProviderOperation.Builder? {
         val operation = ContentProviderOperation.newInsert(donnees).withValue(Data.MIMETYPE, ligne.mimetype)
+        if (ligne.mimetype == Mime.PHOTO) {
+            // Choisie par l'utilisateur, elle passe devant celle des autres comptes.
+            return photo?.let { operation.withValue(Photo.PHOTO, it).withValue(Data.IS_SUPER_PRIMARY, 1) }
+        }
         ligne.colonnes.forEach { (colonne, valeur) -> operation.withValue(colonne, valeur) }
         return operation
     }
@@ -103,5 +126,8 @@ class EcrivainContacts(private val client: ContentProviderClient, private val co
     private companion object {
         /** Opérations par lot : un lot reste sous la limite de transaction Binder. */
         const val LOT = 300
+
+        /** Octets de photos par lot, pour la même raison ; une photo seule peut le dépasser. */
+        const val POIDS = 300_000
     }
 }

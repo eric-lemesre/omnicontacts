@@ -10,7 +10,7 @@
 | [todo-0004-lot-3-application-android.md](todo-0004-lot-3-application-android.md) | 🚧 en cours | ToDo-0004 — Lot 3 : application Android |
 | [todo-0005-lot-4-relations-groupes-dates-canaux.md](todo-0005-lot-4-relations-groupes-dates-canaux.md) | 🚧 en cours | ToDo-0005 — Lot 4 : relations, groupes, dates, canaux |
 | [todo-0006-lot-5-google-sim-import-local.md](todo-0006-lot-5-google-sim-import-local.md) | 🚧 en cours | ToDo-0006 — Lot 5 : Google, SIM, import local |
-| [todo-0007-lot-6-fournisseurs-de-photos.md](todo-0007-lot-6-fournisseurs-de-photos.md) | ⏳ à venir | ToDo-0007 — Lot 6 : fournisseurs de photos |
+| [todo-0007-lot-6-fournisseurs-de-photos.md](todo-0007-lot-6-fournisseurs-de-photos.md) | 🚧 en cours | ToDo-0007 — Lot 6 : fournisseurs de photos |
 | [todo-0008-lot-7-sauvegarde-et-corbeille.md](todo-0008-lot-7-sauvegarde-et-corbeille.md) | 🚧 en cours | ToDo-0008 — Lot 7 : sauvegarde et corbeille |
 | [todo-0009-lot-8-agir-depuis-la-liste.md](todo-0009-lot-8-agir-depuis-la-liste.md) | 🚧 en cours | ToDo-0009 — Lot 8 : agir depuis la liste |
 | [todo-0010-lot-9-anniversaires-et-liens.md](todo-0010-lot-9-anniversaires-et-liens.md) | 🚧 en cours | ToDo-0010 — Lot 9 : anniversaires et liens entretenus |

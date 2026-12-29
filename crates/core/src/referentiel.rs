@@ -15,6 +15,7 @@ use crate::decisions::{
 use crate::fiche::{ErreurFiche, Fiche};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
 use crate::normalisation::cle;
+use crate::photos::Album;
 use crate::reglages::Sources;
 use crate::relations::Inverses;
 use crate::suivi::Suivi;
@@ -73,6 +74,8 @@ pub struct Referentiel {
     pub(crate) canaux: BTreeMap<FicheId, CanauxDeFiche>,
     /// Suivi des fiches : favori.
     pub(crate) suivis: BTreeMap<FicheId, Suivi>,
+    /// Photos candidates des fiches.
+    pub(crate) albums: BTreeMap<FicheId, Album>,
     /// Fiches supprimées, gardées trente jours.
     pub(crate) corbeille: BTreeMap<FicheId, FicheSupprimee>,
 }

@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -30,6 +31,7 @@ import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.partage.Partage
 import fr.lemesre.unicontacts.partage.Raccourci
+import fr.lemesre.unicontacts.photos.Images
 import fr.lemesre.unicontacts.rappels.Rappels
 import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +48,13 @@ sealed interface Ecran : Serializable {
     /** Saisie d'une fiche ; sans identifiant, d'une fiche nouvelle. */
     data class Edition(val id: String?) : Ecran
     data class MoyensPreferes(val id: String) : Ecran
+    data class Photos(val id: String) : Ecran
+
+    /** Cadrage d'une image du dossier de travail pour une fiche. */
+    data class Cadrer(val id: String, val fichier: String, val provenance: String) : Ecran
+
+    /** Choix du contact d'une image partagée, et le texte qui l'accompagnait. */
+    data class Destinataire(val fichier: String, val texte: String) : Ecran
     data object Sources : Ecran
     data object Noms : Ecran
     data object Gestes : Ecran
@@ -79,6 +88,9 @@ private const val DELAI_COMPTE = 500L
 /** Âge, en millisecondes, d'une carte partagée que son destinataire a eu le temps de lire. */
 private const val AGE_PARTAGE = 24 * 60 * 60 * 1000L
 
+/** Longueur gardée du texte qui accompagne une image : un nom y tient. */
+private const val TEXTE_RECU = 500
+
 class ActivitePrincipale : ComponentActivity() {
     /** Écran demandé par un raccourci ou une notification alors que l'application était déjà ouverte. */
     private var demande by mutableStateOf<Ecran?>(null)
@@ -87,6 +99,8 @@ class ActivitePrincipale : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as UnicontactsApp
+        // Recréée, l'activité garde l'écran ouvert par l'image déjà reçue.
+        if (savedInstanceState == null) recevoirImage(intent)
         setContent {
             ThemeUnicontacts {
                 DemandePermissions()
@@ -100,6 +114,22 @@ class ActivitePrincipale : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         ecranDemande(intent)?.let { demande = it }
+        recevoirImage(intent)
+    }
+
+    /** Copie l'image partagée, puis demande à qui elle est. */
+    private fun recevoirImage(intention: Intent) {
+        val adresse = Images.recue(intention) ?: return
+        val texte = listOf(Intent.EXTRA_SUBJECT, Intent.EXTRA_TITLE, Intent.EXTRA_TEXT)
+            .mapNotNull { intention.getCharSequenceExtra(it) }.joinToString(" ").take(TEXTE_RECU)
+        lifecycleScope.launch {
+            val fichier = horsInterface { Images.copier(applicationContext, adresse) }
+            if (fichier == null) {
+                Toast.makeText(this@ActivitePrincipale, "Cette image n'a pas pu être lue", Toast.LENGTH_LONG).show()
+            } else {
+                demande = Ecran.Destinataire(fichier.path, texte)
+            }
+        }
     }
 
     /**
@@ -117,6 +147,7 @@ class ActivitePrincipale : ComponentActivity() {
         super.onStart()
         lifecycleScope.launch(Dispatchers.IO) {
             Partage.purger(applicationContext, AGE_PARTAGE)
+            Images.purger(applicationContext, AGE_PARTAGE)
             try {
                 Raccourci.nettoyer(application as UnicontactsApp)
             } catch (erreur: ErreurFfi) {
@@ -197,6 +228,11 @@ private fun Affichage(app: UnicontactsApp, ecran: Ecran, ouvrir: (Ecran) -> Unit
             if (ecran.id == null) remplacer(Ecran.Fiche(cree)) else retour()
         }
         is Ecran.MoyensPreferes -> EcranMoyensPreferes(app, ecran.id, retour)
+        is Ecran.Photos -> EcranPhotos(app, ecran.id, ouvrir, retour)
+        is Ecran.Cadrer -> EcranCadrage(app, ecran.id, ecran.fichier, ecran.provenance, retour) {
+            if (ecran.provenance == PARTAGE) remplacer(Ecran.Fiche(ecran.id)) else retour()
+        }
+        is Ecran.Destinataire -> EcranDestinataire(app, ecran.texte, retour) { remplacer(Ecran.Cadrer(it, ecran.fichier, PARTAGE)) }
         Ecran.Noms -> EcranNoms(app, retour)
         Ecran.Gestes -> EcranGestes(app, retour)
         Ecran.Rappels -> EcranRappels(app, retour)

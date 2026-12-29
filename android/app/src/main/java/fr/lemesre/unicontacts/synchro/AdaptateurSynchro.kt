@@ -110,7 +110,7 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
         }
         val fiches = coeur.fichesCompletes()
         try {
-            val (ecrits, retires) = EcrivainContacts(provider, account).publier(fiches)
+            val (ecrits, retires) = EcrivainContacts(provider, account, coeur::imagePhoto).publier(fiches)
             syncResult.stats.numInserts += ecrits.toLong()
             syncResult.stats.numDeletes += retires.toLong()
         } catch (erreur: SecurityException) {

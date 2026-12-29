@@ -18,6 +18,7 @@ use crate::fiche::{ErreurFiche, Fiche, Lien};
 use crate::fusion::{Fusion, fusionner, fusionner_types};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
 use crate::normalisation::cle;
+use crate::photos::Album;
 use crate::referentiel::Referentiel;
 use crate::reglages::{Gagnant, Source, Suppressions};
 use crate::temps::Horodatage;
@@ -288,7 +289,13 @@ impl Referentiel {
             return Ok(());
         };
         let recues = carte.valeurs_avec(source, contexte.date, &contexte.annuaire, &lien.memoire);
-        let mut a_ecrire = lien.a_restaurer;
+        // [impl->req~photo-poussee-redimensionnee~1]
+        let photo = self
+            .albums
+            .get(&id)
+            .and_then(Album::retenue)
+            .filter(|p| lien.photo != Some(p.id));
+        let mut a_ecrire = lien.a_restaurer || photo.is_some();
         // Dernière carte connue de la source, relue au premier besoin.
         let mut connues = None;
         let mut base = BTreeMap::new();
@@ -351,6 +358,7 @@ impl Referentiel {
                 base.insert(champ, nouvelle_base);
             }
         }
+        let mut photo_ecrite = None;
         let contenu = if a_ecrire && contexte.ecrit {
             // Un champ qui attend une décision s'écrit tel que la source le
             // porte : la carte part entière, et la valeur du référentiel
@@ -367,7 +375,9 @@ impl Referentiel {
                 &contexte.annuaire,
                 &lien.memoire,
             )
+            .avec_photo(photo.map(|p| &*p.octets))
             .ecrire();
+            photo_ecrite = photo.map(|p| p.id);
             rapport.ecritures.push(Ecriture::Carte {
                 uid: copie.uid.clone(),
                 contenu: contenu.clone(),
@@ -386,6 +396,7 @@ impl Referentiel {
             lien.carte = Some(contenu);
             lien.etag.clone_from(&copie.etag);
             lien.a_restaurer = false;
+            lien.photo = photo_ecrite.or(lien.photo);
         }
         for (champ, versions) in divergences {
             let decision = self.soumettre(
@@ -488,6 +499,7 @@ impl Referentiel {
         // propriétés non interprétées.
         if lien.a_restaurer || !contexte.lit {
             if contexte.ecrit {
+                let photo = self.albums.get(&id).and_then(Album::retenue);
                 let precedente = lien
                     .carte
                     .as_deref()
@@ -501,6 +513,7 @@ impl Referentiel {
                     &contexte.annuaire,
                     &lien.memoire,
                 )
+                .avec_photo(photo.map(|p| &*p.octets))
                 .ecrire();
                 rapport.ecritures.push(Ecriture::Carte {
                     uid: lien.uid.clone(),
@@ -518,6 +531,7 @@ impl Referentiel {
                     lien.base = base;
                     lien.etag = None;
                     lien.a_restaurer = false;
+                    lien.photo = photo.map(|p| p.id).or(lien.photo);
                 }
             }
             return;
