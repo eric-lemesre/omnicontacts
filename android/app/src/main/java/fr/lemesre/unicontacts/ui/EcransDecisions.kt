@@ -16,15 +16,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +41,11 @@ import fr.lemesre.unicontacts.coeur.StatutFfi
 import fr.lemesre.unicontacts.coeur.ValeurFfi
 import fr.lemesre.unicontacts.compte.Compte
 import kotlinx.coroutines.launch
+
+/** Date lisible d'un horodatage en millisecondes. */
+fun dateLisible(millis: Long): String =
+    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+        .format(java.util.Date(millis))
 
 /** Intitulé d'une décision. */
 fun intitule(decision: DecisionFfi): String = when (val nature = decision.nature) {
@@ -79,20 +81,15 @@ private fun resolution(choix: ChoixFfi, saisie: String): ResolutionFfi? = when (
     ChoixFfi.REPORTER -> null
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EcranDecisions(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var decisions by remember { mutableStateOf(emptyList<DecisionFfi>()) }
     LaunchedEffect(app.synchronisations) { decisions = horsInterface { app.coeur.decisions() } }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Décisions (${decisions.size})") },
-                navigationIcon = { TextButton(onClick = retour) { Text("Retour") } },
-            )
-        },
-    ) { marges ->
-        LazyColumn(Modifier.padding(marges).fillMaxSize()) {
+    Cadre(
+        titre = "Décisions (${decisions.size})",
+        retour = retour,
+    ) {
+        LazyColumn(Modifier.fillMaxSize()) {
             items(decisions, key = { it.id }) { decision ->
                 Column(
                     Modifier
@@ -114,7 +111,6 @@ fun EcranDecisions(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> U
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EcranDecision(app: UnicontactsApp, id: String, retour: () -> Unit) {
     var decision by remember { mutableStateOf<DecisionFfi?>(null) }
@@ -127,17 +123,13 @@ fun EcranDecision(app: UnicontactsApp, id: String, retour: () -> Unit) {
         decision = horsInterface { app.coeur.decisions().firstOrNull { it.id == id } }
         similaires = horsInterface { app.coeur.casSimilaires(id) }
     }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(decision?.ficheNom ?: "") },
-                navigationIcon = { TextButton(onClick = retour) { Text("Retour") } },
-            )
-        },
-    ) { marges ->
-        val lue = decision ?: return@Scaffold
+    Cadre(
+        titre = decision?.ficheNom ?: "",
+        retour = retour,
+    ) {
+        val lue = decision ?: return@Cadre
         Column(
-            Modifier.padding(marges).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(intitule(lue), style = MaterialTheme.typography.titleMedium)

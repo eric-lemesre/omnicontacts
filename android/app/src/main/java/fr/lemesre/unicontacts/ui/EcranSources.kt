@@ -14,14 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,7 +37,6 @@ import fr.lemesre.unicontacts.compte.Compte
 import fr.lemesre.unicontacts.sources.ConfigurationsSources
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EcranSources(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var sources by remember { mutableStateOf(emptyList<SourceFfi>()) }
@@ -59,16 +55,12 @@ fun EcranSources(app: UnicontactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Uni
     }
     LaunchedEffect(app.synchronisations) { charger() }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Sources") },
-                navigationIcon = { TextButton(onClick = retour) { Text("Retour") } },
-            )
-        },
-    ) { marges ->
+    Cadre(
+        titre = "Sources",
+        retour = retour,
+    ) {
         Column(
-            Modifier.padding(marges).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             sources.forEach { source ->

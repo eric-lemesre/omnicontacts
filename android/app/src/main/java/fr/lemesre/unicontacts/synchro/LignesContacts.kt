@@ -118,7 +118,13 @@ object LignesContacts {
     private fun nom(affiche: String, structure: String?): Ligne {
         val parties = composantes(structure.orEmpty())
         val colonnes = mutableMapOf("data1" to affiche)
-        if (mots(affiche) != mots(parties.joinToString(" "))) return Ligne(Mime.NOM, colonnes)
+        if (mots(affiche) != mots(parties.joinToString(" "))) {
+            // Écrit seul, le nom est découpé par Android, qui sépare les mots
+            // aux points et aux virgules et le recompose autrement (« .00 »
+            // devient « . 00 ») : donné comme prénom, il reste tel quel.
+            if (affiche.any { it == '.' || it == ',' }) colonnes["data2"] = affiche
+            return Ligne(Mime.NOM, colonnes)
+        }
         listOf("data3", "data2", "data5", "data4", "data6").forEachIndexed { i, colonne ->
             parties.getOrNull(i)?.takeIf { it.isNotBlank() }?.let { colonnes[colonne] = it }
         }

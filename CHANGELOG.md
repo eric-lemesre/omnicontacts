@@ -5,6 +5,24 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.5.0] - 2026-12-29
+
+### Modifié
+
+- Interface proche de l'application Contacts de Samsung (D-2026-12-03) :
+  titre repliable, blocs arrondis, thème clair et sombre, contacts rangés par
+  initiale avec index, filtre par groupe sur la liste, recherche à part,
+  relations en grille de portraits. Une fiche se consulte d'abord ; la saisie
+  a son écran, et une fiche nouvelle abandonnée n'est plus créée.
+
+### Corrigé
+
+- Premier lancement : ouverte aussitôt installée, avant que le téléphone ait
+  enregistré son type de compte, l'application ne s'arrête plus ; elle
+  redemande le compte jusqu'à l'obtenir.
+- Nom comportant un point ou une virgule : l'application Contacts le montre
+  tel quel, sans l'espace qu'Android y ajoutait.
+
 ## [0.4.0] - 2026-12-29
 
 ### Modifié

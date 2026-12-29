@@ -74,3 +74,68 @@ Covers:
 - feat~integration-android~1
 
 Needs: impl, mtest
+
+## Liste des contacts proche de l'application de Samsung
+
+`req~presentation-des-contacts~1`
+
+**Statut : approuvée**
+
+Le système DOIT présenter les contacts selon la disposition de l'application
+Contacts de Samsung (version 15.9.74) : titre repliable, blocs arrondis,
+profil puis proches puis tous les contacts rangés par initiale, filtre par
+groupe sur la liste, relations d'une fiche en grille de portraits, en clair
+comme en sombre.
+
+Rationale:
+D-2026-12-03. La disposition et les proportions sont reprises, relevées sur
+un téléphone ; ni les icônes ni les autres ressources de Samsung ne le sont.
+Les portraits portent l'initiale tant que les photos (lot 6) manquent.
+
+Critères d'acceptation :
+
+- Étant donné des contacts dont le nom commence par une lettre accentuée,
+  quand la liste s'affiche, alors chacun est rangé sous sa lettre sans
+  accent, et les noms hors de l'alphabet viennent en dernier.
+- Étant donné une fiche « moi » et des proches, quand la liste s'affiche,
+  alors ils précèdent tous les contacts, chacun dans sa section.
+- Étant donné des groupes, quand l'utilisateur en touche un sur la liste,
+  alors elle ne montre plus que ses contacts, sous-groupes compris.
+- Étant donné une fiche liée à d'autres, quand elle s'affiche, alors chaque
+  personne liée y figure par son portrait, le lien et son nom, et la toucher
+  ouvre sa fiche.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
+## Consulter une fiche avant de la modifier
+
+`req~consultation-avant-edition~1`
+
+**Statut : approuvée**
+
+Quand l'utilisateur ouvre une fiche, le système DOIT la présenter en
+consultation, et n'en permettre la saisie que sur un écran distinct, où rien
+n'est écrit avant l'enregistrement.
+
+Rationale:
+D-2026-12-03. Un champ laissé tel quel ne doit pas être réécrit : il
+perdrait sa provenance.
+
+Critères d'acceptation :
+
+- Étant donné une fiche ouverte en saisie, quand l'utilisateur enregistre
+  sans rien changer, alors aucun champ n'est écrit.
+- Étant donné une saisie commencée, quand l'utilisateur l'abandonne, alors
+  le système le lui fait confirmer et la fiche reste inchangée.
+- Étant donné une fiche nouvelle, quand l'utilisateur abandonne sa saisie,
+  alors aucune fiche n'est créée.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest

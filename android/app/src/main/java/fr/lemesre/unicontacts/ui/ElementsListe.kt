@@ -1,0 +1,66 @@
+// Ordre et découpage de la liste des contacts : profil, proches, puis tous
+// les contacts sous leur initiale. Sans Android : éprouvé sur la JVM.
+// [impl->req~presentation-des-contacts~1]
+package fr.lemesre.unicontacts.ui
+
+import fr.lemesre.unicontacts.coeur.ResumeFicheFfi
+import java.text.Collator
+import java.text.Normalizer
+import java.util.Locale
+
+/** Rubrique des noms qui ne commencent pas par une lettre latine. */
+const val RUBRIQUE_AUTRES = "#"
+
+/** Élément de la liste : un titre de section, ou un contact et sa place dans son bloc. */
+sealed interface ElementListe {
+    val cle: String
+
+    data class Titre(val texte: String) : ElementListe {
+        override val cle = "titre-$texte"
+    }
+
+    data class Contact(
+        val fiche: ResumeFicheFfi,
+        val section: String,
+        val premier: Boolean,
+        val dernier: Boolean,
+    ) : ElementListe {
+        override val cle = "$section-${fiche.id}"
+    }
+}
+
+/** Initiale sous laquelle un nom se range : sans accent, « # » hors de l'alphabet. */
+fun initiale(nom: String): String {
+    val lettre = Normalizer.normalize(nom.trim(), Normalizer.Form.NFD).firstOrNull()?.uppercaseChar()
+    return if (lettre != null && lettre in 'A'..'Z') lettre.toString() else RUBRIQUE_AUTRES
+}
+
+/** Contacts rangés par initiale, dans l'ordre alphabétique français, « # » en dernier. */
+fun parInitiale(fiches: List<ResumeFicheFfi>): List<Pair<String, List<ResumeFicheFfi>>> {
+    val ordre = Collator.getInstance(Locale.FRENCH)
+    return fiches
+        .groupBy { initiale(it.nom) }
+        .toList()
+        .sortedWith(compareBy({ it.first == RUBRIQUE_AUTRES }, { it.first }))
+        .map { (lettre, rangees) -> lettre to rangees.sortedWith { a, b -> ordre.compare(a.nom, b.nom) } }
+}
+
+private fun bloc(titre: String, fiches: List<ResumeFicheFfi>): List<ElementListe> =
+    if (fiches.isEmpty()) {
+        emptyList()
+    } else {
+        listOf(ElementListe.Titre(titre)) + fiches.mapIndexed { rang, fiche ->
+            ElementListe.Contact(fiche, titre, rang == 0, rang == fiches.lastIndex)
+        }
+    }
+
+/** Toute la liste, à plat. */
+fun elementsListe(moi: ResumeFicheFfi?, proches: List<ResumeFicheFfi>, fiches: List<ResumeFicheFfi>): List<ElementListe> =
+    bloc("Mon profil", listOfNotNull(moi)) + bloc("Proches", proches) +
+        parInitiale(fiches.filter { it.id != moi?.id }).flatMap { (lettre, rangees) -> bloc(lettre, rangees) }
+
+/** Place du titre de chaque initiale dans la liste à plat. */
+fun reperes(elements: List<ElementListe>): List<Pair<String, Int>> =
+    elements.mapIndexedNotNull { place, element ->
+        (element as? ElementListe.Titre)?.takeIf { it.texte.length == 1 }?.let { it.texte to place }
+    }

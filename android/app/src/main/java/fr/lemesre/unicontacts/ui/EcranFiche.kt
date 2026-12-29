@@ -1,0 +1,242 @@
+// Consultation d'une fiche : nom et portrait, boutons pour joindre la
+// personne, coordonnées, relations en portraits, groupes, dates ; la saisie
+// a son propre écran. Suppression choisie par source.
+// [impl->req~consultation-avant-edition~1]
+// [impl->req~fiche-moi~1]
+package fr.lemesre.unicontacts.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import fr.lemesre.unicontacts.UnicontactsApp
+import fr.lemesre.unicontacts.coeur.ChampFfi
+import fr.lemesre.unicontacts.coeur.ErreurFfi
+import fr.lemesre.unicontacts.coeur.FicheFfi
+import fr.lemesre.unicontacts.coeur.SourceFfi
+import fr.lemesre.unicontacts.compte.Compte
+import kotlinx.coroutines.launch
+
+/** Nombre de boutons ronds sous le nom. */
+private const val BOUTONS_RAPIDES = 4
+
+/** Champs montrés tels quels, dans leur ordre ; les autres ont leur section. */
+private val INFORMATIONS = listOf(
+    ChampFfi.ORGANISATION to "Organisation",
+    ChampFfi.FONCTION to "Fonction",
+    ChampFfi.ADRESSE to "Adresse",
+    ChampFfi.URL to "Site web",
+    ChampFfi.NOTE to "Note",
+)
+
+/** Texte lisible d'une valeur dont les parties sont séparées par des points-virgules. */
+fun partiesLisibles(champ: ChampFfi, texte: String): String =
+    if (champ == ChampFfi.ADRESSE || champ == ChampFfi.ORGANISATION) {
+        texte.split(';').map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
+    } else {
+        texte
+    }
+
+@Composable
+fun EcranFiche(app: UnicontactsApp, id: String, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
+    var fiche by remember { mutableStateOf<FicheFfi?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var suppression by remember { mutableStateOf<List<SourceFfi>?>(null) }
+    var origines by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    val portee = rememberCoroutineScope()
+    val contexte = LocalContext.current
+
+    suspend fun charger() {
+        try {
+            fiche = horsInterface { app.coeur.fiche(id) }
+        } catch (erreur: ErreurFfi) {
+            // Une synchronisation a pu la réunir à une autre, ou la supprimer.
+            fiche = null
+            message = erreur.message
+        }
+    }
+    LaunchedEffect(id, app.synchronisations) { charger() }
+
+    Cadre(
+        titre = "",
+        retour = retour,
+        panneau = false,
+        barre = {
+            val lue = fiche ?: return@Cadre
+            BarreBasse {
+                ActionBasse(Icones.Modifier, "Modifier") { ouvrir(Ecran.Edition(id)) }
+                Box(Modifier.weight(1f)) {
+                    Row { ActionBasse(Icones.Plus, "Plus") { menu = true } }
+                    EntreesMenu(
+                        menu,
+                        listOf<Pair<String, () -> Unit>>(
+                            "Supprimer" to {
+                                portee.launch { suppression = horsInterface { app.coeur.sourcesDeSuppression(id) } }
+                            },
+                            (if (lue.estMoi) "Ce n'est pas moi" else "C'est moi") to {
+                                portee.launch {
+                                    horsInterface { app.coeur.designerMoi(if (lue.estMoi) null else id) }
+                                    charger()
+                                }
+                            },
+                        ),
+                    ) { menu = false }
+                }
+            }
+        },
+    ) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            message?.let { Text(it, Modifier.padding(MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
+            val lue = fiche ?: return@Column
+            Bloc {
+                Row(
+                    Modifier.padding(start = MARGE_CONTENU, end = MARGE_CONTENU, top = 18.dp, bottom = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            lue.nom,
+                            fontSize = 27.sp,
+                            lineHeight = 32.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        if (lue.estMoi) Text("Mon profil", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Portrait(lue.id, lue.nom, 60.dp)
+                }
+                val rapides = lue.canaux.distinctBy { it.code }.take(BOUTONS_RAPIDES)
+                if (rapides.isNotEmpty()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        rapides.forEach { canal -> BoutonCanal(canal, 44.dp) { message = ouvrirCanal(contexte, canal) } }
+                    }
+                }
+            }
+            SectionCanaux(app, lue, recharger = { charger() })
+            SectionRelations(app, lue, ouvrir, recharger = { charger() })
+            SectionInformations(lue)
+            SectionGroupes(app, lue, recharger = { charger() })
+            SectionDates(app, lue, recharger = { charger() })
+            BoutonPilule("Sources et origine des valeurs") { origines = true }
+        }
+    }
+
+    if (origines) fiche?.let { DialogueOrigines(it) { origines = false } }
+    suppression?.let { possibles ->
+        DialogueSuppression(possibles, onAnnuler = { suppression = null }) { choisies ->
+            portee.launch {
+                horsInterface { app.coeur.supprimerFiche(id, choisies) }
+                Compte.synchroniser()
+                suppression = null
+                retour()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionInformations(fiche: FicheFfi) {
+    val lignes = INFORMATIONS.flatMap { (champ, nom) ->
+        fiche.champs.filter { it.champ == champ }.flatMap { it.valeurs }.map { nom to partiesLisibles(champ, it.texte) }
+    }
+    if (lignes.isEmpty()) return
+    TitreBloc("Informations")
+    Bloc {
+        lignes.forEachIndexed { rang, (nom, texte) ->
+            if (rang > 0) Filet()
+            Column(Modifier.padding(horizontal = MARGE_CONTENU, vertical = 14.dp)) {
+                Text(nom, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SelectionContainer { Text(texte, fontSize = 18.sp) }
+            }
+        }
+    }
+}
+
+/** Sources de la fiche, et provenance de chaque valeur. */
+// [impl->req~provenance-par-champ~1]
+@Composable
+private fun DialogueOrigines(fiche: FicheFfi, onFermer: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onFermer,
+        title = { Text("Origine des valeurs") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (fiche.sources.isEmpty()) "Liée à aucune source." else "Sources : " + fiche.sources.joinToString(", "))
+                fiche.champs.filter { it.champ != ChampFfi.RELATION }.forEach { champ ->
+                    champ.valeurs.forEach { valeur ->
+                        Column {
+                            Text(partiesLisibles(champ.champ, valeur.texte))
+                            Text(
+                                "${nomCourt(champ.champ)} — ${valeur.origine}, ${dateLisible(valeur.dateMillis)}",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
+    )
+}
+
+/**
+ * Suppression : l'utilisateur choisit explicitement les sources où elle
+ * s'applique, parmi celles que leurs réglages autorisent en écriture.
+ */
+@Composable
+private fun DialogueSuppression(possibles: List<SourceFfi>, onAnnuler: () -> Unit, onConfirmer: (List<String>) -> Unit) {
+    val choisies = remember { mutableStateListOf<String>() }
+    AlertDialog(
+        onDismissRequest = onAnnuler,
+        title = { Text("Supprimer la fiche") },
+        text = {
+            Column {
+                Text(if (possibles.isEmpty()) "Elle n'existe que dans unicontacts." else "Supprimer aussi de :")
+                possibles.forEach { source ->
+                    val changer = { coche: Boolean -> if (coche) choisies += source.id else choisies -= source.id }
+                    Row(
+                        Modifier.fillMaxWidth().clickable { changer(source.id !in choisies) },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = source.id in choisies, onCheckedChange = { changer(it) })
+                        Text(source.nom)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirmer(choisies.toList()) }) { Text("Supprimer") } },
+        dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
+    )
+}

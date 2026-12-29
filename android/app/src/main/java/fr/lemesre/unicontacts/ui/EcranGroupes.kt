@@ -19,15 +19,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import fr.lemesre.unicontacts.UnicontactsApp
 import fr.lemesre.unicontacts.coeur.ErreurFfi
 import fr.lemesre.unicontacts.coeur.FicheFfi
@@ -59,7 +57,6 @@ private fun retrait(chemin: String): Int = chemin.count { it == '/' } * 16
 private fun nomPropre(chemin: String): String = chemin.substringAfterLast('/')
 
 /** Gestion des groupes. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EcranGroupes(app: UnicontactsApp, retour: () -> Unit) {
     var groupes by remember { mutableStateOf(emptyList<String>()) }
@@ -85,16 +82,12 @@ fun EcranGroupes(app: UnicontactsApp, retour: () -> Unit) {
     }
     LaunchedEffect(Unit) { charger() }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Groupes") },
-                navigationIcon = { TextButton(onClick = retour) { Text("Retour") } },
-            )
-        },
-    ) { marges ->
+    Cadre(
+        titre = "Groupes",
+        retour = retour,
+    ) {
         Column(
-            Modifier.padding(marges).padding(16.dp).verticalScroll(rememberScrollState()),
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             groupes.forEach { chemin ->
@@ -190,10 +183,14 @@ private fun LigneParent(texte: String, choisi: Boolean, choisir: () -> Unit) {
 fun SectionGroupes(app: UnicontactsApp, fiche: FicheFfi, recharger: suspend () -> Unit) {
     val portee = rememberCoroutineScope()
     var choix by remember { mutableStateOf(false) }
-    Column {
-        Text("Groupes", style = MaterialTheme.typography.titleMedium)
-        Text(fiche.groupes.joinToString(", ").ifEmpty { "Aucun" })
-        TextButton(onClick = { choix = true }) { Text("Choisir les groupes") }
+    TitreBloc("Groupes")
+    Bloc(Modifier.clickable(onClickLabel = "Choisir les groupes") { choix = true }) {
+        Text(
+            fiche.groupes.joinToString(", ") { it.replace("/", " › ") }.ifEmpty { "Choisir les groupes" },
+            fontSize = 18.sp,
+            color = if (fiche.groupes.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = MARGE_CONTENU, vertical = 18.dp),
+        )
     }
     if (choix) {
         DialogueChoixGroupes(app, fiche.groupes, onAnnuler = { choix = false }) { retenus ->

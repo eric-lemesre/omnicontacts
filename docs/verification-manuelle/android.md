@@ -21,10 +21,11 @@ un second carnet.
 
 `mtest~compte-unicontacts-visible~1`
 
-**Geste** — ouvrir l'application une première fois, puis Paramètres →
-Comptes (ou Mots de passe et comptes).
+**Geste** — ouvrir l'application une première fois, dès la fin de son
+installation, puis Paramètres → Comptes (ou Mots de passe et comptes).
 
-**Critère** — un compte « unicontacts » y figure, avec la synchronisation
+**Critère** — l'application s'ouvre sans s'arrêter ; un compte
+« unicontacts » figure dans les réglages, avec la synchronisation
 des contacts proposée ; le supprimer puis rouvrir l'application le recrée.
 
 Covers:
@@ -80,6 +81,41 @@ comprise, sans doublon ; le carnet retiré est intact sur son serveur.
 Covers:
 - req~retrait-d-une-source~1
 
+## La liste et les relations se présentent comme dans l'application de Samsung
+
+`mtest~presentation-des-contacts-sur-l-appareil~1`
+
+**Geste** — avec une fiche « moi » liée à cinq personnes au moins, des
+groupes et une cinquantaine de contacts : ouvrir l'application, faire
+défiler la liste, glisser le doigt sur l'index, toucher un groupe puis
+« Tous », ouvrir une fiche et revenir ; ouvrir sa propre fiche et toucher un
+portrait. Recommencer en mode sombre, puis avec une grande police.
+
+**Critère** — le titre se replie au défilement ; profil, proches et initiales
+se suivent ; l'index mène à la lettre ; le groupe touché filtre la liste ; au
+retour d'une fiche, la liste est où on l'avait laissée ; les relations
+forment une grille de quatre portraits par rang, lien puis nom, et chacun
+ouvre sa fiche ; rien n'est coupé ni illisible.
+
+Covers:
+- req~presentation-des-contacts~1
+
+## Une fiche se consulte, puis se modifie à part
+
+`mtest~consultation-avant-edition-sur-l-appareil~1`
+
+**Geste** — ouvrir une fiche, « Modifier », ajouter un second téléphone,
+« Annuler » puis « Abandonner » ; recommencer, tourner le téléphone et
+enregistrer. Toucher « + »,
+saisir un nom, abandonner ; recommencer et enregistrer.
+
+**Critère** — l'abandon demande confirmation et ne change rien ; la saisie
+survit à la rotation ; le second
+téléphone enregistré figure sur la fiche ; seul le contact enregistré existe.
+
+Covers:
+- req~consultation-avant-edition~1
+
 ## Le compteur de décisions ouvre leur liste
 
 `mtest~compteur-de-decisions~1`
@@ -113,9 +149,9 @@ Covers:
 
 `mtest~section-proches-sur-l-appareil~1`
 
-**Geste** — ouvrir sa propre fiche, cocher « C'est moi » ; y ajouter deux
+**Geste** — ouvrir sa propre fiche, « Plus » puis « C'est moi » ; y ajouter deux
 relations (un conjoint, un ami) vers deux autres fiches ; revenir à la
-liste ; puis décocher « C'est moi ».
+liste ; puis « Plus », « Ce n'est pas moi ».
 
 **Critère** — la liste s'ouvre sur une section « Proches » qui contient les
 deux fiches liées, au-dessus de tous les contacts ; la fiche liée comme
@@ -269,3 +305,5 @@ l'appareil de référence.
 | --- | --- | --- | --- |
 | 2026-12-27 | émulateur Android 16 (API 36), deux carnets Radicale | 0.1.0 + correctifs à paraître | concluant : compte, contact unique, synchronisation directe, compteur, vue comparée, Proches, À venir, import et retrait ; concluant sous réserve : détection d'une messagerie (déclaration Signal simulée), boutons d'action (Signal non installé : le lien s'ouvre au navigateur), SIM (simulée, lue par le contrat). Non joués : Google, et la SIM par le fournisseur historique (ADR-0018) |
 | 2026-12-28 | émulateur Android 16 (API 36), trois carnets Radicale | 0.1.0 + correctifs à paraître | concluant : retrait d'une source (affectation avec photo, rattachement d'un contact déjà présent, un retiré, un gardé, un partagé ; carnet retiré inchangé) |
+| 2026-12-28 | émulateur Android 16 (API 36), un carnet Radicale de 50 contacts | 0.1.0 + correctifs à paraître | concluant : liste (profil, proches, initiales, index, filtre par groupe, position au retour), relations en portraits et retrait d'un lien, carte des décisions, consultation puis saisie, abandon, création, en clair, en sombre et en police 150 % |
+| 2026-12-28 | Fairphone 6, Android 16 (/e/OS), carte SIM de 15 entrées | 0.1.0 + correctifs à paraître | partiel : compte créé au premier lancement (arrêt corrigé) ; SIM lue en entier, noms et numéros identiques dans l'application Contacts (espace ajoutée par Android corrigée), carte inchangée après synchronisation ; reste à modifier un numéro et à vérifier que la carte le garde |
