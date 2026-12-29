@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.11.0] - 2026-12-29
+
 ### Ajouté
 
 - Un numéro ou une adresse électronique ne figure qu'une fois par fiche, et
