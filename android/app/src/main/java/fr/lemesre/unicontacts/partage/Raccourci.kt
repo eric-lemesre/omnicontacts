@@ -53,7 +53,13 @@ object Raccourci {
     }
 
     private fun intention(contexte: Context, fiche: String, canal: CanalFfi?): Intent? = when (canal) {
-        null -> Intent(contexte, ActivitePrincipale::class.java).setAction(Intent.ACTION_VIEW).putExtra(FICHE, fiche)
+        // Android compare deux intentions sans regarder leurs extras : la fiche figure aussi dans l'adresse, sans quoi
+        // le raccourci d'une personne ramènerait la fiche d'une autre. Les drapeaux rendent la demande à l'activité
+        // déjà ouverte au lieu d'en empiler une seconde.
+        null -> Intent(contexte, ActivitePrincipale::class.java).setAction(Intent.ACTION_VIEW)
+            .setData("unicontacts:fiche/$fiche".toUri())
+            .putExtra(FICHE, fiche)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         else -> ActionsCanaux.uri(canal.code, canal.identifiant)?.let {
             Intent(if (canal.code == "appel") Intent.ACTION_DIAL else Intent.ACTION_SENDTO, it.toUri())
         }
