@@ -2,6 +2,7 @@
 // les contacts sous leur initiale. Sans Android : éprouvé sur la JVM.
 // [impl->req~presentation-des-contacts~1]
 // [impl->req~favoris~1]
+// [impl->req~sections-repliables~1]
 package fr.lemesre.omnicontacts.ui
 
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
@@ -16,7 +17,8 @@ const val RUBRIQUE_AUTRES = "#"
 sealed interface ElementListe {
     val cle: String
 
-    data class Titre(val texte: String) : ElementListe {
+    /** [repliee] est nul pour une section qui reste toujours ouverte ; [nombre] compte ses contacts. */
+    data class Titre(val texte: String, val nombre: Int = 0, val repliee: Boolean? = null) : ElementListe {
         override val cle = "titre-$texte"
     }
 
@@ -51,11 +53,14 @@ fun parInitiale(fiches: List<ResumeFicheFfi>): List<Pair<String, List<ResumeFich
         .map { (lettre, rangees) -> lettre to parNom(rangees) }
 }
 
+/** Sections que l'on peut replier ; leurs contacts figurent aussi à leur initiale. */
+val REPLIABLES = setOf("Favoris", "Proches")
+
 private fun bloc(titre: String, fiches: List<ResumeFicheFfi>): List<ElementListe> =
     if (fiches.isEmpty()) {
         emptyList()
     } else {
-        listOf(ElementListe.Titre(titre)) + fiches.mapIndexed { rang, fiche ->
+        listOf(ElementListe.Titre(titre, fiches.size, if (titre in REPLIABLES) false else null)) + fiches.mapIndexed { rang, fiche ->
             ElementListe.Contact(fiche, titre, rang == 0, rang == fiches.lastIndex)
         }
     }
@@ -69,6 +74,14 @@ fun elementsListe(
 ): List<ElementListe> =
     bloc("Mon profil", listOfNotNull(moi)) + bloc("Favoris", parNom(favoris)) + bloc("Proches", proches) +
         parInitiale(fiches.filter { it.id != moi?.id }).flatMap { (lettre, rangees) -> bloc(lettre, rangees) }
+
+/** La liste sans les contacts des sections repliées, dont le titre reste. */
+fun replier(elements: List<ElementListe>, repliees: Set<String>): List<ElementListe> = elements.mapNotNull { element ->
+    when (element) {
+        is ElementListe.Titre -> if (element.repliee == null) element else element.copy(repliee = element.texte in repliees)
+        is ElementListe.Contact -> element.takeIf { it.section !in repliees }
+    }
+}
 
 /** Contacts montrés que l'on peut choisir : tous sauf sa propre fiche, à qui l'on n'écrit pas. */
 fun aChoisir(elements: List<ElementListe>, moi: String?): List<String> =

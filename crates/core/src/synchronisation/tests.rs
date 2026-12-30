@@ -928,10 +928,10 @@ mod relations {
         );
         referentiel.lier(a, TypeRelation::Ami, b, date(2))?;
         let rapport = referentiel.synchroniser(source, &copies, date(3))?;
-        let ecrites = [
-            apres_ecriture(&rapport, "a")?,
-            apres_ecriture(&rapport, "b")?,
-        ];
+        // Le lien est unique : seule la carte de la fiche qui le porte change.
+        assert_eq!(rapport.ecritures.len(), 1);
+        let [_, copie_b] = copies;
+        let ecrites = [apres_ecriture(&rapport, "a")?, copie_b];
         referentiel.fiche_mut(b).ok_or("fiche attendue")?.modifier(
             Champ::NomAffiche,
             &["Basile Renommé"],

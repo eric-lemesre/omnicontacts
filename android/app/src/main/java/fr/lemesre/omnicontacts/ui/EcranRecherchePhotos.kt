@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -191,18 +190,6 @@ fun photosTrouvees(nombre: Int): String = when (nombre) {
     0 -> "aucune nouvelle photo"
     1 -> "1 nouvelle photo"
     else -> "$nombre nouvelles photos"
-}
-
-@Composable
-private fun LigneCase(titre: String, cochee: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp).toggleable(cochee, role = Role.Checkbox, onValueChange = onChange)
-            .padding(horizontal = MARGE_CONTENU),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(cochee, onCheckedChange = null)
-        Text(titre, Modifier.padding(start = 16.dp), fontSize = 18.sp)
-    }
 }
 
 /** Photo trouvée, et ce qu'il faut pour en juger. */

@@ -1,8 +1,8 @@
-// Relations d'une fiche : grille de portraits des personnes liées, ajout
-// et retrait. Les réciproques et les inverses sont
+// Relations d'une fiche : grille de portraits des personnes liées, ajout,
+// modification et retrait. Les réciproques et les inverses sont
 // l'affaire du cœur : cet écran ne fait que demander.
 // [impl->req~liens-types~1]
-// [impl->req~reciproques-automatiques~1]
+// [impl->req~reciproques-automatiques~2]
 // [impl->req~relations-sans-fiche~1]
 // [impl->req~relier-une-relation~1]
 package fr.lemesre.omnicontacts.ui
@@ -18,18 +18,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,9 +37,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
@@ -54,8 +47,10 @@ import fr.lemesre.omnicontacts.canaux.Numeros.lisible
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.RelationFfi
+import fr.lemesre.omnicontacts.coeur.RelationSaisieFfi
 import fr.lemesre.omnicontacts.coeur.RelationSansFicheFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
+import fr.lemesre.omnicontacts.coeur.SaisieFicheFfi
 import fr.lemesre.omnicontacts.coeur.TypeRelationFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import kotlinx.coroutines.launch
@@ -74,6 +69,7 @@ fun SectionRelations(app: OmniContactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> U
     val portee = rememberCoroutineScope()
     var ajout by remember { mutableStateOf(false) }
     var gestion by remember { mutableStateOf(false) }
+    var modifiee by remember { mutableStateOf<RelationFfi?>(null) }
     var aRelier by remember { mutableStateOf<RelationSansFicheFfi?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -91,6 +87,7 @@ fun SectionRelations(app: OmniContactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> U
         }
     }
 
+    val sansRelation = fiche.relations.isEmpty() && fiche.relationsSansFiche.isEmpty()
     TitreBloc("Relations")
     Bloc {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -113,8 +110,8 @@ fun SectionRelations(app: OmniContactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> U
                                 Modifier.weight(1f).clip(FORME_CASE)
                                     .clickable(onClickLabel = "Relier à une fiche") { aRelier = relation },
                             ) { PortraitSansFiche() }
-                            else -> CaseGerer(vide = fiche.relations.isEmpty(), Modifier.weight(1f)) {
-                                if (fiche.relations.isEmpty()) ajout = true else gestion = true
+                            else -> CaseGerer(vide = sansRelation, Modifier.weight(1f)) {
+                                if (sansRelation) ajout = true else gestion = true
                             }
                         }
                     }
@@ -125,29 +122,48 @@ fun SectionRelations(app: OmniContactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> U
         }
     }
 
+    /** Pose [nouvelle] à la place de [ancienne], ou à la suite, en une seule écriture. */
+    fun poser(ancienne: RelationFfi?, nouvelle: RelationSaisie) {
+        if (ancienne?.code == nouvelle.code && ancienne.ficheId == nouvelle.ficheId && nouvelle.inverse == null) return
+        val rien = SaisieFicheFfi(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+        modifier {
+            app.coeur.enregistrerFiche(
+                fiche.id,
+                rien.copy(
+                    relationsRetirees = listOfNotNull(ancienne).map { RelationSaisieFfi(it.code, null, it.ficheId) },
+                    relationsAjoutees = listOf(RelationSaisieFfi(nouvelle.code, nouvelle.inverse, nouvelle.ficheId)),
+                ),
+            )
+        }
+    }
+
     if (gestion) {
-        DialogueGestion(
-            fiche.relations,
+        EcranGestion(
+            fiche,
+            message,
             onFermer = { gestion = false },
-            onAjouter = {
-                gestion = false
-                ajout = true
-            },
+            onAjouter = { ajout = true },
+            onRelier = { aRelier = it },
+            onModifier = { modifiee = it },
         ) { modifier { app.coeur.delier(fiche.id, it.code, it.ficheId) } }
     }
     aRelier?.let { relation ->
-        DialogueReliure(app, fiche.id, relation, onAnnuler = { aRelier = null }) { liee ->
+        EcranReliure(app, fiche.id, relation, onAnnuler = { aRelier = null }) { liee ->
             aRelier = null
             modifier { app.coeur.relier(fiche.id, relation.code, relation.nom, liee) }
         }
     }
     if (ajout) {
-        DialogueRelation(app, fiche.id, onAnnuler = { ajout = false }) { nouvelle ->
+        EcranRelation(app, fiche.id, onAnnuler = { ajout = false }) { nouvelle ->
             ajout = false
-            modifier {
-                nouvelle.inverse?.let { app.coeur.declarerInverse(nouvelle.code, it) }
-                app.coeur.lier(fiche.id, nouvelle.code, nouvelle.ficheId)
-            }
+            poser(null, nouvelle)
+        }
+    }
+    modifiee?.let { ancienne ->
+        val avant = RelationSaisie(ancienne.code, ancienne.libelle, null, ancienne.ficheId, ancienne.nom)
+        EcranRelation(app, fiche.id, onAnnuler = { modifiee = null }, initiale = avant) { nouvelle ->
+            modifiee = null
+            poser(ancienne, nouvelle)
         }
     }
 }
@@ -182,15 +198,15 @@ private fun CaseRelation(libelle: String, nom: String, modifier: Modifier, portr
 
 /** Portrait neutre : la personne n'a pas encore de fiche reliée. Décoratif. */
 @Composable
-private fun PortraitSansFiche() {
+private fun PortraitSansFiche(taille: Dp = PORTRAIT) {
     Box(
-        Modifier.size(PORTRAIT).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
+        Modifier.size(taille).clip(CircleShape).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             Icones.Personne,
             contentDescription = null,
-            Modifier.size(PORTRAIT * 0.55f),
+            Modifier.size(taille * 0.55f),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
@@ -210,38 +226,75 @@ private fun CaseGerer(vide: Boolean, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
-/** Relations d'une fiche, à retirer une à une, ou à compléter. */
+/** Relations d'une fiche : un crayon pour modifier chacune, une poubelle pour la retirer. */
 @Composable
-private fun DialogueGestion(
-    relations: List<RelationFfi>,
+private fun EcranGestion(
+    fiche: FicheFfi,
+    message: String?,
     onFermer: () -> Unit,
     onAjouter: () -> Unit,
+    onRelier: (RelationSansFicheFfi) -> Unit,
+    onModifier: (RelationFfi) -> Unit,
     onRetirer: (RelationFfi) -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onFermer,
-        title = { Text("Relations") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                relations.forEach { relation ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("${relation.libelle} : ${relation.nom}", Modifier.weight(1f))
-                        TextButton(onClick = { onRetirer(relation) }) { Text("Retirer") }
+    var aRetirer by remember { mutableStateOf<RelationFfi?>(null) }
+    PleinEcran(onFermer) {
+        Cadre(titre = "Relations", retour = onFermer, panneau = false) {
+            Blocs {
+                message?.let { Refus(it) }
+                Bloc {
+                    fiche.relations.forEachIndexed { rang, relation ->
+                        if (rang > 0) Filet(debut = 76.dp)
+                        LigneRelation(relation.libelle, relation.nom, { Portrait(relation.ficheId, relation.nom, 40.dp) }) {
+                            BoutonModifier("Modifier ${relation.libelle} ${relation.nom}") { onModifier(relation) }
+                            BoutonRetirer("Retirer ${relation.libelle} ${relation.nom}") { aRetirer = relation }
+                        }
                     }
+                    fiche.relationsSansFiche.forEachIndexed { rang, relation ->
+                        if (rang > 0 || fiche.relations.isNotEmpty()) Filet(debut = 76.dp)
+                        LigneRelation(relation.libelle, relation.nom, { PortraitSansFiche(40.dp) }) {
+                            BoutonModifier("Relier ${relation.nom} à une fiche") { onRelier(relation) }
+                        }
+                    }
+                    if (fiche.relations.isNotEmpty() || fiche.relationsSansFiche.isNotEmpty()) Filet()
+                    LigneAction("Ajouter une relation", action = onAjouter)
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onAjouter) { Text("Ajouter") } },
-        dismissButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
-    )
+        }
+        aRetirer?.let { relation ->
+            Confirmation(
+                "Retirer ${relation.nom} ?",
+                "Le lien « ${relation.libelle} » disparaît des deux fiches ; les fiches restent.",
+                "Retirer",
+                onFermer = { aRetirer = null },
+                retrait = true,
+            ) { onRetirer(relation) }
+        }
+    }
+}
+
+@Composable
+private fun LigneRelation(libelle: String, nom: String, portrait: @Composable () -> Unit, actions: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        portrait()
+        Column(Modifier.weight(1f).padding(start = 16.dp)) {
+            Text(libelle, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(nom, fontSize = 18.sp)
+        }
+        actions()
+    }
 }
 
 /**
- * Choix d'une relation : un type proposé, ou un libellé nouveau avec son
- * inverse facultatif ; puis la fiche liée, cherchée par son nom.
+ * Création ou modification d'une relation : le lien dans une liste
+ * déroulante, ou un libellé nouveau avec son inverse facultatif ; puis la
+ * personne, cherchée par son nom.
  */
 @Composable
-fun DialogueRelation(
+fun EcranRelation(
     app: OmniContactsApp,
     porteuse: String,
     onAnnuler: () -> Unit,
@@ -253,11 +306,13 @@ fun DialogueRelation(
     var type by rememberSaveable { mutableStateOf(initiale?.code) }
     var autre by rememberSaveable { mutableStateOf("") }
     var inverse by rememberSaveable { mutableStateOf("") }
-    var recherche by rememberSaveable { mutableStateOf("") }
     var lieeId by rememberSaveable { mutableStateOf(initiale?.ficheId) }
+    var touchee by rememberSaveable { mutableStateOf(false) }
     val liee = fiches.firstOrNull { it.id == lieeId }
     LaunchedEffect(porteuse) {
         types = horsInterface { app.coeur.typesRelation() }
+        // Une source peut écrire autrement un type proposé (« DOMESTIC_PARTNER ») : le libellé les rapproche.
+        if (type == initiale?.code) type = types.firstOrNull { it.code == type || it.libelle == initiale?.libelle }?.code ?: type
         if (initiale != null && type == initiale.code && types.none { it.code == initiale.code }) {
             // Type personnalisé que rien d'autre n'emploie : il se montre sous « Autre… ».
             type = AUTRE
@@ -269,62 +324,86 @@ fun DialogueRelation(
     val autreChoisi = type == AUTRE
     val typeRetenu = if (autreChoisi) autre.trim().takeIf { it.isNotEmpty() } else type
 
-    DialogueSaisie(
-        onDismissRequest = onAnnuler,
-        title = { Text(if (initiale == null) "Ajouter une relation" else "Modifier la relation") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                types.forEach { propose ->
-                    LigneChoix(
-                        propose.libelle + (propose.inverse?.let { " (inverse : $it)" } ?: ""),
-                        type == propose.code,
-                    ) { type = propose.code }
-                }
-                LigneChoix("Autre…", autreChoisi) { type = AUTRE }
-                if (autreChoisi) {
-                    OutlinedTextField(autre, { autre = it }, label = { Text("Libellé") }, singleLine = true)
-                    OutlinedTextField(
-                        inverse,
-                        { inverse = it },
-                        label = { Text("Inverse (facultatif)") },
-                        singleLine = true,
-                    )
-                }
-                liee?.let { Text("Fiche liée : ${it.nom}", Modifier.padding(top = 12.dp), fontWeight = FontWeight.Bold) }
-                OutlinedTextField(
-                    recherche,
-                    { recherche = it },
-                    label = { Text(if (liee == null) "Fiche liée" else "Choisir une autre fiche") },
-                    singleLine = true,
-                    modifier = Modifier.padding(top = 12.dp).fillMaxWidth(),
-                )
-                fiches
-                    .filter { recherche.isBlank() || it.nom.contains(recherche.trim(), ignoreCase = true) }
-                    .take(FICHES_PROPOSEES)
-                    .forEach { proposee ->
-                        // Le numéro ou l'adresse distingue deux homonymes.
-                        LigneChoix(
-                            proposee.nom,
-                            lieeId == proposee.id,
-                            detail = proposee.telephone?.let { lisible(it) } ?: proposee.email,
-                        ) { lieeId = proposee.id }
-                    }
+    EcranSaisie(
+        titre = if (initiale == null) "Ajouter une relation" else "Modifier la relation",
+        valide = typeRetenu != null && liee != null,
+        modifiee = touchee,
+        onAnnuler = onAnnuler,
+        action = "Valider",
+        onValider = {
+            if (typeRetenu != null && liee != null) {
+                val libelle = types.firstOrNull { it.code == typeRetenu }?.libelle ?: typeRetenu
+                val declare = inverse.trim().takeIf { autreChoisi && it.isNotEmpty() }
+                onConfirmer(RelationSaisie(typeRetenu, libelle, declare, liee.id, liee.nom))
             }
         },
-        confirmButton = {
-            TextButton(
-                enabled = typeRetenu != null && liee != null,
-                onClick = {
-                    val choisi = typeRetenu ?: return@TextButton
-                    val fiche = liee ?: return@TextButton
-                    val libelle = types.firstOrNull { it.code == choisi }?.libelle ?: choisi
-                    val declare = inverse.trim().takeIf { autreChoisi && it.isNotEmpty() }
-                    onConfirmer(RelationSaisie(choisi, libelle, declare, fiche.id, fiche.nom))
-                },
-            ) { Text(if (initiale == null) "Lier" else "Valider") }
-        },
-        dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
-    )
+    ) {
+        Bloc {
+            ListeDeroulante(
+                "Lien",
+                types.map { it.code } + AUTRE,
+                type.takeIf { types.isNotEmpty() },
+                { code -> types.firstOrNull { it.code == code }?.libelle ?: "Autre…" },
+            ) {
+                type = it
+                touchee = true
+            }
+            if (autreChoisi) {
+                Filet()
+                ChampBloc(autre, "Libellé (parrain, voisin…)") {
+                    autre = it
+                    touchee = true
+                }
+                Filet()
+                ChampBloc(inverse, "Lien inverse (facultatif)") {
+                    inverse = it
+                    touchee = true
+                }
+            }
+        }
+        types.firstOrNull { it.code == type }?.inverse?.let {
+            Aide("Sur l'autre fiche, le même lien se lira « $it ».")
+        }
+        ChoixPersonne(fiches, emptyList(), liee) {
+            lieeId = it?.id
+            touchee = true
+        }
+    }
+}
+
+/** Personne à relier : celle qui est choisie, ou une recherche ; sans rien écrire, les [proposees]. */
+@Composable
+private fun ChoixPersonne(
+    fiches: List<ResumeFicheFfi>,
+    proposees: List<ResumeFicheFfi>,
+    choisie: ResumeFicheFfi?,
+    onChoix: (ResumeFicheFfi?) -> Unit,
+) {
+    var recherche by rememberSaveable { mutableStateOf("") }
+    // Le numéro ou l'e-mail distingue deux homonymes.
+    val precision = { fiche: ResumeFicheFfi -> fiche.telephone?.let { lisible(it) } ?: fiche.email }
+    TitreBloc("Personne")
+    Bloc {
+        if (choisie != null) {
+            Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                LigneContact(choisie.id, choisie.nom, filet = false, Modifier.weight(1f), precision(choisie), onClick = null)
+                BoutonModifier("Choisir une autre personne") { onChoix(null) }
+            }
+            return@Bloc
+        }
+        ChampBloc(recherche, "Rechercher un contact") { recherche = it }
+        val montrees = if (recherche.isBlank()) {
+            proposees
+        } else {
+            fiches.filter { it.nom.contains(recherche.trim(), ignoreCase = true) }
+        }.take(FICHES_PROPOSEES)
+        montrees.forEachIndexed { rang, fiche ->
+            LigneContact(fiche.id, fiche.nom, filet = rang != montrees.lastIndex, precision = precision(fiche)) { onChoix(fiche) }
+        }
+        if (montrees.isEmpty() && recherche.isNotBlank()) {
+            Text("Aucun contact de ce nom", Modifier.padding(horizontal = MARGE_CONTENU, vertical = 14.dp))
+        }
+    }
 }
 
 /**
@@ -332,71 +411,33 @@ fun DialogueRelation(
  * nom : les noms ressemblants d'abord, ou une recherche parmi toutes.
  */
 @Composable
-private fun DialogueReliure(
+private fun EcranReliure(
     app: OmniContactsApp,
     porteuse: String,
     relation: RelationSansFicheFfi,
     onAnnuler: () -> Unit,
     onConfirmer: (liee: String) -> Unit,
 ) {
-    var ressemblantes by remember { mutableStateOf<List<ResumeFicheFfi>?>(null) }
+    var ressemblantes by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
     var fiches by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
-    var recherche by rememberSaveable { mutableStateOf("") }
-    var liee by remember { mutableStateOf<String?>(null) }
+    var lieeId by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(porteuse, relation) {
         ressemblantes = horsInterface { app.coeur.fichesRessemblantes(porteuse, relation.nom) }
         fiches = horsInterface { app.coeur.fiches() }.filter { it.id != porteuse }
     }
-    val proposees = if (recherche.isBlank()) {
-        ressemblantes.orEmpty()
-    } else {
-        fiches.filter { it.nom.contains(recherche.trim(), ignoreCase = true) }
-    }.take(FICHES_PROPOSEES)
-
-    DialogueSaisie(
-        onDismissRequest = onAnnuler,
-        title = { Text("Relier « ${relation.nom} »") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("${relation.libelle} : choisissez sa fiche. Le nom reste tel quel dans la source.")
-                OutlinedTextField(
-                    recherche,
-                    {
-                        recherche = it
-                        liee = null
-                    },
-                    label = { Text("Chercher une autre fiche") },
-                    singleLine = true,
-                    modifier = Modifier.padding(vertical = 12.dp).fillMaxWidth(),
-                )
-                proposees.forEach { proposee ->
-                    // Deux fiches peuvent porter le même nom : le numéro ou l'e-mail les distingue.
-                    val detail = proposee.telephone?.let { lisible(it) } ?: proposee.email
-                    LigneChoix(proposee.nom + (detail?.let { "\n$it" } ?: ""), liee == proposee.id) { liee = proposee.id }
-                }
-                if (proposees.isEmpty() && ressemblantes != null) Text("Aucune fiche de ce nom")
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = liee != null, onClick = { liee?.let(onConfirmer) }) { Text("Relier") }
-        },
-        dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
-    )
+    val liee = fiches.firstOrNull { it.id == lieeId }
+    EcranSaisie(
+        titre = "Relier « ${relation.nom} »",
+        valide = liee != null,
+        modifiee = false,
+        onAnnuler = onAnnuler,
+        action = "Relier",
+        onValider = { liee?.let { onConfirmer(it.id) } },
+    ) {
+        Aide("${relation.libelle} : choisissez sa fiche. Le nom reste tel quel dans la source.")
+        ChoixPersonne(fiches, ressemblantes, liee) { lieeId = it?.id }
+    }
 }
 
 /** Marqueur du choix « Autre… » : un libellé saisi. */
 private const val AUTRE = "\u0000autre"
-
-@Composable
-private fun LigneChoix(texte: String, choisi: Boolean, detail: String? = null, choisir: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().selectable(selected = choisi, role = Role.RadioButton, onClick = choisir),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = choisi, onClick = null, modifier = Modifier.padding(12.dp))
-        Column {
-            Text(texte)
-            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-    }
-}

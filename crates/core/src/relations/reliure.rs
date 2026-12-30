@@ -23,7 +23,7 @@ const TYPE_PAR_DEFAUT: &str = "Relation";
 
 impl Referentiel {
     /// Relie une relation sans fiche à une fiche, dans toutes les sources qui
-    /// la donnent, et crée la réciproque comme [`Referentiel::lier`].
+    /// la donnent. La relation reste sur la fiche dont la carte la porte.
     ///
     /// # Errors
     ///
@@ -59,7 +59,10 @@ impl Referentiel {
             .type_relation
             .clone()
             .unwrap_or_else(|| TypeRelation::depuis_texte(TYPE_PAR_DEFAUT));
-        self.lier(fiche, type_relation.clone(), liee, date)?;
+        self.verifier_lien(fiche, &type_relation, liee)?;
+        // Même si l'autre fiche dit déjà ce lien : absente d'ici, la relation
+        // passerait pour retirée et la source perdrait sa ligne.
+        self.ajouter_relation(fiche, type_relation.clone(), liee, date);
         let texte = Relation {
             type_relation,
             fiche: liee,

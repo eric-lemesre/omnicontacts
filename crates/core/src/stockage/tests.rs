@@ -325,7 +325,7 @@ fn le_jeu_d_essai_exerce_relations_memoire_moi_et_inverses() -> Essai {
             referentiel.moi().is_some(),
             referentiel.inverses().couples().count()
         ),
-        (1, 3, true, 1)
+        (1, 2, true, 1)
     );
     Ok(())
 }

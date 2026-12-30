@@ -182,6 +182,14 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
     fun lueSurLeTelephone(id: String): Boolean =
         id == sourceStockageLocal || preferences.all.any { (cle, valeur) -> cle.startsWith(PREFIXE_COMPTE) && valeur == id }
 
+    /** Compte du téléphone que lit cette source, ou null. */
+    // [impl->req~origines-en-icones~1]
+    fun compteDe(id: String): CompteTelephone? {
+        if (id == sourceStockageLocal) return CompteTelephone("", "")
+        val cle = preferences.all.entries.firstOrNull { (cle, valeur) -> cle.startsWith(PREFIXE_COMPTE) && valeur == id }?.key ?: return null
+        return CompteTelephone(cle.removePrefix(PREFIXE_COMPTE).substringBefore('|'), cle.removePrefix(PREFIXE_COMPTE).substringAfter('|'))
+    }
+
     /** Vrai si l'utilisateur a retiré ce compte, ou s'il relie déjà ses carnets lui-même. */
     fun ecarte(compte: CompteTelephone): Boolean = preferences.getString(cle(compte), null) == ECARTE
 

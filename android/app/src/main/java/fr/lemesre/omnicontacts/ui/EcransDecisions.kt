@@ -13,15 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,8 +22,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.coeur.ChoixFfi
 import fr.lemesre.omnicontacts.coeur.DecisionFfi
@@ -92,20 +88,19 @@ fun EcranDecisions(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> 
         LazyColumn(Modifier.fillMaxSize()) {
             items(decisions, key = { it.id }) { decision ->
                 Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { ouvrir(Ecran.Decision(decision.id)) }
-                        .padding(16.dp),
+                    Modifier.fillMaxWidth().clickable { ouvrir(Ecran.Decision(decision.id)) }
+                        .padding(horizontal = MARGE_CONTENU, vertical = 12.dp),
                 ) {
-                    Text(decision.ficheNom, style = MaterialTheme.typography.titleMedium)
-                    Text(intitule(decision))
+                    Text(decision.ficheNom, fontSize = 18.sp)
+                    Text(intitule(decision), fontSize = 15.sp)
                     val reportee = if (decision.statut == StatutFfi.REPORTEE) " — reportée" else ""
                     Text(
                         "${decision.sourceNom}, ${dateLisible(decision.creeeLeMillis)}$reportee",
-                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                HorizontalDivider()
+                Filet()
             }
         }
     }
@@ -126,38 +121,25 @@ fun EcranDecision(app: OmniContactsApp, id: String, retour: () -> Unit) {
     Cadre(
         titre = decision?.ficheNom ?: "",
         retour = retour,
+        panneau = false,
     ) {
         val lue = decision ?: return@Cadre
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(intitule(lue), style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Colonne("OmniContacts", lue.referentiel, Modifier.weight(1f))
-                Colonne(lue.sourceNom, lue.source, Modifier.weight(1f))
+        val origines = lireOrigines(app)
+        Blocs {
+            Aide(intitule(lue))
+            message?.let { Refus(it) }
+            Bloc {
+                Colonne("OmniContacts", lue.referentiel, origines)
+                Filet()
+                Colonne(lue.sourceNom, lue.source, origines)
             }
-            if (lue.base.isNotEmpty()) {
-                Text("Dernier état synchronisé : " + lue.base.joinToString(", "), style = MaterialTheme.typography.bodySmall)
-            }
-            if (ChoixFfi.SAISIR in lue.choix) {
-                OutlinedTextField(
-                    value = saisie,
-                    onValueChange = { saisie = it },
-                    label = { Text("Valeur saisie") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (similaires > 0u) {
-                Row {
-                    Checkbox(checked = enLot, onCheckedChange = { enLot = it })
-                    Text("Appliquer aussi aux $similaires cas similaires", Modifier.padding(top = 12.dp))
-                }
-            }
-            message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            lue.choix.forEach { choix ->
-                OutlinedButton(
-                    onClick = {
+            if (lue.base.isNotEmpty()) Aide("Dernier état synchronisé : " + lue.base.joinToString(", "))
+            if (ChoixFfi.SAISIR in lue.choix) Bloc { ChampBloc(saisie, "Valeur saisie", uneLigne = false) { saisie = it } }
+            if (similaires > 0u) Bloc { LigneCase("Appliquer aussi aux $similaires cas similaires", enLot) { enLot = it } }
+            Bloc {
+                lue.choix.forEachIndexed { rang, choix ->
+                    if (rang > 0) Filet()
+                    LigneReglage(libelle(choix)) {
                         portee.launch {
                             try {
                                 val resolution = resolution(choix, saisie)
@@ -172,22 +154,28 @@ fun EcranDecision(app: OmniContactsApp, id: String, retour: () -> Unit) {
                                 message = erreur.message
                             }
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(libelle(choix)) }
+                    }
+                }
             }
         }
     }
 }
 
+/** Valeurs d'un côté de la comparaison. */
 @Composable
-private fun Colonne(titre: String, valeurs: List<ValeurFfi>, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(titre, style = MaterialTheme.typography.labelLarge)
-        if (valeurs.isEmpty()) Text("(vide)")
+private fun Colonne(titre: String, valeurs: List<ValeurFfi>, origines: Map<String, Origine>) {
+    Column(Modifier.padding(horizontal = MARGE_CONTENU, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            PastilleOrigine(titre, origines, 22.dp, nommee = true)
+            Text(titre, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        }
+        if (valeurs.isEmpty()) Text("(vide)", fontSize = 18.sp)
         valeurs.forEach { valeur ->
-            Text(valeur.texte)
-            Text("${valeur.origine}, ${dateLisible(valeur.dateMillis)}", style = MaterialTheme.typography.bodySmall)
+            Text(valeur.texte, fontSize = 18.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (valeur.origine != titre) PastilleOrigine(valeur.origine, origines, 18.dp)
+                Text(dateLisible(valeur.dateMillis), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

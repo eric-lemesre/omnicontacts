@@ -138,12 +138,12 @@ private fun Connexion(app: OmniContactsApp, fournisseur: Fournisseur, retour: ()
             ChampIdentifiant(utilisateur) { utilisateur = it }
             ChampMotDePasse(motDePasse, "Mot de passe") { motDePasse = it }
             Text(fournisseur.aide, style = MaterialTheme.typography.bodySmall)
-            Case("Lecture seule : ne rien modifier sur le serveur", lectureSeule) { lectureSeule = it }
+            LigneCase("Lecture seule : ne rien modifier sur le serveur", lectureSeule) { lectureSeule = it }
             Text(
                 "À garder le temps de vérifier le résultat ; « Régler » permet ensuite de synchroniser dans les deux sens.",
                 style = MaterialTheme.typography.bodySmall,
             )
-            if (fournisseur == Fournisseur.AUTRE) Case("Le serveur sert du vCard 4.0", vcard4) { vcard4 = it }
+            if (fournisseur == Fournisseur.AUTRE) LigneCase("Le serveur sert du vCard 4.0", vcard4) { vcard4 = it }
             message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(
                 enabled = !enCours,

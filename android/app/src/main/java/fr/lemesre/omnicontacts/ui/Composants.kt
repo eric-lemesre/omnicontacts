@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +33,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -65,6 +62,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,7 +106,14 @@ fun Cadre(
         initialHeightOffsetLimit = -course,
         initialHeightOffset = if (grandTitre) 0f else -course,
     )
-    SideEffect { if (etat.heightOffsetLimit != -course) etat.heightOffsetLimit = -course }
+    SideEffect {
+        if (etat.heightOffsetLimit != -course) {
+            // Un titre connu après coup, ou une rotation, ne déplie pas un titre replié.
+            val replie = if (etat.heightOffsetLimit == 0f) !grandTitre else etat.heightOffset <= etat.heightOffsetLimit
+            etat.heightOffsetLimit = -course
+            if (replie) etat.heightOffset = -course
+        }
+    }
     val defilement = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(etat)
     Scaffold(
         modifier = Modifier.nestedScroll(defilement.nestedScrollConnection),
@@ -258,6 +263,33 @@ fun TitreBloc(texte: String) {
     )
 }
 
+/** Titre d'un bloc que l'on replie ou déplie ; replié, il dit combien il en cache. */
+// [impl->req~sections-repliables~1]
+@Composable
+fun TitreRepliable(texte: String, nombre: Int, replie: Boolean, basculer: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(FORME_BLOC)
+            .clickable(role = Role.Button, onClickLabel = if (replie) "Déplier" else "Replier", onClick = basculer)
+            .semantics { stateDescription = if (replie) "Repliée" else "Dépliée" }
+            .heightIn(min = 48.dp).padding(start = 18.dp, end = 26.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            if (replie) "$texte ($nombre)" else texte,
+            Modifier.weight(1f).semantics { heading() },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Icon(
+            if (replie) Icones.Deplier else Icones.Replier,
+            contentDescription = null,
+            Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /** Bloc arrondi. */
 @Composable
 fun Bloc(modifier: Modifier = Modifier, contenu: @Composable ColumnScope.() -> Unit) {
@@ -367,22 +399,8 @@ fun BarreBasse(contenu: @Composable RowScope.() -> Unit) {
     )
 }
 
-/** Bloc où choisir une valeur parmi plusieurs. */
+/** Bloc où choisir une valeur parmi plusieurs, dans une liste déroulante. */
 @Composable
 fun <T> BlocChoix(titre: String, choix: List<T>, choisi: T, nom: (T) -> String, onChoix: (T) -> Unit) {
-    TitreBloc(titre)
-    Bloc(Modifier.selectableGroup()) {
-        choix.forEachIndexed { rang, valeur ->
-            if (rang > 0) Filet()
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                    .selectable(selected = valeur == choisi, role = Role.RadioButton) { onChoix(valeur) }
-                    .padding(horizontal = MARGE_CONTENU),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = valeur == choisi, onClick = null)
-                Text(nom(valeur), Modifier.padding(start = 16.dp), fontSize = 18.sp)
-            }
-        }
-    }
+    Bloc { ListeDeroulante(titre, choix, choisi, nom, onChoix) }
 }

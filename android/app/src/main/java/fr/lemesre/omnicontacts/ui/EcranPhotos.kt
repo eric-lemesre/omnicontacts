@@ -200,7 +200,7 @@ private fun LignePhoto(
             Text(titre, fontSize = 18.sp)
             if (detail != null) Text(detail, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (onRetirer != null) BoutonIcone(Icones.Retirer, "Retirer la photo : $titre", onClick = onRetirer)
+        if (onRetirer != null) BoutonIcone(Icones.Corbeille, "Retirer la photo : $titre", onClick = onRetirer)
     }
 }
 

@@ -15,13 +15,18 @@ import fr.lemesre.omnicontacts.compte.Compte
 data class CompteTelephone(val type: String, val nom: String) {
     val local: Boolean get() = type.isEmpty()
 
-    /** Nom de la source, lisible : le service, puis le compte. */
-    val libelle: String get() {
-        if (local) return "Stockage local"
-        val service = SERVICES.firstOrNull { (partie, _) -> type.contains(partie) }?.second
+    /** Service du compte : Murena, Google… */
+    val service: String
+        get() = SERVICES.firstOrNull { (partie, _) -> type.contains(partie) }?.second
             ?: (type.split('.').lastOrNull { it !in GENERIQUES } ?: type).replaceFirstChar(Char::uppercase)
-        return if (nom.isBlank()) service else "$service ($nom)"
-    }
+
+    /** Nom de la source, lisible : le service, puis le compte. */
+    val libelle: String
+        get() = when {
+            local -> "Stockage local"
+            nom.isBlank() -> service
+            else -> "$service ($nom)"
+        }
 
     private companion object {
         /** Service reconnu à une partie du type de compte, du plus précis au plus général. */
