@@ -5,6 +5,48 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.35.0] - 2026-12-30
+
+### Ajouté
+
+- Vos modifications peuvent partir vers les comptes Google, Murena et autres du
+  téléphone : éteint à l'origine, compte par compte, avec un aperçu avant de
+  l'étendre à tous les contacts (`req~ecriture-vers-les-comptes~1`).
+- Les origines d'un contact règlent ce que chaque compte reçoit de lui, l'y
+  ajoutent ou l'en retirent (`req~partage-par-contact~1`).
+- Les groupes de Google et d'un carnet comme celui de Murena se suivent chaque
+  jour, en lecture seule, sans défaire vos propres rangements
+  (`req~groupes-suivis~1`).
+- Tous les contacts s'exportent dans un fichier vCard, sans perte ou au format le
+  plus répandu (`req~export-vcard-complet~1`), et un fichier vCard s'importe après
+  aperçu, même ancien (`req~import-d-un-fichier-vcard~1`).
+- L'application se livre en version signée, qui remplace celle du téléphone en
+  gardant ses données (`req~version-signee-installable~1`).
+- Une clé de chiffrement expirée se signale, sur sa page et sur le portrait
+  (`req~cles-expirees~1`).
+- Les clés publiques suivent la fiche dans les carnets CardDAV qui la reçoivent en
+  entier, et se lisent dans les autres (`req~cles-dans-les-comptes~1`).
+
+### Modifié
+
+- La connexion directe à Google revient par une adresse locale, et demande un
+  client « Application de bureau » avec son code secret : Google n'accepte plus
+  l'ancien retour sur Android (`req~source-google~1`).
+- L'assistant de compte cherche aussi sur le web, ouvre l'application et prépare
+  un message pour demander son compte à la personne ; il sert maintenant pour
+  Signal, Telegram et Matrix (`req~assistant-de-compte~2`).
+- LinkedIn et Facebook s'ouvrent au choix dans le navigateur, pour y prendre une
+  photo (`req~liens-vers-les-services-de-photos~2`).
+
+### Corrigé
+
+- Une adresse postale que deux comptes rangent autrement n'est plus gardée deux
+  fois sur la fiche (`req~adresse-unique-par-fiche~1`).
+- Les chiffres d'un nom de compte Signal ne sont plus pris pour un numéro
+  (`req~assistant-de-compte~2`).
+- L'icône de l'application ramène aux contacts, même après l'ouverture d'un
+  message ou d'une page (`req~applications-dans-leur-tache~1`).
+
 ## [0.34.0] - 2026-12-30
 
 ### Ajouté

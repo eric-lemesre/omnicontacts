@@ -181,6 +181,7 @@ impl Referentiel {
         };
         let mut lien = Lien::new(arrivee, id.to_string());
         lien.a_restaurer = true;
+        lien.partage = self.sources.partage_d_ajout(arrivee);
         lien.carte = fiche.lien(depart).and_then(|ancien| {
             let carte: Carte = lire(ancien.carte.as_deref()?).ok()?.into_iter().next()?;
             Some(

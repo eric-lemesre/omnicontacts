@@ -83,6 +83,8 @@ sealed interface Ecran : Serializable {
     data object Sauvegarde : Ecran
     data object Corbeille : Ecran
     data object AjoutCarnet : Ecran
+    data object GroupesSuivis : Ecran
+    data object FichierContacts : Ecran
     data class Retrait(val id: String, val nom: String) : Ecran
     data object Groupes : Ecran
     data object AVenir : Ecran
@@ -111,6 +113,9 @@ private const val AGE_PARTAGE = 24 * 60 * 60 * 1000L
 /** Longueur gardée du texte qui accompagne une image : un nom y tient. */
 private const val TEXTE_RECU = 500
 
+/** Vrai si une ouverture vers [cible], paquet nommé ou non, quitte l'application [notre]. */
+fun horsDeLApplication(cible: String?, notre: String): Boolean = cible != notre
+
 class ActivitePrincipale : ComponentActivity() {
     /** Écran demandé par un raccourci ou une notification alors que l'application était déjà ouverte. */
     private var demande by mutableStateOf<Ecran?>(null)
@@ -136,6 +141,16 @@ class ActivitePrincipale : ComponentActivity() {
         }
     }
 
+    /**
+     * Une autre application s'ouvre dans sa propre tâche : restée dans celle-ci,
+     * elle reparaissait à la place des contacts quand on touchait leur icône.
+     */
+    // [impl->req~applications-dans-leur-tache~1]
+    override fun startActivity(intent: Intent, options: Bundle?) {
+        if (horsDeLApplication(intent.component?.packageName, packageName)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        super.startActivity(intent, options)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         ecranDemande(intent)?.let { demande = it }
@@ -144,7 +159,7 @@ class ActivitePrincipale : ComponentActivity() {
     }
 
     /** Reconnaît le profil partagé par une autre application, puis demande à qui il est. */
-    // [impl->req~assistant-de-compte~1]
+    // [impl->req~assistant-de-compte~2]
     private fun recevoirCompte(intention: Intent) {
         if (intention.action != Intent.ACTION_SEND || intention.type != "text/plain") return
         val texte = listOf(Intent.EXTRA_SUBJECT, Intent.EXTRA_TITLE, Intent.EXTRA_TEXT)
@@ -153,7 +168,7 @@ class ActivitePrincipale : ComponentActivity() {
         if (reconnu == null) {
             Toast.makeText(this, "Aucun profil reconnu dans ce partage ; copiez plutôt le nom du compte", Toast.LENGTH_LONG).show()
         } else {
-            (application as OmniContactsApp).ecranPret = Ecran.CompteRecu(reconnu.first.nom, reconnu.second, texte)
+            (application as OmniContactsApp).ecranPret = Ecran.CompteRecu(reconnu.first.code, reconnu.second, texte)
         }
     }
 
@@ -203,7 +218,7 @@ class ActivitePrincipale : ComponentActivity() {
     }
 
     /** Les contacts du téléphone arrivent d'eux-mêmes, dès que leur accès est accordé et à chaque ouverture. */
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     private fun reprendreComptes() {
         lifecycleScope.launch {
             assurerCompte()
@@ -301,7 +316,7 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         is Ecran.Destinataire -> EcranDestinataire(app, ecran.texte, retour) { remplacer(Ecran.Cadrer(it, ecran.fichier, PARTAGE)) }
         is Ecran.CompteRecu -> {
             val contexte = LocalContext.current
-            EcranDestinataire(app, ecran.texte, retour, "${ecran.plateforme} : ${ecran.compte}") { fiche ->
+            EcranDestinataire(app, ecran.texte, retour, "${Plateformes.assistee(ecran.plateforme)?.nom ?: ecran.plateforme} : ${ecran.compte}") { fiche ->
                 app.portee.launch {
                     essayer(contexte) { app.coeur.declarerCanal(fiche, ecran.plateforme, ecran.compte) }
                     remplacer(Ecran.Fiche(fiche))
@@ -326,6 +341,8 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         Ecran.Parametres -> EcranParametres(ouvrir, retour)
         Ecran.Sources -> EcranSources(app, ouvrir, retour)
         Ecran.AjoutCarnet -> EcranAjoutCarnet(app, retour)
+        Ecran.GroupesSuivis -> EcranGroupesSuivis(app, retour)
+        Ecran.FichierContacts -> EcranFichierContacts(app, retour)
         is Ecran.Retrait -> EcranRetrait(app, ecran.id, ecran.nom, retour)
         Ecran.Groupes -> EcranGroupes(app, ouvrir, retour)
         Ecran.AVenir -> EcranAVenir(app, ouvrir, retour)

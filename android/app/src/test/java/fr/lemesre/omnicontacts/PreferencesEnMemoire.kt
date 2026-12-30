@@ -1,4 +1,4 @@
-// Exigence servie : req~comptes-du-telephone~1
+// Exigence servie : req~comptes-du-telephone~2
 package fr.lemesre.omnicontacts
 
 import android.content.SharedPreferences

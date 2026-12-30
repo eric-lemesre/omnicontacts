@@ -393,19 +393,38 @@ Covers:
 - req~recherche-de-cles~1
 - req~icone-de-cle~1
 
+## Une clé expire et suit la personne
+
+`mtest~cles-echangees-sur-l-appareil~1`
+
+**Préalable** — un carnet CardDAV d'essai, écrit, qui reçoit toute la fiche.
+
+**Geste** — coller sur le contact d'essai une clé d'essai expirée ; revenir à la
+liste ; la remplacer par une clé valide ; synchroniser ; lire la vCard du carnet ;
+retirer la clé ; synchroniser.
+
+**Critère** — la date d'expiration est écrite et l'icône est orange, puis grise ;
+la vCard porte `KEY`, puis ne la porte plus.
+
+Covers:
+- req~cles-expirees~1
+- req~cles-dans-les-comptes~1
+
 ## Un compte se trouve avec l'assistant
 
 `mtest~assistant-de-compte-sur-l-appareil~1`
 
 **Geste** — sur le contact d'essai, choisir LinkedIn, « Chercher », copier le
 lien d'un profil, revenir et « Coller », puis « Vérifier » ; partager un profil
-Instagram vers « Compte d'un contact ».
+Instagram vers « Compte d'un contact ». Choisir Discord : « Ouvrir Discord »,
+« Chercher sur le web », puis « Lui demander » sans envoyer.
 
 **Critère** — la saisie en cours est retrouvée au retour ; le compte est
-reconnu ; le contact d'essai est proposé pour le profil partagé.
+reconnu ; le contact d'essai est proposé pour le profil partagé ; le message
+demande le compte Discord et attend l'envoi.
 
 Covers:
-- req~assistant-de-compte~1
+- req~assistant-de-compte~2
 
 ## Les photos manquantes s'enchaînent
 
@@ -440,11 +459,23 @@ Covers:
 **Geste** — depuis « Photos » d'un contact, ouvrir chaque service proposé ;
 partager une image vers « Photo d'un contact ».
 
-**Critère** — le profil ou la recherche s'ouvre ; au retour, ce contact est
-proposé d'emblée.
+**Critère** — le profil ou la recherche s'ouvre ; « dans le navigateur » n'ouvre
+pas l'application ; au retour, ce contact est proposé d'emblée.
 
 Covers:
-- req~liens-vers-les-services-de-photos~1
+- req~liens-vers-les-services-de-photos~2
+
+## L'icône ramène toujours aux contacts
+
+`mtest~applications-dans-leur-tache-sur-l-appareil~1`
+
+**Geste** — sur le contact d'essai, ouvrir un SMS ou une page web ; revenir à
+l'écran d'accueil du téléphone et toucher l'icône d'OmniContacts.
+
+**Critère** — la fiche reparaît, non le message.
+
+Covers:
+- req~applications-dans-leur-tache~1
 
 ## Un contact sans nom se présente sous son adresse
 
@@ -459,6 +490,56 @@ le contact ordinaire.
 
 Covers:
 - req~contact-sans-nom~1
+
+## La version signée remplace la précédente
+
+`mtest~version-signee-sur-l-appareil~1`
+
+**Préalable** — une sauvegarde récente ; la clé créée et mise en lieu sûr.
+
+**Geste** — relever le nombre de contacts et de sources ; `sh tools/android.sh
+livraison`, puis installer l'APK par-dessus la version en place ; ouvrir
+l'application, puis lancer une synchronisation.
+
+**Critère** — l'installation aboutit sans désinstaller ; contacts, réglages et mots
+de passe des sources sont là ; `run-as` est refusé.
+
+Covers:
+- req~version-signee-installable~1
+
+## Un fichier de contacts sort et rentre
+
+`mtest~fichier-de-contacts-sur-l-appareil~1`
+
+**Geste** — « Paramètres », « Importer et exporter » : exporter au format complet,
+puis importer ce même fichier ; exporter au format compatible et ouvrir le fichier
+dans une autre application. Effacer ensuite les deux fichiers et retirer la source.
+
+**Critère** — l'aperçu n'annonce aucun nouveau contact ni aucun point à trancher ;
+le nombre de contacts ne change pas ; l'autre application montre le contact
+fictif avec sa photo.
+
+Covers:
+- req~export-vcard-complet~1
+- req~import-d-un-fichier-vcard~1
+
+## Les groupes d'un service se suivent
+
+`mtest~groupes-suivis-sur-l-appareil~1`
+
+**Préalable** — chez le service, un groupe d'essai qui contient le contact fictif.
+
+**Geste** — « Groupes », « Suivre ceux de Google ou de Murena » : relier le
+service, ne cocher que le groupe d'essai, « Suivre ». Chez le service, retirer le
+contact du groupe, puis « Relire maintenant ». Finir par « Ne plus suivre ».
+Le faire pour Google, puis pour Murena.
+
+**Critère** — le contact entre dans le groupe, puis en sort ; aucun autre contact
+n'a changé de groupe ; rien n'a changé chez le service ; après « Ne plus suivre »,
+le compte n'est plus affiché.
+
+Covers:
+- req~groupes-suivis~1
 
 ## Les groupes se reprennent d'un export
 
@@ -698,16 +779,12 @@ Covers:
 2. Écran de consentement OAuth : public externe, portée
    `https://www.googleapis.com/auth/carddav` ; **publier l'application**
    (« En production ») — en mode test, les jetons expirent en sept jours.
-3. Identifiants → Créer un ID client OAuth, type **Android** : paquet
-   `fr.lemesre.omnicontacts`, empreinte SHA-1 du certificat qui signe l'APK
-   (pour l'APK de débogage :
-   `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`) ;
-   dans les réglages avancés du client, **activer le schéma d'URI
-   personnalisé**.
+3. Clients → Créer un client, type **Application de bureau** (ADR-0028) ; noter
+   l'identifiant et le code secret, qui ne s'affiche qu'à la création.
 
 **Geste** — sur le Fairphone sous /e/OS (sans services Play), écran
 Sources, « Ajouter ou reconnecter un compte Google » : saisir l'adresse du
-compte et l'identifiant client, toucher « Autoriser dans le navigateur »,
+compte, l'identifiant client et son code secret, toucher « Autoriser dans le navigateur »,
 accepter chez Google (« application non vérifiée » → continuer). Revenir à
 OmniContacts, attendre la synchronisation. Modifier ensuite une fiche venue
 de Google, synchroniser, et l'ouvrir sur contacts.google.com. Enfin,
@@ -735,6 +812,7 @@ l'appareil de référence.
 | 2026-12-28 | émulateur Android 16 (API 36), Radicale à deux carnets, KeePassDX 4.6.3 | 0.1.0 + correctifs à paraître | concluant : carnet trouvé sans son adresse, choix entre deux carnets, remplissage par KeePassDX sans perte des autres champs, lecture seule par défaut, saisie gardée après rotation et après un mot de passe refusé |
 | 2026-12-29 | Fairphone 6, Android 16 (/e/OS), carnet CardDAV en lecture seule | 0.1.0 + correctifs à paraître | partiel : contact fictif créé avec un numéro au type personnalisé, publié dans Android, modifié puis supprimé partout ; un lien écrit d'un seul côté par le carnet se lit des deux, et remplit « Proches ». Défauts corrigés ensuite : « Valider » caché par le clavier, frappe restée dans le champ précédent, suppression sans nom. Restent l'adresse, le groupe et la date à enregistrer, et l'ajout d'une relation |
 | 2026-12-30 | Fairphone 6, Android 16 (/e/OS), environ 2 300 fiches | 0.34.0 | partiel : base existante convertie sans perte ; contact fictif créé avec un e-mail seul, qui lui sert de titre une seule fois, puis nommé par « Modifier » : prénom et nom lus dans l'application et dans Android ; lien d'un profil LinkedIn reconnu et enregistré ; clés de chiffrement, paramètres, assistants et photos manquantes affichés sans arrêt. Défaut corrigé ensuite : deux comptages différents des photos manquantes. Reste à essayer : une vraie clé, un serveur Immich, un fichier LinkedIn, une image partagée |
+| 2026-12-30 | Fairphone sous /e/OS, compte Murena, contact fictif | 0.34.0 + écriture vers les comptes | concluant sous réserve pour `mtest~ecriture-vers-un-compte-du-telephone~1` : allumée sans contact désigné, rien n'est écrit ; contact créé, numéro ajouté puis remplacé, contact retiré, chaque geste reçu par le serveur ; versions et lignes des 4 622 autres contacts identiques avant et après. Corrigés en chemin : une colonne qu'Android ne laisse pas lire faisait refuser toute modification ; une adresse rangée autrement comptait double. Non joués : compte Google, site du compte, partage restreint à quelques champs |
 
 ## Un contact se partage
 
@@ -793,7 +871,27 @@ deux comptes n'y figure qu'une fois ; relations et dates sont là ; le compte
 retiré ne revient qu'à la demande ; les comptes d'origine sont inchangés.
 
 Covers:
-- req~comptes-du-telephone~1
+- req~comptes-du-telephone~2
+
+## Une modification remonte vers un compte du téléphone
+
+`mtest~ecriture-vers-un-compte-du-telephone~1`
+
+**Geste** — sur un contact fictif d'un compte Google ou Murena : « Sources »,
+crayon du compte, allumer l'envoi pour « Ceux que je désigne ». Sur la fiche,
+« Sources et origine des valeurs », choisir le compte et ne partager que les
+téléphones. Changer un numéro et la note, synchroniser, puis regarder le contact
+dans l'application du compte et sur son site. L'ajouter ensuite à un second
+compte écrit, puis l'en retirer.
+
+**Critère** — seul le numéro a changé, dans l'application du compte puis sur le
+site ; photo et autres champs demeurent ; aucun autre contact n'est touché ;
+l'ajout ne crée qu'un contact ; le retrait le supprime du second compte et laisse
+la fiche dans OmniContacts.
+
+Covers:
+- req~ecriture-vers-les-comptes~1
+- req~partage-par-contact~1
 
 ## Une adresse se lit une seule fois
 

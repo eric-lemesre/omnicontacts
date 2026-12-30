@@ -189,17 +189,20 @@ Needs: impl, utest, mtest
 
 ## Assistant pour trouver un compte
 
-`req~assistant-de-compte~1`
+`req~assistant-de-compte~2`
 **Statut : approuvée**
 
 Quand l'utilisateur ajoute le compte d'un contact, le système DOIT l'aider à le
-trouver : chercher le nom sur la plateforme, coller le lien ou le nom copié,
-essayer un compte déjà connu ailleurs, vérifier en ouvrant le profil, et
-recevoir un profil partagé par une autre application.
+trouver : chercher le nom sur la plateforme ou sur le web, ouvrir son
+application, préparer un message qui demande le compte à la personne, coller le
+lien ou le nom copié, essayer un compte déjà connu ailleurs, vérifier en ouvrant
+le profil, et recevoir un profil partagé par une autre application.
 
 Rationale:
-D-2027-02-03. L'identifiant est souvent invisible dans l'application ; le lien
-du profil, lui, se copie ou se partage.
+D-2027-02-03, D-2027-02-05. L'identifiant est souvent invisible dans
+l'application ; le lien du profil, lui, se copie ou se partage. Discord, Signal,
+Telegram ou Matrix ne cherchent pas une personne par son nom à une adresse
+publique : le plus sûr est de lui demander.
 
 Critères d'acceptation :
 
@@ -209,7 +212,14 @@ Critères d'acceptation :
   choisie.
 - Étant donné un profil partagé vers l'application, alors le dernier contact
   ouvert est proposé d'emblée.
-- Étant donné une page qui n'est pas un profil, alors rien n'est enregistré.
+- Étant donné une page qui n'est pas un profil, ou un salon, alors rien n'est
+  enregistré.
+- Étant donné une plateforme où la recherche ne trouve rien, alors elle n'est pas
+  proposée.
+- Étant donné la demande à la personne, alors rien ne part sans que l'utilisateur
+  ait choisi l'application et envoyé lui-même le message.
+- Étant donné un nom de compte Signal ou WhatsApp, alors ses chiffres ne sont pas
+  pris pour un numéro.
 
 Covers:
 
@@ -271,6 +281,52 @@ Needs: impl, utest, mtest
 Le système DOIT marquer d'une clé, au bord gauche du portrait, les contacts
 dont il garde une clé utilisable : verte si l'utilisateur l'a vérifiée, grise
 sinon.
+
+Covers:
+
+- feat~cles-des-contacts~1
+
+Needs: impl, utest, mtest
+
+## Clés expirées
+
+`req~cles-expirees~1`
+**Statut : approuvée**
+
+Le système DOIT montrer la date de fin de validité qu'annonce une clé, et
+distinguer sur le portrait un contact dont toutes les clés ont expiré.
+
+Critères d'acceptation :
+
+- Étant donné une clé prolongée, alors sa dernière attestation fait foi.
+- Étant donné une attestation signée par une autre clé, alors elle est ignorée.
+- Étant donné une clé expirée, alors l'écran invite à la chercher de nouveau.
+
+Covers:
+
+- feat~cles-des-contacts~1
+
+Needs: impl, utest, mtest
+
+## Clés dans les comptes
+
+`req~cles-dans-les-comptes~1`
+**Statut : approuvée**
+
+Le système DOIT échanger les clés publiques avec les carnets CardDAV par la
+propriété `KEY` : les lire toujours, les écrire seulement dans un carnet écrit
+qui reçoit toute la fiche.
+
+Rationale:
+D-2027-02-06, ADR-0032. Les comptes du téléphone n'ont pas de place pour une clé.
+
+Critères d'acceptation :
+
+- Étant donné une clé ajoutée puis retirée ici, alors le carnet écrit suit.
+- Étant donné une clé retirée du carnet, alors elle demeure ici.
+- Étant donné une clé d'un format inconnu dans le carnet, alors elle y reste.
+- Étant donné un carnet en lecture seule ou au partage réduit, alors il ne reçoit
+  aucune clé.
 
 Covers:
 

@@ -1,7 +1,8 @@
 // Paramètres de connexion des sources CardDAV et Google, gardés côté
 // Android (ADR-0010, ADR-0017) : URL du carnet, identifiant, adresse et
 // identifiant client en clair ; mot de passe et jeton de renouvellement
-// chiffrés par le coffre. Le cœur ne connaît que l'identifiant de la source.
+// chiffrés par le coffre, comme le secret du client Google (ADR-0028). Le
+// cœur ne connaît que l'identifiant de la source.
 // [impl->req~synchronisation-directe~1]
 // [impl->req~source-google~1]
 package fr.lemesre.omnicontacts.sources
@@ -9,15 +10,23 @@ package fr.lemesre.omnicontacts.sources
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import fr.lemesre.omnicontacts.coeur.ClientGoogleFfi
+import fr.lemesre.omnicontacts.coeur.PorteeGoogleFfi
 import fr.lemesre.omnicontacts.coeur.SourceFfi
 import fr.lemesre.omnicontacts.stockage.CompteTelephone
+
+/** Client OAuth de l'utilisateur, son secret chiffré. */
+class ClientGoogle(private val identifiant: String, private val secret: Chiffre?) {
+    /** Client au secret déchiffré, le temps d'un appel. */
+    fun ouvrir() = ClientGoogleFfi(identifiant, secret?.let(Coffre::dechiffrer))
+}
 
 /** Source Google prête à synchroniser (ADR-0017). */
 class SourceGoogle(
     val id: String,
     val nom: String,
     val adresse: String,
-    val client: String,
+    val client: ClientGoogle,
     private val chiffre: Chiffre,
 ) {
     /** Jeton de renouvellement déchiffré, le temps d'un appel. */
@@ -25,7 +34,7 @@ class SourceGoogle(
 }
 
 /** Autorisation Google en attente du retour du navigateur. */
-class AttenteGoogle(val adresse: String, val client: String, private val chiffre: Chiffre) {
+class AttenteGoogle(val adresse: String, val client: ClientGoogle, val retour: String, val portee: PorteeGoogleFfi, private val chiffre: Chiffre) {
     /** Vérificateur PKCE déchiffré. */
     fun verificateur(): String = Coffre.dechiffrer(chiffre)
 }
@@ -105,20 +114,37 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
      * Enregistre une source Google : adresse et identifiant client en clair,
      * jeton de renouvellement chiffré par le coffre (ADR-0010, ADR-0017).
      */
-    fun enregistrerGoogle(id: String, adresse: String, client: String, renouvellement: String) {
+    fun enregistrerGoogle(id: String, adresse: String, client: ClientGoogleFfi, renouvellement: String) {
         val chiffre = Coffre.chiffrer(renouvellement)
+        garderClient(id, client)
         preferences.edit {
             putString("$id.adresse", adresse)
-            putString("$id.client", client)
             putString("$id.iv", chiffre.iv)
             putString("$id.jeton", chiffre.donnees)
         }
     }
 
+    /** Client gardé sous ce nom : son identifiant en clair, son secret chiffré ou absent. */
+    fun garderClient(cle: String, client: ClientGoogleFfi) {
+        val secret = client.secret?.takeIf { it.isNotBlank() }?.let(Coffre::chiffrer)
+        preferences.edit {
+            putString("$cle.client", client.identifiant)
+            putString("$cle.iv-secret", secret?.iv)
+            putString("$cle.secret", secret?.donnees)
+        }
+    }
+
+    fun clientGarde(cle: String): ClientGoogle? {
+        val identifiant = preferences.getString("$cle.client", null) ?: return null
+        val iv = preferences.getString("$cle.iv-secret", null)
+        val secret = preferences.getString("$cle.secret", null)
+        return ClientGoogle(identifiant, if (iv != null && secret != null) Chiffre(iv, secret) else null)
+    }
+
     /** Sources Google configurées dont l'autorisation est connue. */
     fun toutesGoogle(sources: List<SourceFfi>): List<SourceGoogle> = sources.mapNotNull { source ->
         val adresse = preferences.getString("${source.id}.adresse", null) ?: return@mapNotNull null
-        val client = preferences.getString("${source.id}.client", null) ?: return@mapNotNull null
+        val client = clientGarde(source.id) ?: return@mapNotNull null
         val iv = preferences.getString("${source.id}.iv", null) ?: return@mapNotNull null
         val jeton = preferences.getString("${source.id}.jeton", null) ?: return@mapNotNull null
         SourceGoogle(source.id, source.nom, adresse, client, Chiffre(iv, jeton))
@@ -133,13 +159,19 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
         get() = preferences.getString("google.client", null)
         set(valeur) = preferences.edit { putString("google.client", valeur) }
 
+    /** Vrai si une autorisation attend son retour. */
+    val attendGoogle: Boolean get() = preferences.contains("google.attente.etat")
+
     /** Garde une autorisation en attente, le vérificateur chiffré. */
-    fun attendreGoogle(etat: String, adresse: String, client: String, verificateur: String) {
+    @Synchronized
+    fun attendreGoogle(etat: String, adresse: String, client: ClientGoogleFfi, retour: String, portee: PorteeGoogleFfi, verificateur: String) {
         val chiffre = Coffre.chiffrer(verificateur)
+        garderClient("google.attente", client)
         preferences.edit {
             putString("google.attente.etat", etat)
             putString("google.attente.adresse", adresse)
-            putString("google.attente.client", client)
+            putString("google.attente.retour", retour)
+            putString("google.attente.portee", portee.name)
             putString("google.attente.iv", chiffre.iv)
             putString("google.attente.verificateur", chiffre.donnees)
         }
@@ -148,25 +180,27 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
     /**
      * Autorisation en attente dont l'état est celui reçu, retirée des
      * préférences ; null si l'état ne correspond pas (retour forgé ou
-     * périmé).
+     * périmé), qui ne retire rien : n'importe quelle application du
+     * téléphone peut frapper à l'adresse de retour.
      */
-    fun reprendreGoogle(etat: String?): AttenteGoogle? {
-        val attendu = preferences.getString("google.attente.etat", null)
-        val attente = if (attendu != null && attendu == etat) {
+    @Synchronized
+    fun reprendreGoogle(etat: String): AttenteGoogle? {
+        if (preferences.getString("google.attente.etat", null) != etat) return null
+        val attente = run {
             val adresse = preferences.getString("google.attente.adresse", null)
-            val client = preferences.getString("google.attente.client", null)
+            val client = clientGarde("google.attente")
+            val retour = preferences.getString("google.attente.retour", null)
             val iv = preferences.getString("google.attente.iv", null)
             val verificateur = preferences.getString("google.attente.verificateur", null)
-            if (adresse != null && client != null && iv != null && verificateur != null) {
-                AttenteGoogle(adresse, client, Chiffre(iv, verificateur))
+            if (adresse != null && client != null && retour != null && iv != null && verificateur != null) {
+                val portee = PorteeGoogleFfi.entries.firstOrNull { it.name == preferences.getString("google.attente.portee", null) } ?: PorteeGoogleFfi.CONTACTS
+                AttenteGoogle(adresse, client, retour, portee, Chiffre(iv, verificateur))
             } else {
                 null
             }
-        } else {
-            null
         }
         preferences.edit {
-            listOf("etat", "adresse", "client", "iv", "verificateur").forEach { remove("google.attente.$it") }
+            preferences.all.keys.filter { it.startsWith("google.attente.") }.forEach { remove(it) }
         }
         return attente
     }
@@ -178,7 +212,7 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
     private fun cle(compte: CompteTelephone): String = if (compte.local) LOCAL else "$PREFIXE_COMPTE${compte.type}|${compte.nom}"
 
     /** Vrai pour une source lue dans les contacts du téléphone. */
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     fun lueSurLeTelephone(id: String): Boolean =
         id == sourceStockageLocal || preferences.all.any { (cle, valeur) -> cle.startsWith(PREFIXE_COMPTE) && valeur == id }
 
@@ -198,7 +232,7 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
      * null s'il est écarté. Un compte découvert alors qu'un carnet est déjà
      * relié directement n'est pas repris d'office : ce serait le même deux fois.
      */
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     @Synchronized
     fun sourceDuCompte(compte: CompteTelephone, creer: (String) -> String): String? {
         val connue = preferences.getString(cle(compte), null)
@@ -229,7 +263,7 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
 
         /** Vrai si une source en ligne est configurée, d'après les clés des réglages. */
         fun relieDirectement(cles: Set<String>): Boolean =
-            cles.any { !it.startsWith(PREFIXE_COMPTE) && (it.endsWith(".carnet") || (it.endsWith(".adresse") && !it.startsWith("google."))) }
+            cles.any { !it.startsWith(PREFIXE_COMPTE) && !it.startsWith(GroupesSuivis.PREFIXE) && (it.endsWith(".carnet") || (it.endsWith(".adresse") && !it.startsWith("google."))) }
 
         /** Motif du refus d'identifiants saisis, ou null s'ils conviennent. */
         fun refusIdentifiants(utilisateur: String, motDePasse: String): String? =

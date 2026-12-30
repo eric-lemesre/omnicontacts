@@ -18,6 +18,7 @@ import fr.lemesre.omnicontacts.canaux.ReglageNumeros
 import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.Coeur
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
+import fr.lemesre.omnicontacts.coeur.EtatCleFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import fr.lemesre.omnicontacts.photos.Cadrage
 import fr.lemesre.omnicontacts.photos.Images
@@ -31,6 +32,9 @@ import fr.lemesre.omnicontacts.rappels.ReglageRappels
 import fr.lemesre.omnicontacts.sauvegarde.Sauvegardes
 import fr.lemesre.omnicontacts.sauvegarde.TravailSauvegarde
 import fr.lemesre.omnicontacts.sources.ConfigurationsSources
+import fr.lemesre.omnicontacts.sources.ConnexionGoogle
+import fr.lemesre.omnicontacts.fichier.FichierContacts
+import fr.lemesre.omnicontacts.sources.GroupesSuivis
 import fr.lemesre.omnicontacts.stockage.ComptesLus
 import fr.lemesre.omnicontacts.ui.Ecran
 import fr.lemesre.omnicontacts.ui.FILTRE_VIDE
@@ -124,7 +128,7 @@ class OmniContactsApp : Application() {
 
     /** Fiches qui ont une clé publique ; vrai si elle est vérifiée. */
     // [impl->req~icone-de-cle~1]
-    var clesConnues: Map<String, Boolean> by mutableStateOf(emptyMap())
+    var clesConnues: Map<String, EtatCleFfi> by mutableStateOf(emptyMap())
         private set
 
     /** Annuaires de clés activés ; aucun au départ. */
@@ -166,10 +170,20 @@ class OmniContactsApp : Application() {
 
     val sauvegardes: Sauvegardes by lazy { Sauvegardes(this) }
 
+    // [impl->req~export-vcard-complet~1]
+    val fichierContacts by lazy { FichierContacts(this) }
+
     /** Tenu par une synchronisation ou une restauration : jamais les deux à la fois. */
     val verrouSynchro = ReentrantLock()
 
     val photos: PhotosTelephone by lazy { PhotosTelephone(contentResolver) { coeur } }
+
+    /** Autorisation d'un compte Google, en cours ou aboutie. */
+    // [impl->req~source-google~1]
+    val connexionGoogle by lazy { ConnexionGoogle(this) }
+
+    // [impl->req~groupes-suivis~1]
+    val groupesSuivis by lazy { GroupesSuivis(getSharedPreferences("sources", MODE_PRIVATE), configurations) { coeur } }
 
     /** Dernier échec de synchronisation par source, pour l'écran des sources. */
     val echecs: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()

@@ -9,12 +9,15 @@
 
 mod dates;
 mod ecriture;
+mod fichier;
 mod lecture;
 mod relations;
 
 use std::collections::BTreeMap;
 
 pub(crate) use ecriture::decoder;
+pub use fichier::lire_fichier;
+pub(crate) use fichier::{Copie, PROPRES};
 pub use lecture::lire;
 pub use relations::{Annuaire, Memoire};
 
@@ -154,7 +157,7 @@ impl Carte {
 
     /// Ajoute une relation connue par le seul nom de la personne liée, sous
     /// un libellé Apple (`_$!<Father>!$_`) ou en clair.
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     pub(crate) fn ajouter_relation(&mut self, libelle: &str, nom: &str) {
         let mut groupe = relations::dernier_groupe(self.proprietes.iter());
         let ajoutees = relations::par_nom(libelle.trim(), nom.trim(), &mut groupe);
@@ -294,7 +297,17 @@ impl Carte {
     /// Propriétés non interprétées : celles que le cœur conserve telles
     /// quelles pour la source.
     pub fn conservees(&self) -> impl Iterator<Item = &Propriete> {
-        let interpretees = self.interpreter(&Annuaire::new(), &Memoire::new());
+        self.non_interpretees(&Annuaire::new(), &Memoire::new())
+    }
+
+    /// Comme [`Carte::conservees`], les relations lues selon l'annuaire de la
+    /// source et la mémoire de la copie.
+    pub(crate) fn non_interpretees(
+        &self,
+        annuaire: &Annuaire,
+        memoire: &Memoire,
+    ) -> impl Iterator<Item = &Propriete> + use<'_> {
+        let interpretees = self.interpreter(annuaire, memoire);
         let compagnons: Vec<usize> = interpretees.values().filter_map(|i| i.compagnon).collect();
         self.proprietes
             .iter()

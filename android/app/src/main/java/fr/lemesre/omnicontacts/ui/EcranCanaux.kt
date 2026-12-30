@@ -67,6 +67,7 @@ import fr.lemesre.omnicontacts.coeur.CanalFfi
 import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
+import fr.lemesre.omnicontacts.partage.Partage
 import kotlinx.coroutines.launch
 
 /** Messageries proposées à la déclaration : code et libellé. */
@@ -384,7 +385,7 @@ private fun EcranMessagerie(fiche: FicheFfi, numeros: List<String>, onAnnuler: (
     var numero by rememberSaveable { mutableStateOf(numeros.firstOrNull().orEmpty()) }
     var pseudonyme by rememberSaveable { mutableStateOf("") }
     val type = if (code.isEmpty()) autre.trim() else code
-    val plateforme = Plateformes.de(type)
+    val plateforme = Plateformes.assistee(type)
     val offerts = if (code in PAR_NUMERO) numeros.distinct() else emptyList()
     val identifiant = numero.takeIf { it in offerts } ?: plateforme?.let { Plateformes.compte(it, pseudonyme) } ?: pseudonyme.trim()
     EcranSaisie(
@@ -400,7 +401,7 @@ private fun EcranMessagerie(fiche: FicheFfi, numeros: List<String>, onAnnuler: (
             ListeDeroulante("Messagerie", noms.keys.toList(), code, { noms.getValue(it) }) { choisi ->
                 code = choisi
                 // Le profil est peut-être déjà parmi les sites de la fiche.
-                if (pseudonyme.isBlank()) pseudonyme = Plateformes.de(choisi)?.let { Plateformes.parmi(it, sites) }.orEmpty()
+                if (pseudonyme.isBlank()) pseudonyme = Plateformes.assistee(choisi)?.let { Plateformes.parmi(it, sites) }.orEmpty()
             }
             if (code.isEmpty()) {
                 Filet()
@@ -413,12 +414,11 @@ private fun EcranMessagerie(fiche: FicheFfi, numeros: List<String>, onAnnuler: (
             }
             if (numero !in offerts) {
                 if (offerts.isNotEmpty()) Filet()
-                val exemple = plateforme?.exemple ?: if (code == "matrix") "@nom:serveur.org" else "@nom"
-                ChampBloc(pseudonyme, "Compte ($exemple)", clavier = PSEUDONYME) { pseudonyme = it }
+                ChampBloc(pseudonyme, "Compte (${plateforme?.exemple ?: "@nom"})", clavier = PSEUDONYME) { pseudonyme = it }
             }
         }
         message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
-        if (plateforme != null) {
+        if (plateforme != null && numero !in offerts) {
             AssistantCompte(
                 fiche,
                 plateforme,
@@ -426,7 +426,8 @@ private fun EcranMessagerie(fiche: FicheFfi, numeros: List<String>, onAnnuler: (
                 onOuvrir = { adresse -> message = ouvrirAdresse(contexte, adresse) },
                 onTrouve = { trouvee, compte ->
                     message = null
-                    code = trouvee.nom
+                    code = trouvee.code
+                    numero = ""
                     pseudonyme = compte
                 },
                 onRefus = { message = it },
@@ -435,9 +436,15 @@ private fun EcranMessagerie(fiche: FicheFfi, numeros: List<String>, onAnnuler: (
     }
 }
 
-/** Ouvre une adresse du web ; rend le motif d'un échec, ou null. */
-fun ouvrirAdresse(contexte: Context, adresse: String): String? = try {
-    contexte.startActivity(Intent(Intent.ACTION_VIEW, adresse.toUri()))
+/**
+ * Ouvre une adresse du web, au besoin dans le [navigateur] même si une
+ * application sait l'ouvrir ; rend le motif d'un échec, ou null.
+ */
+fun ouvrirAdresse(contexte: Context, adresse: String, navigateur: Boolean = false): String? = try {
+    val intention = Intent(Intent.ACTION_VIEW, adresse.toUri())
+    // Seul un navigateur accepte une adresse sans hôte : c'est lui que ce sélecteur désigne.
+    if (navigateur) intention.selector = Intent(Intent.ACTION_VIEW, "https:".toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+    contexte.startActivity(intention)
     null
 } catch (_: ActivityNotFoundException) {
     "Aucune application pour ouvrir cette page"
@@ -445,7 +452,7 @@ fun ouvrirAdresse(contexte: Context, adresse: String): String? = try {
 
 /** Comptes que la personne a ailleurs, sauf les suites de chiffres : elle reprend souvent le même nom. */
 fun comptesAilleurs(canaux: List<CanalFfi>, plateforme: Plateforme): List<String> = canaux
-    .filter { it.declare && it.code != plateforme.nom && (Plateformes.de(it.code) != null || it.identifiant.startsWith("@")) }
+    .filter { it.declare && it.code != plateforme.code && (Plateformes.de(it.code) != null || it.identifiant.startsWith("@")) }
     .map { it.identifiant.removePrefix("@").substringBefore('@').substringBefore(':') }
     .filter { compte -> compte.any { it.isLetter() } }
     .distinct()
@@ -454,7 +461,7 @@ fun comptesAilleurs(canaux: List<CanalFfi>, plateforme: Plateforme): List<String
  * Aide à trouver un compte : le chercher sur la plateforme, coller ce qu'on y a
  * copié, essayer un nom pris ailleurs, et vérifier en ouvrant le profil.
  */
-// [impl->req~assistant-de-compte~1]
+// [impl->req~assistant-de-compte~2]
 @Composable
 private fun AssistantCompte(
     fiche: FicheFfi,
@@ -467,15 +474,35 @@ private fun AssistantCompte(
     val contexte = LocalContext.current
     val nomme = fiche.champs.any { it.champ == ChampFfi.NOM_AFFICHE || it.champ == ChampFfi.NOM_STRUCTURE }
     val recherche = plateforme.chercher(fiche.nom).takeIf { nomme }
+    val web = plateforme.chercherSurLeWeb(fiche.nom).takeIf { nomme }
+    // Sa recherche à elle s'ouvre déjà dans son application.
+    val application = remember(plateforme) {
+        if (recherche != null) null else ApplicationsMessageries.paquet(contexte.packageManager, plateforme.code)?.let(contexte.packageManager::getLaunchIntentForPackage)
+    }
     TitreBloc("Trouver le compte")
     Bloc {
         if (recherche != null) {
             LigneReglage("Chercher « ${fiche.nom} »", "Le nom part vers ${recherche.toUri().host}") { onOuvrir(recherche) }
             Filet()
         }
+        if (application != null) {
+            LigneReglage("Ouvrir ${plateforme.nom}", "Pour y copier son nom de compte") { contexte.startActivity(application) }
+            Filet()
+        }
+        if (web != null) {
+            LigneReglage("Chercher sur le web", "« ${fiche.nom} » part vers ${web.toUri().host}") { onOuvrir(web) }
+            Filet()
+        }
+        LigneReglage("Lui demander", "Un message prêt, à relire puis envoyer par l'application de votre choix") {
+            Partage.partagerTexte(contexte, demandeDeCompte(plateforme))
+        }
+    }
+    TitreBloc("Reprendre le compte")
+    Bloc {
         LigneReglage("Coller", "Le lien ou le nom que vous venez de copier") {
             val copie = contexte.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(contexte)?.toString()?.trim().orEmpty()
-            val reconnu = Plateformes.reconnaitre(copie)
+            // Un lien Facebook vaut aussi pour Messenger : la plateforme choisie passe d'abord.
+            val reconnu = Plateformes.parmi(plateforme, copie.split(Regex("\\s+")))?.let { plateforme to it } ?: Plateformes.reconnaitre(copie)
             when {
                 reconnu != null -> onTrouve(reconnu.first, reconnu.second)
                 copie.isEmpty() || copie.any { it.isWhitespace() || it == '/' } -> onRefus("Ce qui est copié n'est ni un profil connu, ni un nom de compte")
@@ -493,6 +520,10 @@ private fun AssistantCompte(
     }
     Aide(plateforme.aide + " Vous pouvez aussi partager le profil vers « Compte d'un contact ».")
 }
+
+/** Message qui demande son compte à la personne ; rien n'y dit de quel contact il s'agit. */
+fun demandeDeCompte(plateforme: Plateforme): String =
+    "Bonjour ! Peux-tu m'envoyer ton nom de compte ${plateforme.nom}, ou le lien de ton profil ? C'est pour compléter ta fiche dans mes contacts."
 
 /** Un pseudonyme s'écrit à la lettre. */
 private val PSEUDONYME = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false)

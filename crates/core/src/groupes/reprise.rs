@@ -31,14 +31,62 @@ fn nom_plie(texte: &str) -> Vec<String> {
     mots
 }
 
+/// Contact d'un service, réduit à ce qui le fait reconnaître et le range.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ContactRange {
+    /// Nom affiché, s'il en a un.
+    pub nom: Option<String>,
+    /// Numéros et adresses électroniques.
+    pub moyens: Vec<(Champ, String)>,
+    /// Groupes où le service le range, par leur nom.
+    pub groupes: Vec<String>,
+}
+
+impl From<&Carte> for ContactRange {
+    fn from(carte: &Carte) -> Self {
+        let valeurs = carte.valeurs(SourceId::nouveau(), Horodatage::depuis_millis(0));
+        let textes = |champ: Champ| {
+            let siennes = valeurs.get(&champ).into_iter().flatten();
+            siennes.map(|v| v.texte.clone())
+        };
+        Self {
+            nom: textes(Champ::NomAffiche).next(),
+            moyens: [Champ::Telephone, Champ::Email]
+                .into_iter()
+                .flat_map(|champ| textes(champ).map(move |t| (champ, t)))
+                .collect(),
+            groupes: textes(Champ::Groupes).collect(),
+        }
+    }
+}
+
+/// Contacts d'un service, rapportés aux fiches.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(super) struct Rattachement {
+    /// Groupes lus, par leur chemin.
+    pub groupes: BTreeMap<String, GroupeLu>,
+    /// Fiches dont un contact au moins est reconnu, rangé ou non.
+    pub reconnues: BTreeSet<FicheId>,
+}
+
 impl Referentiel {
-    /// Groupes des cartes, et les fiches de leurs contacts.
+    /// Groupes des contacts d'un service, et leurs fiches.
+    #[must_use]
+    pub fn groupes_des_contacts(&self, contacts: &[ContactRange]) -> BTreeMap<String, GroupeLu> {
+        self.reconnaitre(contacts, self.groupes()).groupes
+    }
+
+    /// Rapporte des contacts aux fiches, et leurs groupes à ceux de `connus`
+    /// qui ne diffèrent que par la casse.
     ///
     /// Une fiche se reconnaît à son nom et à un numéro ou une adresse en
     /// commun ; sinon à son seul nom, s'il est unique. Un numéro seul ne
-    /// suffit que pour une carte sans nom : un foyer en partage un.
-    #[must_use]
-    pub fn groupes_des_cartes(&self, cartes: &[Carte]) -> BTreeMap<String, GroupeLu> {
+    /// suffit que pour un contact sans nom : un foyer en partage un.
+    pub(super) fn reconnaitre(
+        &self,
+        contacts: &[ContactRange],
+        connus: impl IntoIterator<Item = String>,
+    ) -> Rattachement {
         let mut par_nom: BTreeMap<Vec<String>, BTreeSet<FicheId>> = BTreeMap::new();
         let mut par_moyen: BTreeMap<(Champ, String), BTreeSet<FicheId>> = BTreeMap::new();
         for fiche in self.fiches() {
@@ -58,24 +106,20 @@ impl Referentiel {
             }
         }
         // « famille » rejoint le groupe « Famille » s'il existe.
-        let connus: BTreeMap<String, String> = self
-            .groupes()
-            .into_iter()
-            .map(|g| (g.to_lowercase(), g))
-            .collect();
-        let mut lus: BTreeMap<String, GroupeLu> = BTreeMap::new();
-        for carte in cartes {
-            let valeurs = carte.valeurs(SourceId::nouveau(), Horodatage::depuis_millis(0));
-            let textes = |champ: Champ| valeurs.get(&champ).into_iter().flatten().map(|v| &v.texte);
-            let homonymes = textes(Champ::NomAffiche)
-                .next()
-                .map(|n| nom_plie(n))
+        let connus: BTreeMap<String, String> =
+            connus.into_iter().map(|g| (g.to_lowercase(), g)).collect();
+        let mut lus = Rattachement::default();
+        for contact in contacts {
+            let homonymes = contact
+                .nom
+                .as_deref()
+                .map(nom_plie)
                 .filter(|n| !n.is_empty())
                 .map(|n| par_nom.get(&n).cloned().unwrap_or_default());
-            let joints: BTreeSet<FicheId> = [Champ::Telephone, Champ::Email]
-                .into_iter()
-                .flat_map(|champ| textes(champ).map(move |t| (champ, cle(champ, t))))
-                .filter_map(|moyen| par_moyen.get(&moyen))
+            let joints: BTreeSet<FicheId> = contact
+                .moyens
+                .iter()
+                .filter_map(|(champ, t)| par_moyen.get(&(*champ, cle(*champ, t))))
                 .flatten()
                 .copied()
                 .collect();
@@ -86,13 +130,17 @@ impl Referentiel {
                     if sures.is_empty() { homonymes } else { sures }
                 }
             };
-            for texte in textes(Champ::Groupes) {
+            if trouvees.len() == 1 {
+                lus.reconnues.extend(&trouvees);
+            }
+            for texte in &contact.groupes {
                 let lu = chemin(texte.trim_start_matches("* "));
                 let plie = lu.to_lowercase();
                 if lu.is_empty() || DU_SYSTEME.contains(&plie.as_str()) {
                     continue;
                 }
                 let groupe = lus
+                    .groupes
                     .entry(connus.get(&plie).cloned().unwrap_or(lu))
                     .or_default();
                 // Plusieurs fiches possibles, sans rien pour trancher : aucune.

@@ -67,7 +67,7 @@ object ContactsLocaux {
     }
 
     /** Libellé d'une relation : celui d'Apple pour les types qu'il connaît, que le cœur traduit ; le nôtre sinon. */
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     private fun libelleRelation(colonnes: Map<String, String>): String = when (colonnes["data2"]) {
         "1" -> "Assistant"
         "2" -> "_\$!<Brother>!\$_"

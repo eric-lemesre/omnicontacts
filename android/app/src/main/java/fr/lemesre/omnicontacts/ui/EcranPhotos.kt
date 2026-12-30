@@ -76,6 +76,7 @@ import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.omnicontacts.photos.Cadrage
 import fr.lemesre.omnicontacts.photos.Images
 import fr.lemesre.omnicontacts.photos.LienPhotos
+import fr.lemesre.omnicontacts.photos.APPLICATIONS_DE_PROFILS
 import fr.lemesre.omnicontacts.photos.PHOTOTHEQUES
 import fr.lemesre.omnicontacts.photos.decoder
 import fr.lemesre.omnicontacts.photos.liensPhotos
@@ -192,13 +193,14 @@ fun liensDe(contexte: Context, fiche: FicheFfi): List<LienPhotos> {
     val nomme = fiche.champs.any { it.champ == ChampFfi.NOM_AFFICHE || it.champ == ChampFfi.NOM_STRUCTURE }
     val sites = fiche.champs.filter { it.champ == ChampFfi.URL }.flatMap { it.valeurs }.map { it.texte } +
         fiche.canaux.filter { it.declare }.mapNotNull { ActionsCanaux.uri(it.code, it.identifiant) }
-    val installes = PHOTOTHEQUES.keys.filter { contexte.packageManager.getLaunchIntentForPackage(it) != null }.toSet()
+    val installes = (PHOTOTHEQUES.keys + APPLICATIONS_DE_PROFILS).filter { contexte.packageManager.getLaunchIntentForPackage(it) != null }.toSet()
     return liensPhotos(fiche.nom.takeIf { nomme }, sites, installes)
 }
 
 /** Ouvre le service ; rend le motif d'un échec, ou null. */
-// [impl->req~liens-vers-les-services-de-photos~1]
+// [impl->req~liens-vers-les-services-de-photos~2]
 fun ouvrirLien(contexte: Context, lien: LienPhotos): String? {
+    if (lien.navigateur && lien.adresse != null) return ouvrirAdresse(contexte, lien.adresse, navigateur = true)
     val intention = lien.adresse?.let { Intent(Intent.ACTION_VIEW, it.toUri()) } ?: lien.paquet?.let(contexte.packageManager::getLaunchIntentForPackage)
     return try {
         intention?.let(contexte::startActivity) ?: return "${lien.service} ne s'ouvre pas"

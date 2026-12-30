@@ -31,6 +31,11 @@ pub struct Cle {
     pub creation: u32,
     /// Vrai si la clé annonce sa révocation.
     pub revoquee: bool,
+    /// Fin de validité annoncée, en secondes depuis le 1er janvier 1970.
+    pub expiration: Option<i64>,
+    /// Date de la dernière attestation que la clé porte sur elle-même : de deux
+    /// copies d'une clé, la plus à jour est celle où elle est la plus récente.
+    pub attestee: u32,
     /// Clé, en binaire.
     pub octets: Vec<u8>,
 }
@@ -190,6 +195,7 @@ fn decouper(octets: &[u8]) -> Result<Vec<Cle>, ErreurCle> {
                     SIGNATURE if cle.identites.is_empty() && revoque(corps) => {
                         cle.revoquee = true;
                     }
+                    SIGNATURE => attester(cle, corps),
                     _ => {}
                 }
                 cle.octets.extend_from_slice(brut);
@@ -205,6 +211,100 @@ fn revoque(signature: &[u8]) -> bool {
         [3, _, genre, ..] | [4..=6, genre, ..] => *genre == REVOCATION,
         _ => false,
     }
+}
+
+/// Retient ce qu'une clé dit d'elle-même dans une signature de sa clé ou d'une
+/// de ses identités, si c'est la plus récente.
+// [impl->req~cles-expirees~1]
+fn attester(cle: &mut Cle, signature: &[u8]) {
+    let Some(attestation) = attestation(signature) else {
+        return;
+    };
+    let sienne = attestation.auteur.is_none_or(|auteur| {
+        cle.empreinte.ends_with(&auteur) || cle.empreinte.starts_with(&auteur)
+    });
+    if sienne && attestation.date >= cle.attestee {
+        cle.attestee = attestation.date;
+        cle.expiration = attestation
+            .duree
+            .filter(|duree| *duree > 0)
+            .map(|duree| i64::from(cle.creation) + i64::from(duree));
+    }
+}
+
+struct Attestation {
+    date: u32,
+    /// Durée de validité de la clé, en secondes depuis sa création.
+    duree: Option<u32>,
+    /// Empreinte ou identifiant de la clé qui signe.
+    auteur: Option<String>,
+}
+
+/// Signature directe d'une clé, ou d'une de ses identités (RFC 9580, § 5.2).
+fn attestation(signature: &[u8]) -> Option<Attestation> {
+    let (&[version, genre, _, _], reste) = signature.split_first_chunk::<4>()?;
+    if !matches!(genre, 0x10..=0x13 | 0x1F) {
+        return None;
+    }
+    let taille = match version {
+        4 => 2,
+        6 => 4,
+        _ => return None,
+    };
+    let (longueur, reste) = reste.split_at_checked(taille)?;
+    let (signes, reste) = reste.split_at_checked(gros_boutiste(longueur))?;
+    let (longueur, reste) = reste.split_at_checked(taille)?;
+    let (libres, _) = reste.split_at_checked(gros_boutiste(longueur))?;
+    let entier = |corps: &[u8]| Some(u32::from_be_bytes(corps.try_into().ok()?));
+    let hexadecimal = |corps: &[u8]| corps.iter().map(|o| format!("{o:02X}")).collect();
+    let mut lue = Attestation {
+        date: 0,
+        duree: None,
+        auteur: None,
+    };
+    for (genre, corps) in sous_paquets(signes)? {
+        match genre {
+            2 => lue.date = entier(corps)?,
+            9 => lue.duree = entier(corps),
+            _ => {}
+        }
+    }
+    // L'auteur peut n'être dit que hors de la partie signée.
+    for (genre, corps) in sous_paquets(signes)?
+        .into_iter()
+        .chain(sous_paquets(libres)?)
+    {
+        match (genre, corps) {
+            (33, [_, empreinte @ ..]) => lue.auteur = Some(hexadecimal(empreinte)),
+            (16, id) if lue.auteur.is_none() => lue.auteur = Some(hexadecimal(id)),
+            _ => {}
+        }
+    }
+    Some(lue)
+}
+
+fn sous_paquets(mut reste: &[u8]) -> Option<Vec<(u8, &[u8])>> {
+    let mut trouves = Vec::new();
+    while let Some((&premier, suite)) = reste.split_first() {
+        let (longueur, suite) = match premier {
+            0..=191 => (usize::from(premier), suite),
+            192..=254 => {
+                let (&second, suite) = suite.split_first()?;
+                let haut = (usize::from(premier) - 192) << 8;
+                (haut + usize::from(second) + 192, suite)
+            }
+            255 => {
+                let (longueur, suite) = suite.split_at_checked(4)?;
+                (gros_boutiste(longueur), suite)
+            }
+        };
+        let (paquet, suite) = suite.split_at_checked(longueur)?;
+        let (&genre, corps) = paquet.split_first()?;
+        // Le bit de poids fort dit seulement qu'il ne faut pas l'ignorer.
+        trouves.push((genre & 0x7F, corps));
+        reste = suite;
+    }
+    Some(trouves)
 }
 
 fn principale(corps: &[u8], brut: &[u8]) -> Result<Cle, ErreurCle> {
@@ -228,6 +328,8 @@ fn principale(corps: &[u8], brut: &[u8]) -> Result<Cle, ErreurCle> {
         identites: Vec::new(),
         creation: u32::from_be_bytes([*a, *b, *c, *d]),
         revoquee: false,
+        expiration: None,
+        attestee: 0,
         octets: brut.to_vec(),
     })
 }
@@ -306,6 +408,37 @@ mod tests {
         let revoquee = [debut, &[0xC2, 2, 4, REVOCATION], fin].concat();
 
         assert!(lire(&revoquee)?.iter().all(|c| c.revoquee));
+        Ok(())
+    }
+
+    // [utest->req~cles-expirees~1]
+    #[test]
+    fn la_derniere_attestation_de_la_cle_fixe_son_expiration() -> Essai {
+        let basile = include_bytes!("essais/basile-expire.asc");
+        let cle = lire(basile)?.pop().ok_or("aucune clé")?;
+        // Date qu'affiche GnuPG pour cette clé.
+        assert_eq!(cle.expiration, Some(1_798_755_333));
+
+        // Une attestation plus ancienne, ou d'une autre clé, n'y change rien.
+        for (date, auteur) in [
+            (1_u32, cle.empreinte.as_str()),
+            (u32::MAX, "0000000000000000000000000000000000000000"),
+        ] {
+            let mut signes = vec![5, 2];
+            signes.extend(date.to_be_bytes());
+            signes.extend([22, 33, 4]);
+            signes.extend((0..40).step_by(2).filter_map(|i| {
+                auteur
+                    .get(i..i + 2)
+                    .and_then(|h| u8::from_str_radix(h, 16).ok())
+            }));
+            let longueur = u8::try_from(signes.len())?;
+            let corps = [&[4, 0x13, 22, 10, 0, longueur], signes.as_slice(), &[0, 0]].concat();
+            let paquet = [&[0xC2, u8::try_from(corps.len())?], corps.as_slice()].concat();
+            let suivie = [cle.octets.as_slice(), &paquet].concat();
+            let relue = lire(&suivie)?.pop().ok_or("aucune clé")?;
+            assert_eq!(relue.expiration, cle.expiration, "{date}");
+        }
         Ok(())
     }
 

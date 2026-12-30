@@ -1,4 +1,4 @@
-// [utest->req~liens-vers-les-services-de-photos~1]
+// [utest->req~liens-vers-les-services-de-photos~2]
 package fr.lemesre.omnicontacts.photos
 
 import org.junit.Assert.assertEquals
@@ -14,6 +14,13 @@ class LiensPhotosTest {
             liens.map { it.adresse },
         )
         assertEquals("app.alextran.immich", liens.last().paquet)
+    }
+
+    @Test
+    fun `le navigateur n est propose que si une application prendrait le lien`() {
+        val liens = liensPhotos("Zoé", emptyList(), setOf("com.linkedin.android")).filter { it.navigateur }
+
+        assertEquals(listOf("LinkedIn, dans le navigateur" to "https://www.linkedin.com/search/results/people/?keywords=Zo%C3%A9"), liens.map { it.service to it.adresse })
     }
 
     @Test

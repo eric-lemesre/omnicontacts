@@ -257,6 +257,10 @@ mod reprise {
     use super::*;
     use crate::vcard::lire;
 
+    fn ranges(cartes: &[crate::vcard::Carte]) -> Vec<ContactRange> {
+        cartes.iter().map(ContactRange::from).collect()
+    }
+
     fn carte(nom: &str, telephone: &str, groupes: &str) -> String {
         format!(
             "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:{nom}\r\nTEL:{telephone}\r\nCATEGORIES:{groupes}\r\nEND:VCARD\r\n"
@@ -269,7 +273,7 @@ mod reprise {
         let (mut referentiel, ids) = referentiel(&[("Alix Zola", &["Club"]), ("Basile", &[])])?;
         let cartes = lire(&carte("ZOLA Alix", "0639980000", "club,Chorale,myContacts"))?;
 
-        let lus = referentiel.groupes_des_cartes(&cartes);
+        let lus = referentiel.groupes_des_contacts(&ranges(&cartes));
         assert_eq!(lus.keys().collect::<Vec<_>>(), ["Chorale", "Club"]);
         let chorale = lus.get("Chorale").cloned().unwrap_or_default();
         assert_eq!(
@@ -301,7 +305,7 @@ mod reprise {
             + &carte("Camille", "0700000000", "Homonymes")
             + &carte("Camille", "+33639980001", "Reconnue");
 
-        let lus = referentiel.groupes_des_cartes(&lire(&texte)?);
+        let lus = referentiel.groupes_des_contacts(&ranges(&lire(&texte)?));
 
         let vus: Vec<_> = lus
             .iter()

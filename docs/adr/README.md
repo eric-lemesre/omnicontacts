@@ -81,6 +81,12 @@ Proposé ──▶ Accepté ──▶ Déprécié
 | [ADR-0024](0024-lire-les-comptes-du-telephone-comme-des-sources.md) | Lire les comptes du téléphone comme des sources | Accepté |
 | [ADR-0025](0025-garder-les-cles-openpgp-a-part-des-coordonnees.md) | Garder les clés OpenPGP à part des coordonnées | Accepté |
 | [ADR-0026](0026-lire-les-visages-nommes-d-immich-par-une-cle-limitee.md) | Lire les visages nommés d'Immich par une clé limitée | Accepté |
+| [ADR-0027](0027-ecrire-dans-les-comptes-du-telephone-ligne-par-ligne.md) | Écrire dans les comptes du téléphone, ligne par ligne | Accepté |
+| [ADR-0028](0028-recevoir-le-retour-de-google-sur-une-adresse-locale.md) | Recevoir le retour de Google sur une adresse locale | Accepté |
+| [ADR-0029](0029-suivre-les-groupes-en-les-lisant-chez-le-service.md) | Suivre les groupes en les lisant chez le service | Accepté |
+| [ADR-0030](0030-exporter-et-importer-tous-les-contacts-en-vcard.md) | Exporter et importer tous les contacts en vCard | Accepté |
+| [ADR-0031](0031-signer-la-version-installable-par-une-cle-hors-du-depot.md) | Signer la version installable par une clé hors du dépôt | Accepté |
+| [ADR-0032](0032-echanger-les-cles-publiques-avec-les-carnets-carddav.md) | Échanger les clés publiques avec les carnets CardDAV | Accepté |
 
 Les décisions fondatrices du gabarit alm-forge restent consultables dans son
 dépôt d'origine.

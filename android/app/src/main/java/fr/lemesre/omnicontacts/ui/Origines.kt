@@ -9,6 +9,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -43,9 +46,13 @@ import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.ChampValeursFfi
+import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
+import fr.lemesre.omnicontacts.coeur.PlaceFfi
 import fr.lemesre.omnicontacts.coeur.SourceFfi
+import fr.lemesre.omnicontacts.compte.Compte
 import fr.lemesre.omnicontacts.synchro.LignesContacts
+import kotlinx.coroutines.launch
 
 /** Nom que le cœur donne à ce qui est saisi dans l'application. */
 private const val APPLICATION = "OmniContacts"
@@ -142,13 +149,45 @@ fun PastilleOrigine(nom: String, origines: Map<String, Origine>, taille: Dp = 28
 fun EcranOrigines(app: OmniContactsApp, fiche: FicheFfi, onSources: () -> Unit, onFermer: () -> Unit) {
     val origines = lireOrigines(app)
     val lignes = lignesOrigine(fiche.champs)
-    val noms = (fiche.sources + lignes.flatMap { it.sources }).distinct()
+    var places by remember { mutableStateOf(emptyList<PlaceFfi>()) }
+    var aPartager by remember { mutableStateOf<PlaceFfi?>(null) }
+    var aAjouter by remember { mutableStateOf<PlaceFfi?>(null) }
+    var refus by remember { mutableStateOf<String?>(null) }
+    val portee = rememberCoroutineScope()
+    suspend fun charger() {
+        places = horsInterface { app.coeur.places(fiche.id) }.filter { etatPlace(it) != null }
+    }
+    LaunchedEffect(app.synchronisations) { charger() }
+    // Une valeur saisie ici, ou d'une source retirée, a aussi son origine.
+    val noms = lignes.flatMap { it.sources }.distinct() - places.map { it.source.nom }.toSet()
     PleinEcran(onFermer) {
         Cadre(titre = "Origine des valeurs", retour = onFermer, panneau = false) {
             Blocs {
+                refus?.let { Refus(it) }
                 Bloc {
-                    noms.forEachIndexed { rang, nom ->
+                    // [impl->req~partage-par-contact~1]
+                    places.sortedByDescending { it.liee }.forEachIndexed { rang, place ->
                         if (rang > 0) Filet(debut = 68.dp)
+                        Row(
+                            Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                                when {
+                                    !place.ecrite -> onSources()
+                                    place.liee -> aPartager = place
+                                    else -> aAjouter = place
+                                }
+                            }.padding(horizontal = MARGE_CONTENU, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PastilleOrigine(place.source.nom, origines, nommee = true)
+                            Column(Modifier.weight(1f)) {
+                                Text(place.source.nom, fontSize = 17.sp)
+                                Text(etatPlace(place).orEmpty(), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    noms.forEachIndexed { rang, nom ->
+                        if (rang > 0 || places.isNotEmpty()) Filet(debut = 68.dp)
                         Row(
                             Modifier.fillMaxWidth().appuiLong(onSources).padding(horizontal = MARGE_CONTENU, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -180,6 +219,30 @@ fun EcranOrigines(app: OmniContactsApp, fiche: FicheFfi, onSources: () -> Unit, 
                                 ligne.sources.forEach { PastilleOrigine(it, origines) }
                             }
                         }
+                    }
+                }
+            }
+        }
+        aPartager?.let { place ->
+            EcranPartage(app, fiche, place, onFermer = { aPartager = null }) {
+                aPartager = null
+                charger()
+            }
+        }
+        aAjouter?.let { place ->
+            Confirmation(
+                "Ajouter à « ${place.source.nom} » ?",
+                "Le contact y sera créé à la prochaine synchronisation, avec ce que ce compte sait recevoir.",
+                "Ajouter",
+                onFermer = { aAjouter = null },
+            ) {
+                portee.launch {
+                    try {
+                        horsInterface { app.coeur.ajouterALaSource(fiche.id, place.source.id) }
+                        Compte.synchroniser()
+                        charger()
+                    } catch (erreur: ErreurFfi) {
+                        refus = erreur.message
                     }
                 }
             }

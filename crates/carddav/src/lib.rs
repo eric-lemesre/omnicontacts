@@ -12,12 +12,14 @@
 
 mod client;
 mod decouverte;
+mod libelles;
 mod multistatus;
 pub mod oauth;
 mod synchro;
 
 pub use client::{ClientCardDav, Compte, MotDePasse};
 pub use decouverte::{CarnetTrouve, decouvrir};
+pub use libelles::Libelles;
 pub use multistatus::Ressource;
 pub use synchro::{
     Bilan, ErreurConnecteur, Issue, Lecture, Refus, envoyer, lire_carnet, reporter, synchroniser,

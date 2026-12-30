@@ -22,16 +22,19 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use omnicontacts_carddav::oauth::{ClientOAuth, ErreurOAuth, Jeton, Points};
+use omnicontacts_carddav::oauth::{ClientOAuth, ErreurOAuth, Jeton, Points, Portee};
 use omnicontacts_carddav::{
-    ClientCardDav, Compte, ErreurCardDav, MotDePasse, decouvrir, envoyer, lire_carnet, reporter,
+    Carnet, ClientCardDav, Compte, ErreurCardDav, Libelles, MotDePasse, decouvrir, envoyer,
+    lire_carnet, reporter,
 };
 use omnicontacts_core::canaux::{Contexte, TypeCanal};
 use omnicontacts_core::cles::{ClePublique, ErreurClePublique, TAILLE_MAX};
 use omnicontacts_core::dates::{AVenir, Date, DateDeFiche, TypeDate};
+use omnicontacts_core::envoi::Geste;
+use omnicontacts_core::groupes::{ContactRange, GroupeLu};
 use omnicontacts_core::rappels::Regle;
 use omnicontacts_core::referentiel::Referentiel;
-use omnicontacts_core::reglages::{Direction, Reglages};
+use omnicontacts_core::reglages::{Direction, Partage, Reglages};
 use omnicontacts_core::relations::{RelationSansFiche, TypeRelation};
 use omnicontacts_core::retrait::Sort;
 use omnicontacts_core::stockage::Stockage;
@@ -44,11 +47,15 @@ use omnicontacts_fournisseurs::{
 };
 
 pub use modele::{
-    ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi,
-    ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi,
-    DemandeGoogleFfi, DirectionFfi, FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi,
-    OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi,
-    StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
+    AccesGroupesFfi, ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, BilanGroupesFfi, CanalFfi,
+    CarnetFfi, ChampFfi, ChoixFfi, ClientGoogleFfi, ConflitsFfi, ContactLuFfi, DateAVenirFfi,
+    DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, EtatCleFfi,
+    FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi, PorteeGoogleFfi,
+    ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi,
+    SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
+};
+pub use modele::{
+    ApercuEnvoiFfi, ChangementFfi, EcritureContactFfi, GesteFfi, PartageFfi, PlaceFfi,
 };
 pub use modele::{
     CasseNomFfi, CategorieFfi, CleFfi, DemandesFfi, FournisseurFfi, GroupeLuFfi, PersonneFfi,
@@ -146,6 +153,38 @@ impl Etat {
         }
         self.enregistrer()?;
         Ok((trouvees, nouvelles))
+    }
+
+    /// Ajoute aux fiches les clés que portent leurs copies. D'une clé déjà
+    /// connue, la copie la plus récente l'emporte. Une clé d'un autre genre, ou
+    /// trop lourde, reste dans la copie.
+    // [impl->req~cles-dans-les-comptes~1]
+    fn reprendre_cles(&mut self, lues: &[(FicheId, Vec<u8>)], provenance: &str) {
+        for (fiche, octets) in lues {
+            for cle in openpgp::lire(octets).unwrap_or_default() {
+                let connue = self
+                    .referentiel
+                    .cles_publiques(*fiche)
+                    .iter()
+                    .find(|c| c.empreinte == cle.empreinte)
+                    .and_then(|c| openpgp::lire(&c.octets).ok()?.into_iter().next());
+                if connue.is_some_and(|c| (c.revoquee, c.attestee) >= (cle.revoquee, cle.attestee))
+                {
+                    continue;
+                }
+                // Refusée si la fiche vient d'être supprimée, ou la clé trop lourde.
+                let _ = self.referentiel.ajouter_cle_publique(
+                    *fiche,
+                    ClePublique {
+                        empreinte: cle.empreinte,
+                        octets: cle.octets.into(),
+                        provenance: provenance.to_owned(),
+                        date: Horodatage::maintenant(),
+                        verifiee: false,
+                    },
+                );
+            }
+        }
     }
 
     /// Efface de la corbeille les fiches dont la garde est échue.
@@ -1208,9 +1247,11 @@ impl Coeur {
                 let lue = openpgp::lire(&c.octets).ok()?.into_iter().next()?;
                 Some(CleFfi {
                     empreinte: c.empreinte.clone(),
+                    expiree: expiree(&lue),
                     identites: lue.identites,
                     creation: i64::from(lue.creation) * 1000,
                     revoquee: lue.revoquee,
+                    expiration: lue.expiration.map(|e| e * 1000),
                     provenance: c.provenance.clone(),
                     verifiee: c.verifiee,
                     texte: openpgp::armer(&c.octets),
@@ -1219,29 +1260,30 @@ impl Coeur {
             .collect())
     }
 
-    /// Fiches qui ont une clé publique utilisable ; vrai si l'une est vérifiée.
+    /// État des clés publiques des fiches qui en ont une non révoquée.
     ///
     /// # Errors
     ///
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     // [impl->req~icone-de-cle~1]
-    pub fn fiches_avec_cle(&self) -> Result<HashMap<String, bool>, ErreurFfi> {
+    // [impl->req~cles-expirees~1]
+    pub fn fiches_avec_cle(&self) -> Result<HashMap<String, EtatCleFfi>, ErreurFfi> {
         let etat = self.verrou()?;
         Ok(etat
             .referentiel
             .fiches()
             .filter_map(|f| {
                 // Une clé révoquée ne sert plus : elle ne se signale pas.
-                let mut utiles = etat
-                    .referentiel
-                    .cles_publiques(f.id())
-                    .iter()
-                    .filter(|c| {
-                        openpgp::lire(&c.octets).is_ok_and(|lues| lues.iter().all(|l| !l.revoquee))
+                let siennes = etat.referentiel.cles_publiques(f.id()).iter();
+                let etats = siennes.filter_map(|c| {
+                    let lue = openpgp::lire(&c.octets).ok()?.into_iter().next()?;
+                    (!lue.revoquee).then(|| match (expiree(&lue), c.verifiee) {
+                        (true, _) => EtatCleFfi::Expiree,
+                        (false, true) => EtatCleFfi::Verifiee,
+                        (false, false) => EtatCleFfi::AVerifier,
                     })
-                    .peekable();
-                utiles.peek()?;
-                Some((f.id().to_string(), utiles.any(|c| c.verifiee)))
+                });
+                Some((f.id().to_string(), etats.max()?))
             })
             .collect())
     }
@@ -1484,19 +1526,72 @@ impl Coeur {
     /// [`ErreurFfi::Refuse`] si le texte n'est pas une suite de vCard.
     // [impl->req~reprise-des-groupes~1]
     pub fn groupes_d_un_export(&self, texte: &str) -> Result<Vec<GroupeLuFfi>, ErreurFfi> {
-        let cartes = omnicontacts_core::vcard::lire(texte).map_err(ErreurFfi::refuse)?;
-        let compte = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
-        Ok(self
-            .verrou()?
+        let contacts = contacts_d_un_export(texte)?;
+        Ok(groupes_lus(
+            self.verrou()?.referentiel.groupes_des_contacts(&contacts),
+        ))
+    }
+
+    /// Groupes que porte un service, avec le nombre de contacts reconnus ;
+    /// rien ne change.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Autorisation`] si le service refuse l'accès ;
+    /// [`ErreurFfi::Carnet`] s'il ne se lit pas en entier.
+    // [impl->req~groupes-suivis~1]
+    pub fn groupes_du_service(
+        &self,
+        acces: AccesGroupesFfi,
+    ) -> Result<Vec<GroupeLuFfi>, ErreurFfi> {
+        let contacts = contacts_du_service(acces)?;
+        Ok(groupes_lus(
+            self.verrou()?.referentiel.groupes_des_contacts(&contacts),
+        ))
+    }
+
+    /// Reporte ici ce qui a changé dans les groupes d'un service depuis sa
+    /// dernière relecture ; ceux d'`ecartes` sont laissés.
+    ///
+    /// # Errors
+    ///
+    /// Comme [`Self::groupes_du_service`] : rien n'est alors modifié.
+    // [impl->req~groupes-suivis~1]
+    pub fn suivre_groupes(
+        &self,
+        service: &str,
+        acces: AccesGroupesFfi,
+        ecartes: Vec<String>,
+    ) -> Result<BilanGroupesFfi, ErreurFfi> {
+        // La lecture se fait hors du verrou.
+        let contacts = contacts_du_service(acces)?;
+        let mut etat = self.verrou()?;
+        let bilan = etat
             .referentiel
-            .groupes_des_cartes(&cartes)
-            .into_iter()
-            .map(|(chemin, lu)| GroupeLuFfi {
-                chemin,
-                contacts: compte(lu.fiches.len()),
-                introuvables: compte(lu.introuvables),
-            })
-            .collect())
+            .suivre_groupes(
+                service,
+                &contacts,
+                &ecartes.into_iter().collect(),
+                Horodatage::maintenant(),
+            )
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()?;
+        Ok(BilanGroupesFfi {
+            ajoutes: modele::compte(bilan.ajoutes),
+            retires: modele::compte(bilan.retires),
+        })
+    }
+
+    /// Cesse de suivre un service : les contacts gardent leurs groupes.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~groupes-suivis~1]
+    pub fn oublier_groupes(&self, service: &str) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel.oublier_groupes(service);
+        etat.enregistrer()
     }
 
     /// Range les contacts reconnus dans les groupes choisis de l'export ;
@@ -1507,11 +1602,11 @@ impl Coeur {
     /// [`ErreurFfi::Refuse`] si le texte n'est pas une suite de vCard.
     // [impl->req~reprise-des-groupes~1]
     pub fn reprendre_groupes(&self, texte: &str, choisis: Vec<String>) -> Result<u32, ErreurFfi> {
-        let cartes = omnicontacts_core::vcard::lire(texte).map_err(ErreurFfi::refuse)?;
+        let contacts = contacts_d_un_export(texte)?;
         let mut etat = self.verrou()?;
         let date = Horodatage::maintenant();
         let mut ajoutees = 0;
-        for (chemin, lu) in etat.referentiel.groupes_des_cartes(&cartes) {
+        for (chemin, lu) in etat.referentiel.groupes_des_contacts(&contacts) {
             if choisis.contains(&chemin) {
                 ajoutees += etat
                     .referentiel
@@ -1865,6 +1960,273 @@ impl Coeur {
         })
     }
 
+    /// Texte vCard de ces fiches, entières : `complet` pour la 4.0, qui ne perd
+    /// rien, sinon la 3.0, que lisent plus d'applications. `portraits` donne la
+    /// photo que le téléphone montre de celles qui n'en ont pas de retenue.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si un identifiant est invalide.
+    // [impl->req~export-vcard-complet~1]
+    pub fn exporter_vcard(
+        &self,
+        ids: Vec<String>,
+        complet: bool,
+        portraits: HashMap<String, Vec<u8>>,
+    ) -> Result<String, ErreurFfi> {
+        let ids: Vec<FicheId> = ids
+            .iter()
+            .map(|id| identifiant(id, "fiche"))
+            .collect::<Result<_, _>>()?;
+        let portraits: BTreeMap<FicheId, Vec<u8>> = portraits
+            .into_iter()
+            .map(|(id, octets)| Ok((identifiant(&id, "fiche")?, octets)))
+            .collect::<Result<_, ErreurFfi>>()?;
+        let version = if complet { Version::V4 } else { Version::V3 };
+        Ok(self
+            .verrou()?
+            .referentiel
+            .exporter(&ids, version, &portraits))
+    }
+
+    /// Ce que donnerait l'import de ce fichier ; rien ne change.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si aucun contact ne s'y lit.
+    // [impl->req~import-d-un-fichier-vcard~1]
+    pub fn apercu_vcard(&self, nom: &str, texte: &str) -> Result<ImportFfi, ErreurFfi> {
+        let mut essai = self.verrou()?.referentiel.clone();
+        essai
+            .importer_fichier(nom, texte, Horodatage::maintenant())
+            .map(|import| modele::import_fichier(&import))
+            .map_err(ErreurFfi::refuse)
+    }
+
+    /// Importe un fichier vCard, avec ses clés publiques.
+    ///
+    /// # Errors
+    ///
+    /// Celle de [`Self::apercu_vcard`] ; [`ErreurFfi::Stockage`] si
+    /// l'enregistrement échoue.
+    // [impl->req~import-d-un-fichier-vcard~1]
+    pub fn importer_vcard(&self, nom: &str, texte: &str) -> Result<ImportFfi, ErreurFfi> {
+        let mut etat = self.verrou()?;
+        let import = etat
+            .referentiel
+            .importer_fichier(nom, texte, Horodatage::maintenant())
+            .map_err(ErreurFfi::refuse)?;
+        etat.reprendre_cles(&import.cles, nom);
+        etat.enregistrer()?;
+        Ok(modele::import_fichier(&import))
+    }
+
+    /// Allume ou éteint l'écriture vers un compte du téléphone. Allumée,
+    /// elle ne vaut encore pour aucun contact.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la source n'est pas configurée ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~ecriture-vers-les-comptes~1]
+    pub fn ecrire_vers_le_compte(&self, source: String, allumee: bool) -> Result<(), ErreurFfi> {
+        let source: SourceId = identifiant(&source, "source")?;
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .ecrire_vers_le_compte(source, allumee)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Règle ce qu'une source reçoit des fiches qui n'ont pas leur propre
+    /// partage.
+    ///
+    /// # Errors
+    ///
+    /// Celles de [`Self::ecrire_vers_le_compte`].
+    // [impl->req~partage-par-contact~1]
+    pub fn regler_partage(&self, source: String, partage: PartageFfi) -> Result<(), ErreurFfi> {
+        let source: SourceId = identifiant(&source, "source")?;
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .sources_mut()
+            .partager(source, partage.into())
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Place d'une fiche dans chaque source.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas.
+    // [impl->req~partage-par-contact~1]
+    pub fn places(&self, fiche: String) -> Result<Vec<PlaceFfi>, ErreurFfi> {
+        let id: FicheId = identifiant(&fiche, "fiche")?;
+        let etat = self.verrou()?;
+        let lue = etat
+            .referentiel
+            .fiche(id)
+            .ok_or_else(|| ErreurFfi::Introuvable(format!("fiche inconnue : {id}")))?;
+        let sources = etat.referentiel.sources();
+        Ok(sources
+            .toutes()
+            .map(|s| {
+                let lien = lue.lien(s.id);
+                PlaceFfi {
+                    source: modele::source(sources, s),
+                    liee: lien.is_some(),
+                    ecrite: sources.ecrit_vers(s.id),
+                    partage: lien.and_then(|l| l.partage.as_ref()).map(PartageFfi::from),
+                }
+            })
+            .collect())
+    }
+
+    /// Règle ce qu'une source reçoit d'une fiche ; nul : le partage de la
+    /// source.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche n'est pas liée à la source.
+    // [impl->req~partage-par-contact~1]
+    pub fn partager_fiche(
+        &self,
+        fiche: String,
+        source: String,
+        partage: Option<PartageFfi>,
+    ) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .partager_fiche(
+                identifiant(&fiche, "fiche")?,
+                identifiant(&source, "source")?,
+                partage.map(Partage::from),
+            )
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Ajoute une fiche à une source écrite.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche y est déjà, ou si la source est en
+    /// lecture seule.
+    // [impl->req~partage-par-contact~1]
+    pub fn ajouter_a_la_source(&self, fiche: String, source: String) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .ajouter_a_la_source(
+                identifiant(&fiche, "fiche")?,
+                identifiant(&source, "source")?,
+            )
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Retire une fiche d'une source écrite : sa copie y sera supprimée.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche n'y est pas, ou si la source est en
+    /// lecture seule.
+    // [impl->req~partage-par-contact~1]
+    pub fn retirer_de_la_source(&self, fiche: String, source: String) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .retirer_de_la_source(
+                identifiant(&fiche, "fiche")?,
+                identifiant(&source, "source")?,
+            )
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Ce que ferait l'écriture d'un compte avec ce partage pour toutes ses
+    /// fiches, sans rien changer.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la source n'est pas configurée.
+    // [impl->req~ecriture-vers-les-comptes~1]
+    pub fn apercu_envoi(
+        &self,
+        source: String,
+        contacts: Vec<ContactLuFfi>,
+        partage: PartageFfi,
+    ) -> Result<ApercuEnvoiFfi, ErreurFfi> {
+        let source: SourceId = identifiant(&source, "source")?;
+        let contacts: Vec<_> = contacts.into_iter().map(modele::contact_lu).collect();
+        let etat = self.verrou()?;
+        let apercu = etat
+            .referentiel
+            .apercu_envoi(source, &contacts, partage.into(), Horodatage::maintenant())
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        Ok(ApercuEnvoiFfi {
+            crees: modele::compte(apercu.crees),
+            supprimes: modele::compte(apercu.supprimes),
+            modifies: apercu
+                .modifies
+                .iter()
+                .filter_map(|id| etat.referentiel.fiche(*id))
+                .map(|f| modele::resume(f, etat.noms))
+                .collect(),
+            champs: apercu
+                .champs
+                .into_iter()
+                .map(|(champ, n)| (champ.into(), modele::compte(n)))
+                .collect(),
+        })
+    }
+
+    /// Relit un compte du téléphone et lui envoie ce qu'il doit recevoir,
+    /// contact par contact, par l'écrivain. Le verrou n'est pas tenu pendant
+    /// les écritures ; un contact refusé repart au tour suivant.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la source n'est pas configurée ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~ecriture-vers-les-comptes~1]
+    pub fn synchroniser_compte(
+        &self,
+        source: String,
+        contacts: Vec<ContactLuFfi>,
+        ecrivain: Arc<dyn EcrivainDeCompte>,
+    ) -> Result<BilanFfi, ErreurFfi> {
+        let source: SourceId = identifiant(&source, "source")?;
+        let contacts: Vec<_> = contacts.into_iter().map(modele::contact_lu).collect();
+        let (rapport, ecritures) = self
+            .verrou()?
+            .referentiel
+            .preparer_envoi(source, &contacts, Horodatage::maintenant())
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        let issues: Vec<Option<String>> = ecritures
+            .iter()
+            .map(|e| ecrivain.ecrire(modele::ecriture_contact(e)))
+            .collect();
+        let mut etat = self.verrou()?;
+        for (ecriture, issue) in ecritures.iter().zip(&issues) {
+            etat.referentiel
+                .reporter_envoi(source, &rapport, ecriture, issue.as_deref());
+        }
+        etat.enregistrer()?;
+        let refusees = issues.iter().filter(|i| i.is_none()).count();
+        let supprimees = ecritures
+            .iter()
+            .zip(&issues)
+            .filter(|(e, issue)| e.geste == Geste::Supprimer && issue.is_some())
+            .count();
+        Ok(BilanFfi {
+            ecrites: modele::compte(issues.len() - refusees - supprimees),
+            supprimees: modele::compte(supprimees),
+            refusees: modele::compte(refusees),
+            decisions: modele::compte(rapport.decisions.len()),
+            illisibles: modele::compte(rapport.illisibles.len()),
+        })
+    }
+
     /// Identifiants des contacts d'une source déjà versés au référentiel.
     ///
     /// # Errors
@@ -1993,7 +2355,7 @@ impl Coeur {
     }
 
     /// Demande d'autorisation d'un compte Google (ADR-0017) : la page à
-    /// ouvrir dans le navigateur, et le vérificateur et l'état à garder
+    /// ouvrir dans le navigateur, qui reviendra à `retour` (ADR-0028), et le vérificateur et l'état à garder
     /// jusqu'au retour.
     ///
     /// # Errors
@@ -2002,11 +2364,17 @@ impl Coeur {
     // [impl->req~source-google~1]
     pub fn google_demande(
         &self,
-        client: String,
+        client: ClientGoogleFfi,
+        retour: String,
         adresse: String,
+        portee: PorteeGoogleFfi,
     ) -> Result<DemandeGoogleFfi, ErreurFfi> {
-        let demande = client_google(client)
-            .demander(Some(&adresse))
+        let portee = match portee {
+            PorteeGoogleFfi::Contacts => Portee::Contacts,
+            PorteeGoogleFfi::Libelles => Portee::Libelles,
+        };
+        let demande = client_google(client, retour)
+            .demander(portee, Some(&adresse))
             .map_err(|_| ErreurFfi::Interne)?;
         Ok(DemandeGoogleFfi {
             url: demande.url,
@@ -2025,11 +2393,12 @@ impl Coeur {
     // [impl->req~source-google~1]
     pub fn google_echanger(
         &self,
-        client: String,
+        client: ClientGoogleFfi,
+        retour: String,
         code: String,
         verificateur: String,
     ) -> Result<String, ErreurFfi> {
-        let jetons = client_google(client)
+        let jetons = client_google(client, retour)
             .echanger(&code, &Jeton::new(verificateur))
             .map_err(erreur_oauth)?;
         jetons
@@ -2053,13 +2422,13 @@ impl Coeur {
         &self,
         source: String,
         adresse: String,
-        client: String,
+        client: ClientGoogleFfi,
         renouvellement: String,
     ) -> Result<BilanFfi, ErreurFfi> {
         let source: SourceId = identifiant(&source, "source")?;
         let carnet =
             ClientCardDav::carnet_google(&adresse).map_err(|e| ErreurFfi::Carnet(e.to_string()))?;
-        let acces = client_google(client)
+        let acces = client_google(client, String::new())
             .renouveler(&Jeton::new(renouvellement))
             .map_err(erreur_oauth)?;
         let client = ClientCardDav::avec_jeton(&carnet, &acces)
@@ -2068,13 +2437,94 @@ impl Coeur {
     }
 }
 
-/// Adresse de retour de l'autorisation Google, captée par l'application.
-const RETOUR_GOOGLE: &str = "fr.lemesre.omnicontacts:/oauth2redirect";
+/// Écrit un contact dans un compte du téléphone.
+// [impl->req~ecriture-vers-les-comptes~1]
+#[uniffi::export(with_foreign)]
+pub trait EcrivainDeCompte: Send + Sync {
+    /// Fait ce geste ; rend l'identifiant du contact dans la source, ou nul
+    /// si le compte l'a refusé. Ne lève aucune erreur.
+    fn ecrire(&self, ecriture: EcritureContactFfi) -> Option<String>;
+}
 
-fn client_google(identifiant: String) -> ClientOAuth {
+/// Champs que les contacts d'un compte du téléphone peuvent recevoir.
+// [impl->req~partage-par-contact~1]
+#[uniffi::export]
+#[must_use]
+pub fn champs_des_comptes() -> Vec<ChampFfi> {
+    match PartageFfi::from(&Partage::des_comptes()) {
+        PartageFfi::Champs { champs } => champs,
+        PartageFfi::Tout => Vec::new(),
+    }
+}
+
+/// Vrai si la clé annonce une fin de validité passée.
+// [impl->req~cles-expirees~1]
+fn expiree(cle: &openpgp::Cle) -> bool {
+    cle.expiration
+        .is_some_and(|fin| fin * 1000 <= Horodatage::maintenant().millis())
+}
+
+/// Groupes lus, pour l'interface.
+fn groupes_lus(lus: BTreeMap<String, GroupeLu>) -> Vec<GroupeLuFfi> {
+    lus.into_iter()
+        .map(|(chemin, lu)| GroupeLuFfi {
+            chemin,
+            contacts: modele::compte(lu.fiches.len()),
+            introuvables: modele::compte(lu.introuvables),
+        })
+        .collect()
+}
+
+/// Contacts d'un service, réduits à leurs groupes ; rien n'y est écrit.
+// [impl->req~groupes-suivis~1]
+fn contacts_du_service(acces: AccesGroupesFfi) -> Result<Vec<ContactRange>, ErreurFfi> {
+    match acces {
+        AccesGroupesFfi::Google {
+            client,
+            renouvellement,
+        } => {
+            let acces = client_google(client, String::new())
+                .renouveler(&Jeton::new(renouvellement))
+                .map_err(erreur_oauth)?;
+            Libelles::nouveau(acces).contacts().map_err(erreur_lecture)
+        }
+        AccesGroupesFfi::Carnet {
+            adresse,
+            utilisateur,
+            mot_de_passe,
+        } => {
+            let client = ClientCardDav::new(&Compte {
+                carnet: adresse,
+                utilisateur,
+                mot_de_passe: MotDePasse::new(mot_de_passe),
+            })
+            .map_err(erreur_lecture)?;
+            // Une carte illisible n'est pas reconnue : ses groupes demeurent.
+            Ok(client
+                .lister()
+                .map_err(erreur_lecture)?
+                .iter()
+                .filter_map(|r| omnicontacts_core::vcard::lire(&r.contenu).ok())
+                .flatten()
+                .map(|carte| ContactRange::from(&carte))
+                .collect())
+        }
+    }
+}
+
+/// Contacts d'un export vCard, réduits à leurs groupes.
+fn contacts_d_un_export(texte: &str) -> Result<Vec<ContactRange>, ErreurFfi> {
+    let cartes = omnicontacts_core::vcard::lire(texte).map_err(ErreurFfi::refuse)?;
+    Ok(cartes.iter().map(ContactRange::from).collect())
+}
+
+/// Client OAuth de l'utilisateur ; un renouvellement se passe de retour.
+fn client_google(client: ClientGoogleFfi, retour: String) -> ClientOAuth {
+    let secret = client.secret.map(|s| s.trim().to_owned());
     ClientOAuth {
-        identifiant: identifiant.trim().to_owned(),
-        retour: RETOUR_GOOGLE.to_owned(),
+        identifiant: client.identifiant.trim().to_owned(),
+        secret: secret.filter(|s| !s.is_empty()).map(Jeton::new),
+        retour,
         points: Points::google(),
     }
 }
@@ -2116,8 +2566,15 @@ impl Coeur {
                 .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?
         };
         let issues = envoyer(client, &lecture, &rapport);
+        let cles = rapport.cles.clone();
         let mut etat = self.verrou()?;
         let bilan = reporter(&mut etat.referentiel, source, rapport, issues);
+        let nom = etat
+            .referentiel
+            .sources()
+            .source(source)
+            .map(|s| s.nom.clone());
+        etat.reprendre_cles(&cles, &nom.unwrap_or_default());
         etat.enregistrer()?;
         Ok(modele::bilan(&bilan))
     }
@@ -2240,6 +2697,78 @@ mod tests {
 
     use super::*;
 
+    /// Compte qui retient ce qu'on lui écrit, ou refuse tout.
+    struct FauxCompte {
+        recus: Mutex<Vec<EcritureContactFfi>>,
+        refuse: bool,
+    }
+
+    impl EcrivainDeCompte for FauxCompte {
+        fn ecrire(&self, ecriture: EcritureContactFfi) -> Option<String> {
+            let uid = ecriture.uid.clone();
+            if let Ok(mut recus) = self.recus.lock() {
+                recus.push(ecriture);
+            }
+            (!self.refuse).then_some(uid)
+        }
+    }
+
+    // [utest->req~ecriture-vers-les-comptes~1]
+    #[test]
+    fn un_compte_qui_refuse_recoit_de_nouveau_la_meme_ecriture() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let source = coeur.ajouter_source_import("Google".to_owned())?;
+        let contact = ContactLuFfi {
+            uid: "local-1".to_owned(),
+            valeurs: vec![ValeurLueFfi {
+                champ: ChampFfi::NomAffiche,
+                texte: "Alice Martin".to_owned(),
+                types: Vec::new(),
+            }],
+            dates: Vec::new(),
+            relations: Vec::new(),
+        };
+        coeur.importer(source.clone(), vec![contact.clone()])?;
+        coeur.ecrire_vers_le_compte(source.clone(), true)?;
+        coeur.regler_partage(
+            source.clone(),
+            PartageFfi::Champs {
+                champs: champs_des_comptes(),
+            },
+        )?;
+        let id = coeur.fiches()?.remove(0).id;
+        coeur.ajouter_date(id, "fete".to_owned(), "--01-13".to_owned())?;
+        let compte = |refuse| {
+            Arc::new(FauxCompte {
+                recus: Mutex::default(),
+                refuse,
+            })
+        };
+        let (sourd, ouvert) = (compte(true), compte(false));
+
+        let refus =
+            coeur.synchroniser_compte(source.clone(), vec![contact.clone()], sourd.clone())?;
+        let accord = coeur.synchroniser_compte(source, vec![contact], ouvert.clone())?;
+
+        assert_eq!((refus.refusees, accord.ecrites), (1, 1));
+        let recus = ouvert.recus.lock().map_err(|_| "verrou")?;
+        let apres = recus
+            .first()
+            .and_then(|e| e.changements.first())
+            .and_then(|c| c.apres.clone())
+            .ok_or("ajout")?;
+        assert_eq!(
+            (apres.champ, apres.texte.as_str(), &apres.types[..]),
+            (
+                ChampFfi::Dates,
+                "--01-13",
+                &["Fête du prénom".to_owned()][..]
+            )
+        );
+        Ok(())
+    }
+
     // [utest->req~relations-de-linkedin~1]
     #[test]
     fn des_comptes_s_enregistrent_ensemble_ou_pas_du_tout() -> Essai {
@@ -2258,6 +2787,21 @@ mod tests {
         Ok(())
     }
 
+    // [utest->req~cles-expirees~1]
+    #[test]
+    fn une_cle_n_expire_qu_une_fois_sa_fin_passee() -> Essai {
+        let octets = include_bytes!("../../fournisseurs/src/essais/alix.asc");
+        let mut cle = openpgp::lire(octets)?.pop().ok_or("aucune clé")?;
+
+        let etats = [None, Some(1), Some(i64::from(u32::MAX))].map(|fin| {
+            cle.expiration = fin;
+            expiree(&cle)
+        });
+
+        assert_eq!(etats, [false, true, false]);
+        Ok(())
+    }
+
     // [utest->req~icone-de-cle~1]
     #[test]
     fn une_cle_marque_la_fiche_puis_dit_si_elle_est_verifiee() -> Essai {
@@ -2273,7 +2817,7 @@ mod tests {
 
         assert_eq!(
             (trouvee.get(&id), coeur.fiches_avec_cle()?.get(&id)),
-            (Some(&false), Some(&true))
+            (Some(&EtatCleFfi::AVerifier), Some(&EtatCleFfi::Verifiee))
         );
         Ok(())
     }
@@ -3232,6 +3776,7 @@ mod tests {
                     conflits: ConflitsFfi::Demander,
                 },
                 champs_autorite: Vec::new(),
+                partage: PartageFfi::Tout,
             }]
         );
         Ok(())
@@ -3294,18 +3839,30 @@ mod tests {
         Ok(())
     }
 
+    fn client_d_essai() -> ClientGoogleFfi {
+        ClientGoogleFfi {
+            identifiant: "123-abc".to_owned(),
+            secret: None,
+        }
+    }
+
     // [utest->req~source-google~1]
     #[test]
     fn une_demande_google_revient_a_l_application_sans_montrer_son_verificateur() -> Essai {
         let base = Base::new();
         let coeur = Coeur::ouvrir(base.chemin())?;
-        let demande = coeur.google_demande("123-abc".to_owned(), "alice@gmail.com".to_owned())?;
+        let demande = coeur.google_demande(
+            client_d_essai(),
+            "http://127.0.0.1:9004".to_owned(),
+            "alice@gmail.com".to_owned(),
+            PorteeGoogleFfi::Contacts,
+        )?;
         let debug = format!("{demande:?}");
         assert_eq!(
             (
                 demande
                     .url
-                    .contains("redirect_uri=fr.lemesre.omnicontacts%3A%2Foauth2redirect"),
+                    .contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A9004"),
                 debug.contains(&demande.verificateur)
             ),
             (true, false)
@@ -3322,7 +3879,7 @@ mod tests {
         let resultat = coeur.synchroniser_google(
             source,
             "pas-une-adresse".to_owned(),
-            "123-abc".to_owned(),
+            client_d_essai(),
             "1//renouv".to_owned(),
         );
         assert!(matches!(resultat, Err(ErreurFfi::Carnet(_))));

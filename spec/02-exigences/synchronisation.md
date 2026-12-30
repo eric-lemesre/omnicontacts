@@ -45,7 +45,8 @@ dépendre des services Google Play.
 Rationale:
 § 5.1 ; /e/OS ne fournit pas les services Play. Google n'ouvre plus son
 CardDAV qu'à OAuth 2.0 ; l'identifiant client est celui que l'utilisateur
-crée dans la console Google Cloud (D-2026-11-15, ADR-0017).
+crée dans la console Google Cloud (D-2026-11-15, ADR-0017) ; le retour se fait
+sur une adresse locale (ADR-0028).
 
 Critères d'acceptation :
 
@@ -102,17 +103,17 @@ Needs: impl, utest, mtest
 
 ## Reprendre les comptes du téléphone
 
-`req~comptes-du-telephone~1`
+`req~comptes-du-telephone~2`
 
 **Statut : approuvée**
 
 Quand l'accès aux contacts est accordé, le système DOIT reprendre de lui-même
 les contacts de chaque compte du téléphone et du stockage local, sans demander
-ni identifiant ni mot de passe et sans y écrire, puis suivre leurs changements
-à chaque synchronisation.
+ni identifiant ni mot de passe et sans y écrire tant que l'utilisateur ne l'a pas
+demandé, puis suivre leurs changements à chaque synchronisation.
 
 Rationale:
-D-2027-01-03, ADR-0024. Réunir les contacts est l'objet de l'application : tout
+D-2027-01-03, ADR-0024 ; révision 2 : l'écriture se demande (ADR-0027). Réunir les contacts est l'objet de l'application : tout
 redemander ferait renoncer. Les messageries recopient les contacts des autres
 comptes ; elles servent à reconnaître les canaux, non à créer des fiches.
 
@@ -132,6 +133,72 @@ Critères d'acceptation :
   relu.
 - Étant donné un compte retiré du téléphone puis rajouté, dont les contacts ont
   reçu des identifiants neufs, alors chacun retrouve sa fiche.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest, mtest
+
+## Écriture vers les comptes du téléphone
+
+`req~ecriture-vers-les-comptes~1`
+
+**Statut : approuvée**
+
+Là où l'utilisateur a allumé l'écriture vers un compte du téléphone, le système
+DOIT y inscrire les modifications des contacts partagés, sans toucher aux valeurs
+qu'il ne connaît pas, et NE DOIT rien écrire dans un compte où elle est éteinte,
+ce qui est l'état d'origine.
+
+Rationale:
+OQ-009, D-2027-02-06, ADR-0027. L'application du compte envoie aussitôt au
+serveur ce qui s'écrit dans ses contacts : une erreur ne s'y rattrape pas.
+
+Critères d'acceptation :
+
+- Étant donné un compte dont l'écriture est éteinte, quand une fiche liée est
+  modifiée, alors aucun contact de ce compte n'est écrit.
+- Étant donné un compte allumé pour tous ses contacts, quand un numéro est ajouté
+  à une fiche, alors le contact reçoit ce numéro et ses autres lignes, photo
+  comprise, demeurent.
+- Étant donné un contact changé dans le compte depuis sa lecture, quand il est
+  écrit, alors l'écriture est refusée, rien n'est perdu, et elle repart au tour
+  suivant.
+- Étant donné un compte que l'utilisateur veut allumer pour tous ses contacts,
+  alors le nombre de contacts et les champs qui changeraient sont montrés avant
+  toute écriture.
+- Étant donné un contact supprimé dans le compte, alors sa fiche demeure.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest, mtest
+
+## Partage réglé par contact et par champ
+
+`req~partage-par-contact~1`
+
+**Statut : approuvée**
+
+Le système DOIT permettre, depuis les origines d'un contact, de choisir les champs
+que chaque source écrite reçoit de lui, de l'ajouter à une source ou de l'en
+retirer, et NE DOIT envoyer à une source aucun champ non partagé.
+
+Rationale:
+OQ-009, D-2027-02-06, ADR-0027. Une note personnelle n'a pas à partir chez un
+fournisseur parce qu'un numéro y est tenu à jour.
+
+Critères d'acceptation :
+
+- Étant donné un contact qui ne partage que ses téléphones avec une source, quand
+  sa note et un téléphone changent, alors seul le téléphone y est écrit.
+- Étant donné un contact sans partage propre, alors celui de la source vaut.
+- Étant donné un contact ajouté à une source écrite, quand elle se synchronise,
+  alors il y est créé, une seule fois.
+- Étant donné un contact retiré d'une source après confirmation, alors il y est
+  supprimé et sa fiche demeure dans l'application.
 
 Covers:
 
@@ -481,6 +548,37 @@ Critères d'acceptation :
   source, quand ils sont comparés, alors ils sont reconnus égaux.
 - Étant donné un téléphone ajouté sur la source seulement, quand elle est
   synchronisée, alors il rejoint la fiche sans décision.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest
+
+## Une adresse postale, une seule fois par fiche
+
+`req~adresse-unique-par-fiche~1`
+
+**Statut : approuvée**
+
+Le système DOIT ne garder qu'une fois, sur une fiche, une adresse postale dont
+deux sources rangent les mêmes mots dans des composantes différentes, et NE DOIT
+réécrire aucune des deux pour cette seule différence.
+
+Rationale:
+Constaté le 2026-12-30 par l'aperçu d'un envoi : une ville rangée dans la rue par
+l'un des comptes faisait deux adresses, que l'envoi aurait recopiées. L'écriture
+gardée est celle qui remplit le plus de composantes.
+
+Critères d'acceptation :
+
+- Étant donné une adresse rangée par composantes dans une source et d'un seul
+  tenant dans une autre, quand elles se réunissent, alors la fiche porte la
+  première et aucune source n'est écrite.
+- Étant donné la même fiche, quand un autre champ s'écrit vers la seconde
+  source, alors son adresse y demeure telle quelle.
+- Étant donné une adresse dont l'utilisateur corrige la répartition, alors sa
+  correction part vers la source.
 
 Covers:
 

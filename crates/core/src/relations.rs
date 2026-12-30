@@ -849,6 +849,12 @@ impl Referentiel {
         if self.moi == Some(absorbee) {
             self.moi = Some(reunie);
         }
+        for recus in self.groupes_recus.values_mut() {
+            *recus = std::mem::take(recus)
+                .into_iter()
+                .map(|(groupe, f)| (groupe, if f == absorbee { reunie } else { f }))
+                .collect();
+        }
         if let Some(suivi) = self.suivis.remove(&absorbee) {
             let reuni = self.suivi(reunie).reuni(suivi);
             self.suivis.insert(reunie, reuni);

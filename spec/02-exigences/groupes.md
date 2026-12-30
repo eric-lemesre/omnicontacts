@@ -212,3 +212,33 @@ Covers:
 - feat~organisation-en-groupes~1
 
 Needs: impl, utest, mtest
+
+## Groupes suivis chez un service
+
+`req~groupes-suivis~1`
+**Statut : approuvée**
+
+Le système DOIT relire chaque jour les groupes du compte Google et du carnet
+CardDAV que l'utilisateur a reliés à cette fin, et reporter sur les fiches
+reconnues ce qui y a changé depuis la relecture précédente, sans rien y écrire.
+
+Rationale:
+D-2027-02-06, ADR-0029. Un export ne vaut que le jour où il est fait ; les groupes,
+eux, continuent de changer chez le service.
+
+Critères d'acceptation :
+
+- Étant donné un contact ajouté à un groupe chez le service, puis retiré, quand
+  chaque relecture a lieu, alors sa fiche entre dans le groupe, puis en sort.
+- Étant donné un contact retiré d'un groupe dans l'application, ou un groupe
+  supprimé ou renommé, quand le service est relu, alors ce changement demeure.
+- Étant donné un contact absent de la relecture, ou une lecture interrompue, alors
+  aucun groupe n'est retiré.
+- Étant donné un service que l'utilisateur cesse de suivre, alors son accès est
+  effacé et les fiches gardent leurs groupes.
+
+Covers:
+
+- feat~organisation-en-groupes~1
+
+Needs: impl, utest, mtest

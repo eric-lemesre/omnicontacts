@@ -31,6 +31,25 @@ pub fn cle(champ: Champ, texte: &str) -> String {
     }
 }
 
+/// Clé sous laquelle une fiche ne garde qu'une valeur : celle de [`cle`],
+/// sauf pour une adresse, que ses mots désignent quelle que soit la composante
+/// où chaque source les range.
+///
+/// [`cle`] garde, elle, la répartition : la corriger est une modification.
+// [impl->req~adresse-unique-par-fiche~1]
+pub(crate) fn cle_d_unicite(champ: Champ, texte: &str) -> String {
+    if champ != Champ::Adresse {
+        return cle(champ, texte);
+    }
+    let sans_echappement = texte
+        .replace("\\n", " ")
+        .replace("\\N", " ")
+        .replace('\\', "");
+    let mut mots = mots_plies(&sans_echappement);
+    mots.sort_unstable();
+    mots.join(" ")
+}
+
 /// Mots d'un nom, pour le comparer : sans casse, accents ni ponctuation.
 pub(crate) fn mots_plies(texte: &str) -> Vec<String> {
     texte
