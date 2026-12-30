@@ -114,7 +114,7 @@ fun EcranGroupes(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                 TitreBloc("Vos groupes")
             }
             if (lus?.isEmpty() == true) {
-                Aide("Vous n'avez encore aucun groupe, et vos carnets n'en contiennent pas. Créez-en un, puis touchez-le pour y mettre des contacts.")
+                Aide("Aucun groupe pour l'instant : vos comptes n'en transmettent pas au téléphone. Créez-en un, puis touchez-le pour y mettre des contacts.")
             }
             Bloc {
                 groupes.forEachIndexed { rang, chemin ->
