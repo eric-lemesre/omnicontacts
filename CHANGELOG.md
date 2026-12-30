@@ -16,6 +16,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 - Deux contacts identiques sans numéro ni e-mail se réunissent sans demander
   (`req~detection-doublons~1`).
+- Retirer un compte de plus de 500 contacts les retire aussi de l'annuaire du
+  téléphone, où ils restaient affichés (`req~ecriture-sous-compte-unique~1`).
 
 ## [0.30.2] - 2026-12-29
 
