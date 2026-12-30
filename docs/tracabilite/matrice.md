@@ -439,6 +439,16 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/ffi/src/lib.rs:1180
   - `impl` — crates/ffi/src/lib.rs:1230
 
+#### `req~groupes-proposes~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (4) :
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranGroupes.kt:193
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/EcranGroupesTest.kt:10
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/EcranGroupesTest.kt:16
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/EcranGroupesTest.kt:23
+
 #### `req~filtre-par-groupes~2`
 
 - Niveau normatif : DOIT
@@ -1377,7 +1387,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-106/107 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.1 %) — 1 à couvrir.
+107/108 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.1 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

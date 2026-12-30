@@ -12,6 +12,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Les liens se choisissent par catégorie, avec trente spécialités de santé
   (`req~categories-de-liens~1`) ; l'accueil montre une section par catégorie,
   au choix dans « Affichage » (`req~section-proches~2`).
+- Le choix des groupes d'un contact propose des groupes courants et en ajoute
+  plusieurs à la suite (`req~groupes-proposes~1`).
 
 ### Modifié
 

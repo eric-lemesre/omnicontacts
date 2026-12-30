@@ -266,6 +266,20 @@ libellé inverse, une seule fois ; retrait et abandon sont confirmés.
 Covers:
 - req~saisie-homogene~1
 
+## Le choix des groupes n'est jamais vide
+
+`mtest~groupes-proposes-sur-l-appareil~1`
+
+**Geste** — modifier un contact fictif, « Choisir les groupes », cocher une
+suggestion, ajouter deux groupes par leur nom, valider, enregistrer ; rouvrir le
+choix.
+
+**Critère** — les trois groupes sont cochés sous « Vos groupes » ; les autres
+suggestions n'ont créé aucun groupe.
+
+Covers:
+- req~groupes-proposes~1
+
 ## Le titre de l'accueil change en se repliant
 
 `mtest~titre-de-l-accueil-sur-l-appareil~1`
