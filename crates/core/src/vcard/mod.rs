@@ -152,6 +152,15 @@ impl Carte {
         relations::sans_fiche(self, memoire)
     }
 
+    /// Ajoute une relation connue par le seul nom de la personne liée, sous
+    /// un libellé Apple (`_$!<Father>!$_`) ou en clair.
+    // [impl->req~comptes-du-telephone~1]
+    pub(crate) fn ajouter_relation(&mut self, libelle: &str, nom: &str) {
+        let mut groupe = relations::dernier_groupe(self.proprietes.iter());
+        let ajoutees = relations::par_nom(libelle.trim(), nom.trim(), &mut groupe);
+        self.proprietes.extend(ajoutees);
+    }
+
     /// UID de la carte, s'il est déclaré.
     #[must_use]
     pub fn uid(&self) -> Option<String> {

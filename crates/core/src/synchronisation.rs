@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::champ::{Champ, Valeur};
 use crate::decisions::{Nature, Versions};
-use crate::doublons::{self, Certitude};
+use crate::doublons::{self, Certitude, Doublon};
 use crate::fiche::{ErreurFiche, Fiche, Lien};
 use crate::fusion::{Fusion, fusionner, fusionner_types};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
@@ -88,6 +88,18 @@ struct Contexte {
     date: Horodatage,
     /// Désignation des fiches dans la source, pour les relations.
     annuaire: Annuaire,
+    /// Pour une source d'import, les copies qu'elle porte aujourd'hui : une
+    /// fiche liée à une autre peut se rattacher à une copie nouvelle.
+    presentes: Option<BTreeSet<String>>,
+}
+
+impl Contexte {
+    /// Vrai si la copie de ce lien a quitté une source d'import.
+    fn a_quitte(&self, lien: &Lien) -> bool {
+        self.presentes
+            .as_ref()
+            .is_some_and(|p| !p.contains(&lien.uid))
+    }
 }
 
 impl Referentiel {
@@ -111,7 +123,10 @@ impl Referentiel {
         copies: &[CopieDistante],
         date: Horodatage,
     ) -> Result<Rapport, ErreurSynchronisation> {
-        let contexte = self.contexte(source, date)?;
+        let mut contexte = self.contexte(source, date)?;
+        if !contexte.ecrit && contexte.source.reglages.suppressions == Suppressions::Ignorer {
+            contexte.presentes = Some(copies.iter().map(|c| c.uid.clone()).collect());
+        }
         let mut rapport = Rapport::default();
 
         let programmees: Vec<String> = self
@@ -250,6 +265,7 @@ impl Referentiel {
                 .collect(),
             date,
             annuaire: self.annuaire(source),
+            presentes: None,
         })
     }
 
@@ -436,17 +452,34 @@ impl Referentiel {
         lien.memoire = carte.memoire(&contexte.annuaire, &Memoire::new());
         lien.etag.clone_from(&copie.etag);
         lien.carte = Some(copie.contenu.clone());
-        let doublon = doublons::detecter(
-            &importee,
-            self.fiches
-                .values()
-                .filter(|f| f.lien(source).is_none_or(Lien::est_a_creer)),
-        );
+        let doublon = self
+            .deja_importee(&importee, contexte)
+            .map(|fiche| Doublon {
+                fiche,
+                certitude: Certitude::Certain,
+            })
+            .or_else(|| {
+                doublons::detecter(
+                    &importee,
+                    self.fiches.values().filter(|f| {
+                        f.lien(source)
+                            .is_none_or(|l| l.est_a_creer() || contexte.a_quitte(l))
+                    }),
+                )
+            });
         match doublon {
             Some(doublon) if doublon.certitude == Certitude::Certain => {
                 // Rattachée sans base : la fusion réunit ce que chacune porte,
                 // et soumet ce qui diverge.
                 if let Some(existante) = self.fiches.get_mut(&doublon.fiche) {
+                    // Le même contact sous un identifiant neuf garde sa base :
+                    // seul ce qui a changé depuis se fusionne.
+                    if let Some(ancien) = existante.lien(source).filter(|l| contexte.a_quitte(l)) {
+                        lien = Lien {
+                            uid: lien.uid,
+                            ..ancien.clone()
+                        };
+                    }
                     existante.lier(lien);
                 }
                 self.fusionner_copie(doublon.fiche, copie, carte, contexte, rapport)?;
@@ -481,6 +514,30 @@ impl Referentiel {
             }
         }
         Ok(())
+    }
+
+    /// Fiche dont la copie a quitté la source et portait exactement ce
+    /// contenu : le même contact, à qui la source a donné un identifiant
+    /// neuf (compte retiré puis rajouté, resynchronisation complète).
+    // [impl->req~comptes-du-telephone~1]
+    fn deja_importee(&self, importee: &Fiche, contexte: &Contexte) -> Option<FicheId> {
+        contexte.presentes.as_ref()?;
+        let contenu = valeurs_en_textes(importee);
+        // Une relation se lit selon les fiches connues ce jour-là.
+        let hors_relations = |(champ, _): &(&Champ, &Vec<String>)| **champ != Champ::Relation;
+        self.fiches
+            .values()
+            .find(|f| {
+                f.lien(contexte.source.id).is_some_and(|l| {
+                    contexte.a_quitte(l)
+                        && !l.base.is_empty()
+                        && l.base
+                            .iter()
+                            .filter(hors_relations)
+                            .eq(contenu.iter().filter(hors_relations))
+                })
+            })
+            .map(Fiche::id)
     }
 
     /// Traite une fiche liée dont la copie a disparu de la source.

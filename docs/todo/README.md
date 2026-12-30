@@ -15,3 +15,4 @@
 | [todo-0009-lot-8-agir-depuis-la-liste.md](todo-0009-lot-8-agir-depuis-la-liste.md) | 🚧 en cours | ToDo-0009 — Lot 8 : agir depuis la liste |
 | [todo-0010-lot-9-anniversaires-et-liens.md](todo-0010-lot-9-anniversaires-et-liens.md) | 🚧 en cours | ToDo-0010 — Lot 9 : anniversaires et liens entretenus |
 | [todo-0011-idees-a-planifier.md](todo-0011-idees-a-planifier.md) | ⏳ à venir | ToDo-0011 — Idées à planifier |
+| [todo-0012-lot-10-comptes-du-telephone.md](todo-0012-lot-10-comptes-du-telephone.md) | 🚧 en cours | ToDo-0012 — Lot 10 : reprendre les comptes du téléphone |

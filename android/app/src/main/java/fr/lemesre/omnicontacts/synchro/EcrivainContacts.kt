@@ -101,6 +101,9 @@ class EcrivainContacts(
             operations += ContentProviderOperation.newDelete(contactsBruts)
                 .withSelection("${RawContacts._ID} = ?", arrayOf(it.id.toString()))
                 .build()
+            // Android refuse un lot de plus de 500 opérations : le retrait
+            // d'un gros compte se découpe comme les écritures.
+            if (operations.size >= LOT) appliquer(operations)
         }
         appliquer(operations)
         return ecrits to retires.size

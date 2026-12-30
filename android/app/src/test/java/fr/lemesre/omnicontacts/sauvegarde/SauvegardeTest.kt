@@ -112,10 +112,12 @@ class SauvegardeTest {
 
     // [utest->req~restauration-sur-un-autre-appareil~1]
     @Test
-    fun `la SIM et le stockage local sont les seules sources propres au téléphone`() {
+    fun `la SIM, le stockage local et les comptes repris sont propres au téléphone`() {
         val reglages = mapOf("s1.carnet" to "https://a", "sim.source" to "s2", "stockage-local.source" to "s3")
 
         assertEquals(listOf("s2", "s3"), ReglagesSources.propresAuTelephone(reglages))
+        val comptes = mapOf("compte|com.google|a@b" to "s4", "compte|com.x|c" to "", "stockage-local.source" to "")
+        assertEquals(listOf("s4"), ReglagesSources.propresAuTelephone(comptes))
         assertEquals(emptyList<String>(), ReglagesSources.propresAuTelephone(emptyMap()))
     }
 

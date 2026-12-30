@@ -460,6 +460,22 @@ lui.
 Covers:
 - req~adresse-sur-une-carte~1
 
+## Les contacts du téléphone arrivent d'eux-mêmes
+
+`mtest~comptes-du-telephone-repris~1`
+
+**Geste** — sur un téléphone qui a au moins deux comptes de contacts, installer
+l'application, l'ouvrir et accorder l'accès aux contacts ; attendre. Ouvrir
+« Sources », retirer l'un des comptes, « Synchroniser maintenant », puis
+« Reprendre ses contacts ».
+
+**Critère** — la liste se remplit sans autre geste ; une personne présente dans
+deux comptes n'y figure qu'une fois ; relations et dates sont là ; le compte
+retiré ne revient qu'à la demande ; les comptes d'origine sont inchangés.
+
+Covers:
+- req~comptes-du-telephone~1
+
 ## Une adresse se lit une seule fois
 
 `mtest~adresse-sans-repetition-sur-l-appareil~1`

@@ -6,7 +6,8 @@
 //! ordre des mots.
 //!
 //! - **Certain** : un téléphone ou un e-mail commun, et des noms proches,
-//!   présents des deux côtés.
+//!   présents des deux côtés ; ou deux contenus identiques, champ par champ :
+//!   les réunir ne perd rien, seraient-ils deux homonymes (D-2027-01-04).
 //! - **Probable** : un téléphone ou un e-mail commun avec des noms
 //!   différents ou absents (une ligne partagée, un e-mail de service, une
 //!   carte sans nom), ou des noms proches sans autre donnée commune (deux
@@ -80,9 +81,17 @@ pub fn certitude(a: &Fiche, b: &Fiche) -> Option<Certitude> {
     let noms_proches = matches!((nom_plie(a), nom_plie(b)), (Some(x), Some(y)) if x == y);
     match (coordonnee_commune, noms_proches) {
         (true, true) => Some(Certitude::Certain),
+        (false, true) if meme_contenu(a, b) => Some(Certitude::Certain),
         (true, false) | (false, true) => Some(Certitude::Probable),
         (false, false) => None,
     }
+}
+
+/// Vrai si les deux fiches portent les mêmes valeurs, dans tous les champs.
+fn meme_contenu(a: &Fiche, b: &Fiche) -> bool {
+    Champ::TOUS
+        .into_iter()
+        .all(|champ| cles(a, champ) == cles(b, champ))
 }
 
 fn cles(fiche: &Fiche, champ: Champ) -> BTreeSet<String> {
@@ -150,6 +159,35 @@ mod tests {
         let doublon = detecter(&importee, [&existante]);
 
         assert_eq!(doublon.map(|d| d.certitude), Some(Certitude::Probable));
+        Ok(())
+    }
+
+    #[test]
+    fn deux_contenus_identiques_sans_coordonnee_sont_un_doublon_certain() -> Result<(), ErreurFiche>
+    {
+        let contenu = [
+            (Champ::NomAffiche, "Alice Martin"),
+            (Champ::Anniversaire, "1970-01-02"),
+        ];
+        assert_eq!(
+            certitude(&fiche(&contenu)?, &fiche(&contenu)?),
+            Some(Certitude::Certain)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn deux_homonymes_nes_a_des_dates_differentes_restent_probables() -> Result<(), ErreurFiche> {
+        let nee = |jour| {
+            fiche(&[
+                (Champ::NomAffiche, "Alice Martin"),
+                (Champ::Anniversaire, jour),
+            ])
+        };
+        assert_eq!(
+            certitude(&nee("1970-01-02")?, &nee("1980-01-02")?),
+            Some(Certitude::Probable)
+        );
         Ok(())
     }
 

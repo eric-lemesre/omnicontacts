@@ -191,7 +191,7 @@ private fun ListeContacts(
                     item(key = "decisions") { BlocDecisions(contenu.decisions) { ouvrir(Ecran.Decisions) } }
                 }
                 if (elements.isEmpty()) {
-                    item(key = "vide") { ListeVide(onSources = { ouvrir(Ecran.Sources) }.takeIf { choisis.isEmpty() }) }
+                    item(key = "vide") { ListeVide(app.enSynchronisation, onSources = { ouvrir(Ecran.Sources) }.takeIf { choisis.isEmpty() }) }
                 }
                 items(elements, key = { it.cle }, contentType = { it is ElementListe.Titre }) { element ->
                     when (element) {
@@ -279,8 +279,12 @@ private fun BlocDecisions(nombre: UInt, onVoir: () -> Unit) {
 }
 
 @Composable
-private fun ListeVide(onSources: (() -> Unit)?) {
+private fun ListeVide(enSynchronisation: Boolean, onSources: (() -> Unit)?) {
     Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (enSynchronisation && onSources != null) {
+            Text("Vos contacts arrivent…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp)
+            return@Column
+        }
         Text("Aucun contact", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 18.sp)
         onSources?.let { BoutonPilule("Ajouter une source", it) }
     }

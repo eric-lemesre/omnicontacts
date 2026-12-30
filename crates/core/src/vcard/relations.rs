@@ -272,19 +272,24 @@ pub(super) fn produire(
             let Some(nom) = annuaire.nom_unique(relation.fiche) else {
                 return Vec::new();
             };
-            *groupe += 1;
-            let item = format!("item{groupe}");
-            let mut nom_lie = Propriete::nouvelle("X-ABRELATEDNAMES", Vec::new(), encoder(nom));
-            nom_lie.groupe = Some(item.clone());
-            let mut libelle = Propriete::nouvelle(
-                "X-ABLABEL",
-                Vec::new(),
-                encoder(&libelle_apple(&relation.type_relation)),
-            );
-            libelle.groupe = Some(item);
-            vec![nom_lie, libelle]
+            par_nom(&libelle_apple(&relation.type_relation), nom, groupe)
         }
     }
+}
+
+/// Convention Apple : le nom lié, et son libellé dans le même groupe.
+pub(super) fn par_nom(libelle: &str, nom: &str, groupe: &mut u32) -> Vec<Propriete> {
+    *groupe += 1;
+    let item = format!("item{groupe}");
+    [("X-ABRELATEDNAMES", nom), ("X-ABLABEL", libelle)]
+        .into_iter()
+        .filter(|(_, texte)| !texte.is_empty())
+        .map(|(propriete, texte)| {
+            let mut propriete = Propriete::nouvelle(propriete, Vec::new(), encoder(texte));
+            propriete.groupe = Some(item.clone());
+            propriete
+        })
+        .collect()
 }
 
 /// Plus grand numéro `N` des groupes `itemN` des propriétés.

@@ -31,6 +31,7 @@ fn contact(uid: &str, nom: &str, telephone: &str, email: &str) -> ContactLu {
         uid: uid.to_owned(),
         valeurs,
         dates: Vec::new(),
+        relations: Vec::new(),
     }
 }
 
@@ -241,6 +242,7 @@ fn entree_sim(uid: &str, nom: &str, numero: &str) -> ContactLu {
             valeur(Champ::Telephone, numero, &[]),
         ],
         dates: Vec::new(),
+        relations: Vec::new(),
     }
 }
 
@@ -283,5 +285,146 @@ fn une_fiche_liee_a_la_sim_modifiee_ne_donne_aucune_ecriture_vers_la_sim() -> Re
     )?;
     let import = referentiel.importer_contacts(sim, &entrees, date(3))?;
     assert!(import.rapport.ecritures.is_empty());
+    Ok(())
+}
+
+/// Relation vers une personne nommée.
+fn relation(libelle: &str, nom: &str) -> RelationLue {
+    RelationLue {
+        libelle: libelle.to_owned(),
+        nom: nom.to_owned(),
+    }
+}
+
+// [utest->req~comptes-du-telephone~1]
+#[test]
+fn une_relation_lue_par_son_nom_se_montre_sans_fiche_avec_son_type() -> Resultat {
+    let mut referentiel = Referentiel::new();
+    let source = referentiel.ajouter_source_import("Murena")?;
+    let mut alice = contact("local-1", "Alice Martin", "0612345678", "");
+    alice.relations = vec![
+        relation("_$!<Father>!$_", "Bruno; Martin, père"),
+        relation("Marraine", "Chloé Petit"),
+        relation("", "Denis Roux"),
+        relation("_$!<Child>!$_", " "),
+    ];
+    referentiel.importer_contacts(source, &[alice], date(1))?;
+    let id = fiche_liee(&referentiel, source, "local-1")
+        .ok_or("aucune fiche")?
+        .id();
+
+    let lues: Vec<(Option<String>, String)> = referentiel
+        .relations_sans_fiche(id)
+        .into_iter()
+        .map(|r| (r.type_relation.map(|t| t.libelle().to_owned()), r.nom))
+        .collect();
+
+    assert_eq!(
+        lues,
+        [
+            (Some("Parent".to_owned()), "Bruno; Martin, père".to_owned()),
+            (Some("Marraine".to_owned()), "Chloé Petit".to_owned()),
+            (None, "Denis Roux".to_owned()),
+        ]
+    );
+    Ok(())
+}
+
+// [utest->req~comptes-du-telephone~1]
+#[test]
+fn une_relation_vers_une_personne_importee_mene_a_sa_fiche() -> Resultat {
+    let mut referentiel = Referentiel::new();
+    let source = referentiel.ajouter_source_import("Murena")?;
+    let mut alice = contact("local-1", "Alice Martin", "0612345678", "");
+    alice.relations = vec![relation("_$!<Spouse>!$_", "Bruno Petit")];
+    let contacts = [alice, contact("local-2", "Bruno Petit", "0698765432", "")];
+    referentiel.importer_contacts(source, &contacts, date(1))?;
+
+    let alice = fiche_liee(&referentiel, source, "local-1").ok_or("aucune fiche")?;
+    assert_eq!(alice.textes(Champ::Relation).len(), 1);
+    Ok(())
+}
+
+// [utest->req~comptes-du-telephone~1]
+#[test]
+fn les_groupes_lus_rangent_la_fiche() -> Resultat {
+    let mut referentiel = Referentiel::new();
+    let source = referentiel.ajouter_source_import("Google")?;
+    let mut alice = contact("local-1", "Alice Martin", "0612345678", "");
+    alice
+        .valeurs
+        .push(valeur(Champ::Groupes, "Chorale, alto", &[]));
+    alice.valeurs.push(valeur(Champ::Groupes, "Famille", &[]));
+    referentiel.importer_contacts(source, &[alice], date(1))?;
+    let id = fiche_liee(&referentiel, source, "local-1")
+        .ok_or("aucune fiche")?
+        .id();
+
+    assert_eq!(referentiel.groupes_de(id), ["Chorale, alto", "Famille"]);
+    Ok(())
+}
+
+// [utest->req~comptes-du-telephone~1]
+#[test]
+fn des_contacts_aux_identifiants_neufs_retrouvent_leurs_fiches() -> Resultat {
+    let mut referentiel = Referentiel::new();
+    let source = referentiel.ajouter_source_import("Murena")?;
+    let sans_coordonnee = |uid: &str| contact(uid, "Chloé Petit", "", "");
+    let mut alice = contact("local-1", "Alice Martin", "0612345678", "");
+    referentiel.importer_contacts(
+        source,
+        &[alice.clone(), sans_coordonnee("local-2")],
+        date(1),
+    )?;
+    let avant: Vec<_> = referentiel.fiches().map(Fiche::id).collect();
+
+    // Le compte revient sous d'autres identifiants, et Alice a changé de numéro.
+    alice.uid = "local-11".to_owned();
+    alice.valeurs = vec![
+        valeur(Champ::NomAffiche, "Alice Martin", &[]),
+        valeur(Champ::Telephone, "0612345678", &["cell"]),
+        valeur(Champ::Email, "alice@exemple.org", &[]),
+    ];
+    let import =
+        referentiel.importer_contacts(source, &[alice, sans_coordonnee("local-12")], date(2))?;
+
+    let apres: Vec<_> = referentiel.fiches().map(Fiche::id).collect();
+    assert_eq!(apres, avant);
+    assert!(import.rapport.decisions.is_empty());
+    assert_eq!(referentiel.copies_liees(source), ["local-11", "local-12"]);
+    let alice = fiche_liee(&referentiel, source, "local-11").ok_or("aucune fiche")?;
+    assert_eq!(alice.textes(Champ::Email), ["alice@exemple.org"]);
+    Ok(())
+}
+
+// [utest->req~comptes-du-telephone~1]
+#[test]
+fn un_homonyme_nouveau_ne_prend_pas_la_fiche_d_un_contact_toujours_la() -> Resultat {
+    let mut referentiel = Referentiel::new();
+    let source = referentiel.ajouter_source_import("Murena")?;
+    let premier = contact("local-1", "Alice Martin", "", "");
+    referentiel.importer_contacts(source, std::slice::from_ref(&premier), date(1))?;
+    let second = contact("local-2", "Alice Martin", "", "");
+    referentiel.importer_contacts(source, &[premier, second], date(2))?;
+
+    assert_eq!(referentiel.fiches().count(), 2);
+    Ok(())
+}
+
+// [utest->req~comptes-du-telephone~1]
+#[test]
+fn une_suppression_propagee_ne_revient_pas_d_un_compte_en_lecture_seule() -> Resultat {
+    let mut referentiel = Referentiel::new();
+    let source = referentiel.ajouter_source_import("Murena")?;
+    let contacts = [contact("local-1", "Alice Martin", "0612345678", "")];
+    referentiel.importer_contacts(source, &contacts, date(1))?;
+    let id = fiche_liee(&referentiel, source, "local-1")
+        .ok_or("aucune fiche")?
+        .id();
+
+    referentiel.propager_suppression(id, SourceId::nouveau(), date(2));
+    referentiel.importer_contacts(source, &contacts, date(3))?;
+
+    assert_eq!(referentiel.fiches().count(), 0);
     Ok(())
 }

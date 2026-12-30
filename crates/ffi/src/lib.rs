@@ -1912,6 +1912,7 @@ mod tests {
                 })
                 .into(),
             dates: Vec::new(),
+            relations: Vec::new(),
         };
         let (base, copie) = (Base::new(), Base::new());
         let coeur = Coeur::ouvrir(base.chemin())?;
@@ -2646,6 +2647,7 @@ mod tests {
                 code: "naissance".to_owned(),
                 texte: "--02-30".to_owned(),
             }],
+            relations: Vec::new(),
         }
     }
 

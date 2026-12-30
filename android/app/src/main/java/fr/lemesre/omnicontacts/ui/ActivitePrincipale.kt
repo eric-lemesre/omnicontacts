@@ -110,7 +110,7 @@ class ActivitePrincipale : ComponentActivity() {
         if (savedInstanceState == null) recevoirImage(intent)
         setContent {
             ThemeOmniContacts {
-                DemandePermissions()
+                DemandePermissions { reprendreComptes() }
                 CompositionLocalProvider(LocalApplication provides app) {
                     Navigation(app, ecranDemande(intent), demande ?: app.ecranPret) {
                         if (demande != null) demande = null else app.ecranPret = null
@@ -158,12 +158,23 @@ class ActivitePrincipale : ComponentActivity() {
             // Un arrêt forcé efface les alarmes : l'ouverture les remet.
             Rappels.reveiller(application as OmniContactsApp)
         }
+        lifecycleScope.launch { assurerCompte() }
+    }
+
+    private suspend fun assurerCompte() {
+        var essais = 1
+        while (!Compte.assurer(this) && essais < ESSAIS_COMPTE) {
+            essais++
+            delay(DELAI_COMPTE)
+        }
+    }
+
+    /** Les contacts du téléphone arrivent d'eux-mêmes, dès que leur accès est accordé et à chaque ouverture. */
+    // [impl->req~comptes-du-telephone~1]
+    private fun reprendreComptes() {
         lifecycleScope.launch {
-            var essais = 1
-            while (!Compte.assurer(this@ActivitePrincipale) && essais < ESSAIS_COMPTE) {
-                essais++
-                delay(DELAI_COMPTE)
-            }
+            assurerCompte()
+            Compte.synchroniser()
         }
     }
 
@@ -180,8 +191,10 @@ class ActivitePrincipale : ComponentActivity() {
 }
 
 @Composable
-private fun DemandePermissions() {
-    val lanceur = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
+private fun DemandePermissions(onAccordees: () -> Unit) {
+    val lanceur = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { reponses ->
+        if (reponses.isNotEmpty() && reponses.values.all { it }) onAccordees()
+    }
     LaunchedEffect(Unit) {
         lanceur.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS))
     }

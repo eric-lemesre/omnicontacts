@@ -14,6 +14,7 @@
 | soldé | haute | [2026-12-29-balayage.md](2026-12-29-balayage.md) | 1 | `Balayage.kt` : actions d'accessibilité posées hors de la ligne touchable, donc absentes du menu de TalkBack | Corrigé |
 | soldé | haute | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 1 | Mariage, fête et dates personnalisées partaient sans être proposés | Corrigé |
 | soldé | haute | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 2 | D'une fiche sans nom, la coordonnée décochée partait comme nom | Corrigé |
+| soldé | haute | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 1 | Un compte retiré puis rajouté revient sous des identifiants neufs : tout le carnet était dupliqué | Corrigé |
 | soldé | haute | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 1 | `corbeille.rs` : une copie laissée sur une source, puis effacée là-bas, faisait supprimer de nouveau la fiche restaurée, et ses autres copies avec elle | Corrigé |
 | soldé | haute | [2026-12-29-identifiant.md](2026-12-29-identifiant.md) | 1 | `Sauvegardes.kt` : une sauvegarde de la 0.15 ne portait pas l'identifiant du téléphone ; au passage, les fiches de la SIM auraient perdu leur lien | Corrigé |
 | soldé | haute | [2026-12-29-photos-en-ligne.md](2026-12-29-photos-en-ligne.md) | 1 | L'image annoncée par un profil était demandée à n'importe quel hôte, réseau local compris | Corrigé |
@@ -35,6 +36,9 @@
 | soldé | moyenne | [2026-12-29-balayage.md](2026-12-29-balayage.md) | 2 | Un geste interrompu par le système ouvrait le composeur | Corrigé |
 | soldé | moyenne | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 3 | Une valeur arrivée pendant le choix partait sans avoir été montrée | Corrigé |
 | soldé | moyenne | [2026-12-29-code-qr.md](2026-12-29-code-qr.md) | 1 | Un nom structuré vide mais écrit autrement (`N:;;`) partait encore sans nom | Corrigé |
+| soldé | moyenne | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 2 | Une suppression propagée revenait d'un compte en lecture seule | Corrigé |
+| soldé | moyenne | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 3 | Corriger la rue jetait une commune connue de la seule répétition | Corrigé |
+| soldé | moyenne | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 4 | Une lecture partielle du téléphone passait pour des valeurs effacées | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 2 | `synchronisation.rs` : une suppression refusée par la source se reprogrammait alors que la fiche venait d'être restaurée | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 3 | `corbeille.rs` : une fiche restaurée se détachait d'une source en lecture seule qui l'avait toujours, et y revenait en double | Corrigé |
 | soldé | moyenne | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 4 | `reliure.rs` : une relation rattachée à la main revenait avec sa forme sans fiche à côté d'elle | Corrigé |
@@ -91,6 +95,14 @@
 | soldé | basse | [2026-12-29-champs-partages.md](2026-12-29-champs-partages.md) | 4 | Deux champs au même libellé se cochaient ensemble | Corrigé |
 | soldé | basse | [2026-12-29-code-qr.md](2026-12-29-code-qr.md) | 2 | Les coins arrondis pouvaient rogner la marge claire d'un code dense | Corrigé |
 | soldé | basse | [2026-12-29-code-qr.md](2026-12-29-code-qr.md) | 3 | Le test ne voyait que la première ligne du code | Corrigé |
+| soldé | basse | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 10 | Deux homonymes que seule distingue une relation sans fiche sont réunis | Rejeté |
+| soldé | basse | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 11 | « Lille France » passait pour une commune | Corrigé |
+| soldé | basse | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 12 | Compte retiré ou inchangé : critères sans test | Corrigé |
+| soldé | basse | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 5 | Deux sources pouvaient naître pour un même compte | Corrigé |
+| soldé | basse | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 6 | Un type de compte sans nom de service arrêtait l'application | Corrigé |
+| soldé | basse | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 7 | Un compte inchangé était relu après chaque redémarrage ; un groupe renommé n'était pas suivi | Corrigé |
+| soldé | basse | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 8 | Au premier import, une relation vers un contact du même lot restait sans fiche | Corrigé |
+| soldé | basse | [2026-12-29-comptes-du-telephone.md](2026-12-29-comptes-du-telephone.md) | 9 | La carte partagée gardait la répétition d'une adresse | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 6 | `synchronisation.rs` : l'échec d'une écriture n'était pas annulé sur une fiche supprimée entre-temps | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 7 | `groupes.rs` : un groupe renommé ou supprimé réapparaissait avec une fiche restaurée | Corrigé |
 | soldé | basse | [2026-12-29-corbeille.md](2026-12-29-corbeille.md) | 8 | `lib.rs` du pont : les fiches échues ne s'effaçaient qu'à l'ouverture de la corbeille, et restaient dans les sauvegardes | Corrigé |

@@ -18,7 +18,7 @@ use std::collections::BTreeSet;
 use omnicontacts_core::canaux::Contexte;
 use omnicontacts_core::dates::{DateDeFiche, TypeDate};
 use omnicontacts_core::groupes::{Combinaison, Filtre};
-use omnicontacts_core::import::{ContactLu, ValeurLue};
+use omnicontacts_core::import::{ContactLu, RelationLue, ValeurLue};
 use omnicontacts_core::relations::{LiensRecus, Relation, TypeRelation};
 use omnicontacts_core::{Champ, Fiche, Origine, Valeur, signes};
 
@@ -1217,6 +1217,18 @@ pub struct ContactLuFfi {
     pub valeurs: Vec<ValeurLueFfi>,
     /// Dates du contact.
     pub dates: Vec<DateLueFfi>,
+    /// Relations du contact.
+    #[uniffi(default = [])]
+    pub relations: Vec<RelationLueFfi>,
+}
+
+/// Relation lue hors du cœur, connue par le nom de la personne liée.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RelationLueFfi {
+    /// Libellé, en clair ou prédéfini d'Apple ; vide s'il est inconnu.
+    pub libelle: String,
+    /// Nom de la personne liée.
+    pub nom: String,
 }
 
 /// Fiche dans la corbeille.
@@ -1261,6 +1273,14 @@ pub(crate) fn contact_lu(contact: ContactLuFfi) -> ContactLu {
             .dates
             .into_iter()
             .map(|d| (TypeDate::depuis_texte(&d.code), d.texte))
+            .collect(),
+        relations: contact
+            .relations
+            .into_iter()
+            .map(|r| RelationLue {
+                libelle: r.libelle,
+                nom: r.nom,
+            })
             .collect(),
     }
 }

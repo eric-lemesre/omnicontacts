@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import androidx.core.content.pm.PackageInfoCompat
 import fr.lemesre.omnicontacts.coeur.Coeur
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.compte.Compte
@@ -24,6 +25,7 @@ import fr.lemesre.omnicontacts.rappels.ReglageRappels
 import fr.lemesre.omnicontacts.sauvegarde.Sauvegardes
 import fr.lemesre.omnicontacts.sauvegarde.TravailSauvegarde
 import fr.lemesre.omnicontacts.sources.ConfigurationsSources
+import fr.lemesre.omnicontacts.stockage.ComptesLus
 import fr.lemesre.omnicontacts.ui.Ecran
 import fr.lemesre.omnicontacts.ui.ReglageAVenir
 import fr.lemesre.omnicontacts.ui.ReglageBalayage
@@ -103,10 +105,29 @@ class OmniContactsApp : Application() {
     var synchronisations by mutableIntStateOf(0)
         private set
 
+    /** Vrai tant qu'une synchronisation est en cours. */
+    var enSynchronisation by mutableStateOf(false)
+        private set
+
+    /** État de chaque compte du téléphone à son dernier import. */
+    val comptesLus: ComptesLus by lazy {
+        val version = packageManager.getPackageInfo(packageName, 0)
+        ComptesLus(getSharedPreferences("comptes-lus", MODE_PRIVATE), PackageInfoCompat.getLongVersionCode(version))
+    }
+
     /** Une synchronisation commence : les échecs de la précédente sont oubliés. */
-    fun debuterSynchronisation() = echecs.clear()
+    fun debuterSynchronisation() {
+        echecs.clear()
+        enSynchronisation = true
+    }
+
+    /** Des fiches viennent d'arriver, avant la fin de la synchronisation : les écrans les montrent. */
+    fun fichesArrivees() {
+        synchronisations++
+    }
 
     fun terminerSynchronisation() {
+        enSynchronisation = false
         synchronisations++
         actualiserWidgets()
     }

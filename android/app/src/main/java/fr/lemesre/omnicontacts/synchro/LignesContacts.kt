@@ -23,6 +23,7 @@ object Mime {
     const val TELEPHONE = "vnd.android.cursor.item/phone_v2"
     const val EMAIL = "vnd.android.cursor.item/email_v2"
     const val ADRESSE = "vnd.android.cursor.item/postal-address_v2"
+    const val GROUPE = "vnd.android.cursor.item/group_membership"
     const val ORGANISATION = "vnd.android.cursor.item/organization"
     const val NOTE = "vnd.android.cursor.item/note"
     const val SITE = "vnd.android.cursor.item/website"

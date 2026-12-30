@@ -20,12 +20,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import fr.lemesre.omnicontacts.OmniContactsApp
+import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.SourceFfi
 import fr.lemesre.omnicontacts.compte.Compte
+import fr.lemesre.omnicontacts.stockage.CompteTelephone
+import fr.lemesre.omnicontacts.stockage.ComptesTelephone
+import kotlinx.coroutines.launch
 
 @Composable
 fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
@@ -33,8 +39,31 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
     var aRegler by remember { mutableStateOf<SourceFfi?>(null) }
     var aReconnecter by remember { mutableStateOf<SourceFfi?>(null) }
 
+    var ecartes by remember { mutableStateOf(emptyList<CompteTelephone>()) }
+    val contexte = LocalContext.current
+    val portee = rememberCoroutineScope()
+
     suspend fun charger() {
         sources = horsInterface { app.coeur.sources() }
+        ecartes = horsInterface {
+            try {
+                ComptesTelephone(contexte.applicationContext).lister().filter(app.configurations::ecarte)
+            } catch (_: SecurityException) {
+                emptyList()
+            }
+        }
+    }
+
+    fun reprendre(compte: CompteTelephone) {
+        portee.launch {
+            try {
+                horsInterface { app.configurations.reprendre(compte, app.coeur::ajouterSourceImport) }
+                Compte.synchroniser()
+            } catch (erreur: ErreurFfi) {
+                app.signaler(compte.libelle, erreur.message.orEmpty())
+            }
+            charger()
+        }
     }
     LaunchedEffect(app.synchronisations) { charger() }
 
@@ -49,7 +78,13 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
             sources.forEach { source ->
                 Column {
                     Text(source.nom, style = MaterialTheme.typography.titleMedium)
-                    Text(app.configurations.carnet(source.id) ?: "(sans paramètres de connexion)", style = MaterialTheme.typography.bodySmall)
+                    val origine = app.configurations.carnet(source.id)
+                        ?: if (app.configurations.lueSurLeTelephone(source.id)) {
+                            "Lue sur ce téléphone, sans jamais y écrire"
+                        } else {
+                            "(sans paramètres de connexion)"
+                        }
+                    Text(origine, style = MaterialTheme.typography.bodySmall)
                     // Les sources d'import (téléphone, SIM) restent en lecture
                     // seule (ADR-0015, ADR-0016) : rien à y régler.
                     val reglable = app.configurations.carnet(source.id) != null
@@ -64,6 +99,15 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                     app.echecs[source.nom]?.let {
                         Text("Dernier échec : $it", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
+                }
+                HorizontalDivider()
+            }
+            // [impl->req~comptes-du-telephone~1]
+            ecartes.forEach { compte ->
+                Column {
+                    Text(compte.libelle, style = MaterialTheme.typography.titleMedium)
+                    Text("Présent sur ce téléphone, non repris", style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { reprendre(compte) }) { Text("Reprendre ses contacts") }
                 }
                 HorizontalDivider()
             }

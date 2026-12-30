@@ -7,6 +7,7 @@ package fr.lemesre.omnicontacts.stockage
 import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.ContactLuFfi
 import fr.lemesre.omnicontacts.coeur.DateLueFfi
+import fr.lemesre.omnicontacts.coeur.RelationLueFfi
 import fr.lemesre.omnicontacts.coeur.ValeurLueFfi
 import fr.lemesre.omnicontacts.synchro.Ligne
 import fr.lemesre.omnicontacts.synchro.Mime
@@ -23,18 +24,19 @@ object ContactsLocaux {
 
     /**
      * Contact à importer, d'après les lignes de données du contact brut et
-     * son nom affiché. Les relations ne se lisent pas : elles désignent une
-     * autre fiche, que le stockage local ne connaît que par son nom.
+     * son nom affiché. [groupes] donne le titre d'un groupe par identifiant.
      */
-    fun contact(idBrut: Long, nomAffiche: String?, lignes: List<Ligne>): ContactLuFfi {
+    fun contact(idBrut: Long, nomAffiche: String?, lignes: List<Ligne>, groupes: Map<String, String> = emptyMap()): ContactLuFfi {
         val valeurs = mutableListOf<ValeurLueFfi>()
         val dates = mutableListOf<DateLueFfi>()
+        val relations = mutableListOf<RelationLueFfi>()
         fun ajouter(champ: ChampFfi, texte: String?, types: List<String> = emptyList()) {
             if (!texte.isNullOrBlank()) valeurs += ValeurLueFfi(champ, texte.trim(), types)
         }
         var nomVu = false
         for (ligne in lignes) {
-            val c = ligne.colonnes
+            // Un export a pu échapper les deux-points, ce que la vCard ne fait pas : « Tél\: 01 ».
+            val c = ligne.colonnes.mapValues { (_, texte) -> texte.replace("\\:", ":") }
             when (ligne.mimetype) {
                 Mime.NOM -> {
                     nomVu = nomVu || !c["data1"].isNullOrBlank()
@@ -55,11 +57,32 @@ object ContactsLocaux {
                 }
                 Mime.NOTE -> ajouter(ChampFfi.NOTE, c["data1"])
                 Mime.SITE -> ajouter(ChampFfi.URL, c["data1"])
+                Mime.GROUPE -> ajouter(ChampFfi.GROUPES, groupes[c["data1"]])
+                Mime.RELATION -> c["data1"]?.takeIf { it.isNotBlank() }?.let { relations += RelationLueFfi(libelleRelation(c), it.trim()) }
                 Mime.EVENEMENT -> c["data1"]?.takeIf { it.isNotBlank() }?.let { dates += DateLueFfi(codeEvenement(c), it.trim()) }
             }
         }
         if (!nomVu) ajouter(ChampFfi.NOM_AFFICHE, nomAffiche)
-        return ContactLuFfi(uid(idBrut), valeurs, dates)
+        return ContactLuFfi(uid(idBrut), valeurs, dates, relations)
+    }
+
+    /** Libellé d'une relation : celui d'Apple pour les types qu'il connaît, que le cœur traduit ; le nôtre sinon. */
+    // [impl->req~comptes-du-telephone~1]
+    private fun libelleRelation(colonnes: Map<String, String>): String = when (colonnes["data2"]) {
+        "1" -> "Assistant"
+        "2" -> "_\$!<Brother>!\$_"
+        "3" -> "_\$!<Child>!\$_"
+        "4", "10" -> "_\$!<Partner>!\$_"
+        "5" -> "_\$!<Father>!\$_"
+        "6" -> "_\$!<Friend>!\$_"
+        "7" -> "Responsable"
+        "8" -> "_\$!<Mother>!\$_"
+        "9" -> "_\$!<Parent>!\$_"
+        "11" -> "Recommandé par"
+        "12" -> "Famille"
+        "13" -> "_\$!<Sister>!\$_"
+        "14" -> "_\$!<Spouse>!\$_"
+        else -> colonnes["data3"].orEmpty().trim()
     }
 
     /** Type d'événement (ADR-0011) : 3 anniversaire, 1 mariage, 0 libellé, 2 autre. */
