@@ -273,6 +273,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/test/java/fr/lemesre/omnicontacts/canaux/CanauxTest.kt:2
   - `impl` — crates/ffi/src/modele.rs:1119
 
+#### `req~numero-compose~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest
+- Couvertures réelles (2) :
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/ActionsCanaux.kt:4
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/canaux/CanauxTest.kt:132
+
 #### `req~filtre-par-canal~1`
 
 - Niveau normatif : DOIT
@@ -1461,7 +1469,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-113/114 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.1 %) — 1 à couvrir.
+114/115 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.1 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

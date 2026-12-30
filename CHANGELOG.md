@@ -31,6 +31,11 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Votre propre anniversaire n'est plus jamais rappelé, même si votre fiche
   avait été ajoutée (`req~rappels-d-anniversaire~2`).
 
+### Corrigé
+
+- Un numéro court (15, 112, 3949) se compose tel quel, sans « + », et un poste
+  ne se colle plus au numéro (`req~numero-compose~1`).
+
 ## [0.33.0] - 2026-12-30
 
 ### Ajouté

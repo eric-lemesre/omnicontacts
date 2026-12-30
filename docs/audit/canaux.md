@@ -20,6 +20,7 @@ Exigences du lot 4 (D-2026-11-13), jugées sur le code de `crates/core`,
 | `req~note-par-canal~1` | conforme | note libre par clé de canal, retirée si vide, présentée sous le bouton du canal ; tests `canaux::tests::notes` |
 | `req~detection-assistee-canaux~2` | écart | réalisée, vérification sur l'appareil à exécuter : `LecteurMessageries` lit les contacts que WhatsApp, Signal et Telegram déclarent, `DetectionCanaux` les rapproche des numéros (tests JVM `CanauxTest`), icône de l'application à côté du numéro (`ApplicationsMessageries`), canal enregistré seulement sur « Enregistrer » ; `mtest~detection-messageries-sur-l-appareil~1` |
 | `req~actions-triees-par-preference~2` | écart | réalisée, vérification sur l'appareil à exécuter : un bouton par canal, préférés pro et perso marqués, adresse d'action par canal (`ActionsCanaux`, tests JVM `CanauxTest`), sans mode global ; `mtest~actions-canaux-sur-l-appareil~1` |
+| `req~numero-compose~1` | conforme | `ActionsCanaux.numero` ; `CanauxTest` |
 | `req~filtre-par-canal~1` | conforme | `Filtre::canal`, appliqué par `Referentiel::filtrer` sur les canaux disponibles, choix du canal dans le filtre de la liste ; tests `canaux::tests::filtre` |
 
 ## Écarts ouverts

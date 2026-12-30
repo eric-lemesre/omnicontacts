@@ -116,6 +116,32 @@ Covers:
 
 Needs: impl, mtest
 
+## Numéro composé
+
+`req~numero-compose~1`
+**Statut : approuvée**
+
+Quand l'utilisateur appelle ou écrit à un numéro, le système DOIT transmettre
+sa forme internationale, quelle que soit la forme affichée ou saisie, sauf pour
+un numéro court, transmis tel quel.
+
+Rationale:
+La forme internationale aboutit de n'importe quel pays : il n'est pas
+nécessaire de connaître celui du réseau. Un numéro court n'existe que dans son
+pays.
+
+Critères d'acceptation :
+
+- Étant donné « 06 39 98 00 00 », alors « +33639980000 » est transmis.
+- Étant donné « 15 », « 112 » ou « 3949 », alors le numéro ne change pas.
+- Étant donné un numéro suivi d'un poste, alors le poste ne s'y ajoute pas.
+
+Covers:
+
+- feat~canaux-preferes~1
+
+Needs: impl, utest
+
 ## Filtrage par canal
 
 `req~filtre-par-canal~1`
