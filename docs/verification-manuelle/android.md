@@ -474,6 +474,22 @@ le contact ordinaire.
 Covers:
 - req~contact-sans-nom~1
 
+## Un fichier de contacts sort et rentre
+
+`mtest~fichier-de-contacts-sur-l-appareil~1`
+
+**Geste** — « Paramètres », « Importer et exporter » : exporter au format complet,
+puis importer ce même fichier ; exporter au format compatible et ouvrir le fichier
+dans une autre application. Effacer ensuite les deux fichiers et retirer la source.
+
+**Critère** — l'aperçu n'annonce aucun nouveau contact ni aucun point à trancher ;
+le nombre de contacts ne change pas ; l'autre application montre le contact
+fictif avec sa photo.
+
+Covers:
+- req~export-vcard-complet~1
+- req~import-d-un-fichier-vcard~1
+
 ## Les groupes d'un service se suivent
 
 `mtest~groupes-suivis-sur-l-appareil~1`

@@ -1925,6 +1925,73 @@ impl Coeur {
         })
     }
 
+    /// Texte vCard de ces fiches, entières : `complet` pour la 4.0, qui ne perd
+    /// rien, sinon la 3.0, que lisent plus d'applications. `portraits` donne la
+    /// photo que le téléphone montre de celles qui n'en ont pas de retenue.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si un identifiant est invalide.
+    // [impl->req~export-vcard-complet~1]
+    pub fn exporter_vcard(
+        &self,
+        ids: Vec<String>,
+        complet: bool,
+        portraits: HashMap<String, Vec<u8>>,
+    ) -> Result<String, ErreurFfi> {
+        let ids: Vec<FicheId> = ids
+            .iter()
+            .map(|id| identifiant(id, "fiche"))
+            .collect::<Result<_, _>>()?;
+        let portraits: BTreeMap<FicheId, Vec<u8>> = portraits
+            .into_iter()
+            .map(|(id, octets)| Ok((identifiant(&id, "fiche")?, octets)))
+            .collect::<Result<_, ErreurFfi>>()?;
+        let version = if complet { Version::V4 } else { Version::V3 };
+        Ok(self
+            .verrou()?
+            .referentiel
+            .exporter(&ids, version, &portraits))
+    }
+
+    /// Ce que donnerait l'import de ce fichier ; rien ne change.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si aucun contact ne s'y lit.
+    // [impl->req~import-d-un-fichier-vcard~1]
+    pub fn apercu_vcard(&self, nom: &str, texte: &str) -> Result<ImportFfi, ErreurFfi> {
+        let mut essai = self.verrou()?.referentiel.clone();
+        essai
+            .importer_fichier(nom, texte, Horodatage::maintenant())
+            .map(|import| modele::import_fichier(&import))
+            .map_err(ErreurFfi::refuse)
+    }
+
+    /// Importe un fichier vCard, avec ses clés publiques.
+    ///
+    /// # Errors
+    ///
+    /// Celle de [`Self::apercu_vcard`] ; [`ErreurFfi::Stockage`] si
+    /// l'enregistrement échoue.
+    // [impl->req~import-d-un-fichier-vcard~1]
+    pub fn importer_vcard(&self, nom: &str, texte: &str) -> Result<ImportFfi, ErreurFfi> {
+        let mut etat = self.verrou()?;
+        let import = etat
+            .referentiel
+            .importer_fichier(nom, texte, Horodatage::maintenant())
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()?;
+        for (fiche, octets) in &import.cles {
+            // Une clé d'un autre genre, ou trop lourde, reste dans la copie.
+            let cles = openpgp::lire(octets).unwrap_or_default();
+            if cles.iter().all(|c| c.octets.len() <= TAILLE_MAX) && !cles.is_empty() {
+                etat.retenir_cles(*fiche, cles, nom)?;
+            }
+        }
+        Ok(modele::import_fichier(&import))
+    }
+
     /// Allume ou éteint l'écriture vers un compte du téléphone. Allumée,
     /// elle ne vaut encore pour aucun contact.
     ///

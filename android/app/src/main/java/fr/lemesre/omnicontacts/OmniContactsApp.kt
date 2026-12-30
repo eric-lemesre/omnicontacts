@@ -32,6 +32,7 @@ import fr.lemesre.omnicontacts.sauvegarde.Sauvegardes
 import fr.lemesre.omnicontacts.sauvegarde.TravailSauvegarde
 import fr.lemesre.omnicontacts.sources.ConfigurationsSources
 import fr.lemesre.omnicontacts.sources.ConnexionGoogle
+import fr.lemesre.omnicontacts.fichier.FichierContacts
 import fr.lemesre.omnicontacts.sources.GroupesSuivis
 import fr.lemesre.omnicontacts.stockage.ComptesLus
 import fr.lemesre.omnicontacts.ui.Ecran
@@ -167,6 +168,9 @@ class OmniContactsApp : Application() {
     val configurations: ConfigurationsSources by lazy { ConfigurationsSources(this) }
 
     val sauvegardes: Sauvegardes by lazy { Sauvegardes(this) }
+
+    // [impl->req~export-vcard-complet~1]
+    val fichierContacts by lazy { FichierContacts(this) }
 
     /** Tenu par une synchronisation ou une restauration : jamais les deux à la fois. */
     val verrouSynchro = ReentrantLock()

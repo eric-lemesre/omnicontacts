@@ -121,7 +121,7 @@ impl Propriete {
     /// La propriété pour une carte d'une autre version : une image embarquée
     /// change d'écriture entre 3.0 (`ENCODING=b`) et 4.0 (URI `data:`) ;
     /// toute autre propriété reste telle quelle.
-    fn convertie(&self, de: Version, vers: Version) -> Self {
+    pub(super) fn convertie(&self, de: Version, vers: Version) -> Self {
         if de == vers || !matches!(self.nom.as_str(), "PHOTO" | "LOGO") {
             return self.clone();
         }
@@ -382,6 +382,7 @@ impl Carte {
                 !interpretees.contains_key(indice)
                     && !compagnons.contains(indice)
                     && !matches!(p.nom.as_str(), "UID" | "REV" | "PRODID")
+                    && !p.nom.starts_with(super::PROPRES)
             })
             .map(|(_, p)| p.convertie(self.version, version));
         let depart = Self {

@@ -62,6 +62,10 @@ val PARAMETRES: List<Parametre> = listOf(
             Option("Carte SIM"),
         ),
     ),
+    Parametre(
+        "Comptes et données", "Importer et exporter", "Tous les contacts dans un fichier vCard", Ecran.FichierContacts,
+        listOf(Option("Exporter tous les contacts", "vcf vcard fichier transférer sauvegarder"), Option("Importer un fichier vCard", "vcf vcard restaurer")),
+    ),
     Parametre("Comptes et données", "Doublons / fusions", "Fiches à réunir, valeurs à départager", Ecran.Decisions, listOf(Option("Fiches à réunir", "doublons fusion conflits décisions"))),
     Parametre(
         "Comptes et données", "Annuaires de clés", "Où chercher les clés de chiffrement", Ecran.AnnuairesCles,

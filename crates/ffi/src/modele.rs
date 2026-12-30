@@ -621,6 +621,16 @@ pub struct GroupeLuFfi {
     pub introuvables: u32,
 }
 
+/// Résultat de l'import d'un fichier, pour l'interface.
+pub(crate) fn import_fichier(import: &omnicontacts_core::fichier::ImportFichier) -> ImportFfi {
+    ImportFfi {
+        creees: compte(import.creees),
+        rattachees: compte(import.rattachees),
+        decisions: compte(import.decisions),
+        illisibles: compte(import.illisibles),
+    }
+}
+
 /// Où lire les groupes d'un service. Son `Debug` ne montre aucun secret.
 // [impl->req~groupes-suivis~1]
 #[derive(Clone, PartialEq, Eq, uniffi::Enum)]

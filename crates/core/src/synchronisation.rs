@@ -524,6 +524,7 @@ impl Referentiel {
         lien.carte = Some(copie.contenu.clone());
         let doublon = self
             .deja_importee(&importee, contexte)
+            .or_else(|| self.designee(&copie.uid, source))
             .map(|fiche| Doublon {
                 fiche,
                 certitude: Certitude::Certain,
@@ -584,6 +585,15 @@ impl Referentiel {
             }
         }
         Ok(())
+    }
+
+    /// Fiche que l'identifiant de la copie désigne : l'application l'avait
+    /// écrite dans un fichier.
+    // [impl->req~import-d-un-fichier-vcard~1]
+    fn designee(&self, uid: &str, source: SourceId) -> Option<FicheId> {
+        let id = uid.strip_prefix("urn:uuid:").unwrap_or(uid).parse().ok()?;
+        let fiche = self.fiche(id)?;
+        fiche.lien(source).is_none().then_some(id)
     }
 
     /// Fiche dont la copie a quitté la source et portait exactement ce

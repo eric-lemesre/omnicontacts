@@ -162,3 +162,55 @@ Covers:
 - feat~donnees-protegees~1
 
 Needs: impl, utest
+
+## Export vCard complet
+
+`req~export-vcard-complet~1`
+
+**Statut : approuvée**
+
+À la demande de l'utilisateur, le système DOIT écrire tous les contacts dans un
+fichier vCard, au format complet (4.0) ou compatible (3.0), avec leurs photos,
+groupes, relations, clés publiques et propriétés non interprétées, et avertir que
+ce fichier n'est pas chiffré.
+
+Rationale:
+D-2027-02-06, ADR-0030. On ne confie ses contacts qu'à une application dont on
+peut repartir avec tout.
+
+Critères d'acceptation :
+
+- Étant donné un contact qui use de tous les champs, quand il est exporté au
+  format complet puis importé dans une installation vide, alors il est identique.
+- Étant donné une propriété que le système n'interprète pas, portée par deux
+  sources, alors elle figure une fois dans le fichier.
+
+Covers:
+
+- feat~donnees-protegees~1
+
+Needs: impl, utest, mtest
+
+## Import d'un fichier vCard
+
+`req~import-d-un-fichier-vcard~1`
+
+**Statut : approuvée**
+
+Quand l'utilisateur choisit un fichier vCard (2.1, 3.0 ou 4.0), le système DOIT
+annoncer ce que l'import ferait, puis, après accord, y verser les contacts par la
+détection des doublons, sans remplacer ce que les fiches portent déjà.
+
+Critères d'acceptation :
+
+- Étant donné son propre export, quand il est importé sur le même téléphone, alors
+  aucune fiche n'est créée ni changée.
+- Étant donné une carte illisible, alors les autres sont importées et elle est
+  comptée.
+- Étant donné un fichier sans contact, alors il est refusé et rien ne change.
+
+Covers:
+
+- feat~donnees-protegees~1
+
+Needs: impl, utest, mtest

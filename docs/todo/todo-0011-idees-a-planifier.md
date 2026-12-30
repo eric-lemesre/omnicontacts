@@ -11,8 +11,6 @@ par une décision.
   présente dans les contacts Android n'est pas protégée.
 - Archiver une fiche sans la supprimer ni la retirer de ses sources.
 - Marquer une personne comme décédée : plus de rappel, fiche gardée.
-- Exporter et importer tous les contacts en vCard ; l'import reste à
-  redécider (D-2026-11-15, ADR-0017).
 - Thème, noir pur, taille du texte.
 - Envoyer les appels d'un contact à la messagerie : à essayer sur l'appareil.
 - Recherche au clavier numérique (T9).

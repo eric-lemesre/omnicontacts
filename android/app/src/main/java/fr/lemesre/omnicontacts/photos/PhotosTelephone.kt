@@ -70,6 +70,20 @@ class PhotosTelephone(private val resolveur: ContentResolver, private val ouvrir
         return image
     }
 
+    /** Image que le téléphone montre d'une fiche, telle quelle ; sa vignette si l'entière manque. */
+    // [impl->req~export-vcard-complet~1]
+    fun octets(fiche: String, etat: Int): ByteArray? = indexer(etat)[fiche]?.let { adresses ->
+        listOf(adresses.entiere, adresses.vignette).firstNotNullOfOrNull { adresse ->
+            try {
+                resolveur.openInputStream(adresse)?.use { it.readBytes() }?.takeIf { it.size > 2 && it[0] == 0xFF.toByte() && it[1] == 0xD8.toByte() }
+            } catch (_: IOException) {
+                null
+            } catch (_: SecurityException) {
+                null
+            }
+        }
+    }
+
     /** Fiches qui ont une photo, retenue ou du téléphone. À appeler hors du fil de l'interface. */
     // [impl->req~photos-manquantes-en-serie~1]
     fun illustrees(etat: Int): Set<String> = ouvrirCoeur().photosRetenues().keys + indexer(etat).keys

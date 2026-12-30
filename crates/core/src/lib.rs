@@ -16,6 +16,7 @@ pub mod decisions;
 pub mod doublons;
 pub mod envoi;
 pub mod fiche;
+pub mod fichier;
 pub mod fusion;
 pub mod groupes;
 pub mod identifiants;

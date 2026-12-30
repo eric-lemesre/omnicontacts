@@ -15,6 +15,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Les groupes de Google et d'un carnet comme celui de Murena se suivent chaque
   jour, en lecture seule, sans défaire vos propres rangements
   (`req~groupes-suivis~1`).
+- Tous les contacts s'exportent dans un fichier vCard, sans perte ou au format le
+  plus répandu (`req~export-vcard-complet~1`), et un fichier vCard s'importe après
+  aperçu, même ancien (`req~import-d-un-fichier-vcard~1`).
 
 ### Modifié
 
