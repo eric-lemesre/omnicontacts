@@ -9,22 +9,11 @@
 package fr.lemesre.omnicontacts.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,7 +34,6 @@ import fr.lemesre.omnicontacts.coeur.FiltreFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import kotlinx.coroutines.launch
 
-/** Filtre vide : toutes les fiches. */
 /** Garde un filtre à la rotation, et pendant la visite d'une fiche. */
 val FILTRE_GARDE = listSaver<FiltreFfi, Any?>(
     save = { listOf(ArrayList(it.groupes), it.intersection, it.sousGroupes, it.recherche, it.canal) },
@@ -54,6 +42,7 @@ val FILTRE_GARDE = listSaver<FiltreFfi, Any?>(
     },
 )
 
+/** Filtre vide : toutes les fiches. */
 val FILTRE_VIDE = FiltreFfi(groupes = emptyList(), intersection = false, sousGroupes = true, recherche = "", canal = null)
 
 /** Vrai si le filtre restreint la liste. */
@@ -69,7 +58,8 @@ private fun nomPropre(chemin: String): String = chemin.substringAfterLast('/')
 @Composable
 fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
     var groupes by remember { mutableStateOf(emptyList<String>()) }
-    var nouveau by remember { mutableStateOf("") }
+    var ajout by remember { mutableStateOf(false) }
+    var aSupprimer by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var edition by remember { mutableStateOf<String?>(null) }
     val portee = rememberCoroutineScope()
@@ -91,99 +81,82 @@ fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
     }
     LaunchedEffect(Unit) { charger() }
 
-    Cadre(
-        titre = "Groupes",
-        retour = retour,
-    ) {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            groupes.forEach { chemin ->
-                Text(
-                    nomPropre(chemin),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.fillMaxWidth().clickable { edition = chemin }.padding(start = retrait(chemin).dp),
-                )
+    Cadre(titre = "Groupes", retour = retour, panneau = false) {
+        Blocs {
+            message?.let { Refus(it) }
+            Bloc {
+                groupes.forEachIndexed { rang, chemin ->
+                    if (rang > 0) Filet()
+                    Row(
+                        Modifier.padding(start = MARGE_CONTENU + retrait(chemin).dp, end = 8.dp).heightIn(min = 56.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(nomPropre(chemin), Modifier.weight(1f), fontSize = 18.sp)
+                        BoutonModifier("Modifier $chemin") { edition = chemin }
+                        BoutonRetirer("Supprimer $chemin") { aSupprimer = chemin }
+                    }
+                }
+                if (groupes.isNotEmpty()) Filet()
+                LigneAction("Nouveau groupe") { ajout = true }
             }
-            if (groupes.isEmpty()) Text("Aucun groupe.")
-            HorizontalDivider()
-            OutlinedTextField(
-                nouveau,
-                { nouveau = it },
-                label = { Text("Nouveau groupe (Travail/Clients…)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(onClick = {
-                val chemin = nouveau
-                nouveau = ""
-                modifier { app.coeur.creerGroupe(chemin) }
-            }, enabled = nouveau.isNotBlank()) { Text("Créer") }
         }
     }
 
+    if (ajout) {
+        EcranGroupe(null, groupes, onAnnuler = { ajout = false }) { nom, parent ->
+            ajout = false
+            modifier { app.coeur.creerGroupe(cheminDe(parent, nom)) }
+        }
+    }
     edition?.let { chemin ->
-        DialogueGroupe(
-            chemin,
-            groupes.filter { it != chemin && !it.startsWith("$chemin/") },
-            onFermer = { edition = null },
-            onRenommer = { nom ->
-                edition = null
-                val parent = chemin.substringBeforeLast('/', "")
-                modifier { app.coeur.renommerGroupe(chemin, if (parent.isEmpty()) nom else "$parent/$nom") }
-            },
-            onDeplacer = { parent ->
-                edition = null
-                modifier { app.coeur.deplacerGroupe(chemin, parent) }
-            },
-            onSupprimer = {
-                edition = null
-                modifier { app.coeur.supprimerGroupe(chemin) }
-            },
-        )
+        EcranGroupe(chemin, groupes.filter { it != chemin && !it.startsWith("$chemin/") }, onAnnuler = { edition = null }) { nom, parent ->
+            edition = null
+            modifier {
+                if (parent != parentDe(chemin)) app.coeur.deplacerGroupe(chemin, parent)
+                val deplace = cheminDe(parent, nomPropre(chemin))
+                if (nom != nomPropre(chemin)) app.coeur.renommerGroupe(deplace, cheminDe(parent, nom))
+            }
+        }
+    }
+    aSupprimer?.let { chemin ->
+        Confirmation(
+            "Supprimer « ${nomPropre(chemin)} » ?",
+            "Le groupe disparaît, ses sous-groupes aussi ; les contacts restent.",
+            "Supprimer",
+            onFermer = { aSupprimer = null },
+            retrait = true,
+        ) { modifier { app.coeur.supprimerGroupe(chemin) } }
     }
 }
 
-/** Renommage, choix du parent ou suppression d'un groupe. */
+/** Chemin du groupe parent ; null pour un groupe de premier rang. */
+private fun parentDe(chemin: String): String? = chemin.substringBeforeLast('/', "").ifEmpty { null }
+
+private fun cheminDe(parent: String?, nom: String): String = listOfNotNull(parent, nom).joinToString("/")
+
+/** Création ou modification d'un groupe : son nom et son parent. */
 @Composable
-private fun DialogueGroupe(
-    chemin: String,
-    parentsPossibles: List<String>,
-    onFermer: () -> Unit,
-    onRenommer: (String) -> Unit,
-    onDeplacer: (String?) -> Unit,
-    onSupprimer: () -> Unit,
-) {
-    var nom by remember { mutableStateOf(nomPropre(chemin)) }
-    val parentActuel = chemin.substringBeforeLast('/', "").ifEmpty { null }
-    var parent by remember { mutableStateOf(parentActuel) }
-    DialogueSaisie(
-        onDismissRequest = onFermer,
-        title = { Text(chemin) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(nom, { nom = it }, label = { Text("Nom") }, singleLine = true)
-                TextButton(onClick = { onRenommer(nom.trim()) }, enabled = nom.isNotBlank()) { Text("Renommer") }
-                Text("Parent", style = MaterialTheme.typography.titleSmall)
-                LigneParent("(aucun)", parent == null) { parent = null }
-                parentsPossibles.forEach { possible -> LigneParent(possible, parent == possible) { parent = possible } }
-                TextButton(onClick = { onDeplacer(parent) }, enabled = parent != parentActuel) { Text("Déplacer") }
-                TextButton(onClick = onSupprimer) {
-                    Text("Supprimer le groupe (les fiches restent)", color = MaterialTheme.colorScheme.error)
+private fun EcranGroupe(chemin: String?, parents: List<String>, onAnnuler: () -> Unit, onValider: (nom: String, parent: String?) -> Unit) {
+    val (nomInitial, parentInitial) = chemin?.let(::nomPropre).orEmpty() to chemin?.let(::parentDe)
+    var nom by rememberSaveable { mutableStateOf(nomInitial) }
+    var parent by rememberSaveable { mutableStateOf(parentInitial) }
+    val modifiee = nom != nomInitial || parent != parentInitial
+    EcranSaisie(
+        titre = if (chemin == null) "Nouveau groupe" else "Modifier le groupe",
+        valide = nom.isNotBlank() && modifiee,
+        modifiee = modifiee,
+        onAnnuler = onAnnuler,
+        onValider = { onValider(nom.trim(), parent) },
+    ) {
+        Bloc {
+            ChampBloc(nom, "Nom", Modifier.foyerInitial(chemin == null)) { nom = it }
+            if (parents.isNotEmpty()) {
+                Filet()
+                ListeDeroulante("Dans le groupe", listOf("") + parents, parent.orEmpty(), { it.replace("/", " › ").ifEmpty { "Aucun" } }) {
+                    parent = it.ifEmpty { null }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
-    )
-}
-
-@Composable
-private fun LigneParent(texte: String, choisi: Boolean, choisir: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = choisir), verticalAlignment = Alignment.CenterVertically) {
-        RadioButton(selected = choisi, onClick = choisir)
-        Text(texte)
+        }
     }
 }
 
@@ -227,31 +200,25 @@ fun DialogueChoixGroupes(
 
     /** Groupes retenus, avec celui qui est écrit sans avoir été ajouté. */
     fun avecSaisi(): List<String> = (retenus + nouveau.trim()).filter { it.isNotEmpty() }.distinct()
-    DialogueSaisie(
-        onDismissRequest = onAnnuler,
-        title = { Text("Groupes de la fiche") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                (groupes + retenus.filter { it !in groupes }).forEach { chemin ->
-                    LigneCase(chemin, chemin in retenus) { coche ->
+    EcranSaisie(
+        titre = "Choisir les groupes",
+        valide = true,
+        modifiee = avecSaisi().toSet() != actuels.toSet(),
+        onAnnuler = onAnnuler,
+        onValider = { onConfirmer(avecSaisi()) },
+    ) {
+        val montres = groupes + retenus.filter { it !in groupes }
+        if (montres.isNotEmpty()) {
+            Bloc {
+                montres.forEach { chemin ->
+                    LigneCase(chemin.replace("/", " › "), chemin in retenus) { coche ->
                         retenus = if (coche) retenus + chemin else retenus - chemin
                     }
                 }
-                OutlinedTextField(
-                    nouveau,
-                    { nouveau = it },
-                    label = { Text("Autre groupe (Travail/Clients…)") },
-                    singleLine = true,
-                )
-                TextButton(onClick = {
-                    retenus = avecSaisi()
-                    nouveau = ""
-                }) { Text("Ajouter") }
             }
-        },
-        confirmButton = { TextButton(onClick = { onConfirmer(avecSaisi()) }) { Text("Enregistrer") } },
-        dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
-    )
+        }
+        Bloc { ChampBloc(nouveau, "Nouveau groupe (Travail/Clients…)") { nouveau = it } }
+    }
 }
 
 /** Choix des groupes du filtre de la liste, et de leur combinaison. */
@@ -260,40 +227,37 @@ fun DialogueFiltre(app: OmniContactsApp, filtre: FiltreFfi, onAnnuler: () -> Uni
     var groupes by remember { mutableStateOf(emptyList<String>()) }
     var choix by rememberSaveable(stateSaver = FILTRE_GARDE) { mutableStateOf(filtre) }
     LaunchedEffect(Unit) { groupes = horsInterface { app.coeur.groupes() } }
-    AlertDialog(
-        onDismissRequest = onAnnuler,
-        title = { Text("Filtrer") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+    EcranSaisie(
+        titre = "Filtrer",
+        valide = true,
+        modifiee = false,
+        onAnnuler = onAnnuler,
+        action = "Appliquer",
+        onValider = { onAppliquer(choix) },
+    ) {
+        Bloc {
+            val noms = mapOf<String?, String>(null to "Tous") + CANAUX_FILTRABLES
+            LigneChoix("Joignable par", noms[choix.canal], noms.map { (code, nom) -> nom to { choix = choix.copy(canal = code) } })
+        }
+        TitreBloc(if (groupes.isEmpty()) "Aucun groupe" else "Groupes")
+        if (groupes.isNotEmpty()) {
+            Bloc {
                 groupes.forEach { chemin ->
-                    LigneCase(chemin, chemin in choix.groupes) { coche ->
+                    LigneCase(chemin.replace("/", " › "), chemin in choix.groupes) { coche ->
                         choix = choix.copy(groupes = if (coche) choix.groupes + chemin else choix.groupes - chemin)
                     }
                 }
-                if (groupes.isEmpty()) Text("Aucun groupe.")
-                HorizontalDivider()
-                LigneParent("L'un des groupes", !choix.intersection) { choix = choix.copy(intersection = false) }
-                LigneParent("Tous les groupes à la fois", choix.intersection) { choix = choix.copy(intersection = true) }
-                LigneCase("Sous-groupes compris", choix.sousGroupes) { choix = choix.copy(sousGroupes = it) }
-                HorizontalDivider()
-                Text("Canal disponible", style = MaterialTheme.typography.titleSmall)
-                LigneParent("Tous", choix.canal == null) { choix = choix.copy(canal = null) }
-                CANAUX_FILTRABLES.forEach { (code, nom) -> LigneParent(nom, choix.canal == code) { choix = choix.copy(canal = code) } }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { onAppliquer(choix) }) { Text("Appliquer") }
-        },
-        dismissButton = {
-            TextButton(onClick = { onAppliquer(filtre.copy(groupes = emptyList(), canal = null)) }) { Text("Aucun filtre") }
-        },
-    )
-}
-
-@Composable
-private fun LigneCase(texte: String, coche: Boolean, changer: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { changer(!coche) }, verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = coche, onCheckedChange = changer)
-        Text(texte)
+            Bloc {
+                ListeDeroulante("Contacts présents dans", listOf(false, true), choix.intersection, {
+                    if (it) "Tous les groupes à la fois" else "L'un des groupes"
+                }) { choix = choix.copy(intersection = it) }
+                Filet()
+                LigneCase("Sous-groupes compris", choix.sousGroupes) { choix = choix.copy(sousGroupes = it) }
+            }
+        }
+        if (choix.groupes.isNotEmpty() || choix.canal != null) {
+            BoutonPilule("Aucun filtre") { onAppliquer(filtre.copy(groupes = emptyList(), canal = null)) }
+        }
     }
 }

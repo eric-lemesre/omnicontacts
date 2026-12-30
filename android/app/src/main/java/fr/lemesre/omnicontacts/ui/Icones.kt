@@ -46,6 +46,9 @@ object Icones {
     val Corbeille by lazy {
         icone("corbeille", "M4 6.5 H20 M9 6.5 V4 H15 V6.5 M6 6.5 L7 20 H17 L18 6.5 M10 10.5 V16.5 M14 10.5 V16.5")
     }
+    val Synchroniser by lazy {
+        icone("synchroniser", "M19.5 10 A8 8 0 0 0 5 8 M5 4 V8 H9 M4.5 14 A8 8 0 0 0 19 16 M19 20 V16 H15")
+    }
     val Calendrier by lazy { icone("calendrier", "M4 6 H20 V20 H4 Z M4 10.5 H20 M8 3.5 V7 M16 3.5 V7") }
     val Relation by lazy {
         icone(

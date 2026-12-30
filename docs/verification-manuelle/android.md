@@ -256,6 +256,8 @@ Covers:
 **Geste** — sur une fiche, « Gérer » les relations : en ajouter une, la
 modifier par le crayon, la retirer par la poubelle ; commencer un ajout et
 revenir en arrière. Ouvrir la fiche de l'autre personne à chaque étape.
+Parcourir ensuite les autres écrans : messageries et dates d'une fiche,
+groupes, filtre, sources, réglages et retrait d'une source, décisions.
 
 **Critère** — plein écran, blocs arrondis, crayon, poubelle rouge, liens dans
 une liste déroulante ; l'autre fiche montre toujours le même lien, sous son

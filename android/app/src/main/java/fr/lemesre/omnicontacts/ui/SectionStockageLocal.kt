@@ -8,11 +8,8 @@ package fr.lemesre.omnicontacts.ui
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,7 +18,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.ImportFfi
@@ -78,41 +77,34 @@ fun SectionStockageLocal(app: OmniContactsApp, recharger: suspend () -> Unit) {
         permissions.launch(arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS))
     }
 
-    Column {
-        Text("Contacts du téléphone", style = MaterialTheme.typography.titleMedium)
-        Text(
-            "L'import verse au référentiel les contacts rangés hors de tout compte, sans y toucher ; " +
-                "les originaux ne se retirent qu'à votre demande.",
-            style = MaterialTheme.typography.bodySmall,
-        )
-        Row {
-            TextButton(onClick = {
-                avecPermissions {
-                    lancer {
-                        val bilan = horsInterface { importer() }
-                        Compte.synchroniser()
-                        "Import : ${compteRendu(bilan)}."
-                    }
+    TitreBloc("Contacts du téléphone")
+    Aide("Les contacts rangés hors de tout compte arrivent sans qu'on y touche ; les originaux ne se retirent qu'à votre demande.")
+    Bloc {
+        LigneAction("Importer les contacts du téléphone") {
+            avecPermissions {
+                lancer {
+                    val bilan = horsInterface { importer() }
+                    Compte.synchroniser()
+                    "Import : ${compteRendu(bilan)}."
                 }
-            }) { Text("Importer les contacts du téléphone") }
+            }
         }
-        Row {
-            TextButton(onClick = {
-                avecPermissions {
-                    lancer {
-                        // Un import d'abord : la dernière modification locale
-                        // rejoint sa fiche avant que l'original parte.
-                        horsInterface { importer() }
-                        val source = app.configurations.sourceStockageLocal
-                        val uids = source?.let { horsInterface { app.coeur.copiesLiees(it) } }.orEmpty()
-                        if (uids.isEmpty()) return@lancer "Aucun original importé à retirer."
-                        aRetirer = uids
-                        "${uids.size} original(aux) importé(s) dans le stockage local."
-                    }
+        Filet()
+        LigneAction("Retirer les originaux importés", Icones.Corbeille) {
+            avecPermissions {
+                lancer {
+                    // Un import d'abord : la dernière modification locale
+                    // rejoint sa fiche avant que l'original parte.
+                    horsInterface { importer() }
+                    val source = app.configurations.sourceStockageLocal
+                    val uids = source?.let { horsInterface { app.coeur.copiesLiees(it) } }.orEmpty()
+                    if (uids.isEmpty()) return@lancer "Aucun original importé à retirer."
+                    aRetirer = uids
+                    "${uids.size} original(aux) importé(s) dans le stockage local."
                 }
-            }) { Text("Retirer les originaux importés") }
+            }
         }
-        message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU, vertical = 10.dp)) }
     }
 
     aRetirer?.let { uids ->
@@ -163,18 +155,11 @@ fun SectionCarteSim(app: OmniContactsApp, configuree: Boolean, recharger: suspen
             recharger()
         }
     }
-    Column {
-        Text("Carte SIM", style = MaterialTheme.typography.titleMedium)
-        if (configuree) {
-            Text(
-                "Relue à chaque synchronisation : nom et numéro de chaque entrée. Rien n'y est jamais écrit.",
-                style = MaterialTheme.typography.bodySmall,
-            )
-        } else {
-            TextButton(onClick = { permission.launch(Manifest.permission.READ_CONTACTS) }) {
-                Text("Ajouter la carte SIM (lecture seule)")
-            }
-        }
-        message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    TitreBloc("Carte SIM")
+    if (configuree) {
+        Aide("Relue à chaque synchronisation : nom et numéro de chaque entrée. Rien n'y est jamais écrit.")
+    } else {
+        Bloc { LigneAction("Ajouter la carte SIM (lecture seule)") { permission.launch(Manifest.permission.READ_CONTACTS) } }
     }
+    message?.let { Refus(it) }
 }

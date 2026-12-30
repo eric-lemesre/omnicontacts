@@ -21,11 +21,16 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 - Les relations se gèrent en plein écran : portrait, crayon, poubelle rouge,
   et liste déroulante des liens (`req~saisie-homogene~1`).
+- Messageries, dates, groupes, filtre, sources, réglages, retrait d'une source
+  et décisions prennent le même aspect ; une date se modifie sans être retirée
+  puis ressaisie, et un retrait demande confirmation (`req~saisie-homogene~1`).
 - Un lien entre deux personnes ne s'enregistre qu'une fois ; chaque fiche le
   lit sous son libellé (`req~reciproques-automatiques~2`).
 
 ### Corrigé
 
+- Une décision s'ouvrait sur un titre géant qui cachait les choix
+  (`req~saisie-homogene~1`).
 - Un même lien écrit de deux façons par deux comptes ne paraît plus deux fois
   (`req~reciproques-automatiques~2`).
 - Deux contacts identiques sans numéro ni e-mail se réunissent sans demander

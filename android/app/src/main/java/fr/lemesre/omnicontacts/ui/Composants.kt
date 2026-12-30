@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +33,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -108,7 +105,14 @@ fun Cadre(
         initialHeightOffsetLimit = -course,
         initialHeightOffset = if (grandTitre) 0f else -course,
     )
-    SideEffect { if (etat.heightOffsetLimit != -course) etat.heightOffsetLimit = -course }
+    SideEffect {
+        if (etat.heightOffsetLimit != -course) {
+            // Un titre connu après coup, ou une rotation, ne déplie pas un titre replié.
+            val replie = if (etat.heightOffsetLimit == 0f) !grandTitre else etat.heightOffset <= etat.heightOffsetLimit
+            etat.heightOffsetLimit = -course
+            if (replie) etat.heightOffset = -course
+        }
+    }
     val defilement = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(etat)
     Scaffold(
         modifier = Modifier.nestedScroll(defilement.nestedScrollConnection),
@@ -367,22 +371,8 @@ fun BarreBasse(contenu: @Composable RowScope.() -> Unit) {
     )
 }
 
-/** Bloc où choisir une valeur parmi plusieurs. */
+/** Bloc où choisir une valeur parmi plusieurs, dans une liste déroulante. */
 @Composable
 fun <T> BlocChoix(titre: String, choix: List<T>, choisi: T, nom: (T) -> String, onChoix: (T) -> Unit) {
-    TitreBloc(titre)
-    Bloc(Modifier.selectableGroup()) {
-        choix.forEachIndexed { rang, valeur ->
-            if (rang > 0) Filet()
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                    .selectable(selected = valeur == choisi, role = Role.RadioButton) { onChoix(valeur) }
-                    .padding(horizontal = MARGE_CONTENU),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = valeur == choisi, onClick = null)
-                Text(nom(valeur), Modifier.padding(start = 16.dp), fontSize = 18.sp)
-            }
-        }
-    }
+    Bloc { ListeDeroulante(titre, choix, choisi, nom, onChoix) }
 }

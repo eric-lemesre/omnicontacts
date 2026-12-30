@@ -15,14 +15,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -243,11 +240,8 @@ private fun EcranGestion(
     var aRetirer by remember { mutableStateOf<RelationFfi?>(null) }
     PleinEcran(onFermer) {
         Cadre(titre = "Relations", retour = onFermer, panneau = false) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
+            Blocs {
+                message?.let { Refus(it) }
                 Bloc {
                     fiche.relations.forEachIndexed { rang, relation ->
                         if (rang > 0) Filet(debut = 76.dp)
@@ -268,14 +262,13 @@ private fun EcranGestion(
             }
         }
         aRetirer?.let { relation ->
-            DialogueRetrait(
+            Confirmation(
                 "Retirer ${relation.nom} ?",
                 "Le lien « ${relation.libelle} » disparaît des deux fiches ; les fiches restent.",
-                onAnnuler = { aRetirer = null },
-            ) {
-                aRetirer = null
-                onRetirer(relation)
-            }
+                "Retirer",
+                onFermer = { aRetirer = null },
+                retrait = true,
+            ) { onRetirer(relation) }
         }
     }
 }
@@ -369,12 +362,7 @@ fun EcranRelation(
             }
         }
         types.firstOrNull { it.code == type }?.inverse?.let {
-            Text(
-                "Sur l'autre fiche, le lien sera « $it ».",
-                Modifier.padding(horizontal = 18.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 15.sp,
-            )
+            Aide("Sur l'autre fiche, le même lien se lira « $it ».")
         }
         ChoixPersonne(fiches, emptyList(), liee) {
             lieeId = it?.id
@@ -446,12 +434,7 @@ private fun EcranReliure(
         action = "Relier",
         onValider = { liee?.let { onConfirmer(it.id) } },
     ) {
-        Text(
-            "${relation.libelle} : choisissez sa fiche. Le nom reste tel quel dans la source.",
-            Modifier.padding(horizontal = 18.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 15.sp,
-        )
+        Aide("${relation.libelle} : choisissez sa fiche. Le nom reste tel quel dans la source.")
         ChoixPersonne(fiches, ressemblantes, liee) { lieeId = it?.id }
     }
 }

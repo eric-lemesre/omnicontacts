@@ -20,14 +20,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +47,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -102,14 +101,13 @@ fun SectionCanaux(app: OmniContactsApp, fiche: FicheFfi, detectes: List<CanalFfi
             LigneCoordonnee(canaux, typeDe(fiche, canaux), onOuvrir = ::ouvrir) { details = canaux }
         }
         message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
-        FlowRow(Modifier.padding(horizontal = 12.dp)) {
-            TextButton(onClick = { ajout = true }) { Text("Ajouter une messagerie") }
-            TextButton(onClick = onPreferes, enabled = fiche.canaux.isNotEmpty()) { Text("Moyens préférés") }
-        }
+        Filet()
+        LigneAction("Ajouter une messagerie") { ajout = true }
+        if (fiche.canaux.isNotEmpty()) LigneAction("Moyens préférés", Icones.Etoile, onPreferes)
     }
 
     details?.let { canaux ->
-        DialogueCoordonnee(
+        EcranCoordonnee(
             canaux,
             onFermer = { details = null },
             onNote = {
@@ -127,7 +125,7 @@ fun SectionCanaux(app: OmniContactsApp, fiche: FicheFfi, detectes: List<CanalFfi
     }
     if (ajout) {
         val numeros = fiche.champs.filter { it.champ == ChampFfi.TELEPHONE }.flatMap { it.valeurs }.map { it.texte }
-        DialogueMessagerie(numeros, onAnnuler = { ajout = false }) { code, identifiant ->
+        EcranMessagerie(numeros, onAnnuler = { ajout = false }) { code, identifiant ->
             ajout = false
             modifier { app.coeur.declarerCanal(fiche.id, code, identifiant) }
         }
@@ -291,80 +289,98 @@ private fun LigneCoordonnee(canaux: List<CanalFfi>, type: String?, onOuvrir: (Ca
  * enregistrée ; une messagerie détectée s'enregistre pour pouvoir la classer.
  */
 @Composable
-private fun DialogueCoordonnee(
+private fun EcranCoordonnee(
     canaux: List<CanalFfi>,
     onFermer: () -> Unit,
     onNote: (CanalFfi) -> Unit,
     onGarder: (CanalFfi) -> Unit,
     onRetirer: (CanalFfi) -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onFermer,
-        title = { Text(lisible(canaux.first().identifiant)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                canaux.forEach { canal ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(canal.libelle, Modifier.weight(1f))
-                        if (DetectionCanaux.estDetecte(canal)) {
-                            TextButton(onClick = { onGarder(canal) }) { Text("Enregistrer") }
-                        } else {
-                            TextButton(onClick = { onNote(canal) }) { Text("Note") }
+    var aRetirer by remember { mutableStateOf<CanalFfi?>(null) }
+    PleinEcran(onFermer) {
+        Cadre(titre = lisible(canaux.first().identifiant), retour = onFermer, panneau = false) {
+            Blocs {
+                Bloc {
+                    canaux.forEachIndexed { rang, canal ->
+                        if (rang > 0) Filet(debut = 68.dp)
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PastilleCanal(canal, 32.dp)
+                            Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                                Text(canal.libelle, fontSize = 18.sp)
+                                canal.note?.let { Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            }
+                            if (DetectionCanaux.estDetecte(canal)) {
+                                BoutonIcone(Icones.Ajouter, "Enregistrer ${canal.libelle}") { onGarder(canal) }
+                            } else {
+                                BoutonModifier("Modifier la note de ${canal.libelle}") { onNote(canal) }
+                            }
+                            if (canal.declare) BoutonRetirer("Retirer ${canal.libelle}") { aRetirer = canal }
                         }
-                        if (canal.declare) TextButton(onClick = { onRetirer(canal) }) { Text("Retirer") }
                     }
                 }
                 if (canaux.any { DetectionCanaux.estDetecte(it) }) {
-                    Text(
-                        "Une messagerie détectée s'utilise telle quelle ; l'enregistrer permet de la préférer, de l'annoter et de filtrer la liste.",
-                        style = MaterialTheme.typography.bodySmall,
+                    Aide(
+                        "Une messagerie détectée s'utilise telle quelle ; l'ajouter par « + » permet de la préférer, " +
+                            "de l'annoter et de filtrer la liste.",
                     )
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
-    )
+        }
+        aRetirer?.let { canal ->
+            Confirmation(
+                "Retirer ${canal.libelle} ?",
+                "Cette messagerie quitte la fiche, avec sa note.",
+                "Retirer",
+                onFermer = { aRetirer = null },
+                retrait = true,
+            ) { onRetirer(canal) }
+        }
+    }
 }
 
 /** Déclaration d'une messagerie : type, puis numéro de la fiche ou pseudonyme. */
 @Composable
-private fun DialogueMessagerie(numeros: List<String>, onAnnuler: () -> Unit, onConfirmer: (String, String) -> Unit) {
-    var code by remember { mutableStateOf("signal") }
-    var autre by remember { mutableStateOf("") }
-    var identifiant by remember { mutableStateOf(numeros.firstOrNull().orEmpty()) }
-    DialogueSaisie(
-        onDismissRequest = onAnnuler,
-        title = { Text("Ajouter une messagerie") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                (MESSAGERIES + ("" to "Autre…")).forEach { (valeur, nom) ->
-                    Row(Modifier.fillMaxWidth().clickable { code = valeur }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = code == valeur, onClick = { code = valeur })
-                        Text(nom)
-                    }
-                }
-                if (code.isEmpty()) {
-                    OutlinedTextField(autre, { autre = it }, label = { Text("Nom de la messagerie") }, singleLine = true)
-                }
-                Text("Numéro de la fiche, ou pseudonyme", style = MaterialTheme.typography.titleSmall)
-                numeros.forEach { numero ->
-                    Row(Modifier.fillMaxWidth().clickable { identifiant = numero }, verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = identifiant == numero, onClick = { identifiant = numero })
-                        Text(lisible(numero))
-                    }
-                }
-                OutlinedTextField(identifiant, { identifiant = it }, label = { Text("Identifiant (@pseudo…)") }, singleLine = true)
+private fun EcranMessagerie(numeros: List<String>, onAnnuler: () -> Unit, onConfirmer: (String, String) -> Unit) {
+    var code by rememberSaveable { mutableStateOf("signal") }
+    var autre by rememberSaveable { mutableStateOf("") }
+    // Vide : un pseudonyme, à écrire.
+    var numero by rememberSaveable { mutableStateOf(numeros.firstOrNull().orEmpty()) }
+    var pseudonyme by rememberSaveable { mutableStateOf("") }
+    val type = if (code.isEmpty()) autre.trim() else code
+    val identifiant = numero.ifEmpty { pseudonyme.trim() }
+    EcranSaisie(
+        titre = "Ajouter une messagerie",
+        valide = type.isNotEmpty() && identifiant.isNotEmpty(),
+        modifiee = autre.isNotBlank() || pseudonyme.isNotBlank(),
+        onAnnuler = onAnnuler,
+        action = "Ajouter",
+        onValider = { onConfirmer(type, identifiant) },
+    ) {
+        Bloc {
+            val noms = (MESSAGERIES + ("" to "Autre…")).toMap()
+            ListeDeroulante("Messagerie", noms.keys.toList(), code, { noms.getValue(it) }) { code = it }
+            if (code.isEmpty()) {
+                Filet()
+                ChampBloc(autre, "Nom de la messagerie") { autre = it }
             }
-        },
-        confirmButton = {
-            val type = if (code.isEmpty()) autre.trim() else code
-            TextButton(enabled = type.isNotEmpty() && identifiant.isNotBlank(), onClick = { onConfirmer(type, identifiant.trim()) }) {
-                Text("Ajouter")
+        }
+        Bloc {
+            if (numeros.isNotEmpty()) {
+                ListeDeroulante("Identifiant", numeros.distinct() + "", numero, { if (it.isEmpty()) "Pseudonyme…" else lisible(it) }) { numero = it }
             }
-        },
-        dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
-    )
+            if (numero.isEmpty()) {
+                if (numeros.isNotEmpty()) Filet()
+                ChampBloc(pseudonyme, "Pseudonyme (@nom…)", clavier = PSEUDONYME) { pseudonyme = it }
+            }
+        }
+    }
 }
+
+/** Un pseudonyme s'écrit à la lettre. */
+private val PSEUDONYME = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false)
 
 @Composable
 private fun DialogueNote(canal: CanalFfi, onAnnuler: () -> Unit, onConfirmer: (String) -> Unit) {

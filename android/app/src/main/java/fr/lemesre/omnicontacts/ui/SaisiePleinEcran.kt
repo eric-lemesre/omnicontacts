@@ -5,22 +5,19 @@
 package fr.lemesre.omnicontacts.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,7 +28,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -98,11 +94,8 @@ fun EcranSaisie(
                 }
             },
         ) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
+            Blocs {
+                message?.let { Refus(it) }
                 contenu()
             }
         }
@@ -110,40 +103,27 @@ fun EcranSaisie(
     }
 }
 
-/** Valeur choisie dans une liste déroulante, sur toute la largeur d'un bloc. */
+/** Choix d'une valeur dans une liste déroulante, sur toute la largeur d'un bloc. */
 @Composable
-fun <T> ListeDeroulante(titre: String?, choix: List<T>, choisi: T?, nom: (T) -> String, onChoix: (T) -> Unit) {
-    var ouverte by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                .clickable(role = Role.DropdownList, onClickLabel = "Choisir") { ouverte = true }
-                .padding(horizontal = MARGE_CONTENU, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                titre?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp) }
-                Text(
-                    choisi?.let(nom) ?: "Choisir",
-                    fontSize = 18.sp,
-                    color = if (choisi == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            Icon(Icones.Deplier, contentDescription = null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        EntreesMenu(ouverte, choix.map { valeur -> nom(valeur) to { onChoix(valeur) } }) { ouverte = false }
-    }
-}
+fun <T> ListeDeroulante(titre: String, choix: List<T>, choisi: T?, nom: (T) -> String, onChoix: (T) -> Unit) =
+    LigneChoix(titre, choisi?.let(nom), choix.map { valeur -> nom(valeur) to { onChoix(valeur) } })
 
 /** Champ de texte d'un bloc, sans cadre propre. */
 @Composable
-fun ChampBloc(valeur: String, nom: String, modifier: Modifier = Modifier, changer: (String) -> Unit) {
+fun ChampBloc(
+    valeur: String,
+    nom: String,
+    modifier: Modifier = Modifier,
+    clavier: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    uneLigne: Boolean = true,
+    changer: (String) -> Unit,
+) {
     TextField(
         valeur,
         changer,
         label = { Text(nom) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        singleLine = uneLigne,
+        keyboardOptions = clavier,
         colors = TextFieldDefaults.colors(
             focusedContainerColor = Color.Transparent,
             unfocusedContainerColor = Color.Transparent,
@@ -158,14 +138,36 @@ fun ChampBloc(valeur: String, nom: String, modifier: Modifier = Modifier, change
 @Composable
 fun BoutonModifier(libelle: String, onClick: () -> Unit) = BoutonIcone(Icones.Modifier, libelle, onClick = onClick)
 
-/** Confirmation d'un retrait qui s'applique aussitôt. */
+/** Explication au-dessus ou au-dessous d'un bloc. */
 @Composable
-fun DialogueRetrait(question: String, precision: String?, onAnnuler: () -> Unit, action: String = "Retirer", onRetirer: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onAnnuler,
-        title = { Text(question) },
-        text = precision?.let { { Text(it) } },
-        confirmButton = { TextButton(onClick = onRetirer) { Text(action, color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
-    )
+fun Aide(texte: String) {
+    Text(texte, Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
+}
+
+/** Refus ou échec, au-dessus des blocs. */
+@Composable
+fun Refus(texte: String) {
+    Text(texte, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error)
+}
+
+/** Blocs d'un écran, qui défilent ensemble. */
+@Composable
+fun Blocs(contenu: @Composable () -> Unit) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) { contenu() }
+}
+
+/** Case à cocher sur toute la largeur d'un bloc. */
+@Composable
+fun LigneCase(texte: String, cochee: Boolean, changer: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(cochee, role = Role.Checkbox, onValueChange = changer)
+            .padding(horizontal = MARGE_CONTENU, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(cochee, onCheckedChange = null, Modifier.padding(end = 16.dp))
+        Text(texte, fontSize = 17.sp)
+    }
 }

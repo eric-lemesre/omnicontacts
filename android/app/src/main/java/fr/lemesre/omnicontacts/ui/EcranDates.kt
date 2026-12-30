@@ -5,14 +5,12 @@
 package fr.lemesre.omnicontacts.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,8 +25,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.coeur.DateFfi
+import fr.lemesre.omnicontacts.coeur.DateSaisieFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
+import fr.lemesre.omnicontacts.coeur.SaisieFicheFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import kotlinx.coroutines.launch
 
@@ -52,15 +52,17 @@ private fun jourLisible(texte: String): String {
     return dateLisible(DateFfi("", "", texte, null, mois.toUByte(), jour.toUByte()))
 }
 
-/** Dates d'une fiche, sur son écran. */
 /** « Bélier · Chien » ; null si la date n'a pas de signe. */
 fun signes(date: DateFfi): String? = listOfNotNull(date.astrologique, date.chinois).joinToString(" · ").ifEmpty { null }
 
+/** Dates d'une fiche, sur son écran. */
 @Composable
 fun SectionDates(app: OmniContactsApp, fiche: FicheFfi, recharger: suspend () -> Unit) {
     val portee = rememberCoroutineScope()
     var proposees by remember { mutableStateOf(emptyList<String>()) }
     var ajout by remember { mutableStateOf(false) }
+    var modifiee by remember { mutableStateOf<DateFfi?>(null) }
+    var aRetirer by remember { mutableStateOf<DateFfi?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(fiche) { proposees = horsInterface { app.coeur.fetesProposees(fiche.id) } }
 
@@ -79,33 +81,30 @@ fun SectionDates(app: OmniContactsApp, fiche: FicheFfi, recharger: suspend () ->
 
     TitreBloc("Dates")
     Bloc {
-        Column(Modifier.padding(start = MARGE_CONTENU, end = 12.dp, top = 8.dp, bottom = 8.dp)) {
-            fiche.dates.forEach { date ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${date.libelle} : ${dateLisible(date)}")
-                        // [impl->req~signes-de-naissance~1]
-                        // [impl->req~croisement-des-signes~1]
-                        listOfNotNull(signes(date), date.croisement).takeIf { app.signes }?.forEach {
-                            Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    TextButton(onClick = { modifier { app.coeur.retirerDate(fiche.id, date.code, date.texte) } }) {
-                        Text("Retirer")
-                    }
+        fiche.dates.forEachIndexed { rang, date ->
+            if (rang > 0) Filet()
+            LigneDate(date.libelle, dateLisible(date), {
+                // [impl->req~signes-de-naissance~1]
+                // [impl->req~croisement-des-signes~1]
+                listOfNotNull(signes(date), date.croisement).takeIf { app.signes }?.forEach {
+                    Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }) {
+                BoutonModifier("Modifier ${date.libelle}") { modifiee = date }
+                BoutonRetirer("Retirer ${date.libelle}") { aRetirer = date }
             }
-            proposees.forEach { jour ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Fête proposée : ${jourLisible(jour)}", Modifier.weight(1f))
-                    TextButton(onClick = { modifier { app.coeur.ajouterDate(fiche.id, "fete", jour) } }) {
-                        Text("Accepter")
-                    }
-                }
-            }
-            message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            TextButton(onClick = { ajout = true }, contentPadding = PaddingValues(0.dp)) { Text("Ajouter une date") }
         }
+        proposees.forEach { jour ->
+            if (fiche.dates.isNotEmpty()) Filet()
+            LigneDate("Fête proposée", jourLisible(jour)) {
+                BoutonIcone(Icones.Ajouter, "Accepter la fête du ${jourLisible(jour)}") {
+                    modifier { app.coeur.ajouterDate(fiche.id, "fete", jour) }
+                }
+            }
+        }
+        message?.let { Refus(it) }
+        if (fiche.dates.isNotEmpty() || proposees.isNotEmpty()) Filet()
+        LigneAction("Ajouter une date") { ajout = true }
         if (fiche.dates.isNotEmpty()) {
             Filet()
             LigneRappel(app, fiche, recharger)
@@ -113,24 +112,65 @@ fun SectionDates(app: OmniContactsApp, fiche: FicheFfi, recharger: suspend () ->
     }
 
     if (ajout) {
-        DialogueDate(onAnnuler = { ajout = false }) { code, texte ->
+        DialogueDate(null, onAnnuler = { ajout = false }) { code, texte ->
             ajout = false
             modifier { app.coeur.ajouterDate(fiche.id, code, texte) }
         }
+    }
+    modifiee?.let { avant ->
+        DialogueDate(avant, onAnnuler = { modifiee = null }) { code, texte ->
+            modifiee = null
+            if (code != avant.code || texte != avant.texte) {
+                // Une seule écriture : la date d'avant ne part pas sans la nouvelle.
+                val rien = SaisieFicheFfi(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+                modifier {
+                    app.coeur.enregistrerFiche(
+                        fiche.id,
+                        rien.copy(
+                            datesRetirees = listOf(DateSaisieFfi(avant.code, avant.texte)),
+                            datesAjoutees = listOf(DateSaisieFfi(code, texte)),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+    aRetirer?.let { date ->
+        Confirmation(
+            "Retirer « ${date.libelle} » ?",
+            "${dateLisible(date)} quitte la fiche.",
+            "Retirer",
+            onFermer = { aRetirer = null },
+            retrait = true,
+        ) { modifier { app.coeur.retirerDate(fiche.id, date.code, date.texte) } }
+    }
+}
+
+/** Une date : sa nature, son jour, ce qu'on peut en faire. */
+@Composable
+private fun LigneDate(nature: String, jour: String, detail: @Composable () -> Unit = {}, actions: @Composable () -> Unit) {
+    Row(Modifier.padding(start = MARGE_CONTENU, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(nature, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(jour, fontSize = 18.sp)
+            detail()
+        }
+        actions()
     }
 }
 
 /** Types de date proposés : code et nom. */
 val TYPES_DATE = listOf("naissance" to "Anniversaire", "mariage" to "Anniversaire de mariage", "fete" to "Fête du prénom")
 
-/** Ajout d'une date : type, libellé d'une date personnalisée, date. */
+/** Ajout ou modification d'une date : type, libellé d'une date personnalisée, date. */
 @Composable
-private fun DialogueDate(onAnnuler: () -> Unit, onConfirmer: (code: String, date: String) -> Unit) {
-    var code by rememberSaveable { mutableStateOf("naissance") }
-    var libelle by rememberSaveable { mutableStateOf("") }
+private fun DialogueDate(initiale: DateFfi?, onAnnuler: () -> Unit, onConfirmer: (code: String, date: String) -> Unit) {
+    val connu = initiale == null || TYPES_DATE.any { it.first == initiale.code }
+    var code by rememberSaveable { mutableStateOf(if (connu) initiale?.code ?: "naissance" else AUTRE_DATE) }
+    var libelle by rememberSaveable { mutableStateOf(if (connu) "" else initiale?.libelle.orEmpty()) }
     val autre = code == AUTRE_DATE
     DialogueRoues(
-        initial = null,
+        initial = initiale?.texte,
         onAnnuler = onAnnuler,
         valide = !autre || libelle.isNotBlank(),
         entete = {

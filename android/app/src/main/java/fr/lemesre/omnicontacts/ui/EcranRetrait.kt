@@ -4,24 +4,15 @@
 // [impl->req~retrait-d-une-source~1]
 package fr.lemesre.omnicontacts.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,10 +24,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.coeur.ApercuRetraitFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
@@ -57,7 +48,6 @@ fun EcranRetrait(app: OmniContactsApp, id: String, nom: String, retour: () -> Un
     var commun by rememberSaveable(stateSaver = SORT_GARDE) { mutableStateOf<SortFfi>(SortFfi.Garder) }
     var exceptions by rememberSaveable(stateSaver = EXCEPTIONS_GARDEES) { mutableStateOf(emptyMap<String, SortFfi>()) }
     var recherche by rememberSaveable { mutableStateOf("") }
-    var aExcepter by rememberSaveable { mutableStateOf<String?>(null) }
     var aConfirmer by rememberSaveable { mutableStateOf(false) }
     var enCours by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -84,80 +74,45 @@ fun EcranRetrait(app: OmniContactsApp, id: String, nom: String, retour: () -> Un
     Cadre(
         titre = "Retirer « $nom »",
         retour = retour,
+        panneau = false,
         barre = {
-            Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Button(onClick = { aConfirmer = true }, enabled = lu != null && !enCours) { Text("Vérifier et retirer…") }
+            Column {
+                message?.let { Refus(it) }
+                BarreBasse {
+                    TextButton(onClick = retour, Modifier.weight(1f)) { Text("Annuler", fontSize = 18.sp, fontWeight = FontWeight.SemiBold) }
+                    TextButton(onClick = { aConfirmer = true }, Modifier.weight(1f), enabled = lu != null && !enCours) {
+                        Text("Vérifier…", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         },
     ) {
         LazyColumn(Modifier.fillMaxSize()) {
             if (contacts.isNotEmpty()) {
                 item(key = "commun") {
-                    Column(Modifier.padding(horizontal = 16.dp)) {
-                        Text(
-                            "${contacts.size} contact(s) ne viennent que de cette source. Que deviennent-ils ?",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        possibles.forEach { sort ->
-                            LigneSort(libelle(sort, arrivees), sort == commun) { commun = sort }
-                        }
-                        HorizontalDivider()
-                        Text("Exceptions", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Touchez un contact pour lui donner un autre sort.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        OutlinedTextField(
-                            recherche,
-                            { recherche = it },
-                            label = { Text("Rechercher un contact") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Aide("${contacts.size} contact(s) ne viennent que de cette source.")
+                        Bloc { ListeDeroulante("Que deviennent-ils ?", possibles, commun, { libelle(it, arrivees) }) { commun = it } }
+                        TitreBloc("Exceptions")
+                        Bloc { ChampBloc(recherche, "Rechercher un contact") { recherche = it } }
                     }
                 }
             } else if (lu != null) {
-                item(key = "aucun") {
-                    Text("Aucun contact ne vient que de cette source.", Modifier.padding(16.dp))
-                }
+                item(key = "aucun") { Aide("Aucun contact ne vient que de cette source.") }
             }
             items(contacts.filter { it.nom.contains(recherche.trim(), ignoreCase = true) }, key = { it.id }) { contact ->
-                Column(
-                    Modifier.fillMaxWidth().clickable { aExcepter = contact.id }.heightIn(min = 48.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    Text(contact.nom)
-                    exceptions[contact.id]?.let {
-                        Text(
-                            "Exception : ${libelle(it, arrivees)}",
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
+                val choix = listOf(null) + possibles
+                LigneChoix(
+                    contact.nom,
+                    exceptions[contact.id]?.let { libelle(it, arrivees) } ?: COMME_LES_AUTRES,
+                    choix.map { sort ->
+                        (sort?.let { libelle(it, arrivees) } ?: COMME_LES_AUTRES) to {
+                            exceptions = if (sort == null) exceptions - contact.id else exceptions + (contact.id to sort)
+                        }
+                    },
+                )
             }
         }
-    }
-
-    contacts.firstOrNull { it.id == aExcepter }?.let { contact ->
-        val choisir: (SortFfi?) -> Unit = { sort ->
-            exceptions = if (sort == null) exceptions - contact.id else exceptions + (contact.id to sort)
-            aExcepter = null
-        }
-        AlertDialog(
-            onDismissRequest = { aExcepter = null },
-            title = { Text(contact.nom) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    LigneSort("Comme les autres", exceptions[contact.id] == null) { choisir(null) }
-                    possibles.forEach { sort ->
-                        LigneSort(libelle(sort, arrivees), exceptions[contact.id] == sort) { choisir(sort) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { aExcepter = null }) { Text("Fermer") } },
-        )
     }
 
     if (aConfirmer && lu != null) {
@@ -206,13 +161,5 @@ fun EcranRetrait(app: OmniContactsApp, id: String, nom: String, retour: () -> Un
     }
 }
 
-@Composable
-private fun LigneSort(nom: String, choisi: Boolean, onChoix: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().selectable(selected = choisi, role = Role.RadioButton, onClick = onChoix),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = choisi, onClick = null, modifier = Modifier.padding(12.dp))
-        Text(nom)
-    }
-}
+/** Contact sans exception. */
+private const val COMME_LES_AUTRES = "Comme les autres"
