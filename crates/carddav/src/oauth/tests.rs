@@ -78,7 +78,8 @@ fn le_defi_suit_le_vecteur_de_l_annexe_b_de_la_rfc_7636() {
 
 #[test]
 fn la_demande_porte_le_client_le_retour_la_portee_le_defi_et_l_etat() -> Essai {
-    let demande = client("http://localhost/token").demander(Some("alice@gmail.com"))?;
+    let demande =
+        client("http://localhost/token").demander(Portee::Contacts, Some("alice@gmail.com"))?;
     let attendu = format!(
         "https://accounts.example/auth?client_id=123-abc.apps.googleusercontent.com\
          &redirect_uri=http%3A%2F%2F127.0.0.1%3A9004&response_type=code\
@@ -95,7 +96,10 @@ fn la_demande_porte_le_client_le_retour_la_portee_le_defi_et_l_etat() -> Essai {
 #[test]
 fn deux_demandes_n_ont_ni_le_meme_verificateur_ni_le_meme_etat() -> Essai {
     let client = client("http://localhost/token");
-    let (a, b) = (client.demander(None)?, client.demander(None)?);
+    let (a, b) = (
+        client.demander(Portee::Contacts, None)?,
+        client.demander(Portee::Contacts, None)?,
+    );
     assert!(a.verificateur != b.verificateur && a.etat != b.etat);
     Ok(())
 }
@@ -103,7 +107,7 @@ fn deux_demandes_n_ont_ni_le_meme_verificateur_ni_le_meme_etat() -> Essai {
 #[test]
 fn le_verificateur_a_la_longueur_que_demande_la_rfc() -> Essai {
     let longueur = client("http://localhost/token")
-        .demander(None)?
+        .demander(Portee::Contacts, None)?
         .verificateur
         .valeur()
         .len();
@@ -210,7 +214,20 @@ fn un_client_sans_secret_n_en_envoie_pas() -> Essai {
 #[test]
 fn l_adresse_a_ouvrir_et_le_debug_du_client_taisent_le_secret() -> Essai {
     let client = client("http://localhost/token");
-    let demande = client.demander(None)?;
+    let demande = client.demander(Portee::Contacts, None)?;
     assert!(!format!("{client:?}{}", demande.url).contains("GOCSPX"));
+    Ok(())
+}
+
+// [utest->req~groupes-suivis~1]
+#[test]
+fn lire_les_libelles_ne_demande_qu_un_acces_en_lecture() -> Essai {
+    let url = client("http://localhost/token")
+        .demander(Portee::Libelles, None)?
+        .url;
+    assert!(
+        url.contains("auth%2Fcontacts.readonly&") && !url.contains("carddav"),
+        "{url}"
+    );
     Ok(())
 }

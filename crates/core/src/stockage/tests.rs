@@ -378,6 +378,28 @@ fn une_base_du_schema_1_passe_au_schema_courant_sans_perte() -> Essai {
     Ok(())
 }
 
+// [utest->req~groupes-suivis~1]
+#[test]
+fn les_rangements_recus_d_un_service_survivent_a_la_reouverture() -> Essai {
+    let mut referentiel = Referentiel::new();
+    let fiche = Fiche::nouvelle();
+    let (gardee, disparue) = (fiche.id(), Fiche::nouvelle().id());
+    referentiel.ajouter(fiche);
+    let recus = [("Chorale", gardee), ("Chorale", disparue)];
+    referentiel.groupes_recus.insert(
+        "google".to_owned(),
+        recus.iter().map(|(g, f)| ((*g).to_owned(), *f)).collect(),
+    );
+    let mut stockage = Stockage::en_memoire()?;
+
+    stockage.enregistrer(&referentiel)?;
+
+    let relus = stockage.charger()?.groupes_recus;
+    let attendus = std::collections::BTreeSet::from([("Chorale".to_owned(), gardee)]);
+    assert_eq!(relus.get("google"), Some(&attendus));
+    Ok(())
+}
+
 #[test]
 fn une_base_neuve_porte_la_version_du_schema() -> Essai {
     let stockage = Stockage::en_memoire()?;

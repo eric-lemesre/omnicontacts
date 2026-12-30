@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import fr.lemesre.omnicontacts.coeur.ClientGoogleFfi
+import fr.lemesre.omnicontacts.coeur.PorteeGoogleFfi
 import fr.lemesre.omnicontacts.coeur.SourceFfi
 import fr.lemesre.omnicontacts.stockage.CompteTelephone
 
@@ -33,7 +34,7 @@ class SourceGoogle(
 }
 
 /** Autorisation Google en attente du retour du navigateur. */
-class AttenteGoogle(val adresse: String, val client: ClientGoogle, val retour: String, private val chiffre: Chiffre) {
+class AttenteGoogle(val adresse: String, val client: ClientGoogle, val retour: String, val portee: PorteeGoogleFfi, private val chiffre: Chiffre) {
     /** Vérificateur PKCE déchiffré. */
     fun verificateur(): String = Coffre.dechiffrer(chiffre)
 }
@@ -124,7 +125,7 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
     }
 
     /** Client gardé sous ce nom : son identifiant en clair, son secret chiffré ou absent. */
-    private fun garderClient(cle: String, client: ClientGoogleFfi) {
+    fun garderClient(cle: String, client: ClientGoogleFfi) {
         val secret = client.secret?.takeIf { it.isNotBlank() }?.let(Coffre::chiffrer)
         preferences.edit {
             putString("$cle.client", client.identifiant)
@@ -133,7 +134,7 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
         }
     }
 
-    private fun clientGarde(cle: String): ClientGoogle? {
+    fun clientGarde(cle: String): ClientGoogle? {
         val identifiant = preferences.getString("$cle.client", null) ?: return null
         val iv = preferences.getString("$cle.iv-secret", null)
         val secret = preferences.getString("$cle.secret", null)
@@ -163,13 +164,14 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
 
     /** Garde une autorisation en attente, le vérificateur chiffré. */
     @Synchronized
-    fun attendreGoogle(etat: String, adresse: String, client: ClientGoogleFfi, retour: String, verificateur: String) {
+    fun attendreGoogle(etat: String, adresse: String, client: ClientGoogleFfi, retour: String, portee: PorteeGoogleFfi, verificateur: String) {
         val chiffre = Coffre.chiffrer(verificateur)
         garderClient("google.attente", client)
         preferences.edit {
             putString("google.attente.etat", etat)
             putString("google.attente.adresse", adresse)
             putString("google.attente.retour", retour)
+            putString("google.attente.portee", portee.name)
             putString("google.attente.iv", chiffre.iv)
             putString("google.attente.verificateur", chiffre.donnees)
         }
@@ -191,7 +193,8 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
             val iv = preferences.getString("google.attente.iv", null)
             val verificateur = preferences.getString("google.attente.verificateur", null)
             if (adresse != null && client != null && retour != null && iv != null && verificateur != null) {
-                AttenteGoogle(adresse, client, retour, Chiffre(iv, verificateur))
+                val portee = PorteeGoogleFfi.entries.firstOrNull { it.name == preferences.getString("google.attente.portee", null) } ?: PorteeGoogleFfi.CONTACTS
+                AttenteGoogle(adresse, client, retour, portee, Chiffre(iv, verificateur))
             } else {
                 null
             }
@@ -260,7 +263,7 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
 
         /** Vrai si une source en ligne est configurée, d'après les clés des réglages. */
         fun relieDirectement(cles: Set<String>): Boolean =
-            cles.any { !it.startsWith(PREFIXE_COMPTE) && (it.endsWith(".carnet") || (it.endsWith(".adresse") && !it.startsWith("google."))) }
+            cles.any { !it.startsWith(PREFIXE_COMPTE) && !it.startsWith(GroupesSuivis.PREFIXE) && (it.endsWith(".carnet") || (it.endsWith(".adresse") && !it.startsWith("google."))) }
 
         /** Motif du refus d'identifiants saisis, ou null s'ils conviennent. */
         fun refusIdentifiants(utilisateur: String, motDePasse: String): String? =

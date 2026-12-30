@@ -27,6 +27,7 @@ import fr.lemesre.omnicontacts.stockage.ComptesTelephone
 import fr.lemesre.omnicontacts.stockage.EcrivainCompte
 import fr.lemesre.omnicontacts.stockage.LectureImpossible
 import fr.lemesre.omnicontacts.stockage.StockageLocal
+import fr.lemesre.omnicontacts.ui.nomDeSuivi
 import java.security.GeneralSecurityException
 import kotlin.concurrent.withLock
 
@@ -115,6 +116,7 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
             }
         }
         lireComptes(app, syncResult)
+        suivreGroupes(app, syncResult)
         val fiches = coeur.fichesCompletes()
         try {
             val (ecrits, retires) = EcrivainContacts(provider, account, coeur::imagePhoto).publier(fiches)
@@ -169,6 +171,28 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
                 // Permission retirée entre-temps ; la publication la signale.
                 return
             }
+        }
+    }
+}
+
+/** Reporte les groupes des services dont la relecture du jour est due. */
+// [impl->req~groupes-suivis~1]
+private fun suivreGroupes(app: OmniContactsApp, syncResult: SyncResult) {
+    for (service in app.groupesSuivis.dus(System.currentTimeMillis())) {
+        val echec = try {
+            if (app.groupesSuivis.relire(service) == null) "accès à redonner, par « Relier de nouveau »" else null
+        } catch (_: ErreurFfi.Autorisation) {
+            "accès refusé : à redonner, par « Relier de nouveau »"
+        } catch (erreur: ErreurFfi) {
+            erreur.message.orEmpty()
+        } catch (_: GeneralSecurityException) {
+            "accès à redonner, par « Relier de nouveau »"
+        }
+        if (echec == null) {
+            app.fichesArrivees()
+        } else {
+            syncResult.stats.numIoExceptions++
+            app.signaler(nomDeSuivi(service), echec)
         }
     }
 }

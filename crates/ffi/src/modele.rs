@@ -621,6 +621,55 @@ pub struct GroupeLuFfi {
     pub introuvables: u32,
 }
 
+/// Où lire les groupes d'un service. Son `Debug` ne montre aucun secret.
+// [impl->req~groupes-suivis~1]
+#[derive(Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum AccesGroupesFfi {
+    /// Libellés d'un compte Google.
+    Google {
+        /// Client OAuth de l'utilisateur.
+        client: ClientGoogleFfi,
+        /// Jeton de renouvellement, d'une autorisation de lecture.
+        renouvellement: String,
+    },
+    /// Catégories d'un carnet CardDAV, que l'on ne fait que lire.
+    Carnet {
+        /// Adresse du carnet.
+        adresse: String,
+        /// Identifiant de connexion.
+        utilisateur: String,
+        /// Mot de passe.
+        mot_de_passe: String,
+    },
+}
+
+impl std::fmt::Debug for AccesGroupesFfi {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Google { .. } => "Google(***)",
+            Self::Carnet { .. } => "Carnet(***)",
+        })
+    }
+}
+
+/// Ce qu'a changé la relecture des groupes d'un service.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct BilanGroupesFfi {
+    /// Contacts rangés dans un groupe.
+    pub ajoutes: u32,
+    /// Contacts sortis d'un groupe.
+    pub retires: u32,
+}
+
+/// Accès demandé à Google (ADR-0029).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum PorteeGoogleFfi {
+    /// Synchroniser les contacts.
+    Contacts,
+    /// Lire les contacts et leurs libellés.
+    Libelles,
+}
+
 /// Ce selon quoi une fiche se trie, outre son nom complet.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct RepereTriFfi {

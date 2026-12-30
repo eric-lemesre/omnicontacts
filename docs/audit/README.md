@@ -11,7 +11,7 @@ dans la fiche de chaque domaine ; ce tableau de bord ne fait que les compter.
 | [canaux](canaux.md) | 12 | 5 | 7 | 0 |
 | [dates](dates.md) | 4 | 3 | 1 | 0 |
 | [file-decisions](file-decisions.md) | 8 | 6 | 2 | 0 |
-| [groupes](groupes.md) | 9 | 5 | 4 | 0 |
+| [groupes](groupes.md) | 10 | 5 | 5 | 0 |
 | [liste](liste.md) | 11 | 0 | 11 | 0 |
 | [photos](photos.md) | 12 | 4 | 8 | 0 |
 | [rappels](rappels.md) | 9 | 0 | 9 | 0 |
@@ -19,4 +19,4 @@ dans la fiche de chaque domaine ; ce tableau de bord ne fait que les compter.
 | [relations](relations.md) | 11 | 6 | 5 | 0 |
 | [sauvegarde](sauvegarde.md) | 6 | 2 | 4 | 0 |
 | [synchronisation](synchronisation.md) | 26 | 17 | 9 | 0 |
-| **total** | **133** | **53** | **80** | **0** |
+| **total** | **134** | **53** | **81** | **0** |

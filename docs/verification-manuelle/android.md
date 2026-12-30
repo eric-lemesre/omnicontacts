@@ -474,6 +474,24 @@ le contact ordinaire.
 Covers:
 - req~contact-sans-nom~1
 
+## Les groupes d'un service se suivent
+
+`mtest~groupes-suivis-sur-l-appareil~1`
+
+**Préalable** — chez le service, un groupe d'essai qui contient le contact fictif.
+
+**Geste** — « Groupes », « Suivre ceux de Google ou de Murena » : relier le
+service, ne cocher que le groupe d'essai, « Suivre ». Chez le service, retirer le
+contact du groupe, puis « Relire maintenant ». Finir par « Ne plus suivre ».
+Le faire pour Google, puis pour Murena.
+
+**Critère** — le contact entre dans le groupe, puis en sort ; aucun autre contact
+n'a changé de groupe ; rien n'a changé chez le service ; après « Ne plus suivre »,
+le compte n'est plus affiché.
+
+Covers:
+- req~groupes-suivis~1
+
 ## Les groupes se reprennent d'un export
 
 `mtest~reprise-des-groupes-sur-l-appareil~1`

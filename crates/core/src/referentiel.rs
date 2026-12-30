@@ -71,6 +71,9 @@ pub struct Referentiel {
     pub(crate) inverses: Inverses,
     /// Groupes créés dans l'application, par leur chemin (ADR-0012).
     pub(crate) groupes: BTreeSet<String>,
+    /// Rangements reçus de chaque service suivi, à sa dernière relecture.
+    // [impl->req~groupes-suivis~1]
+    pub(crate) groupes_recus: BTreeMap<String, BTreeSet<(String, FicheId)>>,
     /// Canaux déclarés, notes et classements, par fiche (ADR-0014).
     pub(crate) canaux: BTreeMap<FicheId, CanauxDeFiche>,
     /// Suivi des fiches : favori.

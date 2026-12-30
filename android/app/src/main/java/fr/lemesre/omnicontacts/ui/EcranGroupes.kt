@@ -166,9 +166,11 @@ fun EcranGroupes(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                 if (groupes.isNotEmpty()) Filet()
                 LigneAction("Nouveau groupe") { ajout = true }
                 Filet()
+                LigneAction("Suivre ceux de Google ou de Murena") { ouvrir(Ecran.GroupesSuivis) }
+                Filet()
                 LigneAction("Reprendre ceux d'un export (VCF)") { choixExport.launch(arrayOf("text/*", "application/octet-stream")) }
             }
-            Aide("Google garde ses groupes pour lui. Pour les reprendre : contacts.google.com, « Exporter », « vCard », puis ouvrez ce fichier ici.")
+            Aide("Sans relier de service, un export se reprend une fois : contacts.google.com, « Exporter », « vCard », puis ouvrez ce fichier ici.")
             val proposes = if (lus == null) emptyList() else groupesProposes(groupes, emptyList())
             if (proposes.isNotEmpty()) {
                 TitreBloc("Toucher pour créer")

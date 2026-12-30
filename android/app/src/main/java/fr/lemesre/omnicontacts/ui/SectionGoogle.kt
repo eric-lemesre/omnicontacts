@@ -17,12 +17,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.coeur.ClientGoogleFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
+import fr.lemesre.omnicontacts.coeur.PorteeGoogleFfi
 import java.io.IOException
 import java.security.GeneralSecurityException
 import kotlinx.coroutines.launch
 
 @Composable
-fun SectionGoogle(app: OmniContactsApp) {
+fun SectionGoogle(app: OmniContactsApp, acces: PorteeGoogleFfi = PorteeGoogleFfi.CONTACTS) {
     val contexte = LocalContext.current
     val portee = rememberCoroutineScope()
     var adresse by remember { mutableStateOf("") }
@@ -37,7 +38,7 @@ fun SectionGoogle(app: OmniContactsApp) {
         refus = try {
             val page = horsInterface {
                 app.configurations.clientGoogle = client.trim()
-                connexion.demander(adresse.trim(), ClientGoogleFfi(client.trim(), secret.trim().ifEmpty { null }))
+                connexion.demander(adresse.trim(), ClientGoogleFfi(client.trim(), secret.trim().ifEmpty { null }), acces)
             }
             secret = ""
             ouvrirAdresse(contexte, page)
@@ -50,7 +51,7 @@ fun SectionGoogle(app: OmniContactsApp) {
         }
     }
 
-    TitreBloc("Ajouter ou reconnecter un compte Google")
+    TitreBloc(if (acces == PorteeGoogleFfi.CONTACTS) "Ajouter ou reconnecter un compte Google" else "Votre compte")
     Aide(
         "Il faut un client OAuth « Application de bureau », créé dans votre console Google Cloud. " +
             "Google affichera « application non vérifiée » : c'est la vôtre.",

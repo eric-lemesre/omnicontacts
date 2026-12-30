@@ -17,8 +17,23 @@ const DELAI: Duration = Duration::from_secs(60);
 /// Taille maximale d'une réponse du serveur d'autorisation.
 const TAILLE_MAX: u64 = 64 * 1024;
 
-/// Seule portée demandée : les contacts, par CardDAV.
-pub const PORTEE_CARDDAV: &str = "https://www.googleapis.com/auth/carddav";
+/// Ce que l'application demande à l'utilisateur d'accorder, et rien de plus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Portee {
+    /// Synchroniser les contacts par CardDAV.
+    Contacts,
+    /// Lire les contacts et leurs libellés, sans rien pouvoir modifier.
+    Libelles,
+}
+
+impl Portee {
+    const fn adresse(self) -> &'static str {
+        match self {
+            Self::Contacts => "https://www.googleapis.com/auth/carddav",
+            Self::Libelles => "https://www.googleapis.com/auth/contacts.readonly",
+        }
+    }
+}
 
 /// Adresses du serveur d'autorisation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,14 +154,15 @@ impl ClientOAuth {
     ///
     /// [`ErreurOAuth::Alea`] si l'aléa du système fait défaut.
     // [impl->req~source-google~1]
-    pub fn demander(&self, indice: Option<&str>) -> Result<Demande, ErreurOAuth> {
+    // [impl->req~groupes-suivis~1]
+    pub fn demander(&self, portee: Portee, indice: Option<&str>) -> Result<Demande, ErreurOAuth> {
         let verificateur = aleatoire(32)?;
         let etat = aleatoire(16)?;
         let mut parametres = vec![
             ("client_id", self.identifiant.as_str()),
             ("redirect_uri", self.retour.as_str()),
             ("response_type", "code"),
-            ("scope", PORTEE_CARDDAV),
+            ("scope", portee.adresse()),
             ("access_type", "offline"),
             ("prompt", "consent"),
             ("code_challenge_method", "S256"),

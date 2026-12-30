@@ -12,6 +12,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   l'étendre à tous les contacts (`req~ecriture-vers-les-comptes~1`).
 - Les origines d'un contact règlent ce que chaque compte reçoit de lui, l'y
   ajoutent ou l'en retirent (`req~partage-par-contact~1`).
+- Les groupes de Google et d'un carnet comme celui de Murena se suivent chaque
+  jour, en lecture seule, sans défaire vos propres rangements
+  (`req~groupes-suivis~1`).
 
 ### Modifié
 

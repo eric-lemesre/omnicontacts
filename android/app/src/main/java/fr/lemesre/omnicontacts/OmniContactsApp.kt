@@ -32,6 +32,7 @@ import fr.lemesre.omnicontacts.sauvegarde.Sauvegardes
 import fr.lemesre.omnicontacts.sauvegarde.TravailSauvegarde
 import fr.lemesre.omnicontacts.sources.ConfigurationsSources
 import fr.lemesre.omnicontacts.sources.ConnexionGoogle
+import fr.lemesre.omnicontacts.sources.GroupesSuivis
 import fr.lemesre.omnicontacts.stockage.ComptesLus
 import fr.lemesre.omnicontacts.ui.Ecran
 import fr.lemesre.omnicontacts.ui.FILTRE_VIDE
@@ -175,6 +176,9 @@ class OmniContactsApp : Application() {
     /** Autorisation d'un compte Google, en cours ou aboutie. */
     // [impl->req~source-google~1]
     val connexionGoogle by lazy { ConnexionGoogle(this) }
+
+    // [impl->req~groupes-suivis~1]
+    val groupesSuivis by lazy { GroupesSuivis(getSharedPreferences("sources", MODE_PRIVATE), configurations) { coeur } }
 
     /** Dernier échec de synchronisation par source, pour l'écran des sources. */
     val echecs: MutableMap<String, String> = java.util.concurrent.ConcurrentHashMap()

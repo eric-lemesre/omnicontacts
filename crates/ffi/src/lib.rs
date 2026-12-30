@@ -22,14 +22,16 @@ use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use omnicontacts_carddav::oauth::{ClientOAuth, ErreurOAuth, Jeton, Points};
+use omnicontacts_carddav::oauth::{ClientOAuth, ErreurOAuth, Jeton, Points, Portee};
 use omnicontacts_carddav::{
-    ClientCardDav, Compte, ErreurCardDav, MotDePasse, decouvrir, envoyer, lire_carnet, reporter,
+    Carnet, ClientCardDav, Compte, ErreurCardDav, Libelles, MotDePasse, decouvrir, envoyer,
+    lire_carnet, reporter,
 };
 use omnicontacts_core::canaux::{Contexte, TypeCanal};
 use omnicontacts_core::cles::{ClePublique, ErreurClePublique, TAILLE_MAX};
 use omnicontacts_core::dates::{AVenir, Date, DateDeFiche, TypeDate};
 use omnicontacts_core::envoi::Geste;
+use omnicontacts_core::groupes::{ContactRange, GroupeLu};
 use omnicontacts_core::rappels::Regle;
 use omnicontacts_core::referentiel::Referentiel;
 use omnicontacts_core::reglages::{Direction, Partage, Reglages};
@@ -45,12 +47,12 @@ use omnicontacts_fournisseurs::{
 };
 
 pub use modele::{
-    ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi,
-    ClientGoogleFfi, ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi, DateRetenueFfi,
-    DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi,
-    NatureFfi, OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi,
-    SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
-    ValeurRetenueFfi,
+    AccesGroupesFfi, ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, BilanGroupesFfi, CanalFfi,
+    CarnetFfi, ChampFfi, ChoixFfi, ClientGoogleFfi, ConflitsFfi, ContactLuFfi, DateAVenirFfi,
+    DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi,
+    FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi, PorteeGoogleFfi, ReglagesFfi,
+    RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi, SuppressionsFfi,
+    TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use modele::{
     ApercuEnvoiFfi, ChangementFfi, EcritureContactFfi, GesteFfi, PartageFfi, PlaceFfi,
@@ -1489,19 +1491,72 @@ impl Coeur {
     /// [`ErreurFfi::Refuse`] si le texte n'est pas une suite de vCard.
     // [impl->req~reprise-des-groupes~1]
     pub fn groupes_d_un_export(&self, texte: &str) -> Result<Vec<GroupeLuFfi>, ErreurFfi> {
-        let cartes = omnicontacts_core::vcard::lire(texte).map_err(ErreurFfi::refuse)?;
-        let compte = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
-        Ok(self
-            .verrou()?
+        let contacts = contacts_d_un_export(texte)?;
+        Ok(groupes_lus(
+            self.verrou()?.referentiel.groupes_des_contacts(&contacts),
+        ))
+    }
+
+    /// Groupes que porte un service, avec le nombre de contacts reconnus ;
+    /// rien ne change.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Autorisation`] si le service refuse l'accès ;
+    /// [`ErreurFfi::Carnet`] s'il ne se lit pas en entier.
+    // [impl->req~groupes-suivis~1]
+    pub fn groupes_du_service(
+        &self,
+        acces: AccesGroupesFfi,
+    ) -> Result<Vec<GroupeLuFfi>, ErreurFfi> {
+        let contacts = contacts_du_service(acces)?;
+        Ok(groupes_lus(
+            self.verrou()?.referentiel.groupes_des_contacts(&contacts),
+        ))
+    }
+
+    /// Reporte ici ce qui a changé dans les groupes d'un service depuis sa
+    /// dernière relecture ; ceux d'`ecartes` sont laissés.
+    ///
+    /// # Errors
+    ///
+    /// Comme [`Self::groupes_du_service`] : rien n'est alors modifié.
+    // [impl->req~groupes-suivis~1]
+    pub fn suivre_groupes(
+        &self,
+        service: &str,
+        acces: AccesGroupesFfi,
+        ecartes: Vec<String>,
+    ) -> Result<BilanGroupesFfi, ErreurFfi> {
+        // La lecture se fait hors du verrou.
+        let contacts = contacts_du_service(acces)?;
+        let mut etat = self.verrou()?;
+        let bilan = etat
             .referentiel
-            .groupes_des_cartes(&cartes)
-            .into_iter()
-            .map(|(chemin, lu)| GroupeLuFfi {
-                chemin,
-                contacts: compte(lu.fiches.len()),
-                introuvables: compte(lu.introuvables),
-            })
-            .collect())
+            .suivre_groupes(
+                service,
+                &contacts,
+                &ecartes.into_iter().collect(),
+                Horodatage::maintenant(),
+            )
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()?;
+        Ok(BilanGroupesFfi {
+            ajoutes: modele::compte(bilan.ajoutes),
+            retires: modele::compte(bilan.retires),
+        })
+    }
+
+    /// Cesse de suivre un service : les contacts gardent leurs groupes.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~groupes-suivis~1]
+    pub fn oublier_groupes(&self, service: &str) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel.oublier_groupes(service);
+        etat.enregistrer()
     }
 
     /// Range les contacts reconnus dans les groupes choisis de l'export ;
@@ -1512,11 +1567,11 @@ impl Coeur {
     /// [`ErreurFfi::Refuse`] si le texte n'est pas une suite de vCard.
     // [impl->req~reprise-des-groupes~1]
     pub fn reprendre_groupes(&self, texte: &str, choisis: Vec<String>) -> Result<u32, ErreurFfi> {
-        let cartes = omnicontacts_core::vcard::lire(texte).map_err(ErreurFfi::refuse)?;
+        let contacts = contacts_d_un_export(texte)?;
         let mut etat = self.verrou()?;
         let date = Horodatage::maintenant();
         let mut ajoutees = 0;
-        for (chemin, lu) in etat.referentiel.groupes_des_cartes(&cartes) {
+        for (chemin, lu) in etat.referentiel.groupes_des_contacts(&contacts) {
             if choisis.contains(&chemin) {
                 ajoutees += etat
                     .referentiel
@@ -2216,9 +2271,14 @@ impl Coeur {
         client: ClientGoogleFfi,
         retour: String,
         adresse: String,
+        portee: PorteeGoogleFfi,
     ) -> Result<DemandeGoogleFfi, ErreurFfi> {
+        let portee = match portee {
+            PorteeGoogleFfi::Contacts => Portee::Contacts,
+            PorteeGoogleFfi::Libelles => Portee::Libelles,
+        };
         let demande = client_google(client, retour)
-            .demander(Some(&adresse))
+            .demander(portee, Some(&adresse))
             .map_err(|_| ErreurFfi::Interne)?;
         Ok(DemandeGoogleFfi {
             url: demande.url,
@@ -2299,6 +2359,60 @@ pub fn champs_des_comptes() -> Vec<ChampFfi> {
         PartageFfi::Champs { champs } => champs,
         PartageFfi::Tout => Vec::new(),
     }
+}
+
+/// Groupes lus, pour l'interface.
+fn groupes_lus(lus: BTreeMap<String, GroupeLu>) -> Vec<GroupeLuFfi> {
+    lus.into_iter()
+        .map(|(chemin, lu)| GroupeLuFfi {
+            chemin,
+            contacts: modele::compte(lu.fiches.len()),
+            introuvables: modele::compte(lu.introuvables),
+        })
+        .collect()
+}
+
+/// Contacts d'un service, réduits à leurs groupes ; rien n'y est écrit.
+// [impl->req~groupes-suivis~1]
+fn contacts_du_service(acces: AccesGroupesFfi) -> Result<Vec<ContactRange>, ErreurFfi> {
+    match acces {
+        AccesGroupesFfi::Google {
+            client,
+            renouvellement,
+        } => {
+            let acces = client_google(client, String::new())
+                .renouveler(&Jeton::new(renouvellement))
+                .map_err(erreur_oauth)?;
+            Libelles::nouveau(acces).contacts().map_err(erreur_lecture)
+        }
+        AccesGroupesFfi::Carnet {
+            adresse,
+            utilisateur,
+            mot_de_passe,
+        } => {
+            let client = ClientCardDav::new(&Compte {
+                carnet: adresse,
+                utilisateur,
+                mot_de_passe: MotDePasse::new(mot_de_passe),
+            })
+            .map_err(erreur_lecture)?;
+            // Une carte illisible n'est pas reconnue : ses groupes demeurent.
+            Ok(client
+                .lister()
+                .map_err(erreur_lecture)?
+                .iter()
+                .filter_map(|r| omnicontacts_core::vcard::lire(&r.contenu).ok())
+                .flatten()
+                .map(|carte| ContactRange::from(&carte))
+                .collect())
+        }
+    }
+}
+
+/// Contacts d'un export vCard, réduits à leurs groupes.
+fn contacts_d_un_export(texte: &str) -> Result<Vec<ContactRange>, ErreurFfi> {
+    let cartes = omnicontacts_core::vcard::lire(texte).map_err(ErreurFfi::refuse)?;
+    Ok(cartes.iter().map(ContactRange::from).collect())
 }
 
 /// Client OAuth de l'utilisateur ; un renouvellement se passe de retour.
@@ -3616,6 +3730,7 @@ mod tests {
             client_d_essai(),
             "http://127.0.0.1:9004".to_owned(),
             "alice@gmail.com".to_owned(),
+            PorteeGoogleFfi::Contacts,
         )?;
         let debug = format!("{demande:?}");
         assert_eq!(

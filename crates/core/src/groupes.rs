@@ -10,6 +10,7 @@
 // [impl->req~groupes-hierarchiques~1]
 
 mod reprise;
+mod service;
 
 use std::collections::BTreeSet;
 
@@ -18,7 +19,8 @@ use crate::identifiants::FicheId;
 use crate::referentiel::Referentiel;
 use crate::temps::Horodatage;
 
-pub use reprise::GroupeLu;
+pub use reprise::{ContactRange, GroupeLu};
+pub use service::BilanGroupes;
 
 /// Séparateur des noms d'un chemin de groupe.
 pub const SEPARATEUR: char = '/';

@@ -37,10 +37,10 @@ use crate::temps::Horodatage;
 use crate::vcard::Version;
 
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 11;
+const VERSION_SCHEMA: i64 = 12;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 11] = [
+const MIGRATIONS: [(i64, &str); 12] = [
     (1, SCHEMA_1),
     (2, SCHEMA_2),
     (3, SCHEMA_3),
@@ -52,6 +52,7 @@ const MIGRATIONS: [(i64, &str); 11] = [
     (9, SCHEMA_9),
     (10, SCHEMA_10),
     (11, SCHEMA_11),
+    (12, SCHEMA_12),
 ];
 
 /// Schéma d'origine.
@@ -257,6 +258,17 @@ ALTER TABLE sources ADD COLUMN partage TEXT NOT NULL DEFAULT '*';
 ALTER TABLE liens ADD COLUMN partage TEXT;
 ";
 
+/// Version 12 : rangements reçus de chaque service dont les groupes se suivent
+/// (ADR-0029).
+const SCHEMA_12: &str = "
+CREATE TABLE groupes_recus (
+    service  TEXT NOT NULL,
+    chemin   TEXT NOT NULL,
+    fiche_id TEXT NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
+    PRIMARY KEY (service, chemin, fiche_id)
+) STRICT;
+";
+
 /// Version 10 : clés publiques des contacts (ADR-0025).
 const SCHEMA_10: &str = "
 CREATE TABLE cles_publiques (
@@ -438,6 +450,7 @@ fn vider(transaction: &Transaction<'_>) -> Resultat<()> {
          DELETE FROM classements;
          DELETE FROM notes_canaux;
          DELETE FROM canaux;
+         DELETE FROM groupes_recus;
          DELETE FROM groupes;
          DELETE FROM inverses;
          DELETE FROM moi;
@@ -581,6 +594,17 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
     let mut groupe = transaction.prepare_cached("INSERT INTO groupes (chemin) VALUES (?1)")?;
     for chemin in &referentiel.groupes {
         groupe.execute(params![chemin])?;
+    }
+    let mut recu = transaction.prepare_cached(
+        "INSERT INTO groupes_recus (service, chemin, fiche_id) VALUES (?1, ?2, ?3)",
+    )?;
+    for (service, rangements) in &referentiel.groupes_recus {
+        // Une fiche supprimée depuis n'y a plus de rangement à suivre.
+        for (chemin, fiche) in rangements {
+            if referentiel.fiches.contains_key(fiche) {
+                recu.execute(params![service, chemin, fiche.to_string()])?;
+            }
+        }
     }
     ecrire_canaux(transaction, referentiel)?;
     ecrire_suivis(transaction, referentiel)?;
@@ -1014,6 +1038,20 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
     let mut requete = connexion.prepare("SELECT chemin FROM groupes")?;
     for chemin in requete.query_map([], |l| l.get::<_, String>(0))? {
         referentiel.groupes.insert(chemin?);
+    }
+    let mut requete = connexion.prepare("SELECT service, chemin, fiche_id FROM groupes_recus")?;
+    let rangements = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, String>(1)?,
+            l.get::<_, String>(2)?,
+        ))
+    })?;
+    for rangement in rangements {
+        let (service, chemin, fiche) = rangement?;
+        let fiche = identifiant(&fiche, "groupes_recus.fiche_id")?;
+        let recus = referentiel.groupes_recus.entry(service).or_default();
+        recus.insert((chemin, fiche));
     }
     lire_suivis(connexion, referentiel)?;
     lire_canaux(connexion, referentiel)

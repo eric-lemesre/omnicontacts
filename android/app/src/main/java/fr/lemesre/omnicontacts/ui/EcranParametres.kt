@@ -39,7 +39,7 @@ val PARAMETRES: List<Parametre> = listOf(
     ),
     Parametre(
         "Présentation", "Groupes", "Créer, remplir, renommer, supprimer", Ecran.Groupes,
-        listOf(Option("Nouveau groupe", "ajouter créer"), Option("Contacts d'un groupe", "membres ajouter retirer personnes")),
+        listOf(Option("Nouveau groupe", "ajouter créer"), Option("Contacts d'un groupe", "membres ajouter retirer personnes"), Option("Suivre ceux de Google ou de Murena", "libellés synchroniser carnet")),
     ),
     Parametre(
         "Rappels", "Rappels d'anniversaire", "Qui, quand, à l'avance", Ecran.Rappels,
