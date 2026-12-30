@@ -9,12 +9,16 @@
 // [impl->req~appartenance-multiple~1]
 // [impl->req~groupes-hierarchiques~1]
 
+mod reprise;
+
 use std::collections::BTreeSet;
 
 use crate::champ::{Champ, Provenance, Valeur};
 use crate::identifiants::FicheId;
 use crate::referentiel::Referentiel;
 use crate::temps::Horodatage;
+
+pub use reprise::GroupeLu;
 
 /// Séparateur des noms d'un chemin de groupe.
 pub const SEPARATEUR: char = '/';

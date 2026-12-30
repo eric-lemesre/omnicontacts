@@ -348,6 +348,19 @@ montre plus ; le contact existe toujours.
 Covers:
 - req~membres-d-un-groupe~1
 
+## Les groupes se reprennent d'un export
+
+`mtest~reprise-des-groupes-sur-l-appareil~1`
+
+**Geste** — dans « Groupes », ouvrir un export vCard de Google, décocher un
+groupe, reprendre les autres ; recommencer avec le même fichier.
+
+**Critère** — les groupes cochés portent les contacts annoncés, le décoché
+n'apparaît pas ; la seconde reprise n'ajoute rien ; aucune fiche n'est créée.
+
+Covers:
+- req~reprise-des-groupes~1
+
 ## Les groupes déduits suivent les relations
 
 `mtest~groupes-deduits-sur-l-appareil~1`

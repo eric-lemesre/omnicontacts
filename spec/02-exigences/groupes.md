@@ -185,3 +185,30 @@ Covers:
 - feat~organisation-en-groupes~1
 
 Needs: impl, utest, mtest
+
+## Reprise des groupes d'un export
+
+`req~reprise-des-groupes~1`
+**Statut : approuvée**
+
+Le système DOIT lire les groupes d'un export vCard choisi par l'utilisateur, et
+ranger dans ceux qu'il coche les contacts reconnus, sans rien changer d'autre.
+
+Rationale:
+D-2027-01-28. Des applications de compte, dont celle de /e/, n'inscrivent pas
+les groupes dans Android ; l'export du fournisseur, lui, les porte.
+
+Critères d'acceptation :
+
+- Étant donné un contact déjà rangé, quand un groupe est repris, alors il garde
+  ses groupes précédents.
+- Étant donné un contact de l'export sans fiche reconnue avec certitude, alors
+  il n'est rangé nulle part et compte parmi les non reconnus.
+- Étant donné les groupes tenus par Google (tous les contacts, favoris), alors
+  ils ne sont pas proposés.
+
+Covers:
+
+- feat~organisation-en-groupes~1
+
+Needs: impl, utest, mtest

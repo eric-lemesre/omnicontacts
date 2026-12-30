@@ -570,6 +570,17 @@ pub struct ResumeFicheFfi {
     pub email: Option<String>,
 }
 
+/// Groupe trouvé dans un export de contacts.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupeLuFfi {
+    /// Chemin du groupe.
+    pub chemin: String,
+    /// Contacts reconnus dans le référentiel.
+    pub contacts: u32,
+    /// Contacts de l'export qui ne se reconnaissent pas.
+    pub introuvables: u32,
+}
+
 /// Ce selon quoi une fiche se trie, outre son nom complet.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct RepereTriFfi {

@@ -47,8 +47,9 @@ pub use modele::{
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use modele::{
-    CasseNomFfi, CategorieFfi, DemandesFfi, FournisseurFfi, PhotoFfi, PorteeRappelsFfi, ProchesFfi,
-    RappelFfi, RechercheFfi, RegleRappelsFfi, RelanceFfi, RepereTriFfi,
+    CasseNomFfi, CategorieFfi, DemandesFfi, FournisseurFfi, GroupeLuFfi, PhotoFfi,
+    PorteeRappelsFfi, ProchesFfi, RappelFfi, RechercheFfi, RegleRappelsFfi, RelanceFfi,
+    RepereTriFfi,
 };
 use modele::{Presentation, ReglageNoms};
 pub use qr::{CodeQrFfi, code_qr};
@@ -1247,6 +1248,53 @@ impl Coeur {
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     pub fn groupes(&self) -> Result<Vec<String>, ErreurFfi> {
         Ok(self.verrou()?.referentiel.groupes())
+    }
+
+    /// Groupes d'un export vCard, avec le nombre de contacts reconnus ; rien
+    /// ne change.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si le texte n'est pas une suite de vCard.
+    // [impl->req~reprise-des-groupes~1]
+    pub fn groupes_d_un_export(&self, texte: &str) -> Result<Vec<GroupeLuFfi>, ErreurFfi> {
+        let cartes = omnicontacts_core::vcard::lire(texte).map_err(ErreurFfi::refuse)?;
+        let compte = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        Ok(self
+            .verrou()?
+            .referentiel
+            .groupes_des_cartes(&cartes)
+            .into_iter()
+            .map(|(chemin, lu)| GroupeLuFfi {
+                chemin,
+                contacts: compte(lu.fiches.len()),
+                introuvables: compte(lu.introuvables),
+            })
+            .collect())
+    }
+
+    /// Range les contacts reconnus dans les groupes choisis de l'export ;
+    /// rend le nombre d'appartenances ajoutées.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si le texte n'est pas une suite de vCard.
+    // [impl->req~reprise-des-groupes~1]
+    pub fn reprendre_groupes(&self, texte: &str, choisis: Vec<String>) -> Result<u32, ErreurFfi> {
+        let cartes = omnicontacts_core::vcard::lire(texte).map_err(ErreurFfi::refuse)?;
+        let mut etat = self.verrou()?;
+        let date = Horodatage::maintenant();
+        let mut ajoutees = 0;
+        for (chemin, lu) in etat.referentiel.groupes_des_cartes(&cartes) {
+            if choisis.contains(&chemin) {
+                ajoutees += etat
+                    .referentiel
+                    .joindre_au_groupe(&chemin, &lu.fiches, date)
+                    .map_err(ErreurFfi::refuse)?;
+            }
+        }
+        etat.enregistrer()?;
+        Ok(u32::try_from(ajoutees).unwrap_or(u32::MAX))
     }
 
     /// Crée un groupe vide, par son chemin, et rend le chemin normalisé.

@@ -8,6 +8,10 @@
 // [impl->req~filtre-par-canal~1]
 package fr.lemesre.omnicontacts.ui
 
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
@@ -36,10 +40,12 @@ import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.FiltreFfi
+import fr.lemesre.omnicontacts.coeur.GroupeLuFfi
 import fr.lemesre.omnicontacts.coeur.ProchesFfi
 import fr.lemesre.omnicontacts.coeur.RepereTriFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.omnicontacts.compte.Compte
+import java.io.IOException
 import kotlinx.coroutines.launch
 
 /** Garde un filtre à la rotation, et pendant la visite d'une fiche. */
@@ -99,6 +105,32 @@ fun EcranGroupes(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
         }
     }
     LaunchedEffect(Unit) { charger() }
+    val contexte = LocalContext.current
+    // Texte de l'export ouvert, et les groupes qu'on y a lus.
+    var export by remember { mutableStateOf<Pair<String, List<GroupeLuFfi>>?>(null) }
+    val choixExport = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { fichier ->
+        if (fichier != null) {
+            portee.launch {
+                try {
+                    export = horsInterface {
+                        val texte = lireExport(contexte, fichier)
+                        texte to app.coeur.groupesDUnExport(texte)
+                    }
+                    message = if (export?.second.isNullOrEmpty()) "Ce fichier ne contient aucun groupe." else null
+                } catch (erreur: ErreurFfi) {
+                    message = "Ce fichier n'est pas un export vCard lisible : ${erreur.message}"
+                } catch (_: IOException) {
+                    message = "Ce fichier est illisible ou trop volumineux."
+                }
+            }
+        }
+    }
+    export?.takeIf { it.second.isNotEmpty() }?.let { (texte, lus) ->
+        EcranReprise(lus, onAnnuler = { export = null }) { choisis ->
+            export = null
+            modifier { app.coeur.reprendreGroupes(texte, choisis) }
+        }
+    }
 
     Cadre(titre = "Groupes", retour = retour, panneau = false) {
         Blocs {
@@ -133,7 +165,10 @@ fun EcranGroupes(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                 }
                 if (groupes.isNotEmpty()) Filet()
                 LigneAction("Nouveau groupe") { ajout = true }
+                Filet()
+                LigneAction("Reprendre ceux d'un export (VCF)") { choixExport.launch(arrayOf("text/*", "application/octet-stream")) }
             }
+            Aide("Google garde ses groupes pour lui. Pour les reprendre : contacts.google.com, « Exporter », « vCard », puis ouvrez ce fichier ici.")
             val proposes = if (lus == null) emptyList() else groupesProposes(groupes, emptyList())
             if (proposes.isNotEmpty()) {
                 TitreBloc("Toucher pour créer")
@@ -217,6 +252,47 @@ fun membresACocher(fiches: List<ResumeFicheFfi>, reperes: List<RepereTriFfi>, ch
     return fiches.map { fiche ->
         val siens = groupes[fiche.id].orEmpty()
         PersonneACocher(fiche.id, fiche.nom, (siens - chemin).joinToString(", ") { it.replace("/", " › ") }, chemin in siens)
+    }
+}
+
+/** Taille au plus d'un export : quelques milliers de contacts et leurs photos. */
+private const val EXPORT_MAX = 64 * 1024 * 1024
+
+private fun lireExport(contexte: Context, fichier: Uri): String {
+    val octets = contexte.contentResolver.openInputStream(fichier)?.use { it.readNBytes(EXPORT_MAX + 1) } ?: throw IOException()
+    if (octets.size > EXPORT_MAX) throw IOException()
+    return octets.toString(Charsets.UTF_8)
+}
+
+/** Ce qu'on lit sous un groupe à reprendre. */
+fun precision(groupe: GroupeLuFfi): String =
+    contacts(groupe.contacts.toInt()) + if (groupe.introuvables > 0u) ", ${groupe.introuvables} non reconnu${if (groupe.introuvables > 1u) "s" else ""}" else ""
+
+/** Groupes d'un export, à cocher avant de les reprendre ; ceux sans contact reconnu restent à part. */
+// [impl->req~reprise-des-groupes~1]
+@Composable
+private fun EcranReprise(lus: List<GroupeLuFfi>, onAnnuler: () -> Unit, onValider: (List<String>) -> Unit) {
+    val utiles = lus.filter { it.contacts > 0u }
+    var ecartes by remember { mutableStateOf(emptySet<String>()) }
+    val retenus = utiles.map { it.chemin } - ecartes
+    EcranSaisie(
+        titre = "Reprendre les groupes",
+        valide = retenus.isNotEmpty(),
+        modifiee = false,
+        onAnnuler = onAnnuler,
+        action = "Reprendre",
+        onValider = { onValider(retenus) },
+    ) {
+        Aide("Vos contacts sont rangés dans les groupes cochés, en plus de ceux qu'ils ont déjà. Rien d'autre ne change.")
+        Bloc {
+            utiles.forEach { groupe ->
+                LigneCase("${groupe.chemin.replace("/", " › ")} — ${precision(groupe)}", groupe.chemin !in ecartes) { voulu ->
+                    ecartes = if (voulu) ecartes - groupe.chemin else ecartes + groupe.chemin
+                }
+            }
+        }
+        val vides = lus.size - utiles.size
+        if (vides > 0) Aide("$vides autre(s) groupe(s) sans aucun contact reconnu.")
     }
 }
 

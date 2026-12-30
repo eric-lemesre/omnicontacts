@@ -22,6 +22,7 @@ Exigences du lot 4 (D-2026-11-13), jugées sur le code de `crates/core`,
 | `req~groupes-proposes~1` | écart | réalisée, vérification sur l'appareil à exécuter : `groupesProposes`, `avecGroupe`, `DialogueChoixGroupes` (`EcranGroupes.kt`) ; `mtest~groupes-proposes-sur-l-appareil~1` |
 | `req~membres-d-un-groupe~1` | écart | réalisée, vérification sur l'appareil à exécuter : `effectifs`, `membresACocher`, `EcranMembres` (`EcranGroupes.kt`) ; `mtest~membres-d-un-groupe-sur-l-appareil~1` |
 | `req~groupes-deduits-des-relations~1` | écart | réalisée, vérification sur l'appareil à exécuter : `EcranGroupes`, `groupesProposes` (`EcranGroupes.kt`) ; `mtest~groupes-deduits-sur-l-appareil~1` |
+| `req~reprise-des-groupes~1` | écart | réalisée, vérification sur l'appareil à exécuter : `groupes/reprise.rs`, `EcranReprise` (`EcranGroupes.kt`) ; `mtest~reprise-des-groupes-sur-l-appareil~1` |
 
 ## Écarts ouverts
 
