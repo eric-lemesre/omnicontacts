@@ -1,6 +1,6 @@
 // Réveil du rappel : l'alarme du jour, mais aussi un redémarrage, une mise à
 // jour ou un changement d'heure, qui effacent ou décalent les alarmes.
-// [impl->req~rappels-d-anniversaire~1]
+// [impl->req~rappels-d-anniversaire~2]
 package fr.lemesre.omnicontacts.rappels
 
 import android.content.BroadcastReceiver

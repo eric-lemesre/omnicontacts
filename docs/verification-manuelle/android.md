@@ -750,7 +750,7 @@ composeur ; rallumé, le téléphone rappelle encore, une fois ; la fiche enlev�
 n'est plus rappelée ; rien dans l'agenda.
 
 Covers:
-- req~rappels-d-anniversaire~1
+- req~rappels-d-anniversaire~2
 - req~exception-de-rappel~1
 
 ## Les personnes rappelées se choisissent
@@ -842,7 +842,7 @@ Covers:
 
 `mtest~widgets~1`
 
-**Geste** — poser les widgets « Proches et favoris » et « Dates à venir » ;
+**Geste** — poser les widgets « Relations et favoris » et « Dates à venir » ;
 toucher une personne dans chacun ; ôter un favori fictif, quitter
 l'application ; passer en thème sombre ; regarder le lendemain matin, avant
 d'ouvrir l'application.

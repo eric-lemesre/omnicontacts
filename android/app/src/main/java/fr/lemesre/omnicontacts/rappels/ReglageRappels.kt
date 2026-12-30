@@ -1,6 +1,6 @@
 // Réglage des rappels d'anniversaire, gardé avec les autres réglages
 // d'affichage : il suit la sauvegarde.
-// [impl->req~rappels-d-anniversaire~1]
+// [impl->req~rappels-d-anniversaire~2]
 // [impl->req~personnes-rappelees-au-choix~1]
 package fr.lemesre.omnicontacts.rappels
 

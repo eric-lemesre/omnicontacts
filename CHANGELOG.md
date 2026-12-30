@@ -15,6 +15,11 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Un petit gâteau marque le portrait des personnes rappelées, si ce n'est pas
   tout le monde (`req~gateau-des-rappeles~1`).
 
+### Modifié
+
+- Votre propre anniversaire n'est plus jamais rappelé, même si votre fiche
+  avait été ajoutée (`req~rappels-d-anniversaire~2`).
+
 ## [0.33.0] - 2026-12-30
 
 ### Ajouté

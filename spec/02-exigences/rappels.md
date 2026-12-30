@@ -6,7 +6,7 @@
 
 ## Rappels d'anniversaire
 
-`req~rappels-d-anniversaire~1`
+`req~rappels-d-anniversaire~2`
 **Statut : approuvée**
 
 Tant que l'utilisateur a activé les rappels, le système DOIT afficher chaque
@@ -31,7 +31,8 @@ Critères d'acceptation :
   28.
 - Étant donné un écran verrouillé qui masque les contenus, alors aucun nom n'y
   paraît.
-- Étant donné la fiche « moi », alors elle n'est rappelée que si on l'a ajoutée.
+- Étant donné la fiche « moi », alors elle n'est jamais rappelée, même ajoutée
+  auparavant, et ne se propose pas (D-2027-01-18).
 
 Covers:
 

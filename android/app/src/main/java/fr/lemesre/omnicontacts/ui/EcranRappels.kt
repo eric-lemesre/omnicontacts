@@ -1,6 +1,6 @@
 // Réglage des rappels : interrupteur général, personnes concernées, heure et
 // avance ; et l'exception d'une fiche.
-// [impl->req~rappels-d-anniversaire~1]
+// [impl->req~rappels-d-anniversaire~2]
 // [impl->req~exception-de-rappel~1]
 // [impl->req~personnes-rappelees-au-choix~1]
 package fr.lemesre.omnicontacts.ui

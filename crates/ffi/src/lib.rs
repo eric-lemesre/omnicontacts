@@ -819,7 +819,7 @@ impl Coeur {
     /// # Errors
     ///
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
-    // [impl->req~rappels-d-anniversaire~1]
+    // [impl->req~rappels-d-anniversaire~2]
     pub fn rappels(
         &self,
         jour: i64,

@@ -105,7 +105,8 @@ fun SectionDates(app: OmniContactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Unit,
         message?.let { Refus(it) }
         if (fiche.dates.isNotEmpty() || proposees.isNotEmpty()) Filet()
         LigneAction("Ajouter une date") { ajout = true }
-        if (fiche.dates.isNotEmpty()) {
+        // Sa propre fiche n'est jamais rappelée.
+        if (fiche.dates.isNotEmpty() && !fiche.estMoi) {
             Filet()
             LigneRappel(app, fiche, recharger)
         }

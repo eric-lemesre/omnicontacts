@@ -1,7 +1,7 @@
 //! Rappels des dates : qui rappeler, et quoi un jour donné. Le réglage est
 //! celui de l'appareil ; l'exception d'une fiche est au référentiel et tient
 //! quand le réglage change.
-// [impl->req~rappels-d-anniversaire~1]
+// [impl->req~rappels-d-anniversaire~2]
 // [impl->req~exception-de-rappel~1]
 // [impl->req~personnes-rappelees-au-choix~1]
 
@@ -99,7 +99,7 @@ impl Referentiel {
 
     /// Fiches rappelées d'office par le réglage, exceptions à part.
     fn d_office(&self, portee: &Portee) -> BTreeSet<FicheId> {
-        let mut fiches: BTreeSet<FicheId> = match portee {
+        match portee {
             Portee::Tous => self.fiches.keys().copied().collect(),
             Portee::Choisis {
                 favoris,
@@ -123,22 +123,19 @@ impl Referentiel {
                     .chain(self.favoris().filter(|_| *favoris))
                     .collect()
             }
-        };
-        if let Some(moi) = self.moi() {
-            fiches.remove(&moi);
         }
-        fiches
     }
 
     /// Dates des personnes rappelées, quel que soit le jour du rappel, de la
-    /// plus proche à la plus lointaine. Sa propre fiche n'y est que sur
-    /// demande expresse.
+    /// plus proche à la plus lointaine. Sa propre fiche n'y est jamais : on
+    /// n'oublie pas son anniversaire.
     #[must_use]
     pub fn dates_rappelees(&self, jour: Horodatage, regle: &Regle) -> Vec<AVenir> {
         let d_office = self.d_office(&regle.portee);
         let mut dates = self.a_venir(jour, &Filtre::default());
         dates.retain(|d| {
-            (regle.toutes_dates || d.date.type_date == TypeDate::Naissance)
+            self.moi() != Some(d.fiche)
+                && (regle.toutes_dates || d.date.type_date == TypeDate::Naissance)
                 && match self.suivi(d.fiche).rappel {
                     Rappel::Toujours => true,
                     Rappel::Jamais => false,
@@ -289,9 +286,9 @@ mod tests {
         Ok(())
     }
 
-    // [utest->req~rappels-d-anniversaire~1]
+    // [utest->req~rappels-d-anniversaire~2]
     #[test]
-    fn un_favori_est_rappele_avec_les_proches_et_soi_seulement_sur_demande() -> Essai {
+    fn un_favori_est_rappele_et_soi_jamais_meme_ajoute() -> Essai {
         let mut referentiel = Referentiel::new();
         let moi = avec(&mut referentiel, TypeDate::Naissance, "--04-01")?;
         let favori = avec(&mut referentiel, TypeDate::Naissance, "--04-01")?;
@@ -305,11 +302,11 @@ mod tests {
         assert_eq!(rappelees(&referentiel, regle.clone()), [favori]);
         assert_eq!(rappelees(&referentiel, REGLE), [favori]);
         referentiel.regler_rappel(moi, Rappel::Toujours)?;
-        assert_eq!(rappelees(&referentiel, regle).len(), 2);
+        assert_eq!(rappelees(&referentiel, regle), [favori]);
         Ok(())
     }
 
-    // [utest->req~rappels-d-anniversaire~1]
+    // [utest->req~rappels-d-anniversaire~2]
     #[test]
     fn seuls_les_anniversaires_se_rappellent_a_moins_de_demander_toutes_les_dates() -> Essai {
         let mut referentiel = Referentiel::new();
@@ -324,7 +321,7 @@ mod tests {
         Ok(())
     }
 
-    // [utest->req~rappels-d-anniversaire~1]
+    // [utest->req~rappels-d-anniversaire~2]
     #[test]
     fn l_avance_rappelle_une_fois_ou_chaque_jour() {
         let jours = |regle: Regle| -> Vec<u32> { (0..=5).filter(|j| regle.rappelle(*j)).collect() };

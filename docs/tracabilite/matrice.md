@@ -675,7 +675,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### spec/02-exigences/rappels.md
 
-#### `req~rappels-d-anniversaire~1`
+#### `req~rappels-d-anniversaire~2`
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
@@ -686,9 +686,9 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranRappels.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/rappels/RappelsTest.kt:2
   - `impl` — crates/core/src/rappels.rs:4
-  - `utest` — crates/core/src/rappels.rs:292
-  - `utest` — crates/core/src/rappels.rs:312
-  - `utest` — crates/core/src/rappels.rs:327
+  - `utest` — crates/core/src/rappels.rs:289
+  - `utest` — crates/core/src/rappels.rs:309
+  - `utest` — crates/core/src/rappels.rs:324
   - `impl` — crates/ffi/src/lib.rs:822
 
 #### `req~personnes-rappelees-au-choix~1`
@@ -702,8 +702,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/rappels/RappelsTest.kt:98
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/rappels/RappelsTest.kt:118
   - `impl` — crates/core/src/rappels.rs:6
-  - `utest` — crates/core/src/rappels.rs:216
-  - `utest` — crates/core/src/rappels.rs:242
+  - `utest` — crates/core/src/rappels.rs:213
+  - `utest` — crates/core/src/rappels.rs:239
   - `impl` — crates/ffi/src/lib.rs:839
   - `impl` — crates/ffi/src/lib.rs:858
 
@@ -724,7 +724,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (5) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranRappels.kt:4
   - `impl` — crates/core/src/rappels.rs:5
-  - `utest` — crates/core/src/rappels.rs:266
+  - `utest` — crates/core/src/rappels.rs:263
   - `utest` — crates/core/src/suivi.rs:142
   - `impl` — crates/ffi/src/lib.rs:1123
 

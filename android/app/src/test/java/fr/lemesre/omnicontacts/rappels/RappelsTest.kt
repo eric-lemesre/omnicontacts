@@ -1,5 +1,5 @@
 // Échéance et texte des rappels, éprouvés sur la JVM.
-// [utest->req~rappels-d-anniversaire~1]
+// [utest->req~rappels-d-anniversaire~2]
 package fr.lemesre.omnicontacts.rappels
 
 import fr.lemesre.omnicontacts.coeur.CategorieFfi

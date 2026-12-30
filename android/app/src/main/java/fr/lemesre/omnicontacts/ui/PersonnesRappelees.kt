@@ -56,7 +56,7 @@ fun personnesACocher(dates: List<DateAVenirFfi>, rappelees: Set<String>, toutesD
 /**
  * Fiches à marquer d'un gâteau : les [rappelees], sauf si toutes celles
  * [avecDate] le sont ; un gâteau partout ne distinguerait personne. Sa propre
- * fiche, [moi], ne compte pas : elle n'est rappelée que sur demande.
+ * fiche, [moi], ne compte pas : elle n'est jamais rappelée.
  */
 // [impl->req~gateau-des-rappeles~1]
 fun aMarquer(rappelees: Set<String>, avecDate: Set<String>, moi: String?): Set<String> =
@@ -96,8 +96,9 @@ fun EcranPersonnesRappelees(app: OmniContactsApp, reglage: ReglageRappels, onFer
     LaunchedEffect(changements) {
         lues = horsInterface {
             val jour = LocalDate.now().toEpochDay()
+            val moi = app.coeur.moi()?.id
             val rappelees = app.coeur.datesRappelees(jour, reglage.regle).map { it.ficheId }.toSet()
-            personnesACocher(app.coeur.aVenir(FILTRE_VIDE, jour), rappelees, reglage.toutesDates)
+            personnesACocher(app.coeur.aVenir(FILTRE_VIDE, jour).filter { it.ficheId != moi }, rappelees, reglage.toutesDates)
         }
     }
     PleinEcran(onFermer) {
