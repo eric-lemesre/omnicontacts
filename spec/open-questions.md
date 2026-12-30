@@ -173,5 +173,7 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
 - **Recommandation** : C, de la rédaction, en commençant par un contact
   fictif — B seul ne servirait pas aux comptes Google et Murena, les plus
   courants. Un nouvel ADR remplacerait la lecture seule de l'ADR-0024.
-- **Décision** :
-- **Statut** : open
+- **Décision** : C, l'écriture restant éteinte à l'origine, allumée compte par
+  compte et essayée d'abord sur un contact fictif (Eric Lemesre, 2026-12-30,
+  D-2027-01-19). Un ADR précédera la réalisation et complétera l'ADR-0024.
+- **Statut** : resolved
