@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
-import fr.lemesre.omnicontacts.canaux.Numeros.lisible
+import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.RelationFfi
@@ -381,7 +381,7 @@ private fun ChoixPersonne(
 ) {
     var recherche by rememberSaveable { mutableStateOf("") }
     // Le numéro ou l'e-mail distingue deux homonymes.
-    val precision = { fiche: ResumeFicheFfi -> fiche.telephone?.let { lisible(it) } ?: fiche.email }
+    val precision = { fiche: ResumeFicheFfi -> fiche.telephone?.let { avecDrapeau(it) } ?: fiche.email }
     TitreBloc("Personne")
     Bloc {
         if (choisie != null) {

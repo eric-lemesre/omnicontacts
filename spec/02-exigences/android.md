@@ -299,6 +299,37 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Forme des numéros au choix
+
+`req~format-des-numeros~1`
+
+**Statut : approuvée**
+
+Quand un numéro du pays de l'utilisateur est affiché, le système DOIT lui
+donner la forme choisie dans les réglages, internationale ou nationale, quelle
+que soit celle de la fiche, et montrer le drapeau du pays devant un indicatif
+si l'utilisateur le veut.
+
+Rationale:
+D-2027-01-11. Selon le carnet, un numéro s'écrit « 06… » ou « +33 6… » ; ce
+n'est qu'une affaire d'affichage. La valeur enregistrée ne change pas.
+
+Critères d'acceptation :
+
+- Étant donné « 0639980000 » et « +33639980000 », quand la forme
+  internationale est choisie, alors les deux se lisent « +33 6 39 98 00 00 » ;
+  sous la forme nationale, « 06 39 98 00 00 ».
+- Étant donné un numéro étranger, alors il garde son indicatif sous les deux
+  formes, avec le drapeau de son pays.
+- Étant donné un indicatif que plusieurs pays partagent, comme +1, alors aucun
+  drapeau n'est montré.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Consulter une fiche avant de la modifier
 
 `req~consultation-avant-edition~1`

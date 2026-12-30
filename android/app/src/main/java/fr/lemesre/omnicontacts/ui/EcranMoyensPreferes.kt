@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
+import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.canaux.Numeros.lisible
 import fr.lemesre.omnicontacts.coeur.CanalFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
@@ -176,7 +177,7 @@ private fun LigneMoyen(fiche: FicheFfi, canal: CanalFfi, action: String?, onClic
                     fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(lisible(canal.identifiant), fontSize = 17.sp)
+                Text(avecDrapeau(canal.identifiant), fontSize = 17.sp)
             }
         }
         fin()

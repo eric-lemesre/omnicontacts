@@ -63,7 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
-import fr.lemesre.omnicontacts.canaux.Numeros.lisible
+import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import kotlinx.coroutines.launch
@@ -127,7 +127,7 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
                     "Qui recontacter ?" to { ouvrir(Ecran.Recontacter) },
                     (if (decisions > 0u) "Décisions ($decisions)" else "Décisions") to { ouvrir(Ecran.Decisions) },
                     "Rappels d'anniversaire" to { ouvrir(Ecran.Rappels) },
-                    "Affichage des noms" to { ouvrir(Ecran.Noms) },
+                    "Affichage" to { ouvrir(Ecran.Noms) },
                     "Balayer un contact" to { ouvrir(Ecran.Gestes) },
                     "Photos en ligne" to { ouvrir(Ecran.RecherchePhotos(null)) },
                     "Sources" to { ouvrir(Ecran.Sources) },
@@ -406,7 +406,7 @@ fun EcranRecherche(app: OmniContactsApp, filtrer: Boolean, ouvrir: (Ecran) -> Un
                     Modifier.clip(formeLigne(rang == 0, rang == fiches.lastIndex))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
-                    LigneContact(fiche.id, fiche.nom, precision = fiche.telephone?.let { lisible(it) } ?: fiche.email, filet = rang != fiches.lastIndex) {
+                    LigneContact(fiche.id, fiche.nom, precision = fiche.telephone?.let { avecDrapeau(it) } ?: fiche.email, filet = rang != fiches.lastIndex) {
                         ouvrir(Ecran.Fiche(fiche.id))
                     }
                 }

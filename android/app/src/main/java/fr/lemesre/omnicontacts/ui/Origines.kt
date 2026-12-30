@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import fr.lemesre.omnicontacts.OmniContactsApp
-import fr.lemesre.omnicontacts.canaux.Numeros.lisible
+import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.ChampValeursFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
@@ -209,7 +209,7 @@ private val DATE = Regex("(\\d{4}|-)-\\d{2}-\\d{2}")
 
 /** Une valeur telle qu'on la dirait, sans la ponctuation de son écriture. */
 fun valeurLisible(champ: ChampFfi, texte: String): String = when {
-    champ == ChampFfi.TELEPHONE -> lisible(texte)
+    champ == ChampFfi.TELEPHONE -> avecDrapeau(texte)
     champ == ChampFfi.NOM_STRUCTURE -> {
         val parties = LignesContacts.composantes(texte)
         ORDRE_NOM.mapNotNull { parties.getOrNull(it)?.takeIf(String::isNotBlank) }.joinToString(" ")

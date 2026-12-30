@@ -121,8 +121,18 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (2) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/Numeros.kt:3
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/Numeros.kt:4
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/canaux/CanauxTest.kt:4
+
+#### `req~format-des-numeros~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (4) :
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/Drapeaux.kt:4
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/Numeros.kt:5
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:66
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/canaux/NumerosTest.kt:1
 
 #### `req~consultation-avant-edition~1`
 
@@ -473,7 +483,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (4) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:66
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:78
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Composants.kt:267
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ElementsListe.kt:5
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ElementsListeTest.kt:82
@@ -1344,7 +1354,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-103/104 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.0 %) — 1 à couvrir.
+104/105 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.0 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

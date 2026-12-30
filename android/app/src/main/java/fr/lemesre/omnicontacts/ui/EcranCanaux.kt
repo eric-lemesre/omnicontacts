@@ -56,6 +56,7 @@ import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.canaux.ActionsCanaux
 import fr.lemesre.omnicontacts.canaux.ApplicationsMessageries
 import fr.lemesre.omnicontacts.canaux.DetectionCanaux
+import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.canaux.Numeros.lisible
 import fr.lemesre.omnicontacts.coeur.CanalFfi
 import fr.lemesre.omnicontacts.coeur.ChampFfi
@@ -265,7 +266,7 @@ private fun LigneCoordonnee(canaux: List<CanalFfi>, type: String?, onOuvrir: (Ca
     ) {
         Column(Modifier.weight(1f)) {
             Text(type ?: nature(canaux), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(lisible(canaux.first().identifiant), fontSize = 18.sp)
+            Text(avecDrapeau(canaux.first().identifiant), fontSize = 18.sp)
             canaux.forEach { canal ->
                 val marques = listOfNotNull("travail".takeIf { canal.preferePro }, "privé".takeIf { canal.preferePerso })
                 if (marques.isNotEmpty()) {
@@ -298,7 +299,7 @@ private fun EcranCoordonnee(
 ) {
     var aRetirer by remember { mutableStateOf<CanalFfi?>(null) }
     PleinEcran(onFermer) {
-        Cadre(titre = lisible(canaux.first().identifiant), retour = onFermer, panneau = false) {
+        Cadre(titre = avecDrapeau(canaux.first().identifiant), retour = onFermer, panneau = false) {
             Blocs {
                 Bloc {
                     canaux.forEachIndexed { rang, canal ->
@@ -369,7 +370,7 @@ private fun EcranMessagerie(numeros: List<String>, onAnnuler: () -> Unit, onConf
         }
         Bloc {
             if (numeros.isNotEmpty()) {
-                ListeDeroulante("Identifiant", numeros.distinct() + "", numero, { if (it.isEmpty()) "Pseudonyme…" else lisible(it) }) { numero = it }
+                ListeDeroulante("Identifiant", numeros.distinct() + "", numero, { if (it.isEmpty()) "Pseudonyme…" else avecDrapeau(it) }) { numero = it }
             }
             if (numero.isEmpty()) {
                 if (numeros.isNotEmpty()) Filet()

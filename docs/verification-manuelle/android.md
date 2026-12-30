@@ -293,6 +293,21 @@ porte l'icône de sa source et sa date.
 Covers:
 - req~origines-en-icones~2
 
+## Les numéros s'affichent tous sous la forme choisie
+
+`mtest~format-des-numeros-sur-l-appareil~1`
+
+**Geste** — « Plus d'options », « Affichage » : choisir tour à tour les deux
+formes de numéro, avec et sans drapeau ; ouvrir une fiche qui a un numéro
+français écrit « 0… », un autre écrit « +33… » et un numéro étranger.
+
+**Critère** — les deux numéros français prennent la même forme ; l'étranger
+garde son indicatif, avec le bon drapeau ; appeler compose toujours le numéro
+de la fiche ; les carnets ne changent pas.
+
+Covers:
+- req~format-des-numeros~1
+
 ## Les textes se suivent sans vide superflu
 
 `mtest~textes-sans-vide-sur-l-appareil~1`
@@ -550,7 +565,7 @@ Covers:
 
 `mtest~ordre-des-noms-sur-l-appareil~1`
 
-**Geste** — « Plus d'options », « Affichage des noms » : choisir « Nom
+**Geste** — « Plus d'options », « Affichage » : choisir « Nom
 Prénom » et trier par prénom, revenir à la liste ; inverser les deux ; fermer
 et rouvrir l'application.
 

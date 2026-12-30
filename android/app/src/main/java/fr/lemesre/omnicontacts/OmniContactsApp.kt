@@ -13,6 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.core.content.pm.PackageInfoCompat
+import fr.lemesre.omnicontacts.canaux.Numeros
+import fr.lemesre.omnicontacts.canaux.ReglageNumeros
 import fr.lemesre.omnicontacts.coeur.Coeur
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.compte.Compte
@@ -46,6 +48,16 @@ class OmniContactsApp : Application() {
 
     /** Ordre des noms, à l'écran et pour le tri. */
     val noms: ReglageNoms get() = ReglageNoms.lire(affichage)
+
+    /** À appeler au démarrage, et après une restauration. */
+    fun lireNumeros() {
+        Numeros.reglage = ReglageNumeros.lire { affichage.getString(it, null) }
+    }
+
+    fun reglerNumeros(voulu: ReglageNumeros) {
+        voulu.enregistrer(affichage)
+        Numeros.reglage = voulu
+    }
 
     /** Gestes de la liste. */
     val balayage: ReglageBalayage get() = ReglageBalayage.lire(affichage)
@@ -193,6 +205,7 @@ class OmniContactsApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        lireNumeros()
         Compte.assurer(this)
         if (sauvegardes.etat() != null) TravailSauvegarde.planifier(this)
     }
