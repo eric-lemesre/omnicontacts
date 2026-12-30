@@ -5,14 +5,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
-## [0.31.0] - 2026-12-30
+## [0.32.0] - 2026-12-30
 
 ### Ajouté
-
-- Les contacts des comptes du téléphone (Murena, Google, DAVx⁵…) arrivent
-  d'eux-mêmes à l'ouverture, avec leurs relations et leurs dates, sans
-  identifiant ni mot de passe ; ces comptes ne sont jamais modifiés
-  (`req~comptes-du-telephone~1`).
 
 - Les liens usuels (neveu, nièce, beau-frère, cousin…) se proposent d'emblée
   (`req~liens-types~1`).
@@ -37,6 +32,18 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   (`req~saisie-homogene~1`).
 - Un même lien écrit de deux façons par deux comptes ne paraît plus deux fois
   (`req~reciproques-automatiques~2`).
+
+## [0.31.0] - 2026-12-30
+
+### Ajouté
+
+- Les contacts des comptes du téléphone (Murena, Google, DAVx⁵…) arrivent
+  d'eux-mêmes à l'ouverture, avec leurs relations et leurs dates, sans
+  identifiant ni mot de passe ; ces comptes ne sont jamais modifiés
+  (`req~comptes-du-telephone~1`).
+
+### Corrigé
+
 - Deux contacts identiques sans numéro ni e-mail se réunissent sans demander
   (`req~detection-doublons~1`).
 - Retirer un compte de plus de 500 contacts les retire aussi de l'annuaire du
