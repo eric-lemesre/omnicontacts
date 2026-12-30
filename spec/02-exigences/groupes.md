@@ -57,7 +57,7 @@ Critères d'acceptation :
 
 - Étant donné aucun groupe, quand le choix s'ouvre, alors des groupes courants
   sont proposés, et aucun n'est créé tant qu'il n'est pas coché puis validé.
-- Étant donné le groupe « famille », alors « Famille » n'est pas proposé.
+- Étant donné le groupe « voisins », alors « Voisins » n'est pas proposé.
 
 Covers:
 
@@ -153,6 +153,32 @@ Critères d'acceptation :
   il reste dans l'autre.
 - Étant donné aucun groupe, alors l'écran le dit et propose des groupes
   courants, créés d'un toucher.
+
+Covers:
+
+- feat~organisation-en-groupes~1
+
+Needs: impl, utest, mtest
+
+## Groupes déduits des relations
+
+`req~groupes-deduits-des-relations~1`
+**Statut : approuvée**
+
+Le système DOIT montrer, parmi les groupes, ceux que donnent les liens de
+l'utilisateur (famille, amis, santé, travail, autres), sans qu'il ait à les
+remplir, et ne pas proposer de les créer.
+
+Rationale:
+D-2027-01-27. Un lien « enfant » dit déjà que la personne est de la famille ; un
+second classement à tenir à la main finirait par le contredire.
+
+Critères d'acceptation :
+
+- Étant donné un nouveau lien de famille avec sa propre fiche, alors la personne
+  figure dans le groupe déduit « Famille ».
+- Étant donné les groupes proposés, alors ni famille, ni amis, ni santé, ni
+  travail n'y figurent.
 
 Covers:
 

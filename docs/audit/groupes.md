@@ -21,6 +21,7 @@ Exigences du lot 4 (D-2026-11-13), jugées sur le code de `crates/core`,
 | `req~renommage-groupe-operation-unique~1` | conforme | `renommer_groupe` réécrit registre et fiches en une opération ; la fusion y voit une modification de l'application : 40 fiches réécrites, aucune décision (test `renommer_un_parent_ne_cree_aucune_decision_et_reecrit_ses_quarante_fiches`) |
 | `req~groupes-proposes~1` | écart | réalisée, vérification sur l'appareil à exécuter : `groupesProposes`, `avecGroupe`, `DialogueChoixGroupes` (`EcranGroupes.kt`) ; `mtest~groupes-proposes-sur-l-appareil~1` |
 | `req~membres-d-un-groupe~1` | écart | réalisée, vérification sur l'appareil à exécuter : `effectifs`, `membresACocher`, `EcranMembres` (`EcranGroupes.kt`) ; `mtest~membres-d-un-groupe-sur-l-appareil~1` |
+| `req~groupes-deduits-des-relations~1` | écart | réalisée, vérification sur l'appareil à exécuter : `EcranGroupes`, `groupesProposes` (`EcranGroupes.kt`) ; `mtest~groupes-deduits-sur-l-appareil~1` |
 
 ## Écarts ouverts
 

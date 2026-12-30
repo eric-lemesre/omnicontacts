@@ -348,6 +348,19 @@ montre plus ; le contact existe toujours.
 Covers:
 - req~membres-d-un-groupe~1
 
+## Les groupes déduits suivent les relations
+
+`mtest~groupes-deduits-sur-l-appareil~1`
+
+**Geste** — ouvrir « Groupes », puis « Famille » sous « Déduits de vos
+relations » ; toucher une personne.
+
+**Critère** — le nombre et les personnes sont ceux des liens de famille ; la
+fiche s'ouvre ; rien ne propose de créer « Famille ».
+
+Covers:
+- req~groupes-deduits-des-relations~1
+
 ## Les relations d'une fiche se replient
 
 `mtest~relations-de-la-fiche-sur-l-appareil~1`

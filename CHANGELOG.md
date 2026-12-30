@@ -19,6 +19,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   minuscules, au choix dans « Affichage » (`req~casse-des-noms~1`).
 - Dans une fiche, les relations se rangent par catégorie, dépliée, repliée ou
   masquée au choix (`req~relations-de-la-fiche-au-choix~1`).
+- Les groupes famille, amis, santé et travail se déduisent des relations
+  (`req~groupes-deduits-des-relations~1`).
 - Un groupe s'ouvre sur ses contacts, à cocher ou décocher ; des groupes
   courants se créent d'un toucher (`req~membres-d-un-groupe~1`).
 - « Mon code QR », dans le menu de l'accueil, montre sa propre carte

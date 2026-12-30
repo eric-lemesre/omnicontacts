@@ -36,6 +36,7 @@ import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.FiltreFfi
+import fr.lemesre.omnicontacts.coeur.ProchesFfi
 import fr.lemesre.omnicontacts.coeur.RepereTriFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.omnicontacts.compte.Compte
@@ -63,10 +64,14 @@ private fun nomPropre(chemin: String): String = chemin.substringAfterLast('/')
 
 /** Gestion des groupes. */
 @Composable
-fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
+fun EcranGroupes(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     // Null tant qu'ils ne sont pas lus : un écran vide dirait qu'il n'y en a pas.
     var lus by remember { mutableStateOf<List<String>?>(null) }
     var nombres by remember { mutableStateOf(emptyMap<String, Int>()) }
+    // Groupes que donnent les relations : ils se tiennent seuls à jour.
+    // [impl->req~groupes-deduits-des-relations~1]
+    var deduits by remember { mutableStateOf(emptyList<ProchesFfi>()) }
+    var deduit by remember { mutableStateOf<ProchesFfi?>(null) }
     var ouvert by rememberSaveable { mutableStateOf<String?>(null) }
     val groupes = lus.orEmpty()
     var ajout by remember { mutableStateOf(false) }
@@ -79,6 +84,7 @@ fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
         val (chemins, comptes) = horsInterface { app.coeur.groupes() to effectifs(app.coeur.reperesDeTri()) }
         lus = chemins
         nombres = comptes
+        deduits = horsInterface { app.coeur.prochesParCategorie() }
     }
     fun modifier(appel: () -> Unit) {
         portee.launch {
@@ -97,6 +103,16 @@ fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
     Cadre(titre = "Groupes", retour = retour, panneau = false) {
         Blocs {
             message?.let { Refus(it) }
+            if (deduits.isNotEmpty()) {
+                TitreBloc("Déduits de vos relations")
+                Bloc {
+                    deduits.forEachIndexed { rang, groupe ->
+                        if (rang > 0) Filet()
+                        LigneReglage(libelle(groupe.categorie), contacts(groupe.fiches.size)) { deduit = groupe }
+                    }
+                }
+                TitreBloc("Vos groupes")
+            }
             if (lus?.isEmpty() == true) {
                 Aide("Vous n'avez encore aucun groupe, et vos carnets n'en contiennent pas. Créez-en un, puis touchez-le pour y mettre des contacts.")
             }
@@ -131,6 +147,19 @@ fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
         }
     }
 
+    deduit?.let { groupe ->
+        PleinEcran({ deduit = null }) {
+            Cadre(titre = libelle(groupe.categorie), retour = { deduit = null }, panneau = false) {
+                Blocs {
+                    Aide("Ce groupe suit vos relations : ajoutez ou retirez un lien sur une fiche pour le changer.")
+                    Bloc {
+                        val siens = parNom(groupe.fiches)
+                        siens.forEachIndexed { rang, fiche -> LigneContact(fiche.id, fiche.nom, filet = rang < siens.lastIndex) { ouvrir(Ecran.Fiche(fiche.id)) } }
+                    }
+                }
+            }
+        }
+    }
     ouvert?.let { chemin ->
         EcranMembres(app, chemin) {
             ouvert = null
@@ -279,8 +308,11 @@ fun SectionGroupes(app: OmniContactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Uni
     }
 }
 
-/** Groupes courants, proposés tant qu'ils n'existent pas ; ils ne se créent que cochés. */
-private val GROUPES_COURANTS = listOf("Famille", "Amis", "Voisins", "Travail", "Clients", "Santé", "Associations", "École", "Services")
+/**
+ * Groupes courants, proposés tant qu'ils n'existent pas ; ils ne se créent que
+ * choisis. Famille, amis, santé et travail manquent : les relations les donnent.
+ */
+private val GROUPES_COURANTS = listOf("Voisins", "Clients", "Associations", "École", "Services")
 
 /** Groupes courants que ni [existants] ni [retenus] ne portent, casse à part. */
 // [impl->req~groupes-proposes~1]

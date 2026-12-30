@@ -78,3 +78,4 @@ la développe (modèle : templates/fr/decision-record.md, relevés archivés ici
 | D-2027-01-24 | 2026-12-30 | La liste se trie sur des champs écrits entre virgules, dans l'ordre voulu, parmi prénom, nom, groupe, relation et société ; le premier fait les sections | [exigences liste](../../spec/02-exigences/liste.md) |
 | D-2027-01-25 | 2026-12-30 | Un groupe s'ouvre sur ses contacts, à cocher ou décocher ; des groupes courants se créent d'un toucher | [exigences groupes](../../spec/02-exigences/groupes.md) |
 | D-2027-01-26 | 2026-12-30 | Dans une fiche, chaque catégorie de relations s'ouvre dépliée, repliée ou reste masquée, au choix | [exigences relations](../../spec/02-exigences/relations.md) |
+| D-2027-01-27 | 2026-12-30 | Famille, amis, santé et travail se déduisent des relations et ne se proposent plus comme groupes à créer | [exigences groupes](../../spec/02-exigences/groupes.md) |
