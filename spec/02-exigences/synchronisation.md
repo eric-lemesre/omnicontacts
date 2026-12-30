@@ -554,6 +554,37 @@ Covers:
 
 Needs: impl, utest
 
+## Une adresse postale, une seule fois par fiche
+
+`req~adresse-unique-par-fiche~1`
+
+**Statut : approuvée**
+
+Le système DOIT ne garder qu'une fois, sur une fiche, une adresse postale dont
+deux sources rangent les mêmes mots dans des composantes différentes, et NE DOIT
+réécrire aucune des deux pour cette seule différence.
+
+Rationale:
+Constaté le 2026-12-30 par l'aperçu d'un envoi : une ville rangée dans la rue par
+l'un des comptes faisait deux adresses, que l'envoi aurait recopiées. L'écriture
+gardée est celle qui remplit le plus de composantes.
+
+Critères d'acceptation :
+
+- Étant donné une adresse rangée par composantes dans une source et d'un seul
+  tenant dans une autre, quand elles se réunissent, alors la fiche porte la
+  première et aucune source n'est écrite.
+- Étant donné la même fiche, quand un autre champ s'écrit vers la seconde
+  source, alors son adresse y demeure telle quelle.
+- Étant donné une adresse dont l'utilisateur corrige la répartition, alors sa
+  correction part vers la source.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest
+
 ## Un numéro, une seule fois par fiche
 
 `req~numero-unique-par-fiche~1`

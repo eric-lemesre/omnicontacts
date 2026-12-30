@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::champ::{Champ, Origine, Provenance, Valeur, libelle_personnalise};
 use crate::identifiants::{FicheId, PhotoId, SourceId};
-use crate::normalisation::cle;
+use crate::normalisation::{cle, cle_d_unicite, composantes};
 use crate::reglages::Partage;
 use crate::temps::Horodatage;
 
@@ -86,21 +86,33 @@ pub struct Fiche {
     liens: BTreeMap<SourceId, Lien>,
 }
 
-/// Valeurs d'un champ, un numéro ou une adresse électronique n'y figurant
-/// qu'une fois : `06…` et `+336…` sont le même numéro.
+/// Valeurs d'un champ, un numéro, une adresse électronique ou postale n'y
+/// figurant qu'une fois : `06…` et `+336…` sont le même numéro.
 ///
 /// L'écriture gardée est la plus complète — avec un type, puis au format
-/// international —, à défaut la première ; elle prend la place de celle-ci et
+/// international, ou le plus de composantes pour une adresse postale —, à
+/// défaut la première ; elle prend la place de celle-ci et
 /// reçoit les types de l'autre.
 // [impl->req~numero-unique-par-fiche~1]
+// [impl->req~adresse-unique-par-fiche~1]
 pub(crate) fn sans_doublon(champ: Champ, valeurs: Vec<Valeur>) -> Vec<Valeur> {
-    if !matches!(champ, Champ::Telephone | Champ::Email) || valeurs.len() < 2 {
+    if !matches!(champ, Champ::Telephone | Champ::Email | Champ::Adresse) || valeurs.len() < 2 {
         return valeurs;
     }
-    let completude = |v: &Valeur| (!v.types.is_empty(), v.texte.trim_start().starts_with('+'));
+    let completude = |v: &Valeur| {
+        let remplies = match champ {
+            Champ::Adresse => composantes(&v.texte)
+                .iter()
+                .filter(|c| !c.trim().is_empty())
+                .count(),
+            _ => 0,
+        };
+        let international = v.texte.trim_start().starts_with('+');
+        (remplies, !v.types.is_empty(), international)
+    };
     let mut uniques: Vec<(String, Valeur)> = Vec::with_capacity(valeurs.len());
     for valeur in valeurs {
-        let cle_valeur = cle(champ, &valeur.texte);
+        let cle_valeur = cle_d_unicite(champ, &valeur.texte);
         match uniques.iter_mut().find(|(connue, _)| *connue == cle_valeur) {
             Some((_, gardee)) => {
                 let autre = if completude(&valeur) > completude(gardee) {

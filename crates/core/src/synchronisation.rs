@@ -11,13 +11,13 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::champ::{Champ, Valeur};
+use crate::champ::{Champ, Origine, Valeur};
 use crate::decisions::{Nature, Versions};
 use crate::doublons::{self, Certitude, Doublon};
 use crate::fiche::{ErreurFiche, Fiche, Lien};
 use crate::fusion::{Fusion, fusionner, fusionner_types};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
-use crate::normalisation::cle;
+use crate::normalisation::{cle, cle_d_unicite};
 use crate::photos::Album;
 use crate::referentiel::Referentiel;
 use crate::reglages::{Gagnant, Partage, Source, Suppressions};
@@ -364,9 +364,19 @@ impl Referentiel {
         let mut en_attente = Vec::new();
         let mut accords = Vec::new();
         for champ in Champ::TOUS {
-            let recu = recues.get(&champ).map_or(&[][..], Vec::as_slice);
-            let (referentiel, hors_source) = portees(champ, fiche.valeurs(champ), recu, contexte);
+            let portees_par_elle = recues.get(&champ).map_or(&[][..], Vec::as_slice);
             let precedente = lien.base.get(&champ).map_or(&[][..], Vec::as_slice);
+            let accord = accorder(
+                champ,
+                fiche.valeurs(champ),
+                portees_par_elle,
+                precedente,
+                source,
+            );
+            let (recu, precedente) = accord
+                .as_ref()
+                .map_or((portees_par_elle, precedente), |(r, p)| (&**r, &**p));
+            let (referentiel, hors_source) = portees(champ, fiche.valeurs(champ), recu, contexte);
             let gagnant = contexte
                 .gagnants
                 .get(&champ)
@@ -388,6 +398,12 @@ impl Referentiel {
                     // référentiel avec une modification de la source.
                     nouvelle_base = textes(recu);
                 }
+            }
+            if accord.is_some() && !fusion.ecrire_source {
+                // Seule la répartition des mots diffère : la source garde la
+                // sienne, même si un autre champ s'y écrit.
+                nouvelle_base = textes(portees_par_elle);
+                en_attente.push((champ, portees_par_elle.to_vec()));
             }
             if fusion.divergence {
                 if envoye {
@@ -717,6 +733,56 @@ fn portees(
                 .annuaire
                 .peut_porter(&v.texte, contexte.source.version)
     })
+}
+
+/// Adresses reçues et base, dites comme la fiche les tient d'une autre source
+/// quand ce sont les mêmes mots ; rien si toutes s'y lisent déjà ainsi.
+///
+/// Une adresse saisie dans l'application n'est pas alignée : sa répartition
+/// est voulue, et part vers la source.
+// [impl->req~adresse-unique-par-fiche~1]
+fn accorder(
+    champ: Champ,
+    tenues: &[Valeur],
+    recu: &[Valeur],
+    base: &[String],
+    source: SourceId,
+) -> Option<(Vec<Valeur>, Vec<String>)> {
+    if champ != Champ::Adresse {
+        return None;
+    }
+    let d_ailleurs = |texte: &str| {
+        let mots = cle_d_unicite(champ, texte);
+        tenues
+            .iter()
+            .filter(|v| matches!(v.provenance.origine, Origine::Source(s) if s != source))
+            .find(|v| cle_d_unicite(champ, &v.texte) == mots)
+            .filter(|v| cle(champ, &v.texte) != cle(champ, texte))
+            .map(|v| v.texte.clone())
+    };
+    let recu_accorde: Vec<Option<String>> = recu.iter().map(|v| d_ailleurs(&v.texte)).collect();
+    let base_accordee: Vec<Option<String>> = base.iter().map(|t| d_ailleurs(t)).collect();
+    if recu_accorde
+        .iter()
+        .chain(&base_accordee)
+        .all(Option::is_none)
+    {
+        return None;
+    }
+    let recu = recu
+        .iter()
+        .zip(recu_accorde)
+        .map(|(v, texte)| Valeur {
+            texte: texte.unwrap_or_else(|| v.texte.clone()),
+            ..v.clone()
+        })
+        .collect();
+    let base = base
+        .iter()
+        .zip(base_accordee)
+        .map(|(t, texte)| texte.unwrap_or_else(|| t.clone()))
+        .collect();
+    Some((recu, base))
 }
 
 /// Valeurs d'une carte connue de la source ; aucune si elle manque.

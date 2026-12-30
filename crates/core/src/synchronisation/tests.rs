@@ -1436,6 +1436,103 @@ mod types {
         )
     }
 
+    const RANGEE: &str = ";;12 rue des Lilas;Lyon;;69001;France";
+    const EN_VRAC: &str = ";;12 rue des lilas\\n69001 LYON\\, France;;;;";
+
+    fn a_l_adresse(uid: &str, adresse: &str, fonction: &str) -> CopieDistante {
+        copie(
+            uid,
+            &[
+                "FN:Camille Exemple",
+                "EMAIL:camille@example.org",
+                &format!("ADR:{adresse}"),
+                &format!("TITLE:{fonction}"),
+            ],
+        )
+    }
+
+    /// Une fiche, tenue de deux sources qui rangent autrement son adresse.
+    fn adresse_de_deux_sources()
+    -> Result<(Referentiel, SourceId, FicheId), Box<dyn std::error::Error>> {
+        let (mut referentiel, _) =
+            importe(Reglages::default(), &[a_l_adresse("a", RANGEE, "Juriste")])?;
+        let seconde = referentiel.sources_mut().ajouter("Murena", Version::V3);
+        referentiel
+            .sources_mut()
+            .regler(seconde, Reglages::default())?;
+        referentiel.synchroniser(seconde, &[a_l_adresse("b", EN_VRAC, "Juriste")], date(2))?;
+        let fiche = fiche_de(&referentiel, seconde, "b")?;
+        Ok((referentiel, seconde, fiche))
+    }
+
+    // [utest->req~adresse-unique-par-fiche~1]
+    #[test]
+    fn une_adresse_rangee_autrement_est_unique_et_ne_reecrit_pas_la_source() -> Resultat {
+        let (mut referentiel, seconde, fiche) = adresse_de_deux_sources()?;
+
+        let rapport =
+            referentiel.synchroniser(seconde, &[a_l_adresse("b", EN_VRAC, "Juriste")], date(3))?;
+
+        assert_eq!(
+            referentiel.fiche(fiche).map(|f| f.textes(Champ::Adresse)),
+            Some(vec![RANGEE.to_owned()])
+        );
+        assert_eq!(rapport.ecritures, []);
+        Ok(())
+    }
+
+    // [utest->req~adresse-unique-par-fiche~1]
+    #[test]
+    fn un_autre_champ_s_ecrit_sans_toucher_a_l_adresse_de_la_source() -> Resultat {
+        let (mut referentiel, seconde, fiche) = adresse_de_deux_sources()?;
+        if let Some(f) = referentiel.fiche_mut(fiche) {
+            f.modifier(Champ::Fonction, &["Notaire"], date(3))?;
+        }
+
+        let rapport =
+            referentiel.synchroniser(seconde, &[a_l_adresse("b", EN_VRAC, "Juriste")], date(4))?;
+
+        let ecrite = ecrit(&rapport, "b").ok_or("écriture attendue")?;
+        assert!(
+            ecrite.contains("TITLE:Notaire") && ecrite.contains("12 rue des lilas\\n69001"),
+            "{ecrite}"
+        );
+        Ok(())
+    }
+
+    // [utest->req~adresse-unique-par-fiche~1]
+    #[test]
+    fn une_repartition_corrigee_dans_l_application_part_vers_la_source() -> Resultat {
+        let (mut referentiel, source) =
+            importe(Reglages::default(), &[a_l_adresse("a", EN_VRAC, "Juriste")])?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        if let Some(f) = referentiel.fiche_mut(fiche) {
+            f.modifier(Champ::Adresse, &[RANGEE], date(2))?;
+        }
+
+        let rapport =
+            referentiel.synchroniser(source, &[a_l_adresse("a", EN_VRAC, "Juriste")], date(3))?;
+
+        let ecrite = ecrit(&rapport, "a").ok_or("écriture attendue")?;
+        assert!(ecrite.contains(RANGEE), "{ecrite}");
+        Ok(())
+    }
+
+    // [utest->req~adresse-unique-par-fiche~1]
+    #[test]
+    fn une_adresse_changee_dans_la_source_revient_sur_la_fiche() -> Resultat {
+        let (mut referentiel, seconde, fiche) = adresse_de_deux_sources()?;
+        let nouvelle = ";;3 rue du Port;Lyon;;69002;France";
+
+        referentiel.synchroniser(seconde, &[a_l_adresse("b", nouvelle, "Juriste")], date(3))?;
+
+        assert_eq!(
+            referentiel.fiche(fiche).map(|f| f.textes(Champ::Adresse)),
+            Some(vec![nouvelle.to_owned()])
+        );
+        Ok(())
+    }
+
     // [utest->req~numero-unique-par-fiche~1]
     #[test]
     fn un_numero_en_double_sur_la_source_est_unique_sur_la_fiche_sans_ecriture() -> Resultat {

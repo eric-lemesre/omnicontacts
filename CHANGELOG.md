@@ -23,6 +23,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Corrigé
 
+- Une adresse postale que deux comptes rangent autrement n'est plus gardée deux
+  fois sur la fiche (`req~adresse-unique-par-fiche~1`).
 - Les chiffres d'un nom de compte Signal ne sont plus pris pour un numéro
   (`req~assistant-de-compte~2`).
 - L'icône de l'application ramène aux contacts, même après l'ouverture d'un
