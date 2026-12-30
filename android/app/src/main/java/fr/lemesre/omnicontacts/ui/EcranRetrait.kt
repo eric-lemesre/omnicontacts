@@ -90,7 +90,7 @@ fun EcranRetrait(app: OmniContactsApp, id: String, nom: String, retour: () -> Un
         LazyColumn(Modifier.fillMaxSize()) {
             if (contacts.isNotEmpty()) {
                 item(key = "commun") {
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Aide("${contacts.size} contact(s) ne viennent que de cette source.")
                         Bloc { ListeDeroulante("Que deviennent-ils ?", possibles, commun, { libelle(it, arrivees) }) { commun = it } }
                         TitreBloc("Exceptions")

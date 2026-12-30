@@ -190,7 +190,7 @@ private fun LignePhoto(
             .selectable(selected = retenue, role = Role.RadioButton, onClick = onRetenir)
             .padding(start = MARGE_CONTENU, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         RadioButton(selected = retenue, onClick = null)
         if (image != null) {

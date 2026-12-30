@@ -187,20 +187,59 @@ Covers:
 
 Needs: impl, utest, mtest
 
-## Section « Proches »
+## Catégories de liens
 
-`req~section-proches~1`
+`req~categories-de-liens~1`
 **Statut : approuvée**
 
-Là où une fiche « moi » a des relations, le système DOIT afficher en tête de
-la liste des contacts une section « Proches » formée des fiches liées à la
-fiche « moi ».
+Quand l'utilisateur choisit un lien, le système DOIT le proposer sous sa
+catégorie : famille, amis, santé, travail ou autres ; la santé DOIT détailler
+les spécialités courantes.
+
+Rationale:
+D-2027-01-12. Une seule liste de tous les liens est trop longue, et
+« médecin » ne dit pas lequel. La catégorie se déduit du libellé : rien de plus
+n'est enregistré ni envoyé aux carnets.
+
+Critères d'acceptation :
+
+- Étant donné la catégorie « Santé », quand la liste des liens se déroule,
+  alors elle propose les spécialités, et l'autre fiche se lit « Patient ».
+- Étant donné un lien et son inverse, alors ils ont la même catégorie.
+- Étant donné un libellé inconnu, alors il va aux autres liens.
 
 Covers:
 
 - feat~relations-entre-contacts~1
 
-Needs: impl, mtest
+Needs: impl, utest, mtest
+
+## Section « Proches »
+
+`req~section-proches~2`
+**Statut : approuvée**
+
+Là où une fiche « moi » a des relations, le système DOIT montrer sous le profil,
+en tête de la liste des contacts, une section par catégorie de lien, et
+permettre de choisir les catégories montrées.
+
+Rationale:
+D-2027-01-12. Famille, amis et médecins mêlés sous « Proches » se cherchent
+mal, et chacun n'a pas envie de les voir tous à l'accueil.
+
+Critères d'acceptation :
+
+- Étant donné une nièce et un dentiste liés à la fiche « moi », alors l'une
+  figure sous « Famille » et l'autre sous « Santé ».
+- Étant donné une catégorie décochée dans « Affichage », alors sa section
+  disparaît de l'accueil ; les liens et les fiches restent.
+- Étant donné un nouvel utilisateur, alors toutes les catégories sont montrées.
+
+Covers:
+
+- feat~relations-entre-contacts~1
+
+Needs: impl, utest, mtest
 
 ## Synchronisation des relations
 

@@ -11,7 +11,8 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 
 | Exigence | Verdict | Preuve / écart |
 | --- | --- | --- |
-| `req~sections-repliables~1` | écart | réalisée, vérification sur l'appareil à exécuter : `ElementsListe.kt` (`replier`), `TitreRepliable`, `OmniContactsApp.sectionsRepliees` ; `mtest~sections-repliables-sur-l-appareil~1` |
+| `req~sections-repliables~2` | écart | réalisée, vérification sur l'appareil à exécuter : `ElementsListe.kt` (`replier`), `TitreRepliable`, `OmniContactsApp.sectionsRepliees` ; `mtest~sections-repliables-sur-l-appareil~1` |
+| `req~titre-de-l-accueil~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Cadre` (`titreDeplie`), `EcranListe.kt` ; `mtest~titre-de-l-accueil-sur-l-appareil~1` |
 | `req~favoris~1` | écart | réalisée, vérification sur l'appareil à exécuter : `suivi.rs` (favori gardé par la corbeille, la réunion de fiches et la base), `elementsListe` (section « Favoris »), `EcranFiche` ; `mtest~favoris-en-tete~1` |
 | `req~balayage~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Balayage.kt` (seuil, choix du numéro, actions d'accessibilité, réglage) ; `mtest~balayer-un-contact~1` |
 | `req~ecrire-a-plusieurs~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Selection.kt`, `Destinataires.kt` (doublons, absents, copie cachée, avertissement) ; `mtest~ecrire-a-un-groupe~1` |

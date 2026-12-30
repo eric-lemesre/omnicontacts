@@ -2,9 +2,12 @@
 // les contacts sous leur initiale. Sans Android : éprouvé sur la JVM.
 // [impl->req~presentation-des-contacts~1]
 // [impl->req~favoris~1]
-// [impl->req~sections-repliables~1]
+// [impl->req~sections-repliables~2]
+// [impl->req~section-proches~2]
 package fr.lemesre.omnicontacts.ui
 
+import fr.lemesre.omnicontacts.coeur.CategorieFfi
+import fr.lemesre.omnicontacts.coeur.ProchesFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import java.text.Collator
 import java.text.Normalizer
@@ -53,8 +56,26 @@ fun parInitiale(fiches: List<ResumeFicheFfi>): List<Pair<String, List<ResumeFich
         .map { (lettre, rangees) -> lettre to parNom(rangees) }
 }
 
+/** Titre de l'accueil, déplié ou non ; pendant un choix de contacts, il dit combien le sont. */
+// [impl->req~titre-de-l-accueil~1]
+fun titreAccueil(choisis: Int?, deplie: Boolean): String = when (choisis) {
+    null -> if (deplie) "Omni-Contacts" else "Contacts"
+    0 -> "Choisir des contacts"
+    1 -> "1 choisi"
+    else -> "$choisis choisis"
+}
+
 /** Sections que l'on peut replier ; leurs contacts figurent aussi à leur initiale. */
-val REPLIABLES = setOf("Favoris", "Proches")
+val REPLIABLES = setOf("Favoris") + CategorieFfi.entries.map(::libelle)
+
+/** Titre de la section qui montre les proches d'une catégorie. */
+fun libelle(categorie: CategorieFfi): String = when (categorie) {
+    CategorieFfi.FAMILLE -> "Famille"
+    CategorieFfi.AMIS -> "Amis"
+    CategorieFfi.SANTE -> "Santé"
+    CategorieFfi.TRAVAIL -> "Travail"
+    CategorieFfi.AUTRES -> "Autres liens"
+}
 
 private fun bloc(titre: String, fiches: List<ResumeFicheFfi>): List<ElementListe> =
     if (fiches.isEmpty()) {
@@ -69,10 +90,10 @@ private fun bloc(titre: String, fiches: List<ResumeFicheFfi>): List<ElementListe
 fun elementsListe(
     moi: ResumeFicheFfi?,
     favoris: List<ResumeFicheFfi>,
-    proches: List<ResumeFicheFfi>,
+    proches: List<ProchesFfi>,
     fiches: List<ResumeFicheFfi>,
 ): List<ElementListe> =
-    bloc("Mon profil", listOfNotNull(moi)) + bloc("Favoris", parNom(favoris)) + bloc("Proches", proches) +
+    bloc("Mon profil", listOfNotNull(moi)) + bloc("Favoris", parNom(favoris)) + proches.flatMap { bloc(libelle(it.categorie), it.fiches) } +
         parInitiale(fiches.filter { it.id != moi?.id }).flatMap { (lettre, rangees) -> bloc(lettre, rangees) }
 
 /** La liste sans les contacts des sections repliées, dont le titre reste. */

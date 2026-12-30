@@ -77,7 +77,7 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                         "(sans paramètres de connexion)"
                     }
                     Row(
-                        Modifier.padding(start = MARGE_CONTENU, end = 8.dp, top = 12.dp, bottom = 12.dp),
+                        Modifier.padding(start = MARGE_CONTENU, end = 8.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         PastilleOrigine(source.nom, origines, 32.dp, nommee = true)

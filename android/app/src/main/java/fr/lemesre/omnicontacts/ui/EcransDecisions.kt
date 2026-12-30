@@ -89,7 +89,7 @@ fun EcranDecisions(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> 
             items(decisions, key = { it.id }) { decision ->
                 Column(
                     Modifier.fillMaxWidth().clickable { ouvrir(Ecran.Decision(decision.id)) }
-                        .padding(horizontal = MARGE_CONTENU, vertical = 12.dp),
+                        .padding(horizontal = MARGE_CONTENU, vertical = 8.dp),
                 ) {
                     Text(decision.ficheNom, fontSize = 18.sp)
                     Text(intitule(decision), fontSize = 15.sp)
@@ -164,7 +164,7 @@ fun EcranDecision(app: OmniContactsApp, id: String, retour: () -> Unit) {
 /** Valeurs d'un côté de la comparaison. */
 @Composable
 private fun Colonne(titre: String, valeurs: List<ValeurFfi>, origines: Map<String, Origine>) {
-    Column(Modifier.padding(horizontal = MARGE_CONTENU, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.padding(horizontal = MARGE_CONTENU, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             PastilleOrigine(titre, origines, 22.dp, nommee = true)
             Text(titre, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)

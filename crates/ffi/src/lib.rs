@@ -47,8 +47,8 @@ pub use modele::{
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use modele::{
-    DemandesFfi, FournisseurFfi, PhotoFfi, PorteeRappelsFfi, RappelFfi, RechercheFfi,
-    RegleRappelsFfi, RelanceFfi,
+    CategorieFfi, DemandesFfi, FournisseurFfi, PhotoFfi, PorteeRappelsFfi, ProchesFfi, RappelFfi,
+    RechercheFfi, RegleRappelsFfi, RelanceFfi,
 };
 pub use qr::{CodeQrFfi, code_qr};
 pub use saisie::{
@@ -640,12 +640,34 @@ impl Coeur {
             .map(|f| modele::resume(f, etat.noms)))
     }
 
-    /// Fiches liées à la fiche « moi » : la section « Proches ».
+    /// Fiches liées à la fiche « moi », rangées par catégorie de lien.
     ///
     /// # Errors
     ///
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
-    // [impl->req~section-proches~1]
+    // [impl->req~section-proches~2]
+    pub fn proches_par_categorie(&self) -> Result<Vec<ProchesFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .proches_par_categorie()
+            .into_iter()
+            .map(|(categorie, fiches)| ProchesFfi {
+                categorie: categorie.into(),
+                fiches: fiches
+                    .into_iter()
+                    .filter_map(|id| etat.referentiel.fiche(id))
+                    .map(|f| modele::resume(f, etat.noms))
+                    .collect(),
+            })
+            .collect())
+    }
+
+    /// Fiches liées à la fiche « moi », toutes catégories réunies.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     pub fn proches(&self) -> Result<Vec<ResumeFicheFfi>, ErreurFfi> {
         let etat = self.verrou()?;
         Ok(etat
@@ -1854,6 +1876,42 @@ mod tests {
         Ok(())
     }
 
+    // [utest->req~section-proches~2]
+    // [utest->req~categories-de-liens~1]
+    #[test]
+    fn les_proches_se_rangent_par_categorie_de_lien() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let moi = fiche_nommee(&coeur, "Alix")?;
+        coeur.designer_moi(Some(moi.clone()))?;
+        for (nom, lien) in [
+            ("Basile", "Dentiste"),
+            ("Camille", "Nièce"),
+            ("Dominique", "conjoint"),
+            ("Eden", "Témoin"),
+        ] {
+            let autre = fiche_nommee(&coeur, nom)?;
+            coeur.lier(moi.clone(), lien.to_owned(), autre)?;
+        }
+
+        let ranges: Vec<(CategorieFfi, Vec<String>)> = coeur
+            .proches_par_categorie()?
+            .into_iter()
+            .map(|p| (p.categorie, p.fiches.into_iter().map(|f| f.nom).collect()))
+            .collect();
+
+        let noms = |n: &[&str]| n.iter().map(|&n| n.to_owned()).collect::<Vec<_>>();
+        assert_eq!(
+            ranges,
+            [
+                (CategorieFfi::Famille, noms(&["Camille", "Dominique"])),
+                (CategorieFfi::Sante, noms(&["Basile"])),
+                (CategorieFfi::Autres, noms(&["Eden"])),
+            ]
+        );
+        Ok(())
+    }
+
     // [utest->req~liens-types~1]
     // [utest->req~saisie-homogene~1]
     #[test]
@@ -2575,6 +2633,31 @@ mod tests {
             .map(|c| c.id.clone())
             .ok_or("aucun contact annoncé")?;
         Ok((coeur, source, fiche))
+    }
+
+    // [utest->req~origines-en-icones~2]
+    #[test]
+    fn une_valeur_nomme_toutes_les_sources_qui_la_portent() -> Essai {
+        let base = Base::new();
+        let (coeur, _, fiche) = source_d_un_contact(&base)?;
+        let autre = coeur.ajouter_source_import("Second compte".to_owned())?;
+        coeur.importer(
+            autre,
+            vec![contact_local("s1", "Camille Exemple", "+33 6 39 98 00 01")],
+        )?;
+
+        let telephones: Vec<BTreeSet<String>> = coeur
+            .fiche(fiche)?
+            .champs
+            .into_iter()
+            .filter(|c| c.champ == ChampFfi::Telephone)
+            .flat_map(|c| c.valeurs)
+            .map(|v| v.sources.into_iter().collect())
+            .collect();
+
+        let attendues = ["Second compte", "Stockage local"].map(str::to_owned);
+        assert_eq!(telephones, [BTreeSet::from(attendues)]);
+        Ok(())
     }
 
     #[test]

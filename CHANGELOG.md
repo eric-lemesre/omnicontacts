@@ -5,6 +5,31 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.33.0] - 2026-12-30
+
+### Ajouté
+
+- Les numéros s'affichent tous sous la même forme, « +33 6… » avec le drapeau
+  du pays ou « 06… », au choix dans « Affichage » (`req~format-des-numeros~1`).
+- Les liens se choisissent par catégorie, avec trente spécialités de santé
+  (`req~categories-de-liens~1`) ; l'accueil montre une section par catégorie,
+  au choix dans « Affichage » (`req~section-proches~2`).
+- Le choix des groupes d'un contact propose des groupes courants et en ajoute
+  plusieurs à la suite (`req~groupes-proposes~1`).
+
+### Modifié
+
+- L'accueil se titre « Omni-Contacts » en grand, « Contacts » une fois replié
+  (`req~titre-de-l-accueil~1`).
+- Les textes se suivent sans vide autour : la liste et les fiches en montrent
+  davantage (`req~textes-sans-vide~1`).
+
+### Corrigé
+
+- L'origine des valeurs ne citait qu'une source par valeur ; elle montre
+  toutes celles qui la portent, et le nom une seule fois
+  (`req~origines-en-icones~2`).
+
 ## [0.32.0] - 2026-12-30
 
 ### Ajouté

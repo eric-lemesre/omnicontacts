@@ -40,6 +40,31 @@ Covers:
 
 Needs: impl, utest
 
+## Groupes proposés
+
+`req~groupes-proposes~1`
+**Statut : approuvée**
+
+Quand l'utilisateur choisit les groupes d'un contact, le système DOIT lister
+les groupes qui existent et proposer des groupes courants qui n'existent pas
+encore, et permettre d'en ajouter plusieurs autres à la suite.
+
+Rationale:
+D-2027-01-14. Sans aucun groupe repris des comptes, le choix se réduisait à un
+champ vide : rien ne montrait quoi saisir.
+
+Critères d'acceptation :
+
+- Étant donné aucun groupe, quand le choix s'ouvre, alors des groupes courants
+  sont proposés, et aucun n'est créé tant qu'il n'est pas coché puis validé.
+- Étant donné le groupe « famille », alors « Famille » n'est pas proposé.
+
+Covers:
+
+- feat~organisation-en-groupes~1
+
+Needs: impl, utest, mtest
+
 ## Filtrage par groupes
 
 `req~filtre-par-groupes~2`

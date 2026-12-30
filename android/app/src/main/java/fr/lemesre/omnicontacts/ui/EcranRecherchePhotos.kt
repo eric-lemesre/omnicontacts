@@ -262,9 +262,9 @@ private fun LigneTrouvaille(app: OmniContactsApp, photo: ARevoir, cochee: Boolea
     val image = vignette(app, photo.trouvaille.fiche, photo.trouvaille.photo)
     Bloc(Modifier.padding(bottom = 8.dp)) {
         Row(
-            Modifier.fillMaxWidth().toggleable(cochee, role = Role.Checkbox) { onBasculer() }.padding(horizontal = MARGE_CONTENU, vertical = 12.dp),
+            Modifier.fillMaxWidth().toggleable(cochee, role = Role.Checkbox) { onBasculer() }.padding(horizontal = MARGE_CONTENU, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Checkbox(cochee, onCheckedChange = null)
             if (image != null) {

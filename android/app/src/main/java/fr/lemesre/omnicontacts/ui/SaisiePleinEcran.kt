@@ -155,7 +155,7 @@ fun Refus(texte: String) {
 fun Blocs(contenu: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { contenu() }
 }
 
@@ -163,8 +163,8 @@ fun Blocs(contenu: @Composable () -> Unit) {
 @Composable
 fun LigneCase(texte: String, cochee: Boolean, changer: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(cochee, role = Role.Checkbox, onValueChange = changer)
-            .padding(horizontal = MARGE_CONTENU, vertical = 6.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(cochee, role = Role.Checkbox, onValueChange = changer)
+            .padding(horizontal = MARGE_CONTENU, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(cochee, onCheckedChange = null, Modifier.padding(end = 16.dp))

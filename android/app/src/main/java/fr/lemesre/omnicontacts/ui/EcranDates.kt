@@ -149,7 +149,7 @@ fun SectionDates(app: OmniContactsApp, fiche: FicheFfi, recharger: suspend () ->
 /** Une date : sa nature, son jour, ce qu'on peut en faire. */
 @Composable
 private fun LigneDate(nature: String, jour: String, detail: @Composable () -> Unit = {}, actions: @Composable () -> Unit) {
-    Row(Modifier.padding(start = MARGE_CONTENU, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(start = MARGE_CONTENU, end = 8.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(nature, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(jour, fontSize = 18.sp)

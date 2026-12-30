@@ -56,6 +56,7 @@ import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.canaux.ActionsCanaux
 import fr.lemesre.omnicontacts.canaux.ApplicationsMessageries
 import fr.lemesre.omnicontacts.canaux.DetectionCanaux
+import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.canaux.Numeros.lisible
 import fr.lemesre.omnicontacts.coeur.CanalFfi
 import fr.lemesre.omnicontacts.coeur.ChampFfi
@@ -260,12 +261,12 @@ private const val BOUTONS_A_COTE = 3
 private fun LigneCoordonnee(canaux: List<CanalFfi>, type: String?, onOuvrir: (CanalFfi) -> Unit, onDetails: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = "Notes et réglages", onClick = onDetails)
-            .padding(start = MARGE_CONTENU, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            .padding(start = MARGE_CONTENU, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(type ?: nature(canaux), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(lisible(canaux.first().identifiant), fontSize = 18.sp)
+            Text(avecDrapeau(canaux.first().identifiant), fontSize = 18.sp)
             canaux.forEach { canal ->
                 val marques = listOfNotNull("travail".takeIf { canal.preferePro }, "privé".takeIf { canal.preferePerso })
                 if (marques.isNotEmpty()) {
@@ -298,13 +299,13 @@ private fun EcranCoordonnee(
 ) {
     var aRetirer by remember { mutableStateOf<CanalFfi?>(null) }
     PleinEcran(onFermer) {
-        Cadre(titre = lisible(canaux.first().identifiant), retour = onFermer, panneau = false) {
+        Cadre(titre = avecDrapeau(canaux.first().identifiant), retour = onFermer, panneau = false) {
             Blocs {
                 Bloc {
                     canaux.forEachIndexed { rang, canal ->
                         if (rang > 0) Filet(debut = 68.dp)
                         Row(
-                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             PastilleCanal(canal, 32.dp)
@@ -369,7 +370,7 @@ private fun EcranMessagerie(numeros: List<String>, onAnnuler: () -> Unit, onConf
         }
         Bloc {
             if (numeros.isNotEmpty()) {
-                ListeDeroulante("Identifiant", numeros.distinct() + "", numero, { if (it.isEmpty()) "Pseudonyme…" else lisible(it) }) { numero = it }
+                ListeDeroulante("Identifiant", numeros.distinct() + "", numero, { if (it.isEmpty()) "Pseudonyme…" else avecDrapeau(it) }) { numero = it }
             }
             if (numero.isEmpty()) {
                 if (numeros.isNotEmpty()) Filet()

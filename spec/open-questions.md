@@ -153,3 +153,25 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
   source), puis des exceptions contact par contact, et une confirmation
   (Eric Lemesre, 2026-12-28, D-2026-12-02) : `req~retrait-d-une-source~1`.
 - **Statut** : resolved
+
+## OQ-009 — Régler, fiche par fiche, ce que reçoit chaque fournisseur
+
+- **Bloque** : l'ajout ou le retrait d'un contact chez un fournisseur depuis
+  sa fiche, et le choix des champs partagés avec lui.
+- **Contexte** : l'écran des origines montre les fournisseurs d'un contact ;
+  l'utilisateur voudrait y régler ces liens. Or les comptes lus sur le
+  téléphone (Google, Murena…) sont en lecture seule (ADR-0024), et les
+  réglages d'une source valent pour tous ses contacts.
+- **Options** :
+  - A) Rester en lecture : l'écran des origines informe, rien ne s'y règle.
+  - B) Régler sur l'écran des origines, pour les seuls carnets reliés
+    directement (CardDAV), qui savent déjà recevoir.
+  - C) Comme B, et autoriser aussi l'écriture dans les comptes du téléphone,
+    compte par compte, éteinte à l'origine : leur application envoie ensuite
+    les changements. Chaque fournisseur porte ses champs partagés par défaut,
+    et une fiche peut s'en écarter.
+- **Recommandation** : C, de la rédaction, en commençant par un contact
+  fictif — B seul ne servirait pas aux comptes Google et Murena, les plus
+  courants. Un nouvel ADR remplacerait la lecture seule de l'ADR-0024.
+- **Décision** :
+- **Statut** : open

@@ -2,7 +2,7 @@
 // les contacts par initiale, avec un index à parcourir du doigt ; recherche
 // et filtre sur leur propre écran.
 // [impl->req~boite-de-decisions~1]
-// [impl->req~section-proches~1]
+// [impl->req~section-proches~2]
 // [impl->req~filtre-par-groupes~2]
 // [impl->req~presentation-des-contacts~1]
 package fr.lemesre.omnicontacts.ui
@@ -63,7 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
-import fr.lemesre.omnicontacts.canaux.Numeros.lisible
+import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import kotlinx.coroutines.launch
@@ -85,7 +85,7 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
         contenu = horsInterface {
             val moi = app.coeur.moi()
             val elements = if (choisis.isEmpty()) {
-                elementsListe(moi, app.coeur.favoris(), app.coeur.proches(), app.coeur.fiches())
+                elementsListe(moi, app.coeur.favoris(), app.coeur.prochesParCategorie().filter { it.categorie in app.categories }, app.coeur.fiches())
             } else {
                 elementsListe(null, emptyList(), emptyList(), app.coeur.fichesFiltrees(FILTRE_VIDE.copy(groupes = choisis)))
             }
@@ -99,12 +99,9 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
     val montres = aChoisir(lu?.elements.orEmpty(), lu?.moi)
     val retenus = coches?.let { voulus -> montres.filter { it in voulus }.toSet() }
     Cadre(
-        titre = when {
-            retenus == null -> "Contacts"
-            retenus.isEmpty() -> "Choisir des contacts"
-            else -> "${retenus.size} choisi" + (if (retenus.size > 1) "s" else "")
-        },
+        titre = titreAccueil(retenus?.size, deplie = false),
         grandTitre = true,
+        titreDeplie = titreAccueil(retenus?.size, deplie = true),
         panneau = false,
         barre = { if (retenus != null) BarreSelection(app, retenus) { coches = null } },
         actions = {
@@ -127,7 +124,7 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
                     "Qui recontacter ?" to { ouvrir(Ecran.Recontacter) },
                     (if (decisions > 0u) "Décisions ($decisions)" else "Décisions") to { ouvrir(Ecran.Decisions) },
                     "Rappels d'anniversaire" to { ouvrir(Ecran.Rappels) },
-                    "Affichage des noms" to { ouvrir(Ecran.Noms) },
+                    "Affichage" to { ouvrir(Ecran.Noms) },
                     "Balayer un contact" to { ouvrir(Ecran.Gestes) },
                     "Photos en ligne" to { ouvrir(Ecran.RecherchePhotos(null)) },
                     "Sources" to { ouvrir(Ecran.Sources) },
@@ -406,7 +403,7 @@ fun EcranRecherche(app: OmniContactsApp, filtrer: Boolean, ouvrir: (Ecran) -> Un
                     Modifier.clip(formeLigne(rang == 0, rang == fiches.lastIndex))
                         .background(MaterialTheme.colorScheme.surfaceContainerLow),
                 ) {
-                    LigneContact(fiche.id, fiche.nom, precision = fiche.telephone?.let { lisible(it) } ?: fiche.email, filet = rang != fiches.lastIndex) {
+                    LigneContact(fiche.id, fiche.nom, precision = fiche.telephone?.let { avecDrapeau(it) } ?: fiche.email, filet = rang != fiches.lastIndex) {
                         ouvrir(Ecran.Fiche(fiche.id))
                     }
                 }

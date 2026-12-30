@@ -186,6 +186,23 @@ fun SectionGroupes(app: OmniContactsApp, fiche: FicheFfi, recharger: suspend () 
     }
 }
 
+/** Groupes courants, proposés tant qu'ils n'existent pas ; ils ne se créent que cochés. */
+private val GROUPES_COURANTS = listOf("Famille", "Amis", "Voisins", "Travail", "Clients", "Santé", "Associations", "École", "Services")
+
+/** Groupes courants que ni [existants] ni [retenus] ne portent, casse à part. */
+// [impl->req~groupes-proposes~1]
+fun groupesProposes(existants: List<String>, retenus: List<String>): List<String> {
+    val connus = (existants + retenus).map { it.lowercase() }.toSet()
+    return GROUPES_COURANTS.filter { it.lowercase() !in connus }
+}
+
+/** Groupes [retenus] avec celui qui est écrit : sous le nom de [connus] s'il en est un, casse à part. */
+fun avecGroupe(retenus: List<String>, connus: List<String>, saisi: String): List<String> {
+    val nom = saisi.trim().ifEmpty { return retenus }
+    return (retenus + (connus.firstOrNull { it.equals(nom, ignoreCase = true) } ?: nom)).distinct()
+}
+
+/** Choix des groupes d'une fiche : les siens, ceux qui existent, des courants, ou un nouveau. */
 @Composable
 fun DialogueChoixGroupes(
     app: OmniContactsApp,
@@ -193,13 +210,31 @@ fun DialogueChoixGroupes(
     onAnnuler: () -> Unit,
     onConfirmer: (List<String>) -> Unit,
 ) {
-    var groupes by remember { mutableStateOf(emptyList<String>()) }
+    var groupes by remember { mutableStateOf<List<String>?>(null) }
     var retenus by rememberSaveable { mutableStateOf(actuels) }
+    // Groupes ajoutés ici : ils restent montrés si on les décoche.
+    var ajoutes by rememberSaveable { mutableStateOf(actuels) }
     var nouveau by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { groupes = horsInterface { app.coeur.groupes() } }
+    val lus = groupes.orEmpty()
+    val montres = lus + ajoutes.filter { it !in lus }
+    val proposes = if (groupes == null) emptyList() else groupesProposes(montres, retenus)
 
     /** Groupes retenus, avec celui qui est écrit sans avoir été ajouté. */
-    fun avecSaisi(): List<String> = (retenus + nouveau.trim()).filter { it.isNotEmpty() }.distinct()
+    fun avecSaisi(): List<String> = avecGroupe(retenus, montres + proposes, nouveau)
+    fun ajouter(nom: String) {
+        retenus = avecGroupe(retenus, montres + proposes, nom)
+        ajoutes = (ajoutes + retenus).distinct()
+    }
+
+    @Composable
+    fun cases(chemins: List<String>) = Bloc {
+        chemins.forEach { chemin ->
+            LigneCase(chemin.replace("/", " › "), chemin in retenus) { coche ->
+                if (coche) ajouter(chemin) else retenus = retenus - chemin
+            }
+        }
+    }
     EcranSaisie(
         titre = "Choisir les groupes",
         valide = true,
@@ -207,17 +242,24 @@ fun DialogueChoixGroupes(
         onAnnuler = onAnnuler,
         onValider = { onConfirmer(avecSaisi()) },
     ) {
-        val montres = groupes + retenus.filter { it !in groupes }
         if (montres.isNotEmpty()) {
-            Bloc {
-                montres.forEach { chemin ->
-                    LigneCase(chemin.replace("/", " › "), chemin in retenus) { coche ->
-                        retenus = if (coche) retenus + chemin else retenus - chemin
-                    }
+            TitreBloc("Vos groupes")
+            cases(montres)
+        }
+        TitreBloc("Nouveau groupe")
+        Bloc {
+            ChampBloc(nouveau, "Nom (ou Travail/Clients)") { nouveau = it }
+            if (nouveau.isNotBlank()) {
+                LigneAction("Ajouter ce groupe") {
+                    ajouter(nouveau)
+                    nouveau = ""
                 }
             }
         }
-        Bloc { ChampBloc(nouveau, "Nouveau groupe (Travail/Clients…)") { nouveau = it } }
+        if (proposes.isNotEmpty()) {
+            TitreBloc("Suggestions")
+            cases(proposes)
+        }
     }
 }
 

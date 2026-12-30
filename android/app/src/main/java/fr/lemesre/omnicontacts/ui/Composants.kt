@@ -84,7 +84,8 @@ private val HAUTEUR_DEPLIABLE = 500.dp
 
 /**
  * Cadre d'un écran. Le titre, centré dans l'espace déplié, se replie au
- * défilement ; il n'est déplié d'emblée que si [grandTitre]. Le contenu tient
+ * défilement ; il n'est déplié d'emblée que si [grandTitre], et peut alors
+ * se lire autrement, [titreDeplie]. Le contenu tient
  * dans un seul bloc arrondi si [panneau], sinon il pose les siens.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,6 +94,7 @@ fun Cadre(
     titre: String,
     retour: (() -> Unit)? = null,
     grandTitre: Boolean = false,
+    titreDeplie: String = titre,
     panneau: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
     barre: @Composable () -> Unit = {},
@@ -117,7 +119,7 @@ fun Cadre(
     val defilement = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(etat)
     Scaffold(
         modifier = Modifier.nestedScroll(defilement.nestedScrollConnection),
-        topBar = { EnTete(titre, etat, deplie, retour, actions) },
+        topBar = { EnTete(titre, titreDeplie, etat, deplie, retour, actions) },
         bottomBar = { Box(Modifier.fillMaxWidth().imePadding().navigationBarsPadding()) { barre() } },
     ) { marges ->
         Box(Modifier.padding(marges).padding(horizontal = MARGE_BLOC).fillMaxSize().clip(FORME_BLOC)) {
@@ -134,6 +136,7 @@ fun Cadre(
 @Composable
 private fun EnTete(
     titre: String,
+    titreDeplie: String,
     etat: TopAppBarState,
     deplie: Dp,
     retour: (() -> Unit)?,
@@ -145,7 +148,7 @@ private fun EnTete(
         // Déplié ou replié : un seul des deux titres est présent à la fois.
         if (repli < 0.5f) {
             Text(
-                titre,
+                titreDeplie,
                 fontSize = 36.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
@@ -259,12 +262,12 @@ fun TitreBloc(texte: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 18.dp, top = 16.dp, bottom = 6.dp).semantics { heading() },
+        modifier = Modifier.padding(start = 18.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
     )
 }
 
 /** Titre d'un bloc que l'on replie ou déplie ; replié, il dit combien il en cache. */
-// [impl->req~sections-repliables~1]
+// [impl->req~sections-repliables~2]
 @Composable
 fun TitreRepliable(texte: String, nombre: Int, replie: Boolean, basculer: () -> Unit) {
     Row(
@@ -347,7 +350,7 @@ fun LigneContact(
     }
     Column(modifier.fillMaxWidth().then(toucher)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(start = 18.dp, end = MARGE_CONTENU, top = 8.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 18.dp, end = MARGE_CONTENU, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             coche?.let { Checkbox(it, onCheckedChange = null, Modifier.padding(end = 16.dp)) }
@@ -364,7 +367,7 @@ fun LigneContact(
 /** Bouton arrondi centré, pour ouvrir le détail d'une fiche. */
 @Composable
 fun BoutonPilule(texte: String, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(top = 20.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
         Text(
             texte,
             fontSize = 17.sp,

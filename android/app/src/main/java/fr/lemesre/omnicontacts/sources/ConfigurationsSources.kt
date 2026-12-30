@@ -183,7 +183,7 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
         id == sourceStockageLocal || preferences.all.any { (cle, valeur) -> cle.startsWith(PREFIXE_COMPTE) && valeur == id }
 
     /** Compte du téléphone que lit cette source, ou null. */
-    // [impl->req~origines-en-icones~1]
+    // [impl->req~origines-en-icones~2]
     fun compteDe(id: String): CompteTelephone? {
         if (id == sourceStockageLocal) return CompteTelephone("", "")
         val cle = preferences.all.entries.firstOrNull { (cle, valeur) -> cle.startsWith(PREFIXE_COMPTE) && valeur == id }?.key ?: return null

@@ -306,6 +306,7 @@ class Sauvegardes(private val app: OmniContactsApp) {
                 remplacerTextes(prefs(SOURCES), fusionner(it, textes(prefs(SOURCES))))
             }
             app.reglerNoms(app.noms)
+            app.lireNumeros()
         }
         app.recuperation.recharger()
         app.terminerSynchronisation()

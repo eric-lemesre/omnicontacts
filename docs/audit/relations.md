@@ -21,10 +21,11 @@ Exigences du lot 4 (D-2026-11-13), jugées sur le code de `crates/core`,
 | `req~lien-par-identifiant-maitre~1` | conforme | valeur `type;identifiant` du champ `Relation`, jamais le nom ; lien intact au renommage, dans le référentiel comme à travers une source 3.0 (mémoire des écritures, ADR-0011) ; tests `relations::tests::identifiant_maitre`, `synchronisation::tests::relations` |
 | `req~relations-sans-fiche~1` | écart | réalisée : `Referentiel::relations_sans_fiche` (relations écrites par un nom, absentes de la mémoire de la copie), portrait neutre dans `EcranRelations.kt` ; tests `synchronisation::tests::relations` ; vérification sur l'appareil à exécuter (`mtest~relations-sans-fiche-sur-l-appareil~1`) |
 | `req~relier-une-relation~1` | écart | réalisée : `Referentiel::relier` (mémoire et base de la copie, carte non réécrite) et `fiches_ressemblantes` (`relations/reliure.rs`), dialogue dans `EcranRelations.kt` ; tests `synchronisation::tests::relations`, `relations::tests::ressemblance` ; vérification sur l'appareil à exécuter (`mtest~relier-une-relation-sur-l-appareil~1`) |
-| `req~section-proches~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Referentiel::proches`, `Coeur::proches`, section en tête de `EcranListe` ; `mtest~section-proches-sur-l-appareil~1` |
+| `req~section-proches~2` | écart | réalisée, vérification sur l'appareil à exécuter : `Referentiel::proches_par_categorie`, `ElementsListe.kt`, `OmniContactsApp.categories` ; `mtest~section-proches-sur-l-appareil~2` |
+| `req~categories-de-liens~1` | écart | réalisée, vérification sur l'appareil à exécuter : `TypeRelation::categorie`, `SOIGNANTS`, `EcranRelations.kt` ; `mtest~section-proches-sur-l-appareil~2` |
 | `req~synchronisation-relations~1` | conforme | `RELATED` en 4.0 (UID de la copie, sinon nom), convention Apple en 3.0, relation impossible à porter gardée au référentiel sans être réputée retirée, propriété non résolue conservée (`vcard/relations.rs`, `synchronisation.rs`, ADR-0011) ; champ « Relation » d'Android (`LignesContacts.relation`) ; tests `synchronisation::tests::relations`, `LignesContactsTest` |
 
 ## Écarts ouverts
 
-- `req~section-proches~1` : réalisée, à vérifier sur le Fairphone
+- `req~section-proches~2` : réalisée, à vérifier sur le Fairphone
   (`docs/verification-manuelle/android.md`, ToDo-0005).

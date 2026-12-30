@@ -19,7 +19,7 @@ use omnicontacts_core::canaux::Contexte;
 use omnicontacts_core::dates::{DateDeFiche, TypeDate};
 use omnicontacts_core::groupes::{Combinaison, Filtre};
 use omnicontacts_core::import::{ContactLu, RelationLue, ValeurLue};
-use omnicontacts_core::relations::{LiensRecus, Relation, TypeRelation};
+use omnicontacts_core::relations::{Categorie, LiensRecus, Relation, SOIGNANTS, TypeRelation};
 use omnicontacts_core::{Champ, Fiche, Origine, Valeur, signes};
 
 /// Contenu d'une copie de la base, montré avant de la restaurer.
@@ -130,6 +130,9 @@ pub struct ValeurFfi {
     pub origine: String,
     /// Date de sa dernière modification, en millisecondes depuis 1970.
     pub date_millis: i64,
+    /// Noms de toutes les sources qui portent cette valeur ; vide hors d'une fiche.
+    #[uniffi(default = [])]
+    pub sources: Vec<String>,
 }
 
 /// Valeur retenue pour un partage.
@@ -486,6 +489,44 @@ pub struct TypeRelationFfi {
     pub inverse: Option<String>,
     /// Vrai pour un type prédéfini.
     pub predefini: bool,
+    /// Catégorie sous laquelle il se choisit et se montre.
+    pub categorie: CategorieFfi,
+}
+
+/// Catégorie d'un lien.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CategorieFfi {
+    /// Parents et alliés.
+    Famille,
+    /// Amis et voisins.
+    Amis,
+    /// Soignants.
+    Sante,
+    /// Relations de travail.
+    Travail,
+    /// Tout autre lien.
+    Autres,
+}
+
+impl From<Categorie> for CategorieFfi {
+    fn from(categorie: Categorie) -> Self {
+        match categorie {
+            Categorie::Famille => Self::Famille,
+            Categorie::Amis => Self::Amis,
+            Categorie::Sante => Self::Sante,
+            Categorie::Travail => Self::Travail,
+            Categorie::Autres => Self::Autres,
+        }
+    }
+}
+
+/// Proches d'une même catégorie.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ProchesFfi {
+    /// Catégorie de leur lien avec la fiche « moi ».
+    pub categorie: CategorieFfi,
+    /// Leurs fiches.
+    pub fiches: Vec<ResumeFicheFfi>,
 }
 
 /// Résumé d'une fiche, pour une liste.
@@ -894,6 +935,7 @@ fn valeur(valeur: &Valeur, sources: &Sources) -> ValeurFfi {
         types: valeur.types.clone(),
         origine,
         date_millis: valeur.provenance.date.millis(),
+        sources: Vec::new(),
     }
 }
 
@@ -925,7 +967,17 @@ pub(crate) fn fiche(
             .filter(|(champ, _)| !matches!(champ, Champ::Relation | Champ::Groupes | Champ::Dates))
             .map(|(champ, valeurs)| ChampValeursFfi {
                 champ: champ.into(),
-                valeurs: valeurs.iter().map(|v| valeur(v, sources)).collect(),
+                valeurs: valeurs
+                    .iter()
+                    .map(|v| ValeurFfi {
+                        sources: fiche
+                            .porteuses(champ, v)
+                            .filter_map(|id| sources.source(id))
+                            .map(|s| s.nom.clone())
+                            .collect(),
+                        ..valeur(v, sources)
+                    })
+                    .collect(),
             })
             .collect(),
         sources: fiche
@@ -1061,6 +1113,7 @@ pub(crate) fn types_relation(referentiel: &Referentiel) -> Vec<TypeRelationFfi> 
     let predefinis = TypeRelation::PREDEFINIS.into_iter();
     let autres = TypeRelation::USUELS
         .into_iter()
+        .chain(SOIGNANTS)
         .chain(personnalises.iter().map(String::as_str))
         .map(TypeRelation::depuis_texte)
         .filter(|t| matches!(t, TypeRelation::Personnalise(_)));
@@ -1073,6 +1126,7 @@ pub(crate) fn types_relation(referentiel: &Referentiel) -> Vec<TypeRelationFfi> 
             libelle: libelle_relation(&t),
             inverse: inverses.inverse(&t).map(|i| libelle_relation(&i)),
             predefini: !matches!(t, TypeRelation::Personnalise(_)),
+            categorie: t.categorie().into(),
         })
         .collect()
 }
@@ -1138,6 +1192,7 @@ pub(crate) fn decision(
                 types: Vec::new(),
                 origine: origine.to_owned(),
                 date_millis: decision.creee_le.millis(),
+                sources: Vec::new(),
             })
             .collect()
     };
