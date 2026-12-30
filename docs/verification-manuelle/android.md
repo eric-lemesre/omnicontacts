@@ -348,6 +348,19 @@ montre plus ; le contact existe toujours.
 Covers:
 - req~membres-d-un-groupe~1
 
+## Les photos manquantes s'enchaînent
+
+`mtest~photos-manquantes-sur-l-appareil~1`
+
+**Geste** — dans « Paramètres », ouvrir « Photos manquantes » ; toucher un
+service, y partager une image, la cadrer et l'enregistrer ; passer le suivant.
+
+**Critère** — le cadrage porte le nom du contact ; le suivant est proposé après
+l'enregistrement ; le contact passé ne revient qu'à la demande.
+
+Covers:
+- req~photos-manquantes-en-serie~1
+
 ## Un compte de réseau s'enregistre et s'ouvre
 
 `mtest~identifiants-de-plateformes-sur-l-appareil~1`

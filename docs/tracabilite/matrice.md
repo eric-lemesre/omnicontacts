@@ -585,7 +585,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (8) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:139
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:140
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:141
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Tri.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/TriTest.kt:1
@@ -607,7 +607,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (5) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:97
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:98
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Composants.kt:313
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ElementsListe.kt:5
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ElementsListeTest.kt:86
@@ -779,8 +779,18 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest, mtest
 - Couvertures réelles (3) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/photos/LiensPhotos.kt:4
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranPhotos.kt:193
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranPhotos.kt:200
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/photos/LiensPhotosTest.kt:1
+
+#### `req~photos-manquantes-en-serie~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (4) :
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/photos/PhotosTelephone.kt:74
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/photos/Serie.kt:3
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranPhotosManquantes.kt:3
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/photos/SerieTest.kt:1
 
 ### spec/02-exigences/rappels.md
 
@@ -822,7 +832,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (4) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:118
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:119
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Composants.kt:284
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/PersonnesRappelees.kt:90
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/rappels/RappelsTest.kt:124
@@ -1080,7 +1090,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (4) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:103
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:104
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:158
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/VoletsRelations.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/VoletsRelationsTest.kt:1
@@ -1090,7 +1100,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (7) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:88
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:89
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:5
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ElementsListe.kt:6
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:147
@@ -1302,7 +1312,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/stockage/ContactsLocaux.kt:70
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/stockage/StockageLocal.kt:28
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/synchro/AdaptateurSynchro.kt:135
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ActivitePrincipale.kt:174
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ActivitePrincipale.kt:177
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranSources.kt:100
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/stockage/ComptesTelephoneTest.kt:1
   - `utest` — crates/core/src/import/tests.rs:299
@@ -1541,7 +1551,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-121/122 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.2 %) — 1 à couvrir.
+122/123 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.2 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

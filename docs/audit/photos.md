@@ -19,6 +19,7 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | `req~photo-poussee-redimensionnee~1` | conforme | `Cadrage` et `Images.cadrer` (512 points), `Carte::avec_photo`, une seule écriture par source, `EcrivainContacts.kt` ; tests du cœur et `CadrageTest` |
 | `req~photo-manuelle~2` | écart | réalisée, vérification sur l'appareil à exécuter : galerie, prise de vue, image partagée (`Images.kt`, `EcranPhotos.kt`) ; `mtest~photo-ajoutee-a-la-main~1` |
 | `req~liens-vers-les-services-de-photos~1` | écart | réalisée, vérification sur l'appareil à exécuter : `LiensPhotos.kt`, `EcranPhotos.kt` ; `mtest~liens-de-photos-sur-l-appareil~1` |
+| `req~photos-manquantes-en-serie~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Serie.kt`, `EcranPhotosManquantes.kt` ; `mtest~photos-manquantes-sur-l-appareil~1` |
 
 ## Écarts ouverts
 

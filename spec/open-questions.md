@@ -203,8 +203,10 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
     contre leurs conditions, au risque de voir son compte suspendu.
 - **Recommandation** : B, de la rédaction, en commençant par Immich. Un ADR
   compléterait l'ADR-0023.
-- **Décision** : à prendre.
-- **Statut** : open
+- **Décision** : B, avec les seules voies officielles des autres services :
+  sélecteur de Google Photos, relations sans photo de LinkedIn (Eric Lemesre,
+  2026-12-30, D-2027-02-01).
+- **Statut** : resolved
 
 ## OQ-011 — Recueillir les clés publiques des contacts
 
@@ -225,5 +227,5 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
   recherche lancée à la main, empreinte montrée, « trouvée » distinguée de
   « vérifiée », et clé gardée dans la propriété `KEY` des vCard. Un ADR fixerait
   le format et l'écriture vers les sources.
-- **Décision** : à prendre.
-- **Statut** : open
+- **Décision** : A (Eric Lemesre, 2026-12-30, D-2027-02-02).
+- **Statut** : resolved

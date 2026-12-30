@@ -170,3 +170,30 @@ Covers:
 - feat~photos-maitrisees~1
 
 Needs: impl, utest, mtest
+
+## Photos manquantes en série
+
+`req~photos-manquantes-en-serie~1`
+**Statut : approuvée**
+
+Le système DOIT proposer un à un les contacts sans photo, les proches et les
+favoris d'abord, ouvrir le service choisi, et présenter au cadrage l'image
+partagée ensuite, pour ce contact, sans redemander à qui elle est.
+
+Rationale:
+D-2027-02-01. Services fermés à la lecture automatique : le geste reste à
+l'utilisateur, mais il se réduit à ouvrir, partager et cadrer.
+
+Critères d'acceptation :
+
+- Étant donné une image partagée dans la demi-heure, alors le cadrage nomme le
+  contact attendu et permet d'en choisir un autre.
+- Étant donné la photo enregistrée, alors le contact suivant est proposé.
+- Étant donné un contact passé, alors il n'est plus proposé tant que
+  l'utilisateur ne reprend pas ceux qu'il a passés.
+
+Covers:
+
+- feat~photos-maitrisees~1
+
+Needs: impl, utest, mtest

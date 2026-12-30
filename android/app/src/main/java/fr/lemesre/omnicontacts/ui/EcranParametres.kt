@@ -64,7 +64,11 @@ val PARAMETRES: List<Parametre> = listOf(
     ),
     Parametre("Comptes et données", "Doublons / fusions", "Fiches à réunir, valeurs à départager", Ecran.Decisions, listOf(Option("Fiches à réunir", "doublons fusion conflits décisions"))),
     Parametre(
-        "Comptes et données", "Photos en ligne", "Chercher les photos manquantes", Ecran.RecherchePhotos(null),
+        "Comptes et données", "Photos manquantes", "Une personne après l'autre, chez LinkedIn, Facebook…", Ecran.PhotosManquantes,
+        listOf(Option("Contacts sans photo", "portrait image linkedin facebook google immich synology partager")),
+    ),
+    Parametre(
+        "Comptes et données", "Photos en ligne", "Services publics : Gravatar, GitHub…", Ecran.RecherchePhotos(null),
         listOf(Option("Choisir les services", "portrait image gravatar")),
     ),
     Parametre(

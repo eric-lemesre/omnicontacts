@@ -70,6 +70,7 @@ import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.canaux.ActionsCanaux
 import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
+import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.PhotoFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.omnicontacts.photos.Cadrage
@@ -108,11 +109,7 @@ fun EcranPhotos(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retou
             photos = horsInterface { app.coeur.photos(id) }
             val fiche = horsInterface { app.coeur.fiche(id) }
             nom = fiche.nom
-            // Une adresse ou un numéro qui tient lieu de nom ne part pas dans une recherche.
-            val nomme = fiche.champs.any { it.champ == ChampFfi.NOM_AFFICHE || it.champ == ChampFfi.NOM_STRUCTURE }
-            val sites = fiche.champs.filter { it.champ == ChampFfi.URL }.flatMap { it.valeurs }.map { it.texte } +
-                fiche.canaux.filter { it.declare }.mapNotNull { ActionsCanaux.uri(it.code, it.identifiant) }
-            liens = liensPhotos(nom.takeIf { nomme }, sites, PHOTOTHEQUES.keys.filter { contexte.packageManager.getLaunchIntentForPackage(it) != null }.toSet())
+            liens = horsInterface { liensDe(contexte, fiche) }
         } catch (erreur: ErreurFfi) {
             photos = null
             message = erreur.message
@@ -189,9 +186,19 @@ fun EcranPhotos(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retou
     }
 }
 
+/** Services où chercher la photo de cette fiche. À appeler hors du fil de l'interface. */
+fun liensDe(contexte: Context, fiche: FicheFfi): List<LienPhotos> {
+    // Une adresse ou un numéro qui tient lieu de nom ne part pas dans une recherche.
+    val nomme = fiche.champs.any { it.champ == ChampFfi.NOM_AFFICHE || it.champ == ChampFfi.NOM_STRUCTURE }
+    val sites = fiche.champs.filter { it.champ == ChampFfi.URL }.flatMap { it.valeurs }.map { it.texte } +
+        fiche.canaux.filter { it.declare }.mapNotNull { ActionsCanaux.uri(it.code, it.identifiant) }
+    val installes = PHOTOTHEQUES.keys.filter { contexte.packageManager.getLaunchIntentForPackage(it) != null }.toSet()
+    return liensPhotos(fiche.nom.takeIf { nomme }, sites, installes)
+}
+
 /** Ouvre le service ; rend le motif d'un échec, ou null. */
 // [impl->req~liens-vers-les-services-de-photos~1]
-private fun ouvrirLien(contexte: Context, lien: LienPhotos): String? {
+fun ouvrirLien(contexte: Context, lien: LienPhotos): String? {
     val intention = lien.adresse?.let { Intent(Intent.ACTION_VIEW, it.toUri()) } ?: lien.paquet?.let(contexte.packageManager::getLaunchIntentForPackage)
     return try {
         intention?.let(contexte::startActivity) ?: return "${lien.service} ne s'ouvre pas"
@@ -248,7 +255,19 @@ private val CADRAGE_GARDE = listSaver<Cadrage, Float>(
 
 /** Cadrage en carré de l'image [fichier] pour la fiche [id]. */
 @Composable
-fun EcranCadrage(app: OmniContactsApp, id: String, fichier: String, provenance: String, retour: () -> Unit, onFait: () -> Unit) {
+fun EcranCadrage(
+    app: OmniContactsApp,
+    id: String,
+    fichier: String,
+    provenance: String,
+    retour: () -> Unit,
+    onAutre: (() -> Unit)? = null,
+    onFait: () -> Unit,
+) {
+    // Une image attendue s'ouvre sans demander à qui elle est : on dit pour qui.
+    var nom by remember { mutableStateOf<String?>(null) }
+    val contexte = LocalContext.current
+    LaunchedEffect(id) { if (onAutre != null) essayer(contexte) { nom = app.coeur.fiche(id).nom } }
     var image by remember { mutableStateOf<Bitmap?>(null) }
     var cadrage by rememberSaveable(stateSaver = CADRAGE_GARDE) { mutableStateOf(Cadrage()) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
@@ -265,7 +284,7 @@ fun EcranCadrage(app: OmniContactsApp, id: String, fichier: String, provenance: 
 
     // Couché, le téléphone laisse peu de hauteur : l'image y tient entière.
     val hauteur = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    Cadre(titre = "Cadrer la photo", retour = retour, panneau = false, barre = {
+    Cadre(titre = nom ?: "Cadrer la photo", retour = retour, panneau = false, barre = {
         image?.let { lue -> BoutonPilule("Enregistrer") { app.enregistrerPhoto(id, fichier, lue, cadrage, provenance) } }
     }) {
         Column(
@@ -279,6 +298,7 @@ fun EcranCadrage(app: OmniContactsApp, id: String, fichier: String, provenance: 
                 Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (onAutre != null) BoutonPilule("Pour quelqu'un d'autre", onAutre)
             val dessin = remember(lue) { lue.asImageBitmap() }
             Canvas(
                 Modifier.widthIn(max = minOf(420.dp, hauteur * 0.4f)).fillMaxWidth().aspectRatio(1f).clip(FORME_BLOC)

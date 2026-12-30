@@ -23,6 +23,7 @@ import fr.lemesre.omnicontacts.photos.Cadrage
 import fr.lemesre.omnicontacts.photos.Images
 import fr.lemesre.omnicontacts.photos.PhotosTelephone
 import fr.lemesre.omnicontacts.photos.Recuperation
+import fr.lemesre.omnicontacts.photos.Serie
 import fr.lemesre.omnicontacts.rappels.Rappels
 import fr.lemesre.omnicontacts.rappels.ReglageRappels
 import fr.lemesre.omnicontacts.sauvegarde.Sauvegardes
@@ -202,6 +203,7 @@ class OmniContactsApp : Application() {
 
     /** Photos demandées aux services en ligne. */
     val recuperation: Recuperation by lazy { Recuperation(affichage, portee) { coeur } }
+    val serie: Serie by lazy { Serie(affichage) }
 
     /** Une photo vient de changer : les portraits se relisent, puis Android et les sources la reçoivent. */
     fun photoChangee() {

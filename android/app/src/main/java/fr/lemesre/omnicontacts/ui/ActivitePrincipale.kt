@@ -53,7 +53,7 @@ sealed interface Ecran : Serializable {
     data class CodeQr(val nom: String, val carte: String) : Ecran
 
     /** Cadrage d'une image du dossier de travail pour une fiche. */
-    data class Cadrer(val id: String, val fichier: String, val provenance: String) : Ecran
+    data class Cadrer(val id: String, val fichier: String, val provenance: String, val serie: Boolean = false) : Ecran
 
     /** Choix du contact d'une image partagée, et le texte qui l'accompagnait. */
     data class Destinataire(val fichier: String, val texte: String) : Ecran
@@ -61,6 +61,7 @@ sealed interface Ecran : Serializable {
     /** Recherche de photos en ligne, pour une fiche ou, sans identifiant, pour plusieurs. */
     data class RecherchePhotos(val id: String?) : Ecran
     data object ServicesPhotos : Ecran
+    data object PhotosManquantes : Ecran
     data object RevuePhotos : Ecran
     data object Parametres : Ecran
     data object Sources : Ecran
@@ -132,7 +133,9 @@ class ActivitePrincipale : ComponentActivity() {
         val adresse = Images.recue(intention) ?: return
         val texte = listOf(Intent.EXTRA_SUBJECT, Intent.EXTRA_TITLE, Intent.EXTRA_TEXT)
             .mapNotNull { intention.getCharSequenceExtra(it) }.joinToString(" ").take(TEXTE_RECU)
-        (application as OmniContactsApp).preparerImage(adresse) { Ecran.Destinataire(it, texte) }
+        val app = application as OmniContactsApp
+        val attente = app.serie.attente?.takeIf { it.tient(System.currentTimeMillis()) }
+        app.preparerImage(adresse) { if (attente != null) Ecran.Cadrer(attente.fiche, it, attente.service, serie = true) else Ecran.Destinataire(it, texte) }
     }
 
     /**
@@ -229,8 +232,10 @@ private fun Navigation(app: OmniContactsApp, depart: Ecran?, demande: Ecran?, on
     LaunchedEffect(visite.numero, app.synchronisations) { horsInterface { app.relireMarquees() } }
     etats.SaveableStateProvider(visite.numero) {
         Affichage(app, visite.ecran, ouvrir, retour) {
+            // L'écran voulu est déjà dessous : y revenir plutôt que l'empiler.
+            val dessous = pile.getOrNull(pile.size - 2)?.ecran
             quitter()
-            ouvrir(it)
+            if (dessous != it) ouvrir(it)
         }
     }
 }
@@ -247,11 +252,26 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         is Ecran.MoyensPreferes -> EcranMoyensPreferes(app, ecran.id, retour)
         is Ecran.CodeQr -> EcranCodeQr(ecran.nom, ecran.carte, retour)
         is Ecran.Photos -> EcranPhotos(app, ecran.id, ouvrir, retour)
-        is Ecran.Cadrer -> EcranCadrage(app, ecran.id, ecran.fichier, ecran.provenance, retour) {
-            if (ecran.provenance == PARTAGE) remplacer(Ecran.Fiche(ecran.id)) else retour()
+        is Ecran.Cadrer -> EcranCadrage(
+            app,
+            ecran.id,
+            ecran.fichier,
+            ecran.provenance,
+            retour,
+            onAutre = if (ecran.serie) ({ remplacer(Ecran.Destinataire(ecran.fichier, "")) }) else null,
+        ) {
+            when {
+                ecran.serie -> {
+                    app.serie.attente = null
+                    remplacer(Ecran.PhotosManquantes)
+                }
+                ecran.provenance == PARTAGE -> remplacer(Ecran.Fiche(ecran.id))
+                else -> retour()
+            }
         }
         is Ecran.Destinataire -> EcranDestinataire(app, ecran.texte, retour) { remplacer(Ecran.Cadrer(it, ecran.fichier, PARTAGE)) }
         is Ecran.RecherchePhotos -> EcranRecherchePhotos(app, ecran.id, ouvrir, retour)
+        Ecran.PhotosManquantes -> EcranPhotosManquantes(app, ouvrir, retour)
         Ecran.ServicesPhotos -> EcranServicesPhotos(app, retour)
         Ecran.RevuePhotos -> EcranRevuePhotos(app, retour)
         Ecran.Noms -> EcranNoms(app, retour)
