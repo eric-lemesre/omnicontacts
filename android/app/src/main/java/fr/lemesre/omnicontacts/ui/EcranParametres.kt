@@ -61,7 +61,7 @@ val PARAMETRES: List<Parametre> = listOf(
             Option("Carte SIM"),
         ),
     ),
-    Parametre("Comptes et données", "Décisions", "Doublons et valeurs à départager", Ecran.Decisions, listOf(Option("Doublons", "fusion conflits réunir"))),
+    Parametre("Comptes et données", "Doublons / fusions", "Fiches à réunir, valeurs à départager", Ecran.Decisions, listOf(Option("Fiches à réunir", "doublons fusion conflits décisions"))),
     Parametre(
         "Comptes et données", "Photos en ligne", "Chercher les photos manquantes", Ecran.RecherchePhotos(null),
         listOf(Option("Choisir les services", "portrait image gravatar")),

@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 fun compteRendu(bilan: ImportFfi): String = buildList {
     add("${bilan.creees} fiche(s) créée(s)")
     add("${bilan.rattachees} rattachée(s) à une fiche existante")
-    if (bilan.decisions > 0u) add("${bilan.decisions} décision(s) à trancher")
+    if (bilan.decisions > 0u) add("${bilan.decisions} doublon(s) ou fusion(s) à vérifier")
     if (bilan.illisibles > 0u) add("${bilan.illisibles} élément(s) illisible(s) laissé(s) de côté")
 }.joinToString(", ")
 

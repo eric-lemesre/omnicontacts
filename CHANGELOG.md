@@ -22,6 +22,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Modifié
 
+- « Décisions » s'appelle maintenant « Doublons / fusions »
+  (`req~boite-de-decisions~1`).
 - Un numéro s'affiche international, local ou comme saisi, avec ou sans espaces
   (`req~format-des-numeros~2`).
 - Le menu de l'accueil se limite aux gestes courants ; « Paramètres » réunit

@@ -291,12 +291,12 @@ internal fun formeLigne(premier: Boolean, dernier: Boolean): RoundedCornerShape 
 private fun BlocDecisions(nombre: UInt, onVoir: () -> Unit) {
     Bloc {
         Text(
-            if (nombre == 1u) "1 décision vous attend." else "$nombre décisions vous attendent.",
+            if (nombre == 1u) "1 doublon ou fusion à vérifier" else "$nombre doublons ou fusions à vérifier",
             fontSize = 17.sp,
             modifier = Modifier.padding(start = MARGE_CONTENU, end = MARGE_CONTENU, top = 18.dp),
         )
         TextButton(onClick = onVoir, modifier = Modifier.align(Alignment.End).padding(end = 12.dp, bottom = 6.dp)) {
-            Text("Décider", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text("Vérifier", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
