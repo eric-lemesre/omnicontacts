@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
+import fr.lemesre.omnicontacts.photos.manquantes
 
 /** Une étape : son rang, ce qu'elle demande, et ses gestes. */
 @Composable
@@ -53,7 +54,8 @@ fun EcranGooglePhotos(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () 
     LaunchedEffect(app.synchronisations) {
         essayer(contexte) {
             val illustrees = app.photos.illustrees(app.synchronisations)
-            sansPhoto = app.coeur.fiches().count { it.id !in illustrees }
+            // Le même compte que l'écran où mène « Commencer ».
+            sansPhoto = manquantes(app.coeur.fiches(), illustrees, app.serie.passees, emptyList()).size
         }
     }
     Cadre(titre = "Google Photos", retour = retour, panneau = false) {
