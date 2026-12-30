@@ -362,18 +362,19 @@ Covers:
 
 ## Les numéros s'affichent tous sous la forme choisie
 
-`mtest~format-des-numeros-sur-l-appareil~1`
+`mtest~format-des-numeros-sur-l-appareil~2`
 
-**Geste** — « Plus d'options », « Affichage » : choisir tour à tour les deux
-formes de numéro, avec et sans drapeau ; ouvrir une fiche qui a un numéro
+**Geste** — « Plus d'options », « Affichage » : choisir tour à tour les trois
+formes de numéro, avec et sans espaces ni drapeau ; ouvrir une fiche qui a un numéro
 français écrit « 0… », un autre écrit « +33… » et un numéro étranger.
 
-**Critère** — les deux numéros français prennent la même forme ; l'étranger
+**Critère** — les deux numéros français prennent la même forme, sauf « comme
+saisi » ; l'étranger
 garde son indicatif, avec le bon drapeau ; appeler compose toujours le numéro
 de la fiche ; les carnets ne changent pas.
 
 Covers:
-- req~format-des-numeros~1
+- req~format-des-numeros~2
 
 ## Les textes se suivent sans vide superflu
 

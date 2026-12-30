@@ -74,3 +74,4 @@ la développe (modèle : templates/fr/decision-record.md, relevés archivés ici
 | D-2027-01-20 | 2026-12-30 | La liste des personnes rappelées suit le tri des contacts, se filtre (cochées, non cochées) et se cherche à chaque lettre | [exigences rappels](../../spec/02-exigences/rappels.md) |
 | D-2027-01-21 | 2026-12-30 | La casse des noms affichés se choisit (comme saisi, nom propre, majuscules, minuscules), sans rien changer aux fiches | [exigences android](../../spec/02-exigences/android.md) |
 | D-2027-01-22 | 2026-12-30 | Le menu de l'accueil garde quatre gestes courants et « Paramètres », qui réunit et cherche tous les réglages | [exigences liste](../../spec/02-exigences/liste.md) |
+| D-2027-01-23 | 2026-12-30 | Un numéro s'affiche international, local ou comme saisi, avec ou sans espaces | [exigences android](../../spec/02-exigences/android.md) |

@@ -301,26 +301,30 @@ Needs: impl, utest, mtest
 
 ## Forme des numéros au choix
 
-`req~format-des-numeros~1`
+`req~format-des-numeros~2`
 
 **Statut : approuvée**
 
-Quand un numéro du pays de l'utilisateur est affiché, le système DOIT lui
-donner la forme choisie dans les réglages, internationale ou nationale, quelle
-que soit celle de la fiche, et montrer le drapeau du pays devant un indicatif
-si l'utilisateur le veut.
+Quand un numéro est affiché, le système DOIT lui donner la forme choisie dans
+les réglages : internationale (avec l'indicatif), locale (sans l'indicatif) ou
+comme saisi, chacune avec ou sans espaces, et montrer le drapeau du pays devant
+un indicatif si l'utilisateur le veut.
 
 Rationale:
-D-2027-01-11. Selon le carnet, un numéro s'écrit « 06… » ou « +33 6… » ; ce
-n'est qu'une affaire d'affichage. La valeur enregistrée ne change pas.
+D-2027-01-11, D-2027-01-23. Selon le carnet, un numéro s'écrit « 06… » ou
+« +33 6… » ; ce n'est qu'une affaire d'affichage. La valeur enregistrée ne
+change pas.
 
 Critères d'acceptation :
 
 - Étant donné « 0639980000 » et « +33639980000 », quand la forme
   internationale est choisie, alors les deux se lisent « +33 6 39 98 00 00 » ;
-  sous la forme nationale, « 06 39 98 00 00 ».
+  sous la forme locale, « 06 39 98 00 00 » ; comme saisis, chacun garde ou non
+  son indicatif.
+- Étant donné l'option des espaces éteinte, alors les chiffres se suivent sous
+  les trois formes.
 - Étant donné un numéro étranger, alors il garde son indicatif sous les deux
-  formes, avec le drapeau de son pays.
+  premières formes, avec le drapeau de son pays.
 - Étant donné un indicatif que plusieurs pays partagent, comme +1, alors aucun
   drapeau n'est montré.
 

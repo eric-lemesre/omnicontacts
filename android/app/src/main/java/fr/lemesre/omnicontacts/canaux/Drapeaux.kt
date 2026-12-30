@@ -1,7 +1,7 @@
 // Drapeau d'un numéro, d'après son indicatif. Android ne dit pas le pays d'un
 // numéro : la table suit la recommandation UIT-T E.164. Un indicatif que
 // plusieurs pays partagent sans qu'on puisse les départager (+1) n'en a pas.
-// [impl->req~format-des-numeros~1]
+// [impl->req~format-des-numeros~2]
 package fr.lemesre.omnicontacts.canaux
 
 /** Indicatif, puis code ISO 3166 du pays. */

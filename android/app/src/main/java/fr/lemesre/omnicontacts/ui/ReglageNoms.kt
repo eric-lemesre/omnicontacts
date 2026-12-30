@@ -95,12 +95,14 @@ fun EcranNoms(app: OmniContactsApp, retour: () -> Unit) {
                 }
             }
             TitreBloc("Numéros de téléphone")
-            // [impl->req~format-des-numeros~1]
+            // [impl->req~format-des-numeros~2]
             Bloc {
                 val numeros = Numeros.reglage
                 ListeDeroulante("Afficher les numéros", FormeNumero.entries, numeros.forme, ::libelle) {
                     app.reglerNumeros(numeros.copy(forme = it))
                 }
+                Filet()
+                LigneCase("Espaces entre les chiffres", numeros.espaces) { app.reglerNumeros(numeros.copy(espaces = it)) }
                 Filet()
                 LigneCase("Drapeau du pays devant l'indicatif", numeros.drapeau) { app.reglerNumeros(numeros.copy(drapeau = it)) }
             }
@@ -111,6 +113,7 @@ fun EcranNoms(app: OmniContactsApp, retour: () -> Unit) {
 }
 
 private fun libelle(forme: FormeNumero) = when (forme) {
-    FormeNumero.INTERNATIONALE -> "+33 6 12 34 56 78"
-    FormeNumero.NATIONALE -> "06 12 34 56 78"
+    FormeNumero.INTERNATIONALE -> "International (avec l'indicatif)"
+    FormeNumero.NATIONALE -> "Local (sans l'indicatif)"
+    FormeNumero.SAISIE -> "Comme saisi"
 }

@@ -124,7 +124,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/Numeros.kt:4
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/canaux/CanauxTest.kt:4
 
-#### `req~format-des-numeros~1`
+#### `req~format-des-numeros~2`
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest

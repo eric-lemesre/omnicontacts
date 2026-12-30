@@ -1,4 +1,4 @@
-// [utest->req~format-des-numeros~1]
+// [utest->req~format-des-numeros~2]
 package fr.lemesre.omnicontacts.canaux
 
 import org.junit.Assert.assertEquals
@@ -27,6 +27,20 @@ class NumerosTest {
     fun `un reglage absent ou inconnu reprend celui d origine`() {
         val inconnu = ReglageNumeros.lire { if (it == "numeros.forme") "AUTRE" else null }
 
-        assertEquals(ReglageNumeros(FormeNumero.INTERNATIONALE, drapeau = true), inconnu)
+        assertEquals(ReglageNumeros(FormeNumero.INTERNATIONALE, drapeau = true, espaces = true), inconnu)
+    }
+
+    @Test
+    fun `sans espaces un numero comme saisi garde son ecriture mais colle ses chiffres`() {
+        val avant = Numeros.reglage
+        Numeros.reglage = ReglageNumeros(FormeNumero.SAISIE, espaces = false)
+        try {
+            assertEquals(
+                listOf("0639980000", "+33639980000", "alix@exemple.fr"),
+                listOf("06 39.98-00\u00A000", "+33 6 39 98 00 00", "alix@exemple.fr").map(Numeros::lisible),
+            )
+        } finally {
+            Numeros.reglage = avant
+        }
     }
 }
