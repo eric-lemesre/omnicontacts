@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,8 +25,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.lifecycleScope
 import fr.lemesre.omnicontacts.OmniContactsApp
+import fr.lemesre.omnicontacts.canaux.Plateformes
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import fr.lemesre.omnicontacts.partage.Partage
@@ -61,6 +64,9 @@ sealed interface Ecran : Serializable {
     /** Recherche de photos en ligne, pour une fiche ou, sans identifiant, pour plusieurs. */
     data class RecherchePhotos(val id: String?) : Ecran
     data object ServicesPhotos : Ecran
+
+    /** Compte reçu par un partage, dont il faut dire à qui il est. */
+    data class CompteRecu(val plateforme: String, val compte: String, val texte: String) : Ecran
     data object PhotosManquantes : Ecran
     data object RevuePhotos : Ecran
     data object Parametres : Ecran
@@ -109,7 +115,10 @@ class ActivitePrincipale : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = application as OmniContactsApp
         // Recréée, l'activité garde l'écran ouvert par l'image déjà reçue.
-        if (savedInstanceState == null) recevoirImage(intent)
+        if (savedInstanceState == null) {
+            recevoirImage(intent)
+            recevoirCompte(intent)
+        }
         setContent {
             ThemeOmniContacts {
                 DemandePermissions { reprendreComptes() }
@@ -126,6 +135,21 @@ class ActivitePrincipale : ComponentActivity() {
         super.onNewIntent(intent)
         ecranDemande(intent)?.let { demande = it }
         recevoirImage(intent)
+        recevoirCompte(intent)
+    }
+
+    /** Reconnaît le profil partagé par une autre application, puis demande à qui il est. */
+    // [impl->req~assistant-de-compte~1]
+    private fun recevoirCompte(intention: Intent) {
+        if (intention.action != Intent.ACTION_SEND || intention.type != "text/plain") return
+        val texte = listOf(Intent.EXTRA_SUBJECT, Intent.EXTRA_TITLE, Intent.EXTRA_TEXT)
+            .mapNotNull { intention.getCharSequenceExtra(it) }.joinToString(" ").take(TEXTE_RECU)
+        val reconnu = Plateformes.reconnaitre(texte)
+        if (reconnu == null) {
+            Toast.makeText(this, "Aucun profil reconnu dans ce partage ; copiez plutôt le nom du compte", Toast.LENGTH_LONG).show()
+        } else {
+            (application as OmniContactsApp).ecranPret = Ecran.CompteRecu(reconnu.first.nom, reconnu.second, texte)
+        }
     }
 
     /** Copie l'image partagée, puis demande à qui elle est. */
@@ -270,6 +294,15 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
             }
         }
         is Ecran.Destinataire -> EcranDestinataire(app, ecran.texte, retour) { remplacer(Ecran.Cadrer(it, ecran.fichier, PARTAGE)) }
+        is Ecran.CompteRecu -> {
+            val contexte = LocalContext.current
+            EcranDestinataire(app, ecran.texte, retour, "${ecran.plateforme} : ${ecran.compte}") { fiche ->
+                app.portee.launch {
+                    essayer(contexte) { app.coeur.declarerCanal(fiche, ecran.plateforme, ecran.compte) }
+                    remplacer(Ecran.Fiche(fiche))
+                }
+            }
+        }
         is Ecran.RecherchePhotos -> EcranRecherchePhotos(app, ecran.id, ouvrir, retour)
         Ecran.PhotosManquantes -> EcranPhotosManquantes(app, ouvrir, retour)
         Ecran.ServicesPhotos -> EcranServicesPhotos(app, retour)

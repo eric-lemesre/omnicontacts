@@ -186,3 +186,33 @@ Covers:
 - feat~canaux-preferes~1
 
 Needs: impl, utest, mtest
+
+## Assistant pour trouver un compte
+
+`req~assistant-de-compte~1`
+**Statut : approuvée**
+
+Quand l'utilisateur ajoute le compte d'un contact, le système DOIT l'aider à le
+trouver : chercher le nom sur la plateforme, coller le lien ou le nom copié,
+essayer un compte déjà connu ailleurs, vérifier en ouvrant le profil, et
+recevoir un profil partagé par une autre application.
+
+Rationale:
+D-2027-02-03. L'identifiant est souvent invisible dans l'application ; le lien
+du profil, lui, se copie ou se partage.
+
+Critères d'acceptation :
+
+- Étant donné une recherche proposée, alors le service qui recevra le nom est
+  écrit avant le toucher ; un contact sans nom ne se cherche pas.
+- Étant donné le profil d'une autre plateforme collé, alors c'est elle qui est
+  choisie.
+- Étant donné un profil partagé vers l'application, alors le dernier contact
+  ouvert est proposé d'emblée.
+- Étant donné une page qui n'est pas un profil, alors rien n'est enregistré.
+
+Covers:
+
+- feat~canaux-preferes~1
+
+Needs: impl, utest, mtest

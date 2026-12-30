@@ -61,6 +61,7 @@ import fr.lemesre.omnicontacts.canaux.ApplicationsMessageries
 import fr.lemesre.omnicontacts.canaux.DetectionCanaux
 import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.canaux.Numeros.lisible
+import fr.lemesre.omnicontacts.canaux.Plateforme
 import fr.lemesre.omnicontacts.canaux.Plateformes
 import fr.lemesre.omnicontacts.coeur.CanalFfi
 import fr.lemesre.omnicontacts.coeur.ChampFfi
@@ -85,7 +86,7 @@ private fun lu(canal: CanalFfi, drapeau: Boolean = false): String = when {
 fun SectionCanaux(app: OmniContactsApp, fiche: FicheFfi, detectes: List<CanalFfi>, onPreferes: () -> Unit, recharger: suspend () -> Unit) {
     val contexte = LocalContext.current
     val portee = rememberCoroutineScope()
-    var ajout by remember { mutableStateOf(false) }
+    var ajout by rememberSaveable { mutableStateOf(false) }
     var note by remember { mutableStateOf<CanalFfi?>(null) }
     var details by remember { mutableStateOf<List<CanalFfi>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -137,8 +138,7 @@ fun SectionCanaux(app: OmniContactsApp, fiche: FicheFfi, detectes: List<CanalFfi
     }
     if (ajout) {
         val numeros = fiche.champs.filter { it.champ == ChampFfi.TELEPHONE }.flatMap { it.valeurs }.map { it.texte }
-        val sites = fiche.champs.filter { it.champ == ChampFfi.URL }.flatMap { it.valeurs }.map { it.texte }
-        EcranMessagerie(numeros, sites, onAnnuler = { ajout = false }) { code, identifiant ->
+        EcranMessagerie(fiche, numeros, onAnnuler = { ajout = false }) { code, identifiant ->
             ajout = false
             modifier { app.coeur.declarerCanal(fiche.id, code, identifiant) }
         }
@@ -374,7 +374,10 @@ private val PAR_NUMERO = listOf("whatsapp", "signal", "telegram", "")
 
 /** Déclaration d'une messagerie ou d'un réseau : type, puis numéro de la fiche ou compte. */
 @Composable
-private fun EcranMessagerie(numeros: List<String>, sites: List<String>, onAnnuler: () -> Unit, onConfirmer: (String, String) -> Unit) {
+private fun EcranMessagerie(fiche: FicheFfi, numeros: List<String>, onAnnuler: () -> Unit, onConfirmer: (String, String) -> Unit) {
+    val contexte = LocalContext.current
+    val sites = fiche.champs.filter { it.champ == ChampFfi.URL }.flatMap { it.valeurs }.map { it.texte }
+    var message by remember { mutableStateOf<String?>(null) }
     var code by rememberSaveable { mutableStateOf("signal") }
     var autre by rememberSaveable { mutableStateOf("") }
     // Vide : un pseudonyme, à écrire.
@@ -414,8 +417,81 @@ private fun EcranMessagerie(numeros: List<String>, sites: List<String>, onAnnule
                 ChampBloc(pseudonyme, "Compte ($exemple)", clavier = PSEUDONYME) { pseudonyme = it }
             }
         }
-        if (plateforme != null) Aide("Vous pouvez coller l'adresse du profil : le compte en est tiré.")
+        message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
+        if (plateforme != null) {
+            AssistantCompte(
+                fiche,
+                plateforme,
+                identifiant,
+                onOuvrir = { adresse -> message = ouvrirAdresse(contexte, adresse) },
+                onTrouve = { trouvee, compte ->
+                    message = null
+                    code = trouvee.nom
+                    pseudonyme = compte
+                },
+                onRefus = { message = it },
+            )
+        }
     }
+}
+
+/** Ouvre une adresse du web ; rend le motif d'un échec, ou null. */
+private fun ouvrirAdresse(contexte: Context, adresse: String): String? = try {
+    contexte.startActivity(Intent(Intent.ACTION_VIEW, adresse.toUri()))
+    null
+} catch (_: ActivityNotFoundException) {
+    "Aucune application pour ouvrir cette page"
+}
+
+/** Comptes que la personne a ailleurs, sauf les suites de chiffres : elle reprend souvent le même nom. */
+fun comptesAilleurs(canaux: List<CanalFfi>, plateforme: Plateforme): List<String> = canaux
+    .filter { it.declare && it.code != plateforme.nom && (Plateformes.de(it.code) != null || it.identifiant.startsWith("@")) }
+    .map { it.identifiant.removePrefix("@").substringBefore('@').substringBefore(':') }
+    .filter { compte -> compte.any { it.isLetter() } }
+    .distinct()
+
+/**
+ * Aide à trouver un compte : le chercher sur la plateforme, coller ce qu'on y a
+ * copié, essayer un nom pris ailleurs, et vérifier en ouvrant le profil.
+ */
+// [impl->req~assistant-de-compte~1]
+@Composable
+private fun AssistantCompte(
+    fiche: FicheFfi,
+    plateforme: Plateforme,
+    compte: String,
+    onOuvrir: (String) -> Unit,
+    onTrouve: (Plateforme, String) -> Unit,
+    onRefus: (String) -> Unit,
+) {
+    val contexte = LocalContext.current
+    val nomme = fiche.champs.any { it.champ == ChampFfi.NOM_AFFICHE || it.champ == ChampFfi.NOM_STRUCTURE }
+    val recherche = plateforme.chercher(fiche.nom).takeIf { nomme }
+    TitreBloc("Trouver le compte")
+    Bloc {
+        if (recherche != null) {
+            LigneReglage("Chercher « ${fiche.nom} »", "Le nom part vers ${recherche.toUri().host}") { onOuvrir(recherche) }
+            Filet()
+        }
+        LigneReglage("Coller", "Le lien ou le nom que vous venez de copier") {
+            val copie = contexte.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(contexte)?.toString()?.trim().orEmpty()
+            val reconnu = Plateformes.reconnaitre(copie)
+            when {
+                reconnu != null -> onTrouve(reconnu.first, reconnu.second)
+                copie.isEmpty() || copie.any { it.isWhitespace() || it == '/' } -> onRefus("Ce qui est copié n'est ni un profil connu, ni un nom de compte")
+                else -> onTrouve(plateforme, Plateformes.compte(plateforme, copie))
+            }
+        }
+        comptesAilleurs(fiche.canaux, plateforme).filter { it != compte }.forEach { ailleurs ->
+            Filet()
+            LigneReglage("Essayer « $ailleurs »", "Son compte sur un autre service") { onTrouve(plateforme, ailleurs) }
+        }
+        plateforme.adresse(compte)?.let { adresse ->
+            Filet()
+            LigneReglage("Vérifier", "Ouvrir le profil de « $compte »") { onOuvrir(adresse) }
+        }
+    }
+    Aide(plateforme.aide + " Vous pouvez aussi partager le profil vers « Compte d'un contact ».")
 }
 
 /** Un pseudonyme s'écrit à la lettre. */

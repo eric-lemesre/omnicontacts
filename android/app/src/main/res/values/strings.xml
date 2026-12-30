@@ -10,4 +10,5 @@
     <string name="widget_dates_titre">À venir</string>
     <string name="widget_dates_vide">Aucune date à venir</string>
     <string name="photo_d_un_contact">Photo d\'un contact</string>
+    <string name="compte_d_un_contact">Compte d\'un contact</string>
 </resources>

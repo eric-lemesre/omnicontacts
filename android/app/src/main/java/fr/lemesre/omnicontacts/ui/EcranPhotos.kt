@@ -341,9 +341,9 @@ fun proposees(fiches: List<ResumeFicheFfi>, texte: String, derniere: String?): L
 
 private const val PROPOSEES = 3
 
-/** Choix du contact auquel va une image partagée, accompagnée de [texte]. */
+/** Choix du contact auquel va ce qui est partagé, accompagné de [texte] ; [precision] dit ce que c'est. */
 @Composable
-fun EcranDestinataire(app: OmniContactsApp, texte: String, retour: () -> Unit, onChoix: (String) -> Unit) {
+fun EcranDestinataire(app: OmniContactsApp, texte: String, retour: () -> Unit, precision: String? = null, onChoix: (String) -> Unit) {
     var toutes by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
     var trouvees by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
     var recherche by rememberSaveable { mutableStateOf("") }
@@ -361,6 +361,7 @@ fun EcranDestinataire(app: OmniContactsApp, texte: String, retour: () -> Unit, o
 
     Cadre(titre = "", panneau = false, actions = { ChampRecherche(recherche, foyer, retour) { recherche = it } }) {
         LazyColumn(Modifier.fillMaxSize()) {
+            if (precision != null) item(key = "precision") { Aide(precision) }
             fun groupe(titre: String, cle: String, fiches: List<ResumeFicheFfi>) {
                 item(key = cle) { TitreBloc(titre) }
                 itemsIndexed(fiches, key = { _, fiche -> cle + fiche.id }) { rang, fiche ->

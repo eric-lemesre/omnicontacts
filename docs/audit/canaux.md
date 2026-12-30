@@ -23,6 +23,7 @@ Exigences du lot 4 (D-2026-11-13), jugées sur le code de `crates/core`,
 | `req~numero-compose~1` | conforme | `ActionsCanaux.numero` ; `CanauxTest` |
 | `req~filtre-par-canal~1` | conforme | `Filtre::canal`, appliqué par `Referentiel::filtrer` sur les canaux disponibles, choix du canal dans le filtre de la liste ; tests `canaux::tests::filtre` |
 | `req~identifiants-de-plateformes~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Plateformes.kt`, `EcranMessagerie` (`EcranCanaux.kt`) ; `mtest~identifiants-de-plateformes-sur-l-appareil~1` |
+| `req~assistant-de-compte~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Plateformes.kt`, `AssistantCompte` (`EcranCanaux.kt`), `recevoirCompte` ; `mtest~assistant-de-compte-sur-l-appareil~1` |
 
 ## Écarts ouverts
 

@@ -348,6 +348,20 @@ montre plus ; le contact existe toujours.
 Covers:
 - req~membres-d-un-groupe~1
 
+## Un compte se trouve avec l'assistant
+
+`mtest~assistant-de-compte-sur-l-appareil~1`
+
+**Geste** — sur le contact d'essai, choisir LinkedIn, « Chercher », copier le
+lien d'un profil, revenir et « Coller », puis « Vérifier » ; partager un profil
+Instagram vers « Compte d'un contact ».
+
+**Critère** — la saisie en cours est retrouvée au retour ; le compte est
+reconnu ; le contact d'essai est proposé pour le profil partagé.
+
+Covers:
+- req~assistant-de-compte~1
+
 ## Les photos manquantes s'enchaînent
 
 `mtest~photos-manquantes-sur-l-appareil~1`
