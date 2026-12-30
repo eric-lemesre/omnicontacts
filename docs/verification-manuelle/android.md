@@ -448,6 +448,18 @@ pas l'application ; au retour, ce contact est proposé d'emblée.
 Covers:
 - req~liens-vers-les-services-de-photos~2
 
+## L'icône ramène toujours aux contacts
+
+`mtest~applications-dans-leur-tache-sur-l-appareil~1`
+
+**Geste** — sur le contact d'essai, ouvrir un SMS ou une page web ; revenir à
+l'écran d'accueil du téléphone et toucher l'icône d'OmniContacts.
+
+**Critère** — la fiche reparaît, non le message.
+
+Covers:
+- req~applications-dans-leur-tache~1
+
 ## Un contact sans nom se présente sous son adresse
 
 `mtest~contact-sans-nom-sur-l-appareil~1`

@@ -111,6 +111,9 @@ private const val AGE_PARTAGE = 24 * 60 * 60 * 1000L
 /** Longueur gardée du texte qui accompagne une image : un nom y tient. */
 private const val TEXTE_RECU = 500
 
+/** Vrai si une ouverture vers [cible], paquet nommé ou non, quitte l'application [notre]. */
+fun horsDeLApplication(cible: String?, notre: String): Boolean = cible != notre
+
 class ActivitePrincipale : ComponentActivity() {
     /** Écran demandé par un raccourci ou une notification alors que l'application était déjà ouverte. */
     private var demande by mutableStateOf<Ecran?>(null)
@@ -134,6 +137,16 @@ class ActivitePrincipale : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * Une autre application s'ouvre dans sa propre tâche : restée dans celle-ci,
+     * elle reparaissait à la place des contacts quand on touchait leur icône.
+     */
+    // [impl->req~applications-dans-leur-tache~1]
+    override fun startActivity(intent: Intent, options: Bundle?) {
+        if (horsDeLApplication(intent.component?.packageName, packageName)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        super.startActivity(intent, options)
     }
 
     override fun onNewIntent(intent: Intent) {

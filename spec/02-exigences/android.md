@@ -577,3 +577,26 @@ Covers:
 - feat~integration-android~1
 
 Needs: impl, utest, mtest
+
+## Applications ouvertes dans leur tâche
+
+`req~applications-dans-leur-tache~1`
+**Statut : approuvée**
+
+Quand il ouvre une autre application, le système DOIT la lancer hors de sa
+propre tâche.
+
+Rationale:
+Constat du 2026-12-30 : un message ouvert depuis une fiche restait dans la tâche
+des contacts, et l'icône d'OmniContacts ramenait à ce message.
+
+Critères d'acceptation :
+
+- Étant donné un message, un appel, une carte ou une page ouverts depuis une
+  fiche, alors l'icône de l'application ramène à la fiche.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest

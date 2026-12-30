@@ -17,6 +17,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 - Les chiffres d'un nom de compte Signal ne sont plus pris pour un numéro
   (`req~assistant-de-compte~2`).
+- L'icône de l'application ramène aux contacts, même après l'ouverture d'un
+  message ou d'une page (`req~applications-dans-leur-tache~1`).
 
 ## [0.34.0] - 2026-12-30
 
