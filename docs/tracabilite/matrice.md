@@ -191,8 +191,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (6) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ElementsListeTest.kt:23
-  - `impl` — crates/core/src/noms.rs:97
-  - `utest` — crates/core/src/noms.rs:226
+  - `impl` — crates/core/src/noms.rs:101
+  - `utest` — crates/core/src/noms.rs:240
   - `impl` — crates/ffi/src/lib.rs:351
   - `utest` — crates/ffi/src/lib.rs:2442
 
@@ -200,13 +200,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
-- Couvertures réelles (7) :
+- Couvertures réelles (8) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:78
   - `impl` — crates/core/src/noms.rs:21
-  - `impl` — crates/core/src/noms.rs:43
-  - `utest` — crates/core/src/noms.rs:186
-  - `utest` — crates/core/src/noms.rs:201
-  - `utest` — crates/core/src/noms.rs:210
+  - `impl` — crates/core/src/noms.rs:44
+  - `utest` — crates/core/src/noms.rs:190
+  - `utest` — crates/core/src/noms.rs:205
+  - `utest` — crates/core/src/noms.rs:214
+  - `utest` — crates/core/src/noms.rs:224
   - `impl` — crates/ffi/src/lib.rs:352
 
 ### spec/02-exigences/canaux.md

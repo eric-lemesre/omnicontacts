@@ -39,10 +39,14 @@ const PARTICULES: [&str; 4] = ["d", "de", "des", "du"];
 const SIGLE: usize = 4;
 
 /// Nom dans la casse voulue. `personne` : la fiche distingue un prénom ;
-/// sinon un mot court en majuscules passe pour un sigle, et reste.
+/// sinon un mot court en majuscules passe pour un sigle, et reste. Une adresse
+/// e-mail qui tient lieu de nom ne change pas.
 // [impl->req~casse-des-noms~1]
 #[must_use]
 pub fn dans_la_casse(nom: &str, casse: CasseNom, personne: bool) -> String {
+    if nom.contains('@') {
+        return nom.to_owned();
+    }
     match casse {
         CasseNom::Saisie => nom.to_owned(),
         CasseNom::Majuscules => nom.to_uppercase(),
@@ -205,6 +209,16 @@ mod tests {
             dans_la_casse("EDF DÉPANNAGE", CasseNom::NomPropre, false),
             "EDF Dépannage"
         );
+    }
+
+    // [utest->req~casse-des-noms~1]
+    #[test]
+    fn une_adresse_qui_tient_lieu_de_nom_ne_change_pas() {
+        let adresse = "camille@exemple.fr";
+
+        for casse in [CasseNom::NomPropre, CasseNom::Majuscules] {
+            assert_eq!(dans_la_casse(adresse, casse, false), adresse);
+        }
     }
 
     // [utest->req~casse-des-noms~1]
