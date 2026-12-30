@@ -287,3 +287,49 @@ Covers:
 - feat~cles-des-contacts~1
 
 Needs: impl, utest, mtest
+
+## Clés expirées
+
+`req~cles-expirees~1`
+**Statut : approuvée**
+
+Le système DOIT montrer la date de fin de validité qu'annonce une clé, et
+distinguer sur le portrait un contact dont toutes les clés ont expiré.
+
+Critères d'acceptation :
+
+- Étant donné une clé prolongée, alors sa dernière attestation fait foi.
+- Étant donné une attestation signée par une autre clé, alors elle est ignorée.
+- Étant donné une clé expirée, alors l'écran invite à la chercher de nouveau.
+
+Covers:
+
+- feat~cles-des-contacts~1
+
+Needs: impl, utest, mtest
+
+## Clés dans les comptes
+
+`req~cles-dans-les-comptes~1`
+**Statut : approuvée**
+
+Le système DOIT échanger les clés publiques avec les carnets CardDAV par la
+propriété `KEY` : les lire toujours, les écrire seulement dans un carnet écrit
+qui reçoit toute la fiche.
+
+Rationale:
+D-2027-02-06, ADR-0032. Les comptes du téléphone n'ont pas de place pour une clé.
+
+Critères d'acceptation :
+
+- Étant donné une clé ajoutée puis retirée ici, alors le carnet écrit suit.
+- Étant donné une clé retirée du carnet, alors elle demeure ici.
+- Étant donné une clé d'un format inconnu dans le carnet, alors elle y reste.
+- Étant donné un carnet en lecture seule ou au partage réduit, alors il ne reçoit
+  aucune clé.
+
+Covers:
+
+- feat~cles-des-contacts~1
+
+Needs: impl, utest, mtest

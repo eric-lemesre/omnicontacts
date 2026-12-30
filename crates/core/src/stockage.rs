@@ -37,10 +37,10 @@ use crate::temps::Horodatage;
 use crate::vcard::Version;
 
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 12;
+const VERSION_SCHEMA: i64 = 13;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 12] = [
+const MIGRATIONS: [(i64, &str); 13] = [
     (1, SCHEMA_1),
     (2, SCHEMA_2),
     (3, SCHEMA_3),
@@ -53,6 +53,7 @@ const MIGRATIONS: [(i64, &str); 12] = [
     (10, SCHEMA_10),
     (11, SCHEMA_11),
     (12, SCHEMA_12),
+    (13, SCHEMA_13),
 ];
 
 /// Schéma d'origine.
@@ -267,6 +268,12 @@ CREATE TABLE groupes_recus (
     fiche_id TEXT NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
     PRIMARY KEY (service, chemin, fiche_id)
 ) STRICT;
+";
+
+/// Version 13 : traces des clés publiques communes à une fiche et à sa copie,
+/// séparées par des virgules (ADR-0032).
+const SCHEMA_13: &str = "
+ALTER TABLE liens ADD COLUMN cles TEXT NOT NULL DEFAULT '';
 ";
 
 /// Version 10 : clés publiques des contacts (ADR-0025).
@@ -503,8 +510,8 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
     )?;
     let mut lien = transaction.prepare_cached(
-        "INSERT INTO liens (fiche_id, source_id, uid, etag, carte, a_restaurer, photo, partage)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        "INSERT INTO liens (fiche_id, source_id, uid, etag, carte, a_restaurer, photo, partage, cles)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
     )?;
     let mut base = transaction.prepare_cached(
         "INSERT INTO bases (fiche_id, source_id, champ, rang, texte) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -563,6 +570,11 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
                 l.a_restaurer,
                 l.photo.map(|p| p.to_string()),
                 l.partage.as_ref().map(code_partage),
+                l.cles
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+                    .join(","),
             ])?;
             for (champ, textes) in &l.base {
                 for (rang, texte) in textes.iter().enumerate() {
@@ -976,7 +988,8 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
 
     let mut liens: BTreeMap<FicheId, Vec<Lien>> = BTreeMap::new();
     let mut requete = connexion.prepare(
-        "SELECT fiche_id, source_id, uid, etag, carte, a_restaurer, photo, partage FROM liens",
+        "SELECT fiche_id, source_id, uid, etag, carte, a_restaurer, photo, partage, cles
+         FROM liens",
     )?;
     let lignes = requete.query_map([], |l| {
         Ok((
@@ -988,10 +1001,11 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
             l.get::<_, bool>(5)?,
             l.get::<_, Option<String>>(6)?,
             l.get::<_, Option<String>>(7)?,
+            l.get::<_, String>(8)?,
         ))
     })?;
     for ligne in lignes {
-        let (fiche, source, uid, etag, carte, a_restaurer, photo, partage) = ligne?;
+        let (fiche, source, uid, etag, carte, a_restaurer, photo, partage, cles) = ligne?;
         let (fiche, source) = (
             identifiant(&fiche, "liens.fiche_id")?,
             identifiant(&source, "liens.source_id")?,
@@ -1004,6 +1018,11 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
             .map(|p| decoder(&p, "liens.partage", partage_de))
             .transpose()?;
         lien.photo = photo.map(|p| identifiant(&p, "liens.photo")).transpose()?;
+        lien.cles = cles
+            .split(',')
+            .filter(|c| !c.is_empty())
+            .map(str::to_owned)
+            .collect();
         lien.base = bases.remove(&(fiche, source)).unwrap_or_default();
         lien.memoire = memoires.remove(&(fiche, source)).unwrap_or_default();
         liens.entry(fiche).or_default().push(lien);

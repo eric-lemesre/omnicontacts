@@ -2,6 +2,7 @@
 //! l'utilisateur en a vérifié.
 // [impl->req~cles-publiques-openpgp~1]
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::identifiants::FicheId;
@@ -38,6 +39,70 @@ pub enum ErreurClePublique {
     /// La clé est trop lourde.
     #[error("clé trop lourde : {0} octets, au plus {TAILLE_MAX}")]
     TropLourde(usize),
+}
+
+/// Trace d'une clé : de quoi la reconnaître d'une synchronisation à l'autre,
+/// sans rien garantir (FNV-1a).
+fn trace(octets: &[u8]) -> String {
+    let somme = octets.iter().fold(0xcbf2_9ce4_8422_2325_u64, |somme, o| {
+        (somme ^ u64::from(*o)).wrapping_mul(0x0100_0000_01b3)
+    });
+    format!("{}-{somme:016x}", octets.len())
+}
+
+/// Accord entre les clés d'une fiche et celles de sa copie dans une source.
+#[derive(Debug, Default)]
+pub(crate) struct Accord {
+    /// Clés que la copie porte et que la fiche n'a jamais eues.
+    pub a_lire: Vec<Vec<u8>>,
+    /// Clés à ajouter à la copie.
+    pub a_ajouter: Vec<Arc<[u8]>>,
+    /// Clés que l'utilisateur a retirées ou remplacées ici.
+    pub a_retirer: Vec<Vec<u8>>,
+    /// Traces à retenir.
+    pub base: BTreeSet<String>,
+}
+
+/// Accorde les clés : chaque côté reçoit ce que l'autre a de neuf, un retrait
+/// fait ici part vers la source écrite, et un retrait fait là-bas n'ôte rien
+/// ici. Une clé que l'application ne sait pas lire reste où elle est.
+// [impl->req~cles-dans-les-comptes~1]
+pub(crate) fn accorder(
+    ici: &[ClePublique],
+    copie: Vec<Vec<u8>>,
+    base: &BTreeSet<String>,
+    ecrit: bool,
+) -> Accord {
+    let siennes: BTreeSet<String> = ici.iter().map(|c| trace(&c.octets)).collect();
+    let mut accord = Accord::default();
+    let mut la_bas = BTreeSet::new();
+    for octets in copie {
+        let t = trace(&octets);
+        let (connue, gardee) = (base.contains(&t), siennes.contains(&t));
+        la_bas.insert(t.clone());
+        if gardee {
+            accord.base.insert(t);
+        } else if !connue {
+            accord.a_lire.push(octets);
+        } else if ecrit {
+            accord.a_retirer.push(octets);
+        } else {
+            accord.base.insert(t);
+        }
+    }
+    for cle in ici {
+        let t = trace(&cle.octets);
+        if la_bas.contains(&t) {
+            continue;
+        }
+        if base.contains(&t) {
+            accord.base.insert(t);
+        } else if ecrit {
+            accord.a_ajouter.push(Arc::clone(&cle.octets));
+            accord.base.insert(t);
+        }
+    }
+    accord
 }
 
 impl Referentiel {

@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
+import fr.lemesre.omnicontacts.coeur.EtatCleFfi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -280,9 +281,10 @@ fun Portrait(id: String, nom: String, taille: Dp, modifier: Modifier = Modifier)
 /** Fond du gâteau, lisible sur une photo comme sur une teinte. */
 private val FOND_GATEAU = Color(0xFFC2185B)
 
-/** Fonds de la clé : vérifiée par l'utilisateur, ou seulement trouvée. */
+/** Fonds de la clé : vérifiée par l'utilisateur, seulement trouvée, ou expirée. */
 private val FOND_CLE_VERIFIEE = Color(0xFF14804A)
 private val FOND_CLE = Color(0xFF5F6368)
+private val FOND_CLE_EXPIREE = Color(0xFFB3401A)
 
 /** Pastille au bord d'un portrait. */
 @Composable
@@ -304,9 +306,13 @@ fun PortraitMarque(id: String, nom: String, taille: Dp, modifier: Modifier = Mod
         if (marque) {
             Pastille(Icones.Gateau, "Date rappelée", FOND_GATEAU, taille, Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp))
         }
-        LocalApplication.current?.clesConnues?.get(id)?.let { verifiee ->
-            val description = if (verifiee) "Clé de chiffrement vérifiée" else "Clé de chiffrement à vérifier"
-            Pastille(Icones.Cle, description, if (verifiee) FOND_CLE_VERIFIEE else FOND_CLE, taille, Modifier.align(Alignment.BottomStart).offset((-4).dp, 2.dp))
+        LocalApplication.current?.clesConnues?.get(id)?.let { etat ->
+            val (description, fond) = when (etat) {
+                EtatCleFfi.VERIFIEE -> "Clé de chiffrement vérifiée" to FOND_CLE_VERIFIEE
+                EtatCleFfi.A_VERIFIER -> "Clé de chiffrement à vérifier" to FOND_CLE
+                EtatCleFfi.EXPIREE -> "Clé de chiffrement expirée" to FOND_CLE_EXPIREE
+            }
+            Pastille(Icones.Cle, description, fond, taille, Modifier.align(Alignment.BottomStart).offset((-4).dp, 2.dp))
         }
     }
 }

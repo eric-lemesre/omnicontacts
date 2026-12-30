@@ -1,6 +1,6 @@
 //! Fiche maître et ses liens vers les sources.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::champ::{Champ, Origine, Provenance, Valeur, libelle_personnalise};
 use crate::identifiants::{FicheId, PhotoId, SourceId};
@@ -41,6 +41,9 @@ pub struct Lien {
     pub memoire: BTreeMap<String, String>,
     /// Dernière photo retenue écrite vers la source.
     pub photo: Option<PhotoId>,
+    /// Traces des clés publiques que la fiche et la copie avaient en commun à la
+    /// dernière synchronisation.
+    pub cles: BTreeSet<String>,
     /// Vrai si la fiche doit être réécrite sur la source à la prochaine
     /// synchronisation, après une suppression que l'utilisateur a choisi de
     /// défaire.
@@ -62,6 +65,7 @@ impl Lien {
             carte: None,
             memoire: BTreeMap::new(),
             photo: None,
+            cles: BTreeSet::new(),
             a_restaurer: false,
             partage: None,
         }

@@ -49,10 +49,10 @@ use omnicontacts_fournisseurs::{
 pub use modele::{
     AccesGroupesFfi, ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, BilanGroupesFfi, CanalFfi,
     CarnetFfi, ChampFfi, ChoixFfi, ClientGoogleFfi, ConflitsFfi, ContactLuFfi, DateAVenirFfi,
-    DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi,
-    FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi, PorteeGoogleFfi, ReglagesFfi,
-    RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi, SuppressionsFfi,
-    TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
+    DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, EtatCleFfi,
+    FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi, PorteeGoogleFfi,
+    ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi,
+    SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use modele::{
     ApercuEnvoiFfi, ChangementFfi, EcritureContactFfi, GesteFfi, PartageFfi, PlaceFfi,
@@ -153,6 +153,38 @@ impl Etat {
         }
         self.enregistrer()?;
         Ok((trouvees, nouvelles))
+    }
+
+    /// Ajoute aux fiches les clés que portent leurs copies. D'une clé déjà
+    /// connue, la copie la plus récente l'emporte. Une clé d'un autre genre, ou
+    /// trop lourde, reste dans la copie.
+    // [impl->req~cles-dans-les-comptes~1]
+    fn reprendre_cles(&mut self, lues: &[(FicheId, Vec<u8>)], provenance: &str) {
+        for (fiche, octets) in lues {
+            for cle in openpgp::lire(octets).unwrap_or_default() {
+                let connue = self
+                    .referentiel
+                    .cles_publiques(*fiche)
+                    .iter()
+                    .find(|c| c.empreinte == cle.empreinte)
+                    .and_then(|c| openpgp::lire(&c.octets).ok()?.into_iter().next());
+                if connue.is_some_and(|c| (c.revoquee, c.attestee) >= (cle.revoquee, cle.attestee))
+                {
+                    continue;
+                }
+                // Refusée si la fiche vient d'être supprimée, ou la clé trop lourde.
+                let _ = self.referentiel.ajouter_cle_publique(
+                    *fiche,
+                    ClePublique {
+                        empreinte: cle.empreinte,
+                        octets: cle.octets.into(),
+                        provenance: provenance.to_owned(),
+                        date: Horodatage::maintenant(),
+                        verifiee: false,
+                    },
+                );
+            }
+        }
     }
 
     /// Efface de la corbeille les fiches dont la garde est échue.
@@ -1215,9 +1247,11 @@ impl Coeur {
                 let lue = openpgp::lire(&c.octets).ok()?.into_iter().next()?;
                 Some(CleFfi {
                     empreinte: c.empreinte.clone(),
+                    expiree: expiree(&lue),
                     identites: lue.identites,
                     creation: i64::from(lue.creation) * 1000,
                     revoquee: lue.revoquee,
+                    expiration: lue.expiration.map(|e| e * 1000),
                     provenance: c.provenance.clone(),
                     verifiee: c.verifiee,
                     texte: openpgp::armer(&c.octets),
@@ -1226,29 +1260,30 @@ impl Coeur {
             .collect())
     }
 
-    /// Fiches qui ont une clé publique utilisable ; vrai si l'une est vérifiée.
+    /// État des clés publiques des fiches qui en ont une non révoquée.
     ///
     /// # Errors
     ///
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     // [impl->req~icone-de-cle~1]
-    pub fn fiches_avec_cle(&self) -> Result<HashMap<String, bool>, ErreurFfi> {
+    // [impl->req~cles-expirees~1]
+    pub fn fiches_avec_cle(&self) -> Result<HashMap<String, EtatCleFfi>, ErreurFfi> {
         let etat = self.verrou()?;
         Ok(etat
             .referentiel
             .fiches()
             .filter_map(|f| {
                 // Une clé révoquée ne sert plus : elle ne se signale pas.
-                let mut utiles = etat
-                    .referentiel
-                    .cles_publiques(f.id())
-                    .iter()
-                    .filter(|c| {
-                        openpgp::lire(&c.octets).is_ok_and(|lues| lues.iter().all(|l| !l.revoquee))
+                let siennes = etat.referentiel.cles_publiques(f.id()).iter();
+                let etats = siennes.filter_map(|c| {
+                    let lue = openpgp::lire(&c.octets).ok()?.into_iter().next()?;
+                    (!lue.revoquee).then(|| match (expiree(&lue), c.verifiee) {
+                        (true, _) => EtatCleFfi::Expiree,
+                        (false, true) => EtatCleFfi::Verifiee,
+                        (false, false) => EtatCleFfi::AVerifier,
                     })
-                    .peekable();
-                utiles.peek()?;
-                Some((f.id().to_string(), utiles.any(|c| c.verifiee)))
+                });
+                Some((f.id().to_string(), etats.max()?))
             })
             .collect())
     }
@@ -1981,14 +2016,8 @@ impl Coeur {
             .referentiel
             .importer_fichier(nom, texte, Horodatage::maintenant())
             .map_err(ErreurFfi::refuse)?;
+        etat.reprendre_cles(&import.cles, nom);
         etat.enregistrer()?;
-        for (fiche, octets) in &import.cles {
-            // Une clé d'un autre genre, ou trop lourde, reste dans la copie.
-            let cles = openpgp::lire(octets).unwrap_or_default();
-            if cles.iter().all(|c| c.octets.len() <= TAILLE_MAX) && !cles.is_empty() {
-                etat.retenir_cles(*fiche, cles, nom)?;
-            }
-        }
         Ok(modele::import_fichier(&import))
     }
 
@@ -2428,6 +2457,13 @@ pub fn champs_des_comptes() -> Vec<ChampFfi> {
     }
 }
 
+/// Vrai si la clé annonce une fin de validité passée.
+// [impl->req~cles-expirees~1]
+fn expiree(cle: &openpgp::Cle) -> bool {
+    cle.expiration
+        .is_some_and(|fin| fin * 1000 <= Horodatage::maintenant().millis())
+}
+
 /// Groupes lus, pour l'interface.
 fn groupes_lus(lus: BTreeMap<String, GroupeLu>) -> Vec<GroupeLuFfi> {
     lus.into_iter()
@@ -2530,8 +2566,15 @@ impl Coeur {
                 .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?
         };
         let issues = envoyer(client, &lecture, &rapport);
+        let cles = rapport.cles.clone();
         let mut etat = self.verrou()?;
         let bilan = reporter(&mut etat.referentiel, source, rapport, issues);
+        let nom = etat
+            .referentiel
+            .sources()
+            .source(source)
+            .map(|s| s.nom.clone());
+        etat.reprendre_cles(&cles, &nom.unwrap_or_default());
         etat.enregistrer()?;
         Ok(modele::bilan(&bilan))
     }
@@ -2744,6 +2787,21 @@ mod tests {
         Ok(())
     }
 
+    // [utest->req~cles-expirees~1]
+    #[test]
+    fn une_cle_n_expire_qu_une_fois_sa_fin_passee() -> Essai {
+        let octets = include_bytes!("../../fournisseurs/src/essais/alix.asc");
+        let mut cle = openpgp::lire(octets)?.pop().ok_or("aucune clé")?;
+
+        let etats = [None, Some(1), Some(i64::from(u32::MAX))].map(|fin| {
+            cle.expiration = fin;
+            expiree(&cle)
+        });
+
+        assert_eq!(etats, [false, true, false]);
+        Ok(())
+    }
+
     // [utest->req~icone-de-cle~1]
     #[test]
     fn une_cle_marque_la_fiche_puis_dit_si_elle_est_verifiee() -> Essai {
@@ -2759,7 +2817,7 @@ mod tests {
 
         assert_eq!(
             (trouvee.get(&id), coeur.fiches_avec_cle()?.get(&id)),
-            (Some(&false), Some(&true))
+            (Some(&EtatCleFfi::AVerifier), Some(&EtatCleFfi::Verifiee))
         );
         Ok(())
     }

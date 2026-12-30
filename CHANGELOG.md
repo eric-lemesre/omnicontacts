@@ -20,6 +20,10 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   aperçu, même ancien (`req~import-d-un-fichier-vcard~1`).
 - L'application se livre en version signée, qui remplace celle du téléphone en
   gardant ses données (`req~version-signee-installable~1`).
+- Une clé de chiffrement expirée se signale, sur sa page et sur le portrait
+  (`req~cles-expirees~1`).
+- Les clés publiques suivent la fiche dans les carnets CardDAV qui la reçoivent en
+  entier, et se lisent dans les autres (`req~cles-dans-les-comptes~1`).
 
 ### Modifié
 

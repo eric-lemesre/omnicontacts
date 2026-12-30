@@ -393,6 +393,23 @@ Covers:
 - req~recherche-de-cles~1
 - req~icone-de-cle~1
 
+## Une clé expire et suit la personne
+
+`mtest~cles-echangees-sur-l-appareil~1`
+
+**Préalable** — un carnet CardDAV d'essai, écrit, qui reçoit toute la fiche.
+
+**Geste** — coller sur le contact d'essai une clé d'essai expirée ; revenir à la
+liste ; la remplacer par une clé valide ; synchroniser ; lire la vCard du carnet ;
+retirer la clé ; synchroniser.
+
+**Critère** — la date d'expiration est écrite et l'icône est orange, puis grise ;
+la vCard porte `KEY`, puis ne la porte plus.
+
+Covers:
+- req~cles-expirees~1
+- req~cles-dans-les-comptes~1
+
 ## Un compte se trouve avec l'assistant
 
 `mtest~assistant-de-compte-sur-l-appareil~1`

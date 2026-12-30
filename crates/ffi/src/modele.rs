@@ -396,12 +396,27 @@ pub struct CleFfi {
     pub creation: i64,
     /// Vrai si la clé annonce sa révocation.
     pub revoquee: bool,
+    /// Fin de validité annoncée, en millisecondes.
+    pub expiration: Option<i64>,
+    /// Vrai si cette fin est passée.
+    pub expiree: bool,
     /// D'où elle vient.
     pub provenance: String,
     /// Vrai si l'utilisateur l'a vérifiée.
     pub verifiee: bool,
     /// Clé en texte, à copier ou à partager.
     pub texte: String,
+}
+
+/// Ce que valent les clés d'une fiche, de la moins à la plus sûre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, uniffi::Enum)]
+pub enum EtatCleFfi {
+    /// Toutes ont expiré.
+    Expiree,
+    /// L'une est valide, sans que l'utilisateur l'ait vérifiée.
+    AVerifier,
+    /// L'une est valide et vérifiée.
+    Verifiee,
 }
 
 /// Personne nommée dans la photothèque Immich de l'utilisateur.

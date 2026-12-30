@@ -18,6 +18,7 @@ import fr.lemesre.omnicontacts.canaux.ReglageNumeros
 import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.Coeur
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
+import fr.lemesre.omnicontacts.coeur.EtatCleFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import fr.lemesre.omnicontacts.photos.Cadrage
 import fr.lemesre.omnicontacts.photos.Images
@@ -127,7 +128,7 @@ class OmniContactsApp : Application() {
 
     /** Fiches qui ont une clé publique ; vrai si elle est vérifiée. */
     // [impl->req~icone-de-cle~1]
-    var clesConnues: Map<String, Boolean> by mutableStateOf(emptyMap())
+    var clesConnues: Map<String, EtatCleFfi> by mutableStateOf(emptyMap())
         private set
 
     /** Annuaires de clés activés ; aucun au départ. */

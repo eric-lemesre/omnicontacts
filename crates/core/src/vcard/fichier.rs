@@ -2,6 +2,7 @@
 //! écriture d'une fiche entière.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::prelude::BASE64_STANDARD;
@@ -324,6 +325,24 @@ impl Carte {
             .push(Propriete::nouvelle("KEY", parametres, valeur));
     }
 
+    /// La carte, ces clés publiques retirées, puis celles-là ajoutées.
+    // [impl->req~cles-dans-les-comptes~1]
+    pub(crate) fn avec_cles(mut self, ajoutees: &[Arc<[u8]>], retirees: &[Vec<u8>]) -> Self {
+        if !retirees.is_empty() {
+            self.proprietes.retain(|p| {
+                p.nom != "KEY" || embarquee(p).is_none_or(|octets| !retirees.contains(&octets))
+            });
+        }
+        // Une source écrite sans être lue peut déjà porter la clé.
+        let portees = self.cles();
+        for cle in ajoutees {
+            if !portees.iter().any(|p| **p == **cle) {
+                self.ajouter_cle(cle);
+            }
+        }
+        self
+    }
+
     /// Clés publiques que la carte embarque.
     #[must_use]
     pub fn cles(&self) -> Vec<Vec<u8>> {
@@ -340,15 +359,18 @@ impl Carte {
         self.proprietes
             .iter()
             .filter(move |p| p.nom == nom)
-            .filter_map(|p| {
-                let valeur = p.valeur.trim();
-                let donnees = match valeur.strip_prefix("data:") {
-                    Some(uri) => uri.split_once(";base64,")?.1,
-                    None => valeur,
-                };
-                BASE64_STANDARD.decode(donnees).ok()
-            })
+            .filter_map(embarquee)
     }
+}
+
+/// Contenu binaire d'une propriété, s'il y est embarqué.
+fn embarquee(propriete: &Propriete) -> Option<Vec<u8>> {
+    let valeur = propriete.valeur.trim();
+    let donnees = match valeur.strip_prefix("data:") {
+        Some(uri) => uri.split_once(";base64,")?.1,
+        None => valeur,
+    };
+    BASE64_STANDARD.decode(donnees).ok()
 }
 
 /// Composantes d'une valeur, séparées par des `;` non échappés, décodées.

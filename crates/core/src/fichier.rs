@@ -53,7 +53,6 @@ struct Annexes {
     perso: Vec<String>,
     suivi: Option<Suivi>,
     photo: Option<Vec<u8>>,
-    cles: Vec<Vec<u8>>,
 }
 
 impl Annexes {
@@ -83,7 +82,6 @@ impl Annexes {
             }
         }
         annexes.photo = carte.photo();
-        annexes.cles = carte.cles();
         annexes
     }
 }
@@ -241,6 +239,7 @@ impl Referentiel {
         let mut import = ImportFichier {
             decisions: rapport.decisions.len(),
             illisibles: illisibles + rapport.illisibles.len(),
+            cles: rapport.cles,
             ..ImportFichier::default()
         };
         for (fiche, uid) in liees {
@@ -253,9 +252,6 @@ impl Referentiel {
             } else {
                 import.rattachees += 1;
             }
-            import
-                .cles
-                .extend(siennes.cles.iter().map(|c| (fiche, c.clone())));
             self.reprendre_annexes(fiche, siennes, nom, neuve, date);
         }
         Ok(import)

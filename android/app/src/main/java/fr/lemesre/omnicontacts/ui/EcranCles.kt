@@ -194,6 +194,16 @@ private fun BlocCle(cle: CleFfi, onVerifier: (Boolean) -> Unit, onRetirer: () ->
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 14.sp,
         )
+        // [impl->req~cles-expirees~1]
+        cle.expiration?.let { fin ->
+            val jour = DateFormat.getDateInstance(DateFormat.LONG).format(Date(fin))
+            Text(
+                if (cle.expiree) "Expirée depuis le $jour : cherchez-la de nouveau, la personne a pu la prolonger." else "Expire le $jour",
+                Modifier.padding(start = MARGE_CONTENU, end = MARGE_CONTENU, bottom = 8.dp),
+                color = if (cle.expiree) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+            )
+        }
         if (cle.revoquee) {
             Text(
                 "Cette clé annonce qu'elle est révoquée : ne l'utilisez plus.",

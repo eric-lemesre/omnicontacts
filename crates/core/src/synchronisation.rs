@@ -12,6 +12,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::champ::{Champ, Origine, Valeur};
+use crate::cles;
 use crate::decisions::{Nature, Versions};
 use crate::doublons::{self, Certitude, Doublon};
 use crate::fiche::{ErreurFiche, Fiche, Lien};
@@ -62,6 +63,9 @@ pub struct Rapport {
     /// Copies illisibles, laissées en l'état : identifiant et motif. Elles
     /// ne valent pas suppression.
     pub illisibles: Vec<(String, String)>,
+    /// Clés publiques que la source porte et que leur fiche n'a pas, à lire par
+    /// l'appelant : le cœur n'en connaît pas le format.
+    pub cles: Vec<(FicheId, Vec<u8>)>,
     /// Lien de chaque copie écrite tel qu'il était avant l'écriture, pour
     /// l'annuler si la source la refuse.
     avant_ecriture: BTreeMap<String, (FicheId, Lien)>,
@@ -356,7 +360,19 @@ impl Referentiel {
             .get(&id)
             .and_then(Album::retenue)
             .filter(|p| *partage == Partage::Tout && lien.photo != Some(p.id));
-        let mut a_ecrire = lien.a_restaurer || photo.is_some();
+        let cles = cles::accorder(
+            self.cles.get(&id).map_or(&[], Vec::as_slice),
+            if contexte.lit {
+                carte.cles()
+            } else {
+                Vec::new()
+            },
+            &lien.cles,
+            ecrit && *partage == Partage::Tout,
+        );
+        let mut a_ecrire = lien.a_restaurer
+            || photo.is_some()
+            || !(cles.a_ajouter.is_empty() && cles.a_retirer.is_empty());
         // Dernière carte connue de la source, relue au premier besoin.
         let mut connues = None;
         let mut base = BTreeMap::new();
@@ -462,6 +478,7 @@ impl Referentiel {
                 &lien.memoire,
             )
             .avec_photo(photo.map(|p| &*p.octets))
+            .avec_cles(&cles.a_ajouter, &cles.a_retirer)
             .ecrire();
             photo_ecrite = photo.map(|p| p.id);
             rapport.ecritures.push(Ecriture::Carte {
@@ -483,7 +500,11 @@ impl Referentiel {
             lien.etag.clone_from(&copie.etag);
             lien.a_restaurer = false;
             lien.photo = photo_ecrite.or(lien.photo);
+            lien.cles = cles.base;
         }
+        rapport
+            .cles
+            .extend(cles.a_lire.into_iter().map(|c| (id, c)));
         for (champ, versions) in divergences {
             let decision = self.soumettre(
                 Nature::Divergence { champ },
@@ -567,6 +588,9 @@ impl Referentiel {
                     base: Vec::new(),
                 };
                 let id = self.ajouter(importee);
+                rapport
+                    .cles
+                    .extend(carte.cles().into_iter().map(|c| (id, c)));
                 let decision = self.soumettre(
                     Nature::DoublonProbable {
                         autre: doublon.fiche,
@@ -581,7 +605,10 @@ impl Referentiel {
             None => {
                 lien.base = valeurs_en_textes(&importee);
                 importee.lier(lien);
-                self.ajouter(importee);
+                let id = self.ajouter(importee);
+                rapport
+                    .cles
+                    .extend(carte.cles().into_iter().map(|c| (id, c)));
             }
         }
         Ok(())
@@ -649,6 +676,13 @@ impl Referentiel {
                         a_rendre.to_mut().vider(champ);
                     }
                 }
+                let siennes = self.cles.get(&id).filter(|_| entiere);
+                let cles = cles::accorder(
+                    siennes.map_or(&[], Vec::as_slice),
+                    Vec::new(),
+                    &BTreeSet::new(),
+                    entiere,
+                );
                 let precedente = lien
                     .carte
                     .as_deref()
@@ -665,6 +699,7 @@ impl Referentiel {
                     &lien.memoire,
                 )
                 .avec_photo(photo.map(|p| &*p.octets))
+                .avec_cles(&cles.a_ajouter, &[])
                 .ecrire();
                 rapport.ecritures.push(Ecriture::Carte {
                     uid: lien.uid.clone(),
@@ -683,6 +718,7 @@ impl Referentiel {
                     lien.etag = None;
                     lien.a_restaurer = false;
                     lien.photo = photo.map(|p| p.id).or(lien.photo);
+                    lien.cles = cles.base;
                 }
             }
             return;

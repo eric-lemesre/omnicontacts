@@ -1827,3 +1827,132 @@ mod reliure_defaite {
         Ok(())
     }
 }
+
+mod cles {
+    use super::*;
+    use crate::cles::ClePublique;
+    use crate::stockage::Stockage;
+    use base64::Engine as _;
+    use base64::prelude::BASE64_STANDARD;
+
+    fn cle(octets: &[u8]) -> ClePublique {
+        ClePublique {
+            empreinte: format!("{octets:02X?}"),
+            octets: octets.into(),
+            provenance: "Collage".to_owned(),
+            date: date(1),
+            verifiee: false,
+        }
+    }
+
+    fn ligne(octets: &[u8]) -> String {
+        format!("KEY;ENCODING=b:{}", BASE64_STANDARD.encode(octets))
+    }
+
+    // [utest->req~cles-dans-les-comptes~1]
+    #[test]
+    fn une_cle_ajoutee_ici_part_une_fois_puis_se_retire_de_la_source() -> Resultat {
+        let nue = copie("a", &["FN:Camille Exemple"]);
+        let (mut referentiel, source) = importe(Reglages::default(), std::slice::from_ref(&nue))?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        referentiel.ajouter_cle_publique(fiche, cle(&[1, 2, 3]))?;
+
+        let envoi = referentiel.synchroniser(source, &[nue], date(2))?;
+        let contenu = ecrit(&envoi, "a").ok_or("clé non envoyée")?;
+        assert!(contenu.contains("AQID"), "{contenu}");
+
+        let recue = CopieDistante {
+            uid: "a".to_owned(),
+            etag: None,
+            contenu,
+        };
+        let calme = referentiel.synchroniser(source, std::slice::from_ref(&recue), date(3))?;
+        assert!(calme.ecritures.is_empty() && calme.cles.is_empty());
+
+        referentiel.retirer_cle_publique(fiche, &cle(&[1, 2, 3]).empreinte)?;
+        let retrait = referentiel.synchroniser(source, &[recue], date(4))?;
+        let contenu = ecrit(&retrait, "a").ok_or("retrait non envoyé")?;
+        assert!(!contenu.contains("KEY"), "{contenu}");
+        Ok(())
+    }
+
+    // [utest->req~cles-dans-les-comptes~1]
+    #[test]
+    fn une_cle_retiree_de_la_source_reste_ici_et_n_y_repart_pas() -> Resultat {
+        let nue = copie("a", &["FN:Camille Exemple"]);
+        let (mut referentiel, source) = importe(Reglages::default(), std::slice::from_ref(&nue))?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        referentiel.ajouter_cle_publique(fiche, cle(&[1, 2, 3]))?;
+        referentiel.synchroniser(source, std::slice::from_ref(&nue), date(2))?;
+
+        let suite = referentiel.synchroniser(source, &[nue], date(3))?;
+
+        assert!(suite.ecritures.is_empty());
+        assert_eq!(referentiel.cles_publiques(fiche).len(), 1);
+        Ok(())
+    }
+
+    // [utest->req~cles-dans-les-comptes~1]
+    #[test]
+    fn une_cle_de_la_source_se_signale_sans_jamais_s_y_effacer() -> Resultat {
+        let portee = copie("a", &["FN:Camille Exemple", &ligne(&[7, 8, 9])]);
+        let mut referentiel = Referentiel::new();
+        let source = referentiel.sources_mut().ajouter("Nextcloud", Version::V3);
+        referentiel
+            .sources_mut()
+            .regler(source, Reglages::default())?;
+
+        for jour in 1..4 {
+            let rapport =
+                referentiel.synchroniser(source, std::slice::from_ref(&portee), date(jour))?;
+            let fiche = fiche_de(&referentiel, source, "a")?;
+            assert_eq!(rapport.cles, [(fiche, vec![7, 8, 9])], "passage {jour}");
+            assert!(rapport.ecritures.is_empty(), "passage {jour}");
+        }
+        Ok(())
+    }
+
+    // [utest->req~cles-dans-les-comptes~1]
+    #[test]
+    fn une_source_en_lecture_seule_ou_au_partage_reduit_ne_recoit_pas_la_cle() -> Resultat {
+        for (reglages, partage) in [
+            (
+                Reglages {
+                    direction: Direction::LectureSeule,
+                    ..Reglages::default()
+                },
+                Partage::Tout,
+            ),
+            (
+                Reglages::default(),
+                Partage::Champs([Champ::NomAffiche].into_iter().collect()),
+            ),
+        ] {
+            let nue = copie("a", &["FN:Camille Exemple"]);
+            let (mut referentiel, source) = importe(reglages, std::slice::from_ref(&nue))?;
+            referentiel.sources_mut().partager(source, partage)?;
+            let fiche = fiche_de(&referentiel, source, "a")?;
+            referentiel.ajouter_cle_publique(fiche, cle(&[1, 2, 3]))?;
+
+            let rapport = referentiel.synchroniser(source, &[nue], date(2))?;
+
+            assert!(rapport.ecritures.is_empty());
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn l_accord_des_cles_survit_a_la_base() -> Resultat {
+        let nue = copie("a", &["FN:Camille Exemple"]);
+        let (mut referentiel, source) = importe(Reglages::default(), std::slice::from_ref(&nue))?;
+        let fiche = fiche_de(&referentiel, source, "a")?;
+        referentiel.ajouter_cle_publique(fiche, cle(&[1, 2, 3]))?;
+        referentiel.synchroniser(source, &[nue], date(2))?;
+
+        let mut base = Stockage::en_memoire()?;
+        base.enregistrer(&referentiel)?;
+
+        assert_eq!(base.charger()?, referentiel);
+        Ok(())
+    }
+}
