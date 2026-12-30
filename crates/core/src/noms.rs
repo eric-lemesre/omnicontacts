@@ -1,6 +1,7 @@
-//! Ordre du prénom et du nom de famille, à l'affichage ou pour le tri.
+//! Ordre du prénom et du nom de famille, à l'affichage ou pour le tri, et
+//! casse des noms à l'affichage.
 //!
-//! Rien n'est réécrit dans la fiche : l'ordre ne vaut que pour présenter.
+//! Rien n'est réécrit dans la fiche : ces choix ne valent que pour présenter.
 
 use crate::champ::Champ;
 use crate::fiche::Fiche;
@@ -14,6 +15,78 @@ pub enum OrdreNom {
     PrenomNom,
     /// « Exemple Camille ».
     NomPrenom,
+}
+
+/// Casse dans laquelle présenter les noms.
+// [impl->req~casse-des-noms~1]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CasseNom {
+    /// Comme la fiche le porte.
+    #[default]
+    Saisie,
+    /// « Camille de La Tour ».
+    NomPropre,
+    /// « CAMILLE DE LA TOUR ».
+    Majuscules,
+    /// « camille de la tour ».
+    Minuscules,
+}
+
+/// Particules qui restent en minuscules dans un nom propre, sauf en tête.
+const PARTICULES: [&str; 4] = ["d", "de", "des", "du"];
+
+/// Longueur au plus d'un sigle gardé en majuscules dans un nom sans prénom.
+const SIGLE: usize = 4;
+
+/// Nom dans la casse voulue. `personne` : la fiche distingue un prénom ;
+/// sinon un mot court en majuscules passe pour un sigle, et reste.
+// [impl->req~casse-des-noms~1]
+#[must_use]
+pub fn dans_la_casse(nom: &str, casse: CasseNom, personne: bool) -> String {
+    match casse {
+        CasseNom::Saisie => nom.to_owned(),
+        CasseNom::Majuscules => nom.to_uppercase(),
+        CasseNom::Minuscules => nom.to_lowercase(),
+        CasseNom::NomPropre => {
+            let separateur = |c: char| c.is_whitespace() || matches!(c, '-' | '\'' | '’' | '.');
+            nom.split_inclusive(separateur)
+                .enumerate()
+                .map(|(rang, segment)| {
+                    let mot = segment.trim_end_matches(separateur);
+                    let fin = &segment[mot.len()..];
+                    let sigle = !personne && mot.chars().count() <= SIGLE;
+                    propre(mot, rang == 0, sigle) + fin
+                })
+                .collect()
+        }
+    }
+}
+
+/// Un mot en nom propre. Celui qui mêle déjà les casses (« McDonald ») a été
+/// écrit à dessein : il ne change pas, particule à part.
+fn propre(mot: &str, en_tete: bool, sigle: bool) -> String {
+    let minuscules = mot.to_lowercase();
+    if !en_tete && PARTICULES.contains(&minuscules.as_str()) {
+        return minuscules;
+    }
+    let tout_en_majuscules = mot == mot.to_uppercase();
+    if (tout_en_majuscules && sigle) || (!tout_en_majuscules && mot != minuscules) {
+        return mot.to_owned();
+    }
+    let mut lettres = minuscules.chars();
+    lettres.next().map_or_else(String::new, |initiale| {
+        initiale.to_uppercase().chain(lettres).collect()
+    })
+}
+
+/// Vrai si la fiche distingue un prénom.
+#[must_use]
+pub fn a_un_prenom(fiche: &Fiche) -> bool {
+    fiche.valeurs(Champ::NomStructure).first().is_some_and(|v| {
+        composantes(&v.texte)
+            .get(1)
+            .is_some_and(|p| !p.trim().is_empty())
+    })
 }
 
 /// Nom d'une fiche dans l'ordre voulu ; rien si elle n'en a aucun.
@@ -108,6 +181,46 @@ mod tests {
 
     fn attendus(prenom_nom: &str, nom_prenom: &str) -> [Option<String>; 2] {
         [Some(prenom_nom.to_owned()), Some(nom_prenom.to_owned())]
+    }
+
+    // [utest->req~casse-des-noms~1]
+    #[test]
+    fn un_nom_propre_garde_particules_traits_d_union_et_casses_melees() {
+        for (saisi, attendu) in [
+            ("camille EXEMPLE", "Camille Exemple"),
+            ("MARIE-ange d'ARTAGNAN", "Marie-Ange d'Artagnan"),
+            ("Zoé DE LA TOUR", "Zoé de La Tour"),
+            ("DE LA TOUR Zoé", "De La Tour Zoé"),
+            ("ÉLODIE McDonald", "Élodie McDonald"),
+            ("J.P. O'NEIL", "J.P. O'Neil"),
+        ] {
+            assert_eq!(dans_la_casse(saisi, CasseNom::NomPropre, true), attendu);
+        }
+    }
+
+    // [utest->req~casse-des-noms~1]
+    #[test]
+    fn un_sigle_reste_en_majuscules_dans_un_nom_sans_prenom() {
+        assert_eq!(
+            dans_la_casse("EDF DÉPANNAGE", CasseNom::NomPropre, false),
+            "EDF Dépannage"
+        );
+    }
+
+    // [utest->req~casse-des-noms~1]
+    #[test]
+    fn les_autres_casses_valent_pour_tout_le_nom() {
+        let nom = "Élodie McDonald";
+
+        assert_eq!(dans_la_casse(nom, CasseNom::Saisie, true), nom);
+        assert_eq!(
+            dans_la_casse(nom, CasseNom::Majuscules, true),
+            "ÉLODIE MCDONALD"
+        );
+        assert_eq!(
+            dans_la_casse(nom, CasseNom::Minuscules, true),
+            "élodie mcdonald"
+        );
     }
 
     // [utest->req~ordre-des-noms~1]

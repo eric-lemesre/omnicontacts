@@ -14,6 +14,7 @@ import androidx.core.content.edit
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.canaux.FormeNumero
 import fr.lemesre.omnicontacts.canaux.Numeros
+import fr.lemesre.omnicontacts.coeur.CasseNomFfi
 import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.OrdreNomFfi
 import kotlinx.coroutines.launch
@@ -21,27 +22,43 @@ import kotlinx.coroutines.launch
 data class ReglageNoms(
     val affichage: OrdreNomFfi = OrdreNomFfi.PRENOM_NOM,
     val tri: OrdreNomFfi = OrdreNomFfi.PRENOM_NOM,
+    val casse: CasseNomFfi = CasseNomFfi.SAISIE,
 ) {
     fun enregistrer(preferences: SharedPreferences) = preferences.edit {
         putString(AFFICHAGE, affichage.name)
         putString(TRI, tri.name)
+        putString(CASSE, casse.name)
     }
 
     companion object {
         private const val AFFICHAGE = "noms.affichage"
         private const val TRI = "noms.tri"
+        private const val CASSE = "noms.casse"
 
         /** Ordre retenu sous ce nom ; prénom d'abord s'il manque ou n'est pas connu. */
         fun ordre(nom: String?): OrdreNomFfi = OrdreNomFfi.entries.firstOrNull { it.name == nom } ?: OrdreNomFfi.PRENOM_NOM
 
-        fun lire(preferences: SharedPreferences) =
-            ReglageNoms(ordre(preferences.getString(AFFICHAGE, null)), ordre(preferences.getString(TRI, null)))
+        /** Casse retenue sous ce nom ; comme saisie si elle manque ou n'est pas connue. */
+        fun casse(nom: String?): CasseNomFfi = CasseNomFfi.entries.firstOrNull { it.name == nom } ?: CasseNomFfi.SAISIE
+
+        fun lire(preferences: SharedPreferences) = ReglageNoms(
+            ordre(preferences.getString(AFFICHAGE, null)),
+            ordre(preferences.getString(TRI, null)),
+            casse(preferences.getString(CASSE, null)),
+        )
     }
 }
 
 private fun libelle(ordre: OrdreNomFfi) = when (ordre) {
     OrdreNomFfi.PRENOM_NOM -> "Prénom Nom"
     OrdreNomFfi.NOM_PRENOM -> "Nom Prénom"
+}
+
+private fun libelle(casse: CasseNomFfi) = when (casse) {
+    CasseNomFfi.SAISIE -> "Comme saisi"
+    CasseNomFfi.NOM_PROPRE -> "Nom Propre"
+    CasseNomFfi.MAJUSCULES -> "MAJUSCULES"
+    CasseNomFfi.MINUSCULES -> "minuscules"
 }
 
 @Composable
@@ -58,11 +75,14 @@ fun EcranNoms(app: OmniContactsApp, retour: () -> Unit) {
             Bloc {
                 ListeDeroulante("Afficher les noms", OrdreNomFfi.entries, reglage.affichage, ::libelle) { regler(reglage.copy(affichage = it)) }
                 Filet()
+                // [impl->req~casse-des-noms~1]
+                ListeDeroulante("Écrire les noms en", CasseNomFfi.entries, reglage.casse, ::libelle) { regler(reglage.copy(casse = it)) }
+                Filet()
                 ListeDeroulante("Trier les contacts par", OrdreNomFfi.entries, reglage.tri, { if (it == OrdreNomFfi.PRENOM_NOM) "Prénom" else "Nom" }) {
                     regler(reglage.copy(tri = it))
                 }
             }
-            Aide("Un surnom, une société ou un nom dont le carnet ne sépare pas le prénom reste tel quel.")
+            Aide("Un surnom, une société ou un nom dont le carnet ne sépare pas le prénom garde son ordre. Vos fiches ne changent pas.")
             TitreBloc("Relations à montrer sous votre profil")
             // [impl->req~section-proches~2]
             Bloc {

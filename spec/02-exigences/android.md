@@ -515,3 +515,31 @@ Covers:
 - feat~integration-android~1
 
 Needs: impl, utest, mtest
+
+## Casse des noms
+
+`req~casse-des-noms~1`
+**Statut : approuvée**
+
+Le système DOIT permettre de choisir la casse des noms affichés : comme saisis,
+en noms propres, en majuscules ou en minuscules.
+
+Rationale:
+D-2027-01-21. Les carnets mêlent « Camille EXEMPLE » et « camille exemple » ;
+une seule casse rend la liste plus lisible. Comme l'ordre, elle ne vaut que
+pour les écrans de l'application.
+
+Critères d'acceptation :
+
+- Étant donné « MARIE-ange d'ARTAGNAN » et les noms propres, alors on lit
+  « Marie-Ange d'Artagnan » ; « McDonald », qui mêle les casses, ne change pas.
+- Étant donné un nom sans prénom et les noms propres, alors un sigle de quatre
+  lettres au plus reste en majuscules.
+- Étant donné une casse choisie, alors les fiches, les carnets et les contacts
+  publiés dans Android gardent la leur, et le tri ne change pas.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest

@@ -5,7 +5,7 @@ use omnicontacts_carddav::Bilan;
 use omnicontacts_core::decisions::{
     Action, Choix, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut,
 };
-use omnicontacts_core::noms::{OrdreNom, dans_l_ordre};
+use omnicontacts_core::noms::{CasseNom, OrdreNom, a_un_prenom, dans_l_ordre, dans_la_casse};
 use omnicontacts_core::photos::Album;
 use omnicontacts_core::rappels::{Portee, Rappel, Regle};
 use omnicontacts_core::referentiel::Referentiel;
@@ -907,19 +907,50 @@ impl From<OrdreNomFfi> for OrdreNom {
     }
 }
 
-/// Ordre des noms à l'écran et ordre du tri, indépendants ; sans réglage, le
-/// nom tel que la fiche le porte.
+/// Casse des noms à l'écran.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CasseNomFfi {
+    /// Comme la fiche le porte.
+    Saisie,
+    /// Une majuscule à chaque mot, particules à part.
+    NomPropre,
+    /// Tout en majuscules.
+    Majuscules,
+    /// Tout en minuscules.
+    Minuscules,
+}
+
+impl From<CasseNomFfi> for CasseNom {
+    fn from(casse: CasseNomFfi) -> Self {
+        match casse {
+            CasseNomFfi::Saisie => Self::Saisie,
+            CasseNomFfi::NomPropre => Self::NomPropre,
+            CasseNomFfi::Majuscules => Self::Majuscules,
+            CasseNomFfi::Minuscules => Self::Minuscules,
+        }
+    }
+}
+
+/// Présentation d'un nom ; par défaut, tel que la fiche le porte.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Presentation {
+    pub(crate) ordre: Option<OrdreNom>,
+    pub(crate) casse: CasseNom,
+}
+
+/// Noms à l'écran, et noms selon lesquels trier : réglés séparément.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct ReglageNoms {
-    pub(crate) affichage: Option<OrdreNom>,
-    pub(crate) tri: Option<OrdreNom>,
+    pub(crate) affichage: Presentation,
+    pub(crate) tri: Presentation,
 }
 
 /// Nom à afficher : nom affiché, sinon prénom et nom, sinon organisation,
 /// sinon premier e-mail ou téléphone.
-pub(crate) fn nom(fiche: &Fiche, ordre: Option<OrdreNom>) -> String {
+pub(crate) fn nom(fiche: &Fiche, presentation: Presentation) -> String {
     let premier = |champ: Champ| fiche.valeurs(champ).first().map(|v| v.texte.clone());
-    ordre
+    presentation
+        .ordre
         .and_then(|ordre| dans_l_ordre(fiche, ordre))
         .or_else(|| premier(Champ::NomAffiche))
         .or_else(|| {
@@ -935,6 +966,7 @@ pub(crate) fn nom(fiche: &Fiche, ordre: Option<OrdreNom>) -> String {
             })
         })
         .filter(|n| !n.trim().is_empty())
+        .map(|n| dans_la_casse(&n, presentation.casse, a_un_prenom(fiche)))
         .or_else(|| {
             premier(Champ::Organisation).map(|o| o.split(';').next().unwrap_or_default().to_owned())
         })
@@ -974,7 +1006,7 @@ pub(crate) fn fiche(
     fiche: &Fiche,
     referentiel: &Referentiel,
     recus: &LiensRecus,
-    affichage: Option<OrdreNom>,
+    affichage: Presentation,
 ) -> FicheFfi {
     let sources = referentiel.sources();
     let canaux_propres = referentiel.canaux_de(fiche.id());
@@ -1091,7 +1123,7 @@ fn libelle_relation(type_relation: &TypeRelation) -> String {
 pub(crate) fn relation(
     relation: &Relation,
     referentiel: &Referentiel,
-    affichage: Option<OrdreNom>,
+    affichage: Presentation,
 ) -> RelationFfi {
     RelationFfi {
         code: relation.type_relation.jeton().to_owned(),
@@ -1104,7 +1136,7 @@ pub(crate) fn relation(
 }
 
 /// Texte lisible d'une valeur de relation : « Parent : Basile ».
-fn relation_lisible(texte: &str, referentiel: &Referentiel, affichage: Option<OrdreNom>) -> String {
+fn relation_lisible(texte: &str, referentiel: &Referentiel, affichage: Presentation) -> String {
     Relation::depuis_texte(texte).map_or_else(
         || texte.to_owned(),
         |r| {
@@ -1187,7 +1219,7 @@ fn choix(choix: Choix) -> ChoixFfi {
 pub(crate) fn decision(
     decision: &Decision,
     referentiel: &Referentiel,
-    affichage: Option<OrdreNom>,
+    affichage: Presentation,
 ) -> DecisionFfi {
     let sources = referentiel.sources();
     let source_nom = sources

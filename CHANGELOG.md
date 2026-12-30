@@ -15,6 +15,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   cherche (`req~personnes-rappelees-au-choix~1`).
 - Un petit gâteau marque le portrait des personnes rappelées, si ce n'est pas
   tout le monde (`req~gateau-des-rappeles~1`).
+- Les noms s'affichent comme saisis, en noms propres, en majuscules ou en
+  minuscules, au choix dans « Affichage » (`req~casse-des-noms~1`).
 
 ### Modifié
 

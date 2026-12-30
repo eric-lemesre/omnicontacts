@@ -39,7 +39,6 @@ use omnicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId}
 
 use omnicontacts_fournisseurs::{ErreurFournisseur, Fournisseur, Identite, Reseau};
 
-use modele::ReglageNoms;
 pub use modele::{
     ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi,
     ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi,
@@ -48,9 +47,10 @@ pub use modele::{
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use modele::{
-    CategorieFfi, DemandesFfi, FournisseurFfi, PhotoFfi, PorteeRappelsFfi, ProchesFfi, RappelFfi,
-    RechercheFfi, RegleRappelsFfi, RelanceFfi,
+    CasseNomFfi, CategorieFfi, DemandesFfi, FournisseurFfi, PhotoFfi, PorteeRappelsFfi, ProchesFfi,
+    RappelFfi, RechercheFfi, RegleRappelsFfi, RelanceFfi,
 };
+use modele::{Presentation, ReglageNoms};
 pub use qr::{CodeQrFfi, code_qr};
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
@@ -341,18 +341,30 @@ impl Coeur {
         etat.enregistrer()
     }
 
-    /// Règle l'ordre des noms à l'écran et celui du tri, indépendants l'un de
-    /// l'autre. Le réglage vaut tant que le cœur est ouvert : l'application
+    /// Règle l'ordre et la casse des noms à l'écran, et l'ordre du tri, qui en
+    /// est indépendant. Le réglage vaut tant que le cœur est ouvert : l'application
     /// le retient et le redonne.
     ///
     /// # Errors
     ///
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     // [impl->req~ordre-des-noms~1]
-    pub fn regler_noms(&self, affichage: OrdreNomFfi, tri: OrdreNomFfi) -> Result<(), ErreurFfi> {
+    // [impl->req~casse-des-noms~1]
+    pub fn regler_noms(
+        &self,
+        affichage: OrdreNomFfi,
+        tri: OrdreNomFfi,
+        casse: CasseNomFfi,
+    ) -> Result<(), ErreurFfi> {
         self.verrou()?.noms = ReglageNoms {
-            affichage: Some(affichage.into()),
-            tri: Some(tri.into()),
+            affichage: Presentation {
+                ordre: Some(affichage.into()),
+                casse: casse.into(),
+            },
+            tri: Presentation {
+                ordre: Some(tri.into()),
+                ..Presentation::default()
+            },
         };
         Ok(())
     }
@@ -387,7 +399,7 @@ impl Coeur {
             .referentiel
             .fiches()
             // Le nom tel quel : l'ordre choisi ne vaut que pour nos écrans.
-            .map(|f| modele::fiche(f, &etat.referentiel, &recus, None))
+            .map(|f| modele::fiche(f, &etat.referentiel, &recus, Presentation::default()))
             .collect())
     }
 
@@ -2437,18 +2449,26 @@ mod tests {
             let structure = format!("{famille};{prenom};;;");
             coeur.modifier_fiche(id, ChampFfi::NomStructure, vec![structure])?;
         }
-        let noms = |affichage, tri| -> Result<Vec<String>, ErreurFfi> {
-            coeur.regler_noms(affichage, tri)?;
+        let noms = |affichage, tri, casse| -> Result<Vec<String>, ErreurFfi> {
+            coeur.regler_noms(affichage, tri, casse)?;
             Ok(coeur.fiches()?.into_iter().map(|f| f.nom).collect())
         };
 
         assert_eq!(
-            noms(OrdreNomFfi::PrenomNom, OrdreNomFfi::NomPrenom)?,
+            noms(
+                OrdreNomFfi::PrenomNom,
+                OrdreNomFfi::NomPrenom,
+                CasseNomFfi::Saisie
+            )?,
             ["Basile Aubry", "Alix Zola"]
         );
         assert_eq!(
-            noms(OrdreNomFfi::NomPrenom, OrdreNomFfi::PrenomNom)?,
-            ["Zola Alix", "Aubry Basile"]
+            noms(
+                OrdreNomFfi::NomPrenom,
+                OrdreNomFfi::PrenomNom,
+                CasseNomFfi::Majuscules
+            )?,
+            ["ZOLA ALIX", "AUBRY BASILE"]
         );
         let publies: Vec<String> = coeur
             .fiches_completes()?

@@ -296,6 +296,19 @@ part, et un toucher bref agit comme avant.
 Covers:
 - req~appui-long-regle~1
 
+## La casse des noms se choisit
+
+`mtest~casse-des-noms-sur-l-appareil~1`
+
+**Geste** — dans « Affichage », choisir tour à tour chaque casse et revenir à
+la liste ; ouvrir une fiche, puis « Modifier ».
+
+**Critère** — liste et fiche suivent la casse choisie ; la saisie montre le nom
+tel qu'il est enregistré ; l'ordre de la liste ne change pas.
+
+Covers:
+- req~casse-des-noms~1
+
 ## Le titre de l'accueil change en se repliant
 
 `mtest~titre-de-l-accueil-sur-l-appareil~1`
