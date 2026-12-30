@@ -348,6 +348,22 @@ montre plus ; le contact existe toujours.
 Covers:
 - req~membres-d-un-groupe~1
 
+## Une clé publique se cherche et se vérifie
+
+`mtest~cles-publiques-sur-l-appareil~1`
+
+**Geste** — sur le contact d'essai, menu « Plus », « Clés de chiffrement » ;
+activer un annuaire, chercher ; coller une clé d'essai ; cocher « J'ai vérifié
+l'empreinte » ; revenir à la liste ; retirer la clé.
+
+**Critère** — l'hôte interrogé est écrit avant la recherche ; la clé paraît au
+bord gauche du portrait, grise puis verte ; elle disparaît une fois retirée.
+
+Covers:
+- req~cles-publiques-openpgp~1
+- req~recherche-de-cles~1
+- req~icone-de-cle~1
+
 ## Un compte se trouve avec l'assistant
 
 `mtest~assistant-de-compte-sur-l-appareil~1`

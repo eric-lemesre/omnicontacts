@@ -64,6 +64,10 @@ val PARAMETRES: List<Parametre> = listOf(
     ),
     Parametre("Comptes et données", "Doublons / fusions", "Fiches à réunir, valeurs à départager", Ecran.Decisions, listOf(Option("Fiches à réunir", "doublons fusion conflits décisions"))),
     Parametre(
+        "Comptes et données", "Annuaires de clés", "Où chercher les clés de chiffrement", Ecran.AnnuairesCles,
+        listOf(Option("Clés publiques", "openpgp pgp gpg chiffrement clef github")),
+    ),
+    Parametre(
         "Comptes et données", "Photos manquantes", "Une personne après l'autre, chez LinkedIn, Facebook…", Ecran.PhotosManquantes,
         listOf(Option("Contacts sans photo", "portrait image linkedin facebook google immich synology partager")),
     ),

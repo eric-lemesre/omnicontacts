@@ -63,6 +63,15 @@ object Icones {
             plein = true,
         )
     }
+    /** Clé inclinée, au trait épais pour rester lisible en tout petit. */
+    val Cle by lazy {
+        icone(
+            "cle",
+            "M8 9 A5.5 5.5 0 1 0 13.2 16.2 L14.6 14.8 H17 V12.4 H19.4 V10 L21.5 7.9 V2.5 H16.1 L9.7 8.9 A5.5 5.5 0 0 0 8 9 Z " +
+                "M7 15.2 A1.9 1.9 0 1 1 7 19 A1.9 1.9 0 1 1 7 15.2 Z",
+            plein = true,
+        )
+    }
     val Calendrier by lazy { icone("calendrier", "M4 6 H20 V20 H4 Z M4 10.5 H20 M8 3.5 V7 M16 3.5 V7") }
     val Relation by lazy {
         icone(

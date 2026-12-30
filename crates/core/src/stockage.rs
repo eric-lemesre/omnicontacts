@@ -19,6 +19,7 @@ use rusqlite::{
 
 use crate::canaux::{Canal, TypeCanal};
 use crate::champ::{Champ, Origine, Provenance, Valeur};
+use crate::cles::ClePublique;
 use crate::corbeille::{FicheSupprimee, Reliure};
 use crate::decisions::{
     Action, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut, Versions,
@@ -36,10 +37,10 @@ use crate::temps::Horodatage;
 use crate::vcard::Version;
 
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 9;
+const VERSION_SCHEMA: i64 = 10;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 9] = [
+const MIGRATIONS: [(i64, &str); 10] = [
     (1, SCHEMA_1),
     (2, SCHEMA_2),
     (3, SCHEMA_3),
@@ -49,6 +50,7 @@ const MIGRATIONS: [(i64, &str); 9] = [
     (7, SCHEMA_7),
     (8, SCHEMA_8),
     (9, SCHEMA_9),
+    (10, SCHEMA_10),
 ];
 
 /// Schéma d'origine.
@@ -247,6 +249,20 @@ CREATE TABLE photos (
 ALTER TABLE liens ADD COLUMN photo TEXT;
 ";
 
+/// Version 10 : clés publiques des contacts (ADR-0025).
+const SCHEMA_10: &str = "
+CREATE TABLE cles_publiques (
+    fiche_id   TEXT    NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
+    rang       INTEGER NOT NULL,
+    empreinte  TEXT    NOT NULL,
+    octets     BLOB    NOT NULL,
+    provenance TEXT    NOT NULL,
+    date       INTEGER NOT NULL,
+    verifiee   INTEGER NOT NULL CHECK (verifiee IN (0, 1)),
+    PRIMARY KEY (fiche_id, rang)
+) STRICT;
+";
+
 /// Erreur de stockage.
 #[derive(Debug, thiserror::Error)]
 pub enum ErreurStockage {
@@ -375,6 +391,7 @@ impl Stockage {
         ecrire_sources(&transaction, referentiel)?;
         ecrire_fiches(&transaction, referentiel)?;
         ecrire_photos(&transaction, referentiel)?;
+        ecrire_cles(&transaction, referentiel)?;
         ecrire_decisions(&transaction, referentiel)?;
         ecrire_copies(&transaction, referentiel)?;
         transaction.commit()?;
@@ -395,6 +412,7 @@ impl Stockage {
         lire_decisions(&self.connexion, &mut referentiel)?;
         lire_copies(&self.connexion, &mut referentiel)?;
         lire_photos(&self.connexion, &mut referentiel)?;
+        lire_cles(&self.connexion, &mut referentiel)?;
         lire_corbeille(&self.connexion, &mut referentiel)?;
         Ok(referentiel)
     }
@@ -405,6 +423,7 @@ impl Stockage {
 fn vider(transaction: &Transaction<'_>) -> Resultat<()> {
     transaction.execute_batch(
         "DELETE FROM photos;
+         DELETE FROM cles_publiques;
          DELETE FROM suivis;
          DELETE FROM reliures_perdues;
          DELETE FROM relations_perdues;
@@ -619,6 +638,32 @@ fn ecrire_photos(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
         "DELETE FROM images WHERE id NOT IN (SELECT image_id FROM photos)",
         [],
     )?;
+    Ok(())
+}
+
+fn ecrire_cles(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
+    let mut requete = transaction.prepare_cached(
+        "INSERT INTO cles_publiques
+             (fiche_id, rang, empreinte, octets, provenance, date, verifiee)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+    )?;
+    let jetees = referentiel
+        .corbeille
+        .iter()
+        .filter_map(|(id, jetee)| Some((id, jetee.cles.as_ref()?)));
+    for (fiche, cles) in referentiel.cles.iter().chain(jetees) {
+        for (rang, cle) in cles.iter().enumerate() {
+            requete.execute(params![
+                fiche.to_string(),
+                rang_sql(rang),
+                cle.empreinte,
+                &*cle.octets,
+                cle.provenance,
+                cle.date.millis(),
+                cle.verifiee
+            ])?;
+        }
+    }
     Ok(())
 }
 
@@ -988,6 +1033,29 @@ fn lire_photos(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
     Ok(())
 }
 
+fn lire_cles(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
+    let mut requete = connexion.prepare(
+        "SELECT fiche_id, empreinte, octets, provenance, date, verifiee
+         FROM cles_publiques ORDER BY fiche_id, rang",
+    )?;
+    let lignes = requete.query_map([], |l| {
+        let cle = ClePublique {
+            empreinte: l.get(1)?,
+            octets: l.get::<_, Vec<u8>>(2)?.into(),
+            provenance: l.get(3)?,
+            date: Horodatage::depuis_millis(l.get(4)?),
+            verifiee: l.get(5)?,
+        };
+        Ok((l.get::<_, String>(0)?, cle))
+    })?;
+    for ligne in lignes {
+        let (fiche, cle) = ligne?;
+        let fiche = identifiant(&fiche, "cles_publiques.fiche_id")?;
+        referentiel.cles.entry(fiche).or_default().push(cle);
+    }
+    Ok(())
+}
+
 fn lire_suivis(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
     let mut requete = connexion.prepare(
         "SELECT fiche_id, favori, rappel, rythme, dernier_echange, reporte_au FROM suivis",
@@ -1177,6 +1245,7 @@ fn lire_corbeille(connexion: &Connection, referentiel: &mut Referentiel) -> Resu
                 canaux: referentiel.canaux.remove(&id),
                 suivi: referentiel.suivis.remove(&id),
                 album: referentiel.albums.remove(&id),
+                cles: referentiel.cles.remove(&id),
                 moi,
                 entrantes: Vec::new(),
                 reliures: Vec::new(),

@@ -216,3 +216,64 @@ Covers:
 - feat~canaux-preferes~1
 
 Needs: impl, utest, mtest
+
+## Clés publiques OpenPGP
+
+`req~cles-publiques-openpgp~1`
+**Statut : approuvée**
+
+Le système DOIT garder les clés publiques OpenPGP d'un contact, collées, lues
+dans un fichier ou trouvées, en montrer l'empreinte, et ne tenir une clé pour
+vérifiée que si l'utilisateur l'a dit.
+
+Critères d'acceptation :
+
+- Étant donné une clé privée, alors elle est refusée.
+- Étant donné une clé vérifiée retrouvée, alors elle reste vérifiée ; étant
+  donné une autre clé, alors elle est à vérifier.
+- Étant donné une clé qui annonce sa révocation, alors l'écran le dit.
+- Étant donné deux fiches réunies, une sauvegarde ou un retour de la
+  corbeille, alors les clés suivent.
+
+Covers:
+
+- feat~cles-des-contacts~1
+
+Needs: impl, utest, mtest
+
+## Recherche de clés dans des annuaires
+
+`req~recherche-de-cles~1`
+**Statut : approuvée**
+
+Le système DOIT chercher la clé d'un contact, à la seule demande de
+l'utilisateur, dans les annuaires activés : domaine de l'adresse (WKD),
+keys.openpgp.org, GitHub par le compte.
+
+Critères d'acceptation :
+
+- Étant donné une installation neuve, alors aucun annuaire n'est activé.
+- Étant donné une recherche proposée, alors l'hôte qui la recevra est écrit.
+- Étant donné une clé qui ne porte pas l'adresse cherchée, alors elle est
+  écartée.
+
+Covers:
+
+- feat~cles-des-contacts~1
+
+Needs: impl, utest, mtest
+
+## Icône de clé sur le portrait
+
+`req~icone-de-cle~1`
+**Statut : approuvée**
+
+Le système DOIT marquer d'une clé, au bord gauche du portrait, les contacts
+dont il garde une clé utilisable : verte si l'utilisateur l'a vérifiée, grise
+sinon.
+
+Covers:
+
+- feat~cles-des-contacts~1
+
+Needs: impl, utest, mtest

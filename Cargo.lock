@@ -507,6 +507,7 @@ dependencies = [
 name = "omnicontacts-fournisseurs"
 version = "0.33.0"
 dependencies = [
+ "base64",
  "ring",
  "serde_json",
  "thiserror",

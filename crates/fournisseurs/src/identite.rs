@@ -161,7 +161,7 @@ fn empreinte(email: &str) -> String {
 /// Hôte, sans `www.`, et chemin d'une adresse de site. Un hôte sans nom de
 /// domaine, un port ou un identifiant la font écarter : la demande ne doit
 /// pas pouvoir viser le réseau local.
-fn decouper(site: &str) -> Option<(String, &str)> {
+pub(crate) fn decouper(site: &str) -> Option<(String, &str)> {
     let site = site.trim();
     let reste = site
         .split_once("://")

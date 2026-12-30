@@ -79,6 +79,7 @@ Proposé ──▶ Accepté ──▶ Déprécié
 | [ADR-0022](0022-calculer-les-codes-qr-avec-qrcodegen.md) | Calculer les codes QR avec qrcodegen | Accepté |
 | [ADR-0023](0023-demander-les-photos-a-six-services-sans-compte.md) | Demander les photos à six services sans compte | Accepté |
 | [ADR-0024](0024-lire-les-comptes-du-telephone-comme-des-sources.md) | Lire les comptes du téléphone comme des sources | Accepté |
+| [ADR-0025](0025-garder-les-cles-openpgp-a-part-des-coordonnees.md) | Garder les clés OpenPGP à part des coordonnées | Accepté |
 
 Les décisions fondatrices du gabarit alm-forge restent consultables dans son
 dépôt d'origine.

@@ -384,6 +384,36 @@ pub struct RechercheFfi {
     pub limite: bool,
 }
 
+/// Clé publique `OpenPGP` d'un contact.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CleFfi {
+    /// Empreinte, en hexadécimal majuscule.
+    pub empreinte: String,
+    /// Noms et adresses que la clé porte.
+    pub identites: Vec<String>,
+    /// Date de création, en millisecondes depuis le 1er janvier 1970.
+    pub creation: i64,
+    /// Vrai si la clé annonce sa révocation.
+    pub revoquee: bool,
+    /// D'où elle vient.
+    pub provenance: String,
+    /// Vrai si l'utilisateur l'a vérifiée.
+    pub verifiee: bool,
+    /// Clé en texte, à copier ou à partager.
+    pub texte: String,
+}
+
+/// Ce qu'un annuaire de clés a donné pour une fiche.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RechercheClesFfi {
+    /// Clés trouvées, déjà connues comprises.
+    pub trouvees: u32,
+    /// Clés que la fiche n'avait pas.
+    pub nouvelles: u32,
+    /// Motif du dernier échec.
+    pub echec: Option<String>,
+}
+
 /// Service de photos en ligne.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FournisseurFfi {

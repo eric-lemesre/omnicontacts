@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::canaux::CanauxDeFiche;
 use crate::champ::{Champ, Provenance, Valeur};
+use crate::cles::ClePublique;
 use crate::corbeille::FicheSupprimee;
 use crate::decisions::{
     Action, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut, Versions,
@@ -76,6 +77,8 @@ pub struct Referentiel {
     pub(crate) suivis: BTreeMap<FicheId, Suivi>,
     /// Photos candidates des fiches.
     pub(crate) albums: BTreeMap<FicheId, Album>,
+    /// Clés publiques des fiches.
+    pub(crate) cles: BTreeMap<FicheId, Vec<ClePublique>>,
     /// Fiches supprimées, gardées trente jours.
     pub(crate) corbeille: BTreeMap<FicheId, FicheSupprimee>,
 }

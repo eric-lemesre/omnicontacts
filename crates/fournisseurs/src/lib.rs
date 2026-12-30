@@ -6,11 +6,14 @@
 //! n'est jamais suivie à l'aveugle (ADR-0023).
 // [impl->req~recuperation-a-la-demande~1]
 
+mod cles;
 mod identite;
+pub mod openpgp;
 mod transport;
 
 use serde_json::Value;
 
+pub use cles::{Annuaire, DemandeCle, RechercheCles};
 pub use identite::Identite;
 use identite::image_admise;
 pub use transport::{Reponse, Reseau, Transport};
@@ -41,6 +44,9 @@ pub enum ErreurFournisseur {
     /// Le service refuse d'autres demandes pour le moment.
     #[error("le service limite les demandes ; réessayer plus tard")]
     Limite,
+    /// L'hôte n'existe pas.
+    #[error("service introuvable")]
+    Introuvable,
     /// Le service n'a pas répondu, ou de façon inattendue.
     #[error("{0}")]
     Reseau(String),

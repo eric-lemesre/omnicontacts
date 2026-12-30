@@ -24,6 +24,7 @@ import fr.lemesre.omnicontacts.photos.Images
 import fr.lemesre.omnicontacts.photos.PhotosTelephone
 import fr.lemesre.omnicontacts.photos.Recuperation
 import fr.lemesre.omnicontacts.photos.Serie
+import fr.lemesre.omnicontacts.photos.servicesActifs
 import fr.lemesre.omnicontacts.rappels.Rappels
 import fr.lemesre.omnicontacts.rappels.ReglageRappels
 import fr.lemesre.omnicontacts.sauvegarde.Sauvegardes
@@ -120,8 +121,20 @@ class OmniContactsApp : Application() {
     var marquees: Set<String> by mutableStateOf(emptySet())
         private set
 
-    /** À appeler hors du fil de l'interface, quand un rappel a pu changer. */
+    /** Fiches qui ont une clé publique ; vrai si elle est vérifiée. */
+    // [impl->req~icone-de-cle~1]
+    var clesConnues: Map<String, Boolean> by mutableStateOf(emptyMap())
+        private set
+
+    /** Annuaires de clés activés ; aucun au départ. */
+    // [impl->req~recherche-de-cles~1]
+    var annuaires: Set<String>
+        get() = servicesActifs(affichage.getString(ANNUAIRES, null))
+        set(voulus) = affichage.edit { putString(ANNUAIRES, voulus.joinToString(" ")) }
+
+    /** À appeler hors du fil de l'interface, quand un rappel ou une clé a pu changer. */
     fun relireMarquees() {
+        clesConnues = coeur.fichesAvecCle()
         val reglage = rappels
         marquees = if (!reglage.actif) {
             emptySet()
@@ -268,5 +281,6 @@ class OmniContactsApp : Application() {
         const val REPLIEES = "sections_repliees"
         const val VOLETS = "relations.fiche"
         const val DERNIERE_FICHE = "derniere_fiche"
+        const val ANNUAIRES = "cles.annuaires"
     }
 }

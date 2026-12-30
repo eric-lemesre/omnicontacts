@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use super::*;
 use crate::canaux::{Contexte, TypeCanal};
 use crate::synchronisation::CopieDistante;
@@ -119,6 +121,16 @@ fn referentiel_complet() -> Result<Referentiel, Box<dyn std::error::Error>> {
     referentiel.declarer_canal(a, TypeCanal::Signal, "+33639980000")?;
     referentiel.annoter_canal(a, "appel:+33639980000", "après 18 h")?;
     referentiel.classer_canaux(a, Contexte::Perso, vec!["signal:+33639980000".to_owned()])?;
+    referentiel.ajouter_cle_publique(
+        a,
+        ClePublique {
+            empreinte: "41A3".to_owned(),
+            octets: Arc::from([6_u8, 4].as_slice()),
+            provenance: "GitHub".to_owned(),
+            date: Horodatage::depuis_millis(7),
+            verifiee: true,
+        },
+    )?;
     let ouvertes: Vec<_> = referentiel.ouvertes().map(|d| (d.id, d.nature)).collect();
     for (id, nature) in ouvertes {
         match nature {

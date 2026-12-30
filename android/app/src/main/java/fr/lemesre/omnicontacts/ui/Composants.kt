@@ -280,7 +280,21 @@ fun Portrait(id: String, nom: String, taille: Dp, modifier: Modifier = Modifier)
 /** Fond du gâteau, lisible sur une photo comme sur une teinte. */
 private val FOND_GATEAU = Color(0xFFC2185B)
 
-/** Portrait qui porte un gâteau à son bord quand la date de cette personne se rappelle, et pas celles de toutes. */
+/** Fonds de la clé : vérifiée par l'utilisateur, ou seulement trouvée. */
+private val FOND_CLE_VERIFIEE = Color(0xFF14804A)
+private val FOND_CLE = Color(0xFF5F6368)
+
+/** Pastille au bord d'un portrait. */
+@Composable
+private fun Pastille(icone: ImageVector, description: String, fond: Color, taille: Dp, modifier: Modifier) {
+    Box(
+        modifier.size(taille * 0.3f + 6.dp).clip(CircleShape).background(fond).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icone, contentDescription = null, Modifier.size(taille * 0.2f + 5.dp), tint = Color.White) }
+}
+
+/** Portrait qui porte une clé à gauche si l'on a celle de cette personne, et un gâteau à droite quand sa date se rappelle, et pas celles de toutes. */
+// [impl->req~icone-de-cle~1]
 // [impl->req~gateau-des-rappeles~1]
 @Composable
 fun PortraitMarque(id: String, nom: String, taille: Dp, modifier: Modifier = Modifier) {
@@ -288,11 +302,11 @@ fun PortraitMarque(id: String, nom: String, taille: Dp, modifier: Modifier = Mod
     Box {
         Portrait(id, nom, taille, modifier)
         if (marque) {
-            Box(
-                Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).size(taille * 0.3f + 6.dp).clip(CircleShape).background(FOND_GATEAU)
-                    .semantics { contentDescription = "Date rappelée" },
-                contentAlignment = Alignment.Center,
-            ) { Icon(Icones.Gateau, contentDescription = null, Modifier.size(taille * 0.2f + 5.dp), tint = Color.White) }
+            Pastille(Icones.Gateau, "Date rappelée", FOND_GATEAU, taille, Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp))
+        }
+        LocalApplication.current?.clesConnues?.get(id)?.let { verifiee ->
+            val description = if (verifiee) "Clé de chiffrement vérifiée" else "Clé de chiffrement à vérifier"
+            Pastille(Icones.Cle, description, if (verifiee) FOND_CLE_VERIFIEE else FOND_CLE, taille, Modifier.align(Alignment.BottomStart).offset((-4).dp, 2.dp))
         }
     }
 }

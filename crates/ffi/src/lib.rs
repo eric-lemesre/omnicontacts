@@ -27,6 +27,7 @@ use omnicontacts_carddav::{
     ClientCardDav, Compte, ErreurCardDav, MotDePasse, decouvrir, envoyer, lire_carnet, reporter,
 };
 use omnicontacts_core::canaux::{Contexte, TypeCanal};
+use omnicontacts_core::cles::{ClePublique, ErreurClePublique, TAILLE_MAX};
 use omnicontacts_core::dates::{AVenir, Date, DateDeFiche, TypeDate};
 use omnicontacts_core::rappels::Regle;
 use omnicontacts_core::referentiel::Referentiel;
@@ -37,7 +38,9 @@ use omnicontacts_core::stockage::Stockage;
 use omnicontacts_core::vcard::{Carte, Version};
 use omnicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 
-use omnicontacts_fournisseurs::{ErreurFournisseur, Fournisseur, Identite, Reseau};
+use omnicontacts_fournisseurs::{
+    Annuaire, DemandeCle, ErreurFournisseur, Fournisseur, Identite, Reseau, openpgp,
+};
 
 pub use modele::{
     ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi,
@@ -47,9 +50,9 @@ pub use modele::{
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use modele::{
-    CasseNomFfi, CategorieFfi, DemandesFfi, FournisseurFfi, GroupeLuFfi, PhotoFfi,
-    PorteeRappelsFfi, ProchesFfi, RappelFfi, RechercheFfi, RegleRappelsFfi, RelanceFfi,
-    RepereTriFfi,
+    CasseNomFfi, CategorieFfi, CleFfi, DemandesFfi, FournisseurFfi, GroupeLuFfi, PhotoFfi,
+    PorteeRappelsFfi, ProchesFfi, RappelFfi, RechercheClesFfi, RechercheFfi, RegleRappelsFfi,
+    RelanceFfi, RepereTriFfi,
 };
 use modele::{Presentation, ReglageNoms};
 pub use qr::{CodeQrFfi, code_qr};
@@ -107,6 +110,41 @@ impl Etat {
             }
             ErreurFfi::Stockage(e.to_string())
         })
+    }
+
+    /// Ajoute des clés publiques à une fiche et enregistre ; rend leur nombre,
+    /// et celui des nouvelles.
+    fn retenir_cles(
+        &mut self,
+        id: FicheId,
+        cles: Vec<openpgp::Cle>,
+        provenance: &str,
+    ) -> Result<(u32, u32), ErreurFfi> {
+        // Tout ou rien : une clé refusée ne laisse pas les autres en mémoire.
+        if let Some(lourde) = cles.iter().find(|c| c.octets.len() > TAILLE_MAX) {
+            return Err(ErreurFfi::refuse(ErreurClePublique::TropLourde(
+                lourde.octets.len(),
+            )));
+        }
+        let date = Horodatage::maintenant();
+        let (mut trouvees, mut nouvelles) = (0, 0);
+        for cle in cles {
+            let cle = ClePublique {
+                empreinte: cle.empreinte,
+                octets: cle.octets.into(),
+                provenance: provenance.to_owned(),
+                date,
+                verifiee: false,
+            };
+            let nouvelle = self
+                .referentiel
+                .ajouter_cle_publique(id, cle)
+                .map_err(ErreurFfi::refuse)?;
+            trouvees += 1;
+            nouvelles += u32::from(nouvelle);
+        }
+        self.enregistrer()?;
+        Ok((trouvees, nouvelles))
     }
 
     /// Efface de la corbeille les fiches dont la garde est échue.
@@ -1152,6 +1190,162 @@ impl Coeur {
         })
     }
 
+    /// Clés publiques d'une fiche.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si l'identifiant est mal formé.
+    // [impl->req~cles-publiques-openpgp~1]
+    pub fn cles_publiques(&self, id: String) -> Result<Vec<CleFfi>, ErreurFfi> {
+        let id = identifiant(&id, "fiche")?;
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .cles_publiques(id)
+            .iter()
+            .filter_map(|c| {
+                let lue = openpgp::lire(&c.octets).ok()?.into_iter().next()?;
+                Some(CleFfi {
+                    empreinte: c.empreinte.clone(),
+                    identites: lue.identites,
+                    creation: i64::from(lue.creation) * 1000,
+                    revoquee: lue.revoquee,
+                    provenance: c.provenance.clone(),
+                    verifiee: c.verifiee,
+                    texte: openpgp::armer(&c.octets),
+                })
+            })
+            .collect())
+    }
+
+    /// Fiches qui ont une clé publique utilisable ; vrai si l'une est vérifiée.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~icone-de-cle~1]
+    pub fn fiches_avec_cle(&self) -> Result<HashMap<String, bool>, ErreurFfi> {
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .fiches()
+            .filter_map(|f| {
+                // Une clé révoquée ne sert plus : elle ne se signale pas.
+                let mut utiles = etat
+                    .referentiel
+                    .cles_publiques(f.id())
+                    .iter()
+                    .filter(|c| {
+                        openpgp::lire(&c.octets).is_ok_and(|lues| lues.iter().all(|l| !l.revoquee))
+                    })
+                    .peekable();
+                utiles.peek()?;
+                Some((f.id().to_string(), utiles.any(|c| c.verifiee)))
+            })
+            .collect())
+    }
+
+    /// Ajoute les clés publiques d'un texte ou d'un fichier ; rend leur nombre.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si le contenu n'est pas une clé publique ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    pub fn ajouter_cles(
+        &self,
+        id: String,
+        contenu: Vec<u8>,
+        provenance: String,
+    ) -> Result<u32, ErreurFfi> {
+        let id = identifiant(&id, "fiche")?;
+        let cles = openpgp::lire(&contenu).map_err(ErreurFfi::refuse)?;
+        let (trouvees, _) = self.verrou()?.retenir_cles(id, cles, &provenance)?;
+        Ok(trouvees)
+    }
+
+    /// Hôtes à qui partirait la recherche de clés d'une fiche ; aucun si
+    /// elle n'a ni adresse ni compte pour cet annuaire.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] pour un identifiant ou un annuaire inconnu.
+    // [impl->req~recherche-de-cles~1]
+    pub fn hotes_des_cles(&self, id: String, annuaire: String) -> Result<Vec<String>, ErreurFfi> {
+        let annuaire = self::annuaire(&annuaire)?;
+        let id = identifiant(&id, "fiche")?;
+        let demandes = demandes_de_cles(&self.verrou()?.referentiel, id, annuaire);
+        let mut hotes: Vec<String> = Vec::new();
+        for demande in demandes {
+            if !hotes.contains(&demande.hote) {
+                hotes.push(demande.hote);
+            }
+        }
+        Ok(hotes)
+    }
+
+    /// Cherche les clés d'une fiche dans un annuaire et ajoute celles qu'il
+    /// donne. Le référentiel reste libre pendant les demandes.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] pour un identifiant ou un annuaire inconnu ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~recherche-de-cles~1]
+    pub fn chercher_cles(
+        &self,
+        id: String,
+        annuaire: String,
+    ) -> Result<RechercheClesFfi, ErreurFfi> {
+        let annuaire = self::annuaire(&annuaire)?;
+        let id = identifiant(&id, "fiche")?;
+        let demandes = demandes_de_cles(&self.verrou()?.referentiel, id, annuaire);
+        let recherche = annuaire.chercher(&self.reseau, &demandes);
+        let (trouvees, nouvelles) = if recherche.cles.is_empty() {
+            (0, 0)
+        } else {
+            self.verrou()?
+                .retenir_cles(id, recherche.cles, annuaire.nom())?
+        };
+        Ok(RechercheClesFfi {
+            trouvees,
+            nouvelles,
+            echec: recherche.echec.map(|e| e.to_string()),
+        })
+    }
+
+    /// Note que l'utilisateur a vérifié une clé, ou s'en dédit.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche ne porte pas cette clé ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    pub fn verifier_cle(
+        &self,
+        id: String,
+        empreinte: String,
+        verifiee: bool,
+    ) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .verifier_cle_publique(identifiant(&id, "fiche")?, &empreinte, verifiee)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Oublie une clé.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche ne porte pas cette clé ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    pub fn retirer_cle(&self, id: String, empreinte: String) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .retirer_cle_publique(identifiant(&id, "fiche")?, &empreinte)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
     /// Règle l'exception d'une fiche aux rappels.
     ///
     /// # Errors
@@ -1922,6 +2116,41 @@ fn fournisseur(code: &str) -> Result<Fournisseur, ErreurFfi> {
     Fournisseur::depuis_code(code).ok_or_else(|| ErreurFfi::Introuvable(format!("service {code}")))
 }
 
+/// Annuaires de clés, dans l'ordre de présentation.
+// [impl->req~recherche-de-cles~1]
+#[uniffi::export]
+#[must_use]
+pub fn annuaires_de_cles() -> Vec<FournisseurFfi> {
+    Annuaire::TOUS
+        .into_iter()
+        .map(|a| FournisseurFfi {
+            code: a.code().to_owned(),
+            nom: a.nom().to_owned(),
+        })
+        .collect()
+}
+
+fn annuaire(code: &str) -> Result<Annuaire, ErreurFfi> {
+    Annuaire::depuis_code(code).ok_or_else(|| ErreurFfi::Introuvable(format!("annuaire {code}")))
+}
+
+/// Recherches de clés possibles pour une fiche : son compte GitHub vient de
+/// ses sites ou de ses comptes enregistrés.
+fn demandes_de_cles(referentiel: &Referentiel, id: FicheId, annuaire: Annuaire) -> Vec<DemandeCle> {
+    referentiel.fiche(id).map_or_else(Vec::new, |f| {
+        let mut sites = f.textes(Champ::Url);
+        let comptes = referentiel.canaux_de(id).map(|c| c.declares.iter());
+        sites.extend(
+            comptes
+                .into_iter()
+                .flatten()
+                .filter(|c| c.type_canal.libelle() == "GitHub")
+                .map(|c| format!("https://github.com/{}", c.identifiant)),
+        );
+        annuaire.demandes(&f.textes(Champ::Email), &sites)
+    })
+}
+
 /// Ce qui désigne une fiche auprès d'un service ; rien si elle n'existe plus.
 fn identites_photos(
     referentiel: &Referentiel,
@@ -1938,6 +2167,26 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+
+    // [utest->req~icone-de-cle~1]
+    #[test]
+    fn une_cle_marque_la_fiche_puis_dit_si_elle_est_verifiee() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = coeur.creer_fiche()?;
+        let cle = include_bytes!("../../fournisseurs/src/essais/alix.asc").to_vec();
+        coeur.ajouter_cles(id.clone(), cle, "Collage".to_owned())?;
+        let trouvee = coeur.fiches_avec_cle()?;
+        let empreinte = "41A381B2CB74ACE051968DCCF0181E419F3F338D".to_owned();
+
+        coeur.verifier_cle(id.clone(), empreinte, true)?;
+
+        assert_eq!(
+            (trouvee.get(&id), coeur.fiches_avec_cle()?.get(&id)),
+            (Some(&false), Some(&true))
+        );
+        Ok(())
+    }
 
     type Essai = Result<(), Box<dyn std::error::Error>>;
 

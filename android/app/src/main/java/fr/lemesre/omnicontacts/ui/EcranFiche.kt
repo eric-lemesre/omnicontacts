@@ -167,6 +167,7 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
                                     charger()
                                 }
                             },
+                            "Clés de chiffrement" to { ouvrir(Ecran.Cles(id)) },
                             "Sonnerie" to sonnerie,
                             "Ajouter à l'écran d'accueil" to { raccourci = true },
                             (if (lue.estMoi) "Ce n'est pas moi" else "C'est moi") to {
