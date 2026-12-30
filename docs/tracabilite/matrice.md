@@ -764,6 +764,15 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranPhotos.kt:4
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/PhotosTest.kt:1
 
+#### `req~liens-vers-les-services-de-photos~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (3) :
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/photos/LiensPhotos.kt:4
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranPhotos.kt:191
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/photos/LiensPhotosTest.kt:1
+
 ### spec/02-exigences/rappels.md
 
 #### `req~rappels-d-anniversaire~2`
@@ -1523,7 +1532,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-119/120 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.2 %) — 1 à couvrir.
+120/121 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.2 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

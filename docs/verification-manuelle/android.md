@@ -348,6 +348,19 @@ montre plus ; le contact existe toujours.
 Covers:
 - req~membres-d-un-groupe~1
 
+## Une photo se cherche chez un service et revient par le partage
+
+`mtest~liens-de-photos-sur-l-appareil~1`
+
+**Geste** — depuis « Photos » d'un contact, ouvrir chaque service proposé ;
+partager une image vers « Photo d'un contact ».
+
+**Critère** — le profil ou la recherche s'ouvre ; au retour, ce contact est
+proposé d'emblée.
+
+Covers:
+- req~liens-vers-les-services-de-photos~1
+
 ## Un contact sans nom se présente sous son adresse
 
 `mtest~contact-sans-nom-sur-l-appareil~1`

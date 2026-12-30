@@ -5,6 +5,8 @@
 package fr.lemesre.omnicontacts.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,13 +65,18 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import fr.lemesre.omnicontacts.OmniContactsApp
+import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.PhotoFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.omnicontacts.photos.Cadrage
 import fr.lemesre.omnicontacts.photos.Images
+import fr.lemesre.omnicontacts.photos.LienPhotos
+import fr.lemesre.omnicontacts.photos.PHOTOTHEQUES
 import fr.lemesre.omnicontacts.photos.decoder
+import fr.lemesre.omnicontacts.photos.liensPhotos
 import java.io.File
 import java.text.DateFormat
 import java.text.Normalizer
@@ -89,6 +96,7 @@ private const val COTE_VIGNETTE = 192
 fun EcranPhotos(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var photos by remember { mutableStateOf<List<PhotoFfi>?>(null) }
     var nom by remember { mutableStateOf("") }
+    var liens by remember { mutableStateOf(emptyList<LienPhotos>()) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
     // Fichier que l'appareil photo remplit : l'application peut être arrêtée entre-temps.
     var prise by rememberSaveable { mutableStateOf<String?>(null) }
@@ -97,7 +105,12 @@ fun EcranPhotos(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retou
     LaunchedEffect(id, app.synchronisations) {
         try {
             photos = horsInterface { app.coeur.photos(id) }
-            nom = horsInterface { app.coeur.fiche(id).nom }
+            val fiche = horsInterface { app.coeur.fiche(id) }
+            nom = fiche.nom
+            // Une adresse ou un numéro qui tient lieu de nom ne part pas dans une recherche.
+            val nomme = fiche.champs.any { it.champ == ChampFfi.NOM_AFFICHE || it.champ == ChampFfi.NOM_STRUCTURE }
+            val sites = fiche.champs.filter { it.champ == ChampFfi.URL }.flatMap { it.valeurs }.map { it.texte }
+            liens = liensPhotos(nom.takeIf { nomme }, sites, PHOTOTHEQUES.keys.filter { contexte.packageManager.getLaunchIntentForPackage(it) != null }.toSet())
         } catch (erreur: ErreurFfi) {
             photos = null
             message = erreur.message
@@ -143,6 +156,16 @@ fun EcranPhotos(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retou
                 }
             }
             BoutonPilule("Chercher en ligne") { ouvrir(Ecran.RecherchePhotos(id)) }
+            if (liens.isNotEmpty()) {
+                TitreBloc("Aller la chercher")
+                Bloc {
+                    liens.forEachIndexed { rang, lien ->
+                        if (rang > 0) Filet()
+                        LigneReglage(lien.service, lien.detail) { message = ouvrirLien(contexte, lien) }
+                    }
+                }
+                Aide("Enregistrez ou partagez-y l'image vers « Photo d'un contact » : $nom sera proposé. OmniContacts ne lit rien dans ces services ; ils reçoivent le nom cherché.")
+            }
             if (lues.isNotEmpty()) {
                 TitreBloc("Photo retenue")
                 Bloc {
@@ -161,6 +184,18 @@ fun EcranPhotos(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retou
                 }
             }
         }
+    }
+}
+
+/** Ouvre le service ; rend le motif d'un échec, ou null. */
+// [impl->req~liens-vers-les-services-de-photos~1]
+private fun ouvrirLien(contexte: Context, lien: LienPhotos): String? {
+    val intention = lien.adresse?.let { Intent(Intent.ACTION_VIEW, it.toUri()) } ?: lien.paquet?.let(contexte.packageManager::getLaunchIntentForPackage)
+    return try {
+        intention?.let(contexte::startActivity) ?: return "${lien.service} ne s'ouvre pas"
+        null
+    } catch (_: ActivityNotFoundException) {
+        "Aucune application pour ouvrir ${lien.service}"
     }
 }
 

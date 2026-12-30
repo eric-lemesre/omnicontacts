@@ -19,6 +19,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   minuscules, au choix dans « Affichage » (`req~casse-des-noms~1`).
 - Dans une fiche, les relations se rangent par catégorie, dépliée, repliée ou
   masquée au choix (`req~relations-de-la-fiche-au-choix~1`).
+- Depuis les photos d'un contact, LinkedIn, Facebook, Google Photos, Immich et
+  Synology Photos s'ouvrent d'un toucher (`req~liens-vers-les-services-de-photos~1`).
 - Les groupes se reprennent d'un export vCard, de Google par exemple
   (`req~reprise-des-groupes~1`).
 - Les groupes famille, amis, santé et travail se déduisent des relations

@@ -142,3 +142,31 @@ Covers:
 - feat~photos-maitrisees~1
 
 Needs: impl, utest, mtest
+
+## Liens vers les services de photos
+
+`req~liens-vers-les-services-de-photos~1`
+**Statut : approuvée**
+
+Quand l'utilisateur cherche la photo d'un contact, le système DOIT proposer
+d'ouvrir son profil, à défaut la recherche de son nom, chez LinkedIn, Facebook
+et Google Photos, et d'ouvrir les photothèques installées, sans rien y lire.
+
+Rationale:
+D-2027-01-30. L'image revient par le partage (`req~photo-manuelle~2`) : c'est la
+part d'OQ-010 qui ne demande ni compte ni mot de passe.
+
+Critères d'acceptation :
+
+- Étant donné une fiche qui porte l'adresse d'un profil, alors c'est lui qui
+  s'ouvre, et non la recherche.
+- Étant donné un contact sans nom, alors ni son adresse ni son numéro ne part
+  dans une recherche.
+- Étant donné une adresse qui imite celle d'un service, alors elle n'est pas
+  prise pour un profil.
+
+Covers:
+
+- feat~photos-maitrisees~1
+
+Needs: impl, utest, mtest
