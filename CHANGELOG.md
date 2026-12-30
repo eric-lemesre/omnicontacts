@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.35.0] - 2026-12-30
+
 ### Ajouté
 
 - Vos modifications peuvent partir vers les comptes Google, Murena et autres du
