@@ -188,6 +188,11 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
   présent sur le téléphone peut faire proposer un service, pas s'y connecter.
   Dans tous les cas, rien ne se fait sans l'accord du titulaire du téléphone,
   donné service par service, visible et révocable.
+  Relevé des documentations officielles le 2026-12-30 : l'API de portabilité de
+  LinkedIn, ouverte aux membres de l'Union, donne le nom des relations et la
+  date de mise en relation, sans photo ; celle de Google Photos ne donne que les
+  images choisies par l'utilisateur dans son sélecteur ; celle de Facebook ne
+  donne que les amis qui utilisent la même application.
 - **Options** :
   - A) En rester aux services sans compte et au partage d'une image.
   - B) Ajouter les photothèques que l'utilisateur héberge : Immich, dont l'API
@@ -198,5 +203,27 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
     contre leurs conditions, au risque de voir son compte suspendu.
 - **Recommandation** : B, de la rédaction, en commençant par Immich. Un ADR
   compléterait l'ADR-0023.
+- **Décision** : à prendre.
+- **Statut** : open
+
+## OQ-011 — Recueillir les clés publiques des contacts
+
+- **Bloque** : la recherche des clés de chiffrement et la marque sur le portrait.
+- **Contexte** : l'utilisateur veut recueillir les clés publiques de ses
+  contacts, et voir d'un coup d'œil qui en a une, comme le gâteau des dates.
+  Une clé se trouve par l'adresse électronique, dans l'annuaire du domaine
+  (Web Key Directory) ou sur keys.openpgp.org, qui ne montre que les adresses
+  confirmées par leur titulaire et limite ces recherches à une par minute, après
+  une réserve de 50. GitHub publie celles de ses comptes. Chercher révèle au
+  service l'adresse du contact. Une clé trouvée ne prouve pas l'identité de son
+  titulaire.
+- **Options** :
+  - A) OpenPGP seul, pour les courriels.
+  - B) OpenPGP, puis les clés SSH des comptes GitHub et GitLab.
+  - C) Comme B, avec les certificats S/MIME, ajoutés à la main faute d'annuaire.
+- **Recommandation** : A, de la rédaction : services éteints au départ,
+  recherche lancée à la main, empreinte montrée, « trouvée » distinguée de
+  « vérifiée », et clé gardée dans la propriété `KEY` des vCard. Un ADR fixerait
+  le format et l'écriture vers les sources.
 - **Décision** : à prendre.
 - **Statut** : open
