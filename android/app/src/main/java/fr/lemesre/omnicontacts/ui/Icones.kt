@@ -46,6 +46,9 @@ object Icones {
     val Corbeille by lazy {
         icone("corbeille", "M4 6.5 H20 M9 6.5 V4 H15 V6.5 M6 6.5 L7 20 H17 L18 6.5 M10 10.5 V16.5 M14 10.5 V16.5")
     }
+    val Nuage by lazy { icone("nuage", "M7 18.5 A4 4 0 0 1 6.6 10.6 A5.5 5.5 0 0 1 17 9.6 A4.5 4.5 0 0 1 17 18.5 Z") }
+    val Sim by lazy { icone("sim", "M6 3.5 H14 L18.5 8 V20.5 H6 Z M9 12 H15.5 V17.5 H9 Z") }
+    val Appareil by lazy { icone("appareil", "M7 3 H17 V21 H7 Z M10.5 18 H13.5") }
     val Synchroniser by lazy {
         icone("synchroniser", "M19.5 10 A8 8 0 0 0 5 8 M5 4 V8 H9 M4.5 14 A8 8 0 0 0 19 16 M19 20 V16 H15")
     }

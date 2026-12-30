@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -260,6 +261,33 @@ fun TitreBloc(texte: String) {
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 18.dp, top = 16.dp, bottom = 6.dp).semantics { heading() },
     )
+}
+
+/** Titre d'un bloc que l'on replie ou déplie ; replié, il dit combien il en cache. */
+// [impl->req~sections-repliables~1]
+@Composable
+fun TitreRepliable(texte: String, nombre: Int, replie: Boolean, basculer: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(FORME_BLOC)
+            .clickable(role = Role.Button, onClickLabel = if (replie) "Déplier" else "Replier", onClick = basculer)
+            .semantics { stateDescription = if (replie) "Repliée" else "Dépliée" }
+            .heightIn(min = 48.dp).padding(start = 18.dp, end = 26.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            if (replie) "$texte ($nombre)" else texte,
+            Modifier.weight(1f).semantics { heading() },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Icon(
+            if (replie) Icones.Deplier else Icones.Replier,
+            contentDescription = null,
+            Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 /** Bloc arrondi. */

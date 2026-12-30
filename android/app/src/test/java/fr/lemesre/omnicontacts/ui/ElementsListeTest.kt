@@ -78,4 +78,15 @@ class ElementsListeTest {
         val bords = elements.filterIsInstance<ElementListe.Contact>().map { it.premier to it.dernier }
         assertEquals(listOf(true to false, false to true, true to true), bords)
     }
+
+    // [utest->req~sections-repliables~1]
+    @Test
+    fun `une section repliee garde son titre et ses contacts restent a leur initiale`() {
+        val (alice, bruno) = listOf("Alice", "Bruno").map { fiche(it) }
+        val elements = replier(elementsListe(null, listOf(bruno), listOf(alice), listOf(alice, bruno)), setOf("Proches"))
+
+        val titres = elements.filterIsInstance<ElementListe.Titre>().map { Triple(it.texte, it.nombre, it.repliee) }
+        assertEquals(listOf(Triple("Favoris", 1, false), Triple("Proches", 1, true), Triple("A", 1, null), Triple("B", 1, null)), titres)
+        assertEquals(listOf("Favoris", "A", "B"), elements.filterIsInstance<ElementListe.Contact>().map { it.section })
+    }
 }

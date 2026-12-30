@@ -62,6 +62,12 @@ class OmniContactsApp : Application() {
         get() = affichage.getString(SIGNES, null)?.toBoolean() ?: true
         set(voulu) = affichage.edit { putString(SIGNES, "$voulu") }
 
+    /** Sections de la liste que l'utilisateur a repliées. */
+    // [impl->req~sections-repliables~1]
+    var sectionsRepliees: Set<String>
+        get() = affichage.getString(REPLIEES, null).orEmpty().split(',').filter { it.isNotEmpty() }.toSet()
+        set(voulues) = affichage.edit { putString(REPLIEES, voulues.joinToString(",")) }
+
     /** Rappels d'anniversaire. */
     val rappels: ReglageRappels get() = ReglageRappels.lire(affichage)
 
@@ -193,6 +199,7 @@ class OmniContactsApp : Application() {
 
     private companion object {
         const val SIGNES = "signes"
+        const val REPLIEES = "sections_repliees"
         const val DERNIERE_FICHE = "derniere_fiche"
     }
 }

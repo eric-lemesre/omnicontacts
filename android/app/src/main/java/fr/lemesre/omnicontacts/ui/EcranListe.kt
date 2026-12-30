@@ -176,7 +176,8 @@ private fun ListeContacts(
         }
     }
 
-    val elements = contenu.elements
+    var repliees by remember { mutableStateOf(app.sectionsRepliees) }
+    val elements = remember(contenu.elements, repliees) { replier(contenu.elements, repliees) }
     // Un groupe renommé ou supprimé reste montré tant qu'il filtre, pour pouvoir l'ôter.
     val groupes = contenu.groupes + choisis.filter { it !in contenu.groupes }
     val avant = if (contenu.decisions > 0u) 1 else 0
@@ -195,7 +196,14 @@ private fun ListeContacts(
                 }
                 items(elements, key = { it.cle }, contentType = { it is ElementListe.Titre }) { element ->
                     when (element) {
-                        is ElementListe.Titre -> TitreBloc(element.texte)
+                        is ElementListe.Titre -> if (element.repliee == null) {
+                            TitreBloc(element.texte)
+                        } else {
+                            TitreRepliable(element.texte, element.nombre, element.repliee) {
+                                repliees = if (element.repliee) repliees - element.texte else repliees + element.texte
+                                app.sectionsRepliees = repliees
+                            }
+                        }
                         is ElementListe.Contact -> Box(
                             Modifier.clip(formeLigne(element.premier, element.dernier))
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow),

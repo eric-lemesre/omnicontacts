@@ -7,6 +7,7 @@ package fr.lemesre.omnicontacts.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -122,13 +124,14 @@ fun EcranDecision(app: OmniContactsApp, id: String, retour: () -> Unit) {
         panneau = false,
     ) {
         val lue = decision ?: return@Cadre
+        val origines = lireOrigines(app)
         Blocs {
             Aide(intitule(lue))
             message?.let { Refus(it) }
             Bloc {
-                Colonne("OmniContacts", lue.referentiel)
+                Colonne("OmniContacts", lue.referentiel, origines)
                 Filet()
-                Colonne(lue.sourceNom, lue.source)
+                Colonne(lue.sourceNom, lue.source, origines)
             }
             if (lue.base.isNotEmpty()) Aide("Dernier état synchronisé : " + lue.base.joinToString(", "))
             if (ChoixFfi.SAISIR in lue.choix) Bloc { ChampBloc(saisie, "Valeur saisie", uneLigne = false) { saisie = it } }
@@ -160,17 +163,19 @@ fun EcranDecision(app: OmniContactsApp, id: String, retour: () -> Unit) {
 
 /** Valeurs d'un côté de la comparaison. */
 @Composable
-private fun Colonne(titre: String, valeurs: List<ValeurFfi>) {
+private fun Colonne(titre: String, valeurs: List<ValeurFfi>, origines: Map<String, Origine>) {
     Column(Modifier.padding(horizontal = MARGE_CONTENU, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(titre, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            PastilleOrigine(titre, origines, 22.dp, nommee = true)
+            Text(titre, fontSize = 15.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        }
         if (valeurs.isEmpty()) Text("(vide)", fontSize = 18.sp)
         valeurs.forEach { valeur ->
             Text(valeur.texte, fontSize = 18.sp)
-            Text(
-                "${valeur.origine}, ${dateLisible(valeur.dateMillis)}",
-                fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (valeur.origine != titre) PastilleOrigine(valeur.origine, origines, 18.dp)
+                Text(dateLisible(valeur.dateMillis), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

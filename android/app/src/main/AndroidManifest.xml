@@ -26,6 +26,10 @@
         <package android:name="org.telegram.messenger.web" />
         <package android:name="io.element.android.x" />
         <package android:name="im.vector.app" />
+        <!-- Icône des comptes du téléphone. -->
+        <intent>
+            <action android:name="android.accounts.AccountAuthenticator" />
+        </intent>
     </queries>
 
     <application

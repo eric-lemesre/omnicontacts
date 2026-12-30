@@ -16,9 +16,13 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 - Les liens usuels (neveu, nièce, beau-frère, cousin…) se proposent d'emblée
   (`req~liens-types~1`).
+- Les sections « Favoris » et « Proches » se replient d'un toucher et restent
+  dans cet état (`req~sections-repliables~1`).
 
 ### Modifié
 
+- L'origine des valeurs se lit en plein écran, à l'icône de chaque service ;
+  sources et décisions portent les mêmes icônes (`req~origines-en-icones~1`).
 - Les relations se gèrent en plein écran : portrait, crayon, poubelle rouge,
   et liste déroulante des liens (`req~saisie-homogene~1`).
 - Messageries, dates, groupes, filtre, sources, réglages, retrait d'une source

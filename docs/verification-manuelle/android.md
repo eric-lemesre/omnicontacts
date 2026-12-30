@@ -266,6 +266,33 @@ libellé inverse, une seule fois ; retrait et abandon sont confirmés.
 Covers:
 - req~saisie-homogene~1
 
+## Une section de la liste se replie et le reste
+
+`mtest~sections-repliables-sur-l-appareil~1`
+
+**Geste** — toucher le titre « Proches », fermer l'application, la rouvrir,
+toucher de nouveau le titre.
+
+**Critère** — repliée, la section ne montre que son titre et son nombre de
+contacts ; elle l'est encore à la réouverture ; le second toucher la déplie.
+
+Covers:
+- req~sections-repliables~1
+
+## L'origine des valeurs se lit à une icône
+
+`mtest~origines-en-icones-sur-l-appareil~1`
+
+**Geste** — ouvrir une fiche venue de deux comptes, puis « Sources et origine
+des valeurs » ; ouvrir aussi l'écran des sources et une décision.
+
+**Critère** — chaque compte porte l'icône de son service, numérotée si deux
+comptes la partagent ; son nom complet ne paraît qu'une fois ; chaque valeur
+porte l'icône de sa source et sa date.
+
+Covers:
+- req~origines-en-icones~1
+
 ## La section « Proches » rassemble les fiches liées à la fiche « moi »
 
 `mtest~section-proches-sur-l-appareil~1`

@@ -63,6 +63,7 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
     }
     LaunchedEffect(app.synchronisations) { charger() }
 
+    val origines = lireOrigines(app)
     Cadre(titre = "Sources", retour = retour, panneau = false) {
         Blocs {
             sources.forEach { source ->
@@ -79,7 +80,8 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                         Modifier.padding(start = MARGE_CONTENU, end = 8.dp, top = 12.dp, bottom = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(Modifier.weight(1f)) {
+                        PastilleOrigine(source.nom, origines, 32.dp, nommee = true)
+                        Column(Modifier.weight(1f).padding(start = 16.dp)) {
                             Text(source.nom, fontSize = 18.sp)
                             listOfNotNull(origine, carnet?.let { resume(source) }).forEach {
                                 Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

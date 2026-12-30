@@ -3,6 +3,32 @@
 **Statut : ACTIVE** — domaine acté le 2026-12-29 (D-2026-12-24) au lot 8 :
 retrouver une personne et agir pour elle sans ouvrir sa fiche.
 
+## Sections repliables
+
+`req~sections-repliables~1`
+**Statut : approuvée**
+
+Quand l'utilisateur touche le titre de la section « Favoris » ou « Proches »,
+le système DOIT la replier ou la déplier, et la retrouver dans cet état à
+chaque ouverture jusqu'au prochain geste.
+
+Rationale:
+D-2027-01-07. Une longue section de proches repousse la liste alphabétique ;
+ses contacts restent tous à leur initiale.
+
+Critères d'acceptation :
+
+- Étant donné la section « Proches » dépliée, quand l'utilisateur touche son
+  titre, alors ses contacts se cachent et le titre dit leur nombre.
+- Étant donné une section repliée, quand l'application est fermée puis
+  rouverte, alors la section est encore repliée.
+
+Covers:
+
+- feat~relations-entre-contacts~1
+
+Needs: impl, utest, mtest
+
 ## Favoris
 
 `req~favoris~1`

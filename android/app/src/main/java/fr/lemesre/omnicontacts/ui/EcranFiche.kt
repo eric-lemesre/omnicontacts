@@ -251,7 +251,7 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
             }
         }
     }
-    if (origines) fiche?.let { DialogueOrigines(it) { origines = false } }
+    if (origines) fiche?.let { EcranOrigines(app, it) { origines = false } }
     suppression?.let { possibles ->
         DialogueSuppression(fiche?.nom.orEmpty(), possibles, onAnnuler = { suppression = null }) { choisies ->
             suppression = null
@@ -319,33 +319,6 @@ private fun DialogueRaccourci(fiche: FicheFfi, onAnnuler: () -> Unit, onChoix: (
             }
         },
         confirmButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },
-    )
-}
-
-/** Sources de la fiche, et provenance de chaque valeur. */
-// [impl->req~provenance-par-champ~1]
-@Composable
-private fun DialogueOrigines(fiche: FicheFfi, onFermer: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onFermer,
-        title = { Text("Origine des valeurs") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(if (fiche.sources.isEmpty()) "Liée à aucune source." else "Sources : " + fiche.sources.joinToString(", "))
-                fiche.champs.filter { it.champ != ChampFfi.RELATION }.forEach { champ ->
-                    champ.valeurs.forEach { valeur ->
-                        Column {
-                            Text(if (champ.champ == ChampFfi.TELEPHONE) lisible(valeur.texte) else partiesLisibles(champ.champ, valeur.texte))
-                            Text(
-                                "${nomCourt(champ.champ)} — ${valeur.origine}, ${dateLisible(valeur.dateMillis)}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
     )
 }
 

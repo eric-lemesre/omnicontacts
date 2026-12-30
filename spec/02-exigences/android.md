@@ -185,6 +185,35 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Origine montrée par une icône
+
+`req~origines-en-icones~1`
+
+**Statut : approuvée**
+
+Quand il montre d'où vient une valeur, le système DOIT présenter l'icône du
+service dont elle vient, et ne donner le nom complet de chaque source qu'une
+fois.
+
+Rationale:
+D-2027-01-08. Le nom d'un compte, répété sous chaque valeur, noyait celle-ci.
+
+Critères d'acceptation :
+
+- Étant donné une fiche venue de deux sources, quand l'utilisateur ouvre
+  l'origine des valeurs, alors chaque source est nommée une fois avec son
+  icône, et chaque valeur porte l'icône de la sienne et sa date.
+- Étant donné deux comptes d'un même service, alors un numéro départage leurs
+  icônes.
+- Étant donné un lecteur d'écran, quand il lit une icône, alors il dit le nom
+  de la source.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Portraits en photo
 
 `req~portrait-du-telephone~1`
