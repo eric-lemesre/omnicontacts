@@ -183,6 +183,16 @@ class SaisieFicheTest {
         assertEquals(listOf(false, false, true), listOf(vide, nomme, nomme("Lili")).map(::nomAPart))
     }
 
+    // [utest->req~contact-sans-nom~1]
+    @Test
+    fun `un nom affiche qui n est que le nom de famille se complete du prenom`() {
+        val avant = avec(nom, ";Alice" to emptyList()).avec(ChampFfi.NOM_AFFICHE, listOf(LigneSaisie(listOf("Martin"), emptyList(), "Martin")))
+
+        val apres = changements(avant, avant.changer(nom, 0) { it.avec(0, "Martin") })
+
+        assertEquals(listOf("Alice Martin"), apres?.champs?.first { it.champ == ChampFfi.NOM_AFFICHE }?.valeurs?.map { it.texte })
+    }
+
     @Test
     fun `un surnom affiche ne suit pas le nom detaille`() {
         val avant = nomme("Lili")

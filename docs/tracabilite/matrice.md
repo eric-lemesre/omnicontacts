@@ -84,11 +84,12 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
-- Couvertures réelles (8) :
+- Couvertures réelles (9) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/synchro/LignesContacts.kt:43
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/SaisieFiche.kt:156
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/synchro/LignesContactsTest.kt:95
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:171
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:186
   - `utest` — crates/core/src/import/tests.rs:432
   - `utest` — crates/core/src/import/tests.rs:468
   - `impl` — crates/core/src/noms.rs:121
@@ -185,8 +186,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/synchro/Adresses.kt:4
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranFiche.kt:85
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/synchro/AdressesTest.kt:1
-  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:219
-  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:237
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:229
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:247
   - `impl` — crates/core/src/vcard/ecriture.rs:609
   - `utest` — crates/core/src/vcard/tests.rs:411
 
@@ -1588,7 +1589,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (9) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/stockage/ContactsLocaux.kt:97
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/synchro/LignesContacts.kt:165
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranEdition.kt:288
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranEdition.kt:289
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:102
   - `utest` — crates/core/src/retrait/tests.rs:249
   - `utest` — crates/core/src/synchronisation/tests.rs:1568

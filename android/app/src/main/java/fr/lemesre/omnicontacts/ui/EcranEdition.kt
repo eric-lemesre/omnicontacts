@@ -179,8 +179,9 @@ private fun Formulaire(app: OmniContactsApp, id: String?, saisie: Saisie, change
         BlocSaisie(Icones.Personne) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    if (nomDetaille || aPart) ChampUnique(ChampFfi.NOM_AFFICHE, saisie, changer)
                     ChampUnique(ChampFfi.NOM_STRUCTURE, saisie, changer, nomDetaille)
+                    // En dernier : en tête, on y écrivait le nom de famille.
+                    if (nomDetaille || aPart) ChampUnique(ChampFfi.NOM_AFFICHE, saisie, changer)
                 }
                 BoutonIcone(
                     if (nomDetaille) Icones.Replier else Icones.Deplier,
@@ -225,7 +226,7 @@ fun BlocSaisie(icone: ImageVector, contenu: @Composable () -> Unit) {
 @Composable
 private fun ChampUnique(champ: ChampFfi, saisie: Saisie, changer: (Saisie) -> Unit, detaille: Boolean = true) {
     val ligne = saisie.lignes(champ).firstOrNull() ?: ligneVide(champ)
-    ChampsLigne(champ, ligne, if (champ == ChampFfi.NOM_AFFICHE) "Nom affiché" else nomCourt(champ), detaille) {
+    ChampsLigne(champ, ligne, if (champ == ChampFfi.NOM_AFFICHE) "Afficher sous un autre nom (surnom…)" else nomCourt(champ), detaille) {
         changer(saisie.avec(champ, listOf(it)))
     }
 }

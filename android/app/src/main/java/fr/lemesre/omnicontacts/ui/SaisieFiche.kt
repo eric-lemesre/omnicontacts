@@ -168,14 +168,16 @@ fun nomLu(saisie: Saisie): String =
 /**
  * Saisie dont le nom affiché suit le nom détaillé, si l'utilisateur n'a changé
  * que ce dernier. Un nom affiché qui ne venait pas des parties (un surnom)
- * reste tel quel.
+ * reste tel quel, sauf s'il se révèle n'être que le prénom ou que le nom.
  */
 private fun avecNomAffiche(avant: Saisie, apres: Saisie): Saisie {
     val affiche = valeurs(ChampFfi.NOM_AFFICHE, avant.lignes(ChampFfi.NOM_AFFICHE))
     val (ancien, nouveau) = listOf(avant, apres).map { it.lignes(ChampFfi.NOM_STRUCTURE).firstOrNull() }
     if (affiche != valeurs(ChampFfi.NOM_AFFICHE, apres.lignes(ChampFfi.NOM_AFFICHE)) || ancien?.parties == nouveau?.parties) return apres
     val texte = affiche.firstOrNull()?.texte?.trim().orEmpty()
-    val rangs = COMPOSITIONS.firstOrNull { composer(ancien, it) == texte } ?: return apres
+    val rangs = COMPOSITIONS.firstOrNull { composer(ancien, it) == texte }
+        ?: listOf(1, 0).takeIf { deux -> deux.all { composer(nouveau, listOf(it)).isNotEmpty() } && deux.any { composer(nouveau, listOf(it)) == texte } }
+        ?: return apres
     // Toutes les parties effacées, le nom affiché s'efface aussi.
     val compose = composer(nouveau, rangs)
     return apres.avec(ChampFfi.NOM_AFFICHE, listOf(ligneVide(ChampFfi.NOM_AFFICHE).avec(0, compose)))
