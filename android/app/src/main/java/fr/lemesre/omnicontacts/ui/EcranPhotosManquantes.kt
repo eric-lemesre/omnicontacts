@@ -89,6 +89,7 @@ fun EcranPhotosManquantes(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour:
                     BoutonPilule("Passer") { passer(passees + suivante.id) }
                     Aide(
                         "Dans l'application ouverte, partagez l'image, ou une capture d'écran, vers « Photo d'un contact ». " +
+                            "Si Android signale que la capture a été détectée, elle est tout de même enregistrée. " +
                             "Elle s'ouvre ici, prête à cadrer pour ${suivante.nom}. Le service reçoit le nom cherché.",
                     )
                 }

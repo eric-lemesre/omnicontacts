@@ -145,16 +145,18 @@ Needs: impl, utest, mtest
 
 ## Liens vers les services de photos
 
-`req~liens-vers-les-services-de-photos~1`
+`req~liens-vers-les-services-de-photos~2`
 **Statut : approuvée**
 
 Quand l'utilisateur cherche la photo d'un contact, le système DOIT proposer
 d'ouvrir son profil, à défaut la recherche de son nom, chez LinkedIn, Facebook
-et Google Photos, et d'ouvrir les photothèques installées, sans rien y lire.
+et Google Photos, au besoin dans le navigateur, et d'ouvrir les photothèques
+installées, sans rien y lire.
 
 Rationale:
 D-2027-01-30. L'image revient par le partage (`req~photo-manuelle~2`) : c'est la
-part d'OQ-010 qui ne demande ni compte ni mot de passe.
+part d'OQ-010 qui ne demande ni compte ni mot de passe. D-2027-02-05 :
+l'application de LinkedIn ne laisse pas partager une photo de profil.
 
 Critères d'acceptation :
 
@@ -164,6 +166,8 @@ Critères d'acceptation :
   dans une recherche.
 - Étant donné une adresse qui imite celle d'un service, alors elle n'est pas
   prise pour un profil.
+- Étant donné l'application de LinkedIn ou de Facebook installée, alors le
+  navigateur est proposé aussi, et c'est lui qui s'ouvre.
 
 Covers:
 

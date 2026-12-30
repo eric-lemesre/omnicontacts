@@ -5,6 +5,19 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Modifié
+
+- L'assistant de compte cherche aussi sur le web, ouvre l'application et prépare
+  un message pour demander son compte à la personne ; il sert maintenant pour
+  Signal, Telegram et Matrix (`req~assistant-de-compte~2`).
+- LinkedIn et Facebook s'ouvrent au choix dans le navigateur, pour y prendre une
+  photo (`req~liens-vers-les-services-de-photos~2`).
+
+### Corrigé
+
+- Les chiffres d'un nom de compte Signal ne sont plus pris pour un numéro
+  (`req~assistant-de-compte~2`).
+
 ## [0.34.0] - 2026-12-30
 
 ### Ajouté

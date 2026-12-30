@@ -56,8 +56,9 @@ object ActionsCanaux {
             "appel" -> "tel:${numero(brut)}"
             "sms" -> "smsto:${numero(brut)}"
             "email" -> "mailto:${encoder(brut, "@")}"
-            "whatsapp" -> "https://wa.me/${numero(brut).removePrefix("+")}"
-            "signal" -> "https://signal.me/#p/${numero(brut)}"
+            // Un nom de compte n'est pas un numéro : ses chiffres appelleraient quelqu'un d'autre.
+            "whatsapp" -> if (brut.startsWith("@")) null else "https://wa.me/${numero(brut).removePrefix("+")}"
+            "signal" -> if (brut.startsWith("@")) null else "https://signal.me/#p/${numero(brut)}"
             "telegram" -> if (brut.startsWith("@")) {
                 brut.drop(1).takeIf { PSEUDO_TELEGRAM.matches(it) }?.let { "https://t.me/$it" }
             } else {

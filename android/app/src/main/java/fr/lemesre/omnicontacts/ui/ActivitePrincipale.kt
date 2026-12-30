@@ -144,7 +144,7 @@ class ActivitePrincipale : ComponentActivity() {
     }
 
     /** Reconnaît le profil partagé par une autre application, puis demande à qui il est. */
-    // [impl->req~assistant-de-compte~1]
+    // [impl->req~assistant-de-compte~2]
     private fun recevoirCompte(intention: Intent) {
         if (intention.action != Intent.ACTION_SEND || intention.type != "text/plain") return
         val texte = listOf(Intent.EXTRA_SUBJECT, Intent.EXTRA_TITLE, Intent.EXTRA_TEXT)
@@ -153,7 +153,7 @@ class ActivitePrincipale : ComponentActivity() {
         if (reconnu == null) {
             Toast.makeText(this, "Aucun profil reconnu dans ce partage ; copiez plutôt le nom du compte", Toast.LENGTH_LONG).show()
         } else {
-            (application as OmniContactsApp).ecranPret = Ecran.CompteRecu(reconnu.first.nom, reconnu.second, texte)
+            (application as OmniContactsApp).ecranPret = Ecran.CompteRecu(reconnu.first.code, reconnu.second, texte)
         }
     }
 
@@ -301,7 +301,7 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         is Ecran.Destinataire -> EcranDestinataire(app, ecran.texte, retour) { remplacer(Ecran.Cadrer(it, ecran.fichier, PARTAGE)) }
         is Ecran.CompteRecu -> {
             val contexte = LocalContext.current
-            EcranDestinataire(app, ecran.texte, retour, "${ecran.plateforme} : ${ecran.compte}") { fiche ->
+            EcranDestinataire(app, ecran.texte, retour, "${Plateformes.assistee(ecran.plateforme)?.nom ?: ecran.plateforme} : ${ecran.compte}") { fiche ->
                 app.portee.launch {
                     essayer(contexte) { app.coeur.declarerCanal(fiche, ecran.plateforme, ecran.compte) }
                     remplacer(Ecran.Fiche(fiche))

@@ -399,13 +399,15 @@ Covers:
 
 **Geste** — sur le contact d'essai, choisir LinkedIn, « Chercher », copier le
 lien d'un profil, revenir et « Coller », puis « Vérifier » ; partager un profil
-Instagram vers « Compte d'un contact ».
+Instagram vers « Compte d'un contact ». Choisir Discord : « Ouvrir Discord »,
+« Chercher sur le web », puis « Lui demander » sans envoyer.
 
 **Critère** — la saisie en cours est retrouvée au retour ; le compte est
-reconnu ; le contact d'essai est proposé pour le profil partagé.
+reconnu ; le contact d'essai est proposé pour le profil partagé ; le message
+demande le compte Discord et attend l'envoi.
 
 Covers:
-- req~assistant-de-compte~1
+- req~assistant-de-compte~2
 
 ## Les photos manquantes s'enchaînent
 
@@ -440,11 +442,11 @@ Covers:
 **Geste** — depuis « Photos » d'un contact, ouvrir chaque service proposé ;
 partager une image vers « Photo d'un contact ».
 
-**Critère** — le profil ou la recherche s'ouvre ; au retour, ce contact est
-proposé d'emblée.
+**Critère** — le profil ou la recherche s'ouvre ; « dans le navigateur » n'ouvre
+pas l'application ; au retour, ce contact est proposé d'emblée.
 
 Covers:
-- req~liens-vers-les-services-de-photos~1
+- req~liens-vers-les-services-de-photos~2
 
 ## Un contact sans nom se présente sous son adresse
 
