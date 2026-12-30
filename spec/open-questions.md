@@ -177,3 +177,26 @@ recommandation ; sinon, la recommandation est celle de la rédaction du
   compte et essayée d'abord sur un contact fictif (Eric Lemesre, 2026-12-30,
   D-2027-01-19). Un ADR précédera la réalisation et complétera l'ADR-0024.
 - **Statut** : resolved
+
+## OQ-010 — Chercher des photos auprès de services qui demandent un compte
+
+- **Bloque** : l'ajout d'Immich, Synology Photos, Google Photos, LinkedIn et
+  Facebook aux services de photos.
+- **Contexte** : l'ADR-0023 s'en tient à six services sans compte, et
+  D-2026-11-14 écarte la collecte par la session de l'utilisateur. Android ne
+  laisse pas une application se servir de la session d'une autre : un compte
+  présent sur le téléphone peut faire proposer un service, pas s'y connecter.
+  Dans tous les cas, rien ne se fait sans l'accord du titulaire du téléphone,
+  donné service par service, visible et révocable.
+- **Options** :
+  - A) En rester aux services sans compte et au partage d'une image.
+  - B) Ajouter les photothèques que l'utilisateur héberge : Immich, dont l'API
+    est publique et range les visages par personne nommée, puis Synology
+    Photos, dont l'API n'est pas documentée. Pour Google Photos, le seul choix
+    d'une image à la main ; pour LinkedIn et Facebook, le partage d'une image.
+  - C) Comme B, et lire LinkedIn et Facebook par la session de l'utilisateur,
+    contre leurs conditions, au risque de voir son compte suspendu.
+- **Recommandation** : B, de la rédaction, en commençant par Immich. Un ADR
+  compléterait l'ADR-0023.
+- **Décision** : à prendre.
+- **Statut** : open
