@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -56,9 +57,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -182,7 +186,7 @@ private fun ListeContacts(
     val eloigne by remember { derivedStateOf { etat.firstVisibleItemIndex > 8 } }
     Column(Modifier.fillMaxSize()) {
         // Hors de la liste : le filtre reste sous la main quand elle défile.
-        if (groupes.isNotEmpty()) PastillesGroupes(groupes, choisis, onGroupes)
+        if (groupes.isNotEmpty()) PastillesGroupes(groupes, choisis, onGroupes) { ouvrir(reglageDe(Reglable.GROUPE)) }
         Box(Modifier.fillMaxSize().clip(FORME_BLOC)) {
             LazyColumn(Modifier.fillMaxSize(), state = etat, contentPadding = PaddingValues(bottom = 24.dp)) {
                 if (contenu.decisions > 0u) {
@@ -196,7 +200,12 @@ private fun ListeContacts(
                         is ElementListe.Titre -> if (element.repliee == null) {
                             TitreBloc(element.texte)
                         } else {
-                            TitreRepliable(element.texte, element.nombre, element.repliee) {
+                            TitreRepliable(
+                                element.texte,
+                                element.nombre,
+                                element.repliee,
+                                onAppuiLong = { ouvrir(reglageDe(Reglable.CATEGORIE)) }.takeIf { element.texte in CATEGORIES },
+                            ) {
                                 repliees = if (element.repliee) repliees - element.texte else repliees + element.texte
                                 app.sectionsRepliees = repliees
                             }
@@ -243,22 +252,36 @@ private fun ListeContacts(
 
 /** Filtre par groupe, à portée de doigt : plusieurs groupes s'ajoutent, sous-groupes compris. */
 @Composable
-private fun PastillesGroupes(groupes: List<String>, choisis: List<String>, onGroupes: (List<String>) -> Unit) {
+private fun PastillesGroupes(groupes: List<String>, choisis: List<String>, onGroupes: (List<String>) -> Unit, onRegler: () -> Unit) {
     LazyRow(
         Modifier.fillMaxWidth().padding(bottom = 4.dp),
         contentPadding = PaddingValues(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { FilterChip(choisis.isEmpty(), onClick = { onGroupes(emptyList()) }, label = { Text("Tous") }, shape = CircleShape) }
+        item { PastilleGroupe("Tous", choisis.isEmpty(), onRegler) { onGroupes(emptyList()) } }
         items(groupes) { chemin ->
             val choisi = chemin in choisis
-            FilterChip(
-                choisi,
-                onClick = { onGroupes(if (choisi) choisis - chemin else choisis + chemin) },
-                label = { Text(chemin.replace("/", " › ")) },
-                shape = CircleShape,
-            )
+            PastilleGroupe(chemin.replace("/", " › "), choisi, onRegler) { onGroupes(if (choisi) choisis - chemin else choisis + chemin) }
         }
+    }
+}
+
+/** Pastille d'un filtre. Celle de Material ignore l'appui long : un calque le reçoit, et parle pour elle. */
+@Composable
+private fun PastilleGroupe(nom: String, choisie: Boolean, onAppuiLong: () -> Unit, onClick: () -> Unit) {
+    Box {
+        FilterChip(choisie, onClick = {}, label = { Text(nom) }, shape = CircleShape, modifier = Modifier.clearAndSetSemantics {})
+        Box(
+            Modifier.matchParentSize().clip(CircleShape).combinedClickable(
+                role = Role.Checkbox,
+                onLongClickLabel = REGLER,
+                onLongClick = onAppuiLong,
+                onClick = onClick,
+            ).semantics {
+                contentDescription = nom
+                toggleableState = ToggleableState(choisie)
+            },
+        )
     }
 }
 

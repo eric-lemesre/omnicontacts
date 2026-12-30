@@ -280,6 +280,22 @@ suggestions n'ont créé aucun groupe.
 Covers:
 - req~groupes-proposes~1
 
+## Un appui long ouvre le réglage
+
+`mtest~appui-long-regle-sur-l-appareil~1`
+
+**Geste** — appuyer longuement sur le titre « Famille », sur un groupe du
+filtre, puis, dans une fiche, sur l'icône d'un moyen de contact, sur les titres
+« Relations », « Groupes » et « Dates », et sur une source de l'origine des
+valeurs.
+
+**Critère** — « Affichage », « Groupes », « Moyens préférés », « Affichage »,
+« Groupes », les rappels et « Sources » s'ouvrent ; aucun appel ni message ne
+part, et un toucher bref agit comme avant.
+
+Covers:
+- req~appui-long-regle~1
+
 ## Le titre de l'accueil change en se repliant
 
 `mtest~titre-de-l-accueil-sur-l-appareil~1`

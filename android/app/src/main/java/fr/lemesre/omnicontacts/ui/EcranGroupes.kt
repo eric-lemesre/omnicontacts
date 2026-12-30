@@ -8,7 +8,7 @@
 // [impl->req~filtre-par-canal~1]
 package fr.lemesre.omnicontacts.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -162,11 +162,14 @@ private fun EcranGroupe(chemin: String?, parents: List<String>, onAnnuler: () ->
 
 /** Groupes d'une fiche, sur son écran. */
 @Composable
-fun SectionGroupes(app: OmniContactsApp, fiche: FicheFfi, recharger: suspend () -> Unit) {
+fun SectionGroupes(app: OmniContactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Unit, recharger: suspend () -> Unit) {
     val portee = rememberCoroutineScope()
     var choix by remember { mutableStateOf(false) }
-    TitreBloc("Groupes")
-    Bloc(Modifier.clickable(onClickLabel = "Choisir les groupes") { choix = true }) {
+    val regler = { ouvrir(reglageDe(Reglable.GROUPE)) }
+    TitreBloc("Groupes", regler)
+    Bloc(
+        Modifier.combinedClickable(onClickLabel = "Choisir les groupes", onLongClickLabel = REGLER, onLongClick = regler) { choix = true },
+    ) {
         Text(
             fiche.groupes.joinToString(", ") { it.replace("/", " › ") }.ifEmpty { "Choisir les groupes" },
             fontSize = 18.sp,

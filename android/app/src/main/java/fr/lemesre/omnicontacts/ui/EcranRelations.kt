@@ -89,7 +89,7 @@ fun SectionRelations(app: OmniContactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> U
     }
 
     val sansRelation = fiche.relations.isEmpty() && fiche.relationsSansFiche.isEmpty()
-    TitreBloc("Relations")
+    TitreBloc("Relations") { ouvrir(reglageDe(Reglable.RELATION)) }
     Bloc {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // Les personnes sans fiche suivent celles qui en ont une ; une dernière

@@ -12,6 +12,7 @@ import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -95,11 +96,11 @@ fun SectionCanaux(app: OmniContactsApp, fiche: FicheFfi, detectes: List<CanalFfi
         message = joindre(app, contexte, fiche, canal)
     }
 
-    TitreBloc("Joindre")
+    TitreBloc("Joindre", onPreferes)
     Bloc {
         DetectionCanaux.parCoordonnee(fiche.canaux + detectes).forEachIndexed { rang, canaux ->
             if (rang > 0) Filet()
-            LigneCoordonnee(canaux, typeDe(fiche, canaux), onOuvrir = ::ouvrir) { details = canaux }
+            LigneCoordonnee(canaux, typeDe(fiche, canaux), onOuvrir = ::ouvrir, onRegler = onPreferes) { details = canaux }
         }
         message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
         Filet()
@@ -196,11 +197,13 @@ private fun couleur(canal: CanalFfi): Color = when (canal.code) {
 
 /** Bouton rond d'un canal ; une messagerie porte l'icône de son application, à défaut son initiale. */
 @Composable
-fun BoutonCanal(canal: CanalFfi, taille: Dp, onClick: () -> Unit) {
+fun BoutonCanal(canal: CanalFfi, taille: Dp, onAppuiLong: () -> Unit, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(
+        Modifier.size(48.dp).clip(CircleShape).combinedClickable(
             role = Role.Button,
             onClickLabel = "${canal.libelle} ${lisible(canal.identifiant)}",
+            onLongClickLabel = REGLER,
+            onLongClick = onAppuiLong,
             onClick = onClick,
         ).semantics { contentDescription = "${canal.libelle} ${lisible(canal.identifiant)}" },
         contentAlignment = Alignment.Center,
@@ -258,7 +261,13 @@ private const val BOUTONS_A_COTE = 3
 
 /** Un numéro ou une adresse, et les canaux qui y mènent ; la toucher ouvre ses réglages. */
 @Composable
-private fun LigneCoordonnee(canaux: List<CanalFfi>, type: String?, onOuvrir: (CanalFfi) -> Unit, onDetails: () -> Unit) {
+private fun LigneCoordonnee(
+    canaux: List<CanalFfi>,
+    type: String?,
+    onOuvrir: (CanalFfi) -> Unit,
+    onRegler: () -> Unit,
+    onDetails: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = "Notes et réglages", onClick = onDetails)
             .padding(start = MARGE_CONTENU, end = 12.dp, top = 8.dp, bottom = 8.dp),
@@ -277,11 +286,11 @@ private fun LigneCoordonnee(canaux: List<CanalFfi>, type: String?, onOuvrir: (Ca
             if (canaux.size > BOUTONS_A_COTE) {
                 // Le bouton fait 48 dp autour d'une icône de 36 : on l'aligne sur le texte.
                 FlowRow(Modifier.offset(x = (-6).dp).padding(top = 4.dp)) {
-                    canaux.forEach { canal -> BoutonCanal(canal, 36.dp) { onOuvrir(canal) } }
+                    canaux.forEach { canal -> BoutonCanal(canal, 36.dp, onRegler) { onOuvrir(canal) } }
                 }
             }
         }
-        if (canaux.size <= BOUTONS_A_COTE) canaux.forEach { canal -> BoutonCanal(canal, 36.dp) { onOuvrir(canal) } }
+        if (canaux.size <= BOUTONS_A_COTE) canaux.forEach { canal -> BoutonCanal(canal, 36.dp, onRegler) { onOuvrir(canal) } }
     }
 }
 

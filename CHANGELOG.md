@@ -5,6 +5,12 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Un appui long ouvre le réglage de ce qu'on touche : catégorie de proches,
+  groupe, moyen de contact, titres d'une fiche, source
+  (`req~appui-long-regle~1`).
+
 ## [0.33.0] - 2026-12-30
 
 ### Ajouté

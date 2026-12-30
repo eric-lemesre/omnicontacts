@@ -256,23 +256,29 @@ fun Portrait(id: String, nom: String, taille: Dp, modifier: Modifier = Modifier)
 
 /** Titre gris au-dessus d'un bloc. */
 @Composable
-fun TitreBloc(texte: String) {
+fun TitreBloc(texte: String, onAppuiLong: (() -> Unit)? = null) {
     Text(
         texte,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 18.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
+        modifier = Modifier.appuiLong(onAppuiLong).padding(start = 18.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
     )
 }
 
 /** Titre d'un bloc que l'on replie ou déplie ; replié, il dit combien il en cache. */
 // [impl->req~sections-repliables~2]
 @Composable
-fun TitreRepliable(texte: String, nombre: Int, replie: Boolean, basculer: () -> Unit) {
+fun TitreRepliable(texte: String, nombre: Int, replie: Boolean, onAppuiLong: (() -> Unit)? = null, basculer: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(FORME_BLOC)
-            .clickable(role = Role.Button, onClickLabel = if (replie) "Déplier" else "Replier", onClick = basculer)
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = if (replie) "Déplier" else "Replier",
+                onLongClickLabel = REGLER.takeIf { onAppuiLong != null },
+                onLongClick = onAppuiLong,
+                onClick = basculer,
+            )
             .semantics { stateDescription = if (replie) "Repliée" else "Dépliée" }
             .heightIn(min = 48.dp).padding(start = 18.dp, end = 26.dp),
         verticalAlignment = Alignment.CenterVertically,

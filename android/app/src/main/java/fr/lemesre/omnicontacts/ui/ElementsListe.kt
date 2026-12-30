@@ -65,8 +65,11 @@ fun titreAccueil(choisis: Int?, deplie: Boolean): String = when (choisis) {
     else -> "$choisis choisis"
 }
 
+/** Titres des sections de proches. */
+val CATEGORIES: Set<String> get() = CategorieFfi.entries.map(::libelle).toSet()
+
 /** Sections que l'on peut replier ; leurs contacts figurent aussi à leur initiale. */
-val REPLIABLES = setOf("Favoris") + CategorieFfi.entries.map(::libelle)
+val REPLIABLES = setOf("Favoris") + CATEGORIES
 
 /** Titre de la section qui montre les proches d'une catégorie. */
 fun libelle(categorie: CategorieFfi): String = when (categorie) {

@@ -66,3 +66,4 @@ la développe (modèle : templates/fr/decision-record.md, relevés archivés ici
 | D-2027-01-12 | 2026-12-30 | Les liens se choisissent et se montrent par catégorie (famille, amis, santé, travail, autres), déduite du libellé ; les catégories montrées à l'accueil sont un réglage | [exigences relations](../../spec/02-exigences/relations.md) |
 | D-2027-01-13 | 2026-12-30 | L'accueil se titre « Omni-Contacts » en grand et « Contacts » une fois replié | [exigences liste](../../spec/02-exigences/liste.md) |
 | D-2027-01-14 | 2026-12-30 | Le choix des groupes d'un contact propose des groupes courants, créés seulement une fois cochés et validés | [exigences groupes](../../spec/02-exigences/groupes.md) |
+| D-2027-01-15 | 2026-12-30 | Un appui long ouvre le réglage de l'élément touché, là où il en existe un ; le menu y mène toujours | [exigences liste](../../spec/02-exigences/liste.md) |

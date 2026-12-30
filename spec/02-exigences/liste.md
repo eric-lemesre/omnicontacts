@@ -3,6 +3,33 @@
 **Statut : ACTIVE** — domaine acté le 2026-12-29 (D-2026-12-24) au lot 8 :
 retrouver une personne et agir pour elle sans ouvrir sa fiche.
 
+## Appui long vers le réglage
+
+`req~appui-long-regle~1`
+**Statut : approuvée**
+
+Quand l'utilisateur appuie longuement sur un élément qui a un réglage, le
+système DOIT ouvrir ce réglage : catégorie de proches, groupe du filtre, moyen
+de contact, titres « Joindre », « Relations », « Groupes » et « Dates » d'une
+fiche, source dans l'origine des valeurs.
+
+Rationale:
+D-2027-01-15. Le réglage se cherche là où son effet se voit ; le menu reste
+l'autre chemin, car un appui long ne se devine pas.
+
+Critères d'acceptation :
+
+- Étant donné la section « Famille », quand l'utilisateur appuie longuement sur
+  son titre, alors « Affichage » s'ouvre et la section ne se replie pas.
+- Étant donné un contact de la liste, alors l'appui long le choisit toujours.
+- Étant donné un lecteur d'écran, alors le geste s'annonce « Régler ».
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Titre de l'accueil
 
 `req~titre-de-l-accueil~1`

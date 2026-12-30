@@ -229,15 +229,15 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
                         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
-                        rapides.forEach { canal -> BoutonCanal(canal, 44.dp) { message = joindre(app, contexte, lue, canal) } }
+                        rapides.forEach { canal -> BoutonCanal(canal, 44.dp, { ouvrir(reglageDe(Reglable.MOYEN, id)) }) { message = joindre(app, contexte, lue, canal) } }
                     }
                 }
             }
-            SectionCanaux(app, lue, detectes, onPreferes = { ouvrir(Ecran.MoyensPreferes(id)) }, recharger = { charger() })
+            SectionCanaux(app, lue, detectes, onPreferes = { ouvrir(reglageDe(Reglable.MOYEN, id)) }, recharger = { charger() })
             SectionRelations(app, lue, ouvrir, recharger = { charger() })
             SectionInformations(lue) { message = it }
-            SectionGroupes(app, lue, recharger = { charger() })
-            SectionDates(app, lue, recharger = { charger() })
+            SectionGroupes(app, lue, ouvrir, recharger = { charger() })
+            SectionDates(app, lue, ouvrir, recharger = { charger() })
             if (!lue.estMoi) SectionLien(app, lue, recharger = { charger() })
             BoutonPilule("Sources et origine des valeurs") { origines = true }
         }
@@ -251,7 +251,10 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
             }
         }
     }
-    if (origines) fiche?.let { EcranOrigines(app, it) { origines = false } }
+    if (origines) fiche?.let { EcranOrigines(app, it, onSources = {
+        origines = false
+        ouvrir(reglageDe(Reglable.SOURCE))
+    }) { origines = false } }
     suppression?.let { possibles ->
         DialogueSuppression(fiche?.nom.orEmpty(), possibles, onAnnuler = { suppression = null }) { choisies ->
             suppression = null

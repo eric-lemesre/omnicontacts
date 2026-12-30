@@ -85,6 +85,7 @@ fun EcranNoms(app: OmniContactsApp, retour: () -> Unit) {
                 LigneCase("Drapeau du pays devant l'indicatif", numeros.drapeau) { app.reglerNumeros(numeros.copy(drapeau = it)) }
             }
             Aide("Un numéro étranger garde toujours son indicatif. Vos fiches et vos carnets ne changent pas.")
+            Aide("Un appui long sur une catégorie, un groupe, un moyen de contact, un titre de fiche ou une source ouvre son réglage.")
         }
     }
 }
