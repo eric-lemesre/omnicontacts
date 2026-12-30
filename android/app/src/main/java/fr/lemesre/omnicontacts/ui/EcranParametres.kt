@@ -1,0 +1,117 @@
+// Paramètres : tous les réglages, par thème, et une recherche qui descend
+// jusqu'à chaque option de leurs écrans.
+// [impl->req~parametres-reunis~1]
+package fr.lemesre.omnicontacts.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+
+/** Écran de réglages : son thème, ce qu'il règle, et les autres mots qui y mènent. */
+data class Parametre(val theme: String, val titre: String, val precision: String, val ecran: Ecran, val options: List<Option>)
+
+/** Option d'un écran de réglages ; [synonymes] : des mots que l'écran n'écrit pas, mais que l'on cherche. */
+data class Option(val nom: String, val synonymes: String = "")
+
+/** Réglage trouvé : l'écran entier, ou l'une de ses options, dite dans [precision]. */
+data class Trouve(val titre: String, val precision: String, val ecran: Ecran)
+
+/** Tous les réglages. Une option ajoutée à un écran s'ajoute aussi ici, pour qu'on la trouve. */
+val PARAMETRES: List<Parametre> = listOf(
+    Parametre(
+        "Présentation", "Affichage", "Noms, numéros, relations de l'accueil", Ecran.Noms,
+        listOf(
+            Option("Afficher les noms", "ordre prénom"),
+            Option("Écrire les noms en", "casse majuscules minuscules propre"),
+            Option("Trier les contacts par", "tri ordre alphabétique prénom"),
+            Option("Relations à montrer sous votre profil", "catégories famille amis santé travail proches accueil"),
+            Option("Afficher les numéros", "téléphone international national +33 indicatif format"),
+            Option("Drapeau du pays devant l'indicatif"),
+        ),
+    ),
+    Parametre(
+        "Présentation", "Balayer un contact", "Appel ou message d'un glissement", Ecran.Gestes,
+        listOf(Option("Vers la droite", "geste glisser appeler message"), Option("Vers la gauche", "geste glisser appeler message")),
+    ),
+    Parametre(
+        "Présentation", "Groupes", "Créer, renommer, supprimer", Ecran.Groupes,
+        listOf(Option("Nouveau groupe", "ajouter créer")),
+    ),
+    Parametre(
+        "Rappels", "Rappels d'anniversaire", "Qui, quand, à l'avance", Ecran.Rappels,
+        listOf(
+            Option("Me rappeler les anniversaires", "notification activer gâteau"),
+            Option("Qui rappeler", "favoris relations famille groupes tout le monde"),
+            Option("Personnes, une par une", "ajouter enlever"),
+            Option("Heure du rappel", "notification"),
+            Option("Prévenir aussi à l'avance", "jours avant veille"),
+            Option("Aussi les fêtes, mariages et autres dates"),
+            Option("Signes astrologique et chinois", "zodiaque horoscope"),
+        ),
+    ),
+    Parametre(
+        "Comptes et données", "Sources", "Comptes du téléphone et carnets", Ecran.Sources,
+        listOf(
+            Option("Ajouter un carnet", "carddav compte fournisseur google murena nextcloud"),
+            Option("Synchroniser maintenant", "synchronisation actualiser"),
+            Option("Contacts du téléphone", "importer import"),
+            Option("Carte SIM"),
+        ),
+    ),
+    Parametre("Comptes et données", "Décisions", "Doublons et valeurs à départager", Ecran.Decisions, listOf(Option("Doublons", "fusion conflits réunir"))),
+    Parametre(
+        "Comptes et données", "Photos en ligne", "Chercher les photos manquantes", Ecran.RecherchePhotos(null),
+        listOf(Option("Choisir les services", "portrait image gravatar")),
+    ),
+    Parametre(
+        "Comptes et données", "Sauvegarde", "Copie chiffrée et restauration", Ecran.Sauvegarde,
+        listOf(Option("Sauvegarde automatique", "dossier mot de passe exporter"), Option("Restaurer une sauvegarde", "restauration importer récupérer")),
+    ),
+    Parametre("Comptes et données", "Corbeille", "Contacts supprimés", Ecran.Corbeille, listOf(Option("Vider la corbeille", "restaurer supprimés effacer"))),
+)
+
+/**
+ * Réglages où chaque mot cherché commence un mot, accents et casse à part :
+ * les écrans d'abord, puis leurs options, chacune sous le nom de son écran.
+ */
+fun chercherParametres(recherche: String): List<Trouve> {
+    val cherches = mots(recherche).ifEmpty { return emptyList() }
+    fun repond(vararg textes: String): Boolean {
+        val presents = textes.flatMap(::mots)
+        return cherches.all { debut -> presents.any { it.startsWith(debut) } }
+    }
+    val ecrans = PARAMETRES.filter { repond(it.titre, it.precision) }.map { Trouve(it.titre, it.precision, it.ecran) }
+    val options = PARAMETRES.flatMap { parametre ->
+        parametre.options.filter { repond(it.nom, it.synonymes) }.map { Trouve(it.nom, parametre.titre, parametre.ecran) }
+    }
+    return ecrans + options
+}
+
+@Composable
+fun EcranParametres(ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
+    var recherche by rememberSaveable { mutableStateOf("") }
+    Cadre(titre = "Paramètres", retour = retour, panneau = false) {
+        Blocs {
+            Bloc { ChampBloc(recherche, "Rechercher un réglage") { recherche = it } }
+            if (recherche.isBlank()) {
+                PARAMETRES.groupBy { it.theme }.forEach { (theme, siens) ->
+                    TitreBloc(theme)
+                    Lignes(siens.map { Trouve(it.titre, it.precision, it.ecran) }, ouvrir)
+                }
+            } else {
+                val trouves = chercherParametres(recherche)
+                if (trouves.isEmpty()) Aide("Aucun réglage de ce nom.") else Lignes(trouves, ouvrir)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Lignes(reglages: List<Trouve>, ouvrir: (Ecran) -> Unit) = Bloc {
+    reglages.forEachIndexed { rang, reglage ->
+        if (rang > 0) Filet()
+        LigneReglage(reglage.titre, reglage.precision) { ouvrir(reglage.ecran) }
+    }
+}

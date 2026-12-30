@@ -30,6 +30,32 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Paramètres réunis
+
+`req~parametres-reunis~1`
+**Statut : approuvée**
+
+Le menu de l'accueil DOIT se limiter aux gestes courants et à « Paramètres »,
+qui réunit tous les réglages par thème et les trouve par leur nom, par celui de
+leurs options ou par un synonyme, à chaque lettre.
+
+Rationale:
+D-2027-01-22. Treize entrées mêlaient gestes et réglages ; le menu suit celui
+des contacts de Samsung.
+
+Critères d'acceptation :
+
+- Étant donné le menu de l'accueil, alors il propose choisir des contacts,
+  groupes, dates à venir, qui recontacter et paramètres.
+- Étant donné « drap » cherché dans les paramètres, alors l'option du drapeau se
+  montre sous « Affichage », et la toucher ouvre cet écran.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Titre de l'accueil
 
 `req~titre-de-l-accueil~1`

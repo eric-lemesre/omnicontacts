@@ -309,6 +309,19 @@ tel qu'il est enregistré ; l'ordre de la liste ne change pas.
 Covers:
 - req~casse-des-noms~1
 
+## Les paramètres se réunissent et se cherchent
+
+`mtest~parametres-reunis-sur-l-appareil~1`
+
+**Geste** — ouvrir le menu de l'accueil, « Paramètres » ; ouvrir chaque ligne
+et revenir ; chercher « drap », « avance » et « doublon ».
+
+**Critère** — cinq entrées au menu ; chaque ligne ouvre son écran ; la recherche
+se réduit à chaque lettre et mène au bon écran, et reste au retour.
+
+Covers:
+- req~parametres-reunis~1
+
 ## Le titre de l'accueil change en se repliant
 
 `mtest~titre-de-l-accueil-sur-l-appareil~1`

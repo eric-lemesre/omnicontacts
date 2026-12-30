@@ -509,6 +509,17 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/AppuiLong.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/AppuiLongTest.kt:8
 
+#### `req~parametres-reunis~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (5) :
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:128
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranParametres.kt:3
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ParametresTest.kt:11
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ParametresTest.kt:20
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ParametresTest.kt:27
+
 #### `req~titre-de-l-accueil~1`
 
 - Niveau normatif : DOIT
@@ -1196,7 +1207,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/stockage/ContactsLocaux.kt:70
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/stockage/StockageLocal.kt:28
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/synchro/AdaptateurSynchro.kt:135
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ActivitePrincipale.kt:173
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ActivitePrincipale.kt:174
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranSources.kt:100
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/stockage/ComptesTelephoneTest.kt:1
   - `utest` — crates/core/src/import/tests.rs:299
@@ -1435,7 +1446,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-111/112 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.1 %) — 1 à couvrir.
+112/113 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.1 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

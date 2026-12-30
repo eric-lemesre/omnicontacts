@@ -20,6 +20,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Modifié
 
+- Le menu de l'accueil se limite aux gestes courants ; « Paramètres » réunit
+  tous les réglages et permet de les chercher (`req~parametres-reunis~1`).
 - Votre propre anniversaire n'est plus jamais rappelé, même si votre fiche
   avait été ajoutée (`req~rappels-d-anniversaire~2`).
 

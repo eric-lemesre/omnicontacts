@@ -20,3 +20,4 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | `req~sonnerie-d-un-contact~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Sonnerie.kt`, `EcranFiche.kt` ; `mtest~sonnerie-d-un-contact~1` |
 | `req~code-qr-d-un-contact~1` | écart | réalisée, vérification sur l'appareil à exécuter : `qr.rs`, `EcranCodeQr.kt`, `Carte::a_partager` ; `mtest~scanner-un-code-qr~1` |
 | `req~appui-long-regle~1` | écart | réalisée, vérification sur l'appareil à exécuter : `reglageDe`, `appuiLong` (`AppuiLong.kt`) ; `mtest~appui-long-regle-sur-l-appareil~1` |
+| `req~parametres-reunis~1` | écart | réalisée, vérification sur l'appareil à exécuter : `PARAMETRES`, `chercherParametres` (`EcranParametres.kt`), menu d'`EcranListe.kt` ; `mtest~parametres-reunis-sur-l-appareil~1` |

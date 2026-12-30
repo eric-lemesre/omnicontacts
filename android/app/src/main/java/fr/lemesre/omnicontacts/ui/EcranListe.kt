@@ -122,18 +122,11 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
             MenuPlus(
                 listOf<Pair<String, () -> Unit>>(
                     "Choisir des contacts" to { coches = emptyList() },
-                    "Filtrer" to { ouvrir(Ecran.Recherche(filtrer = true)) },
                     "Groupes" to { ouvrir(Ecran.Groupes) },
                     "Dates à venir" to { ouvrir(Ecran.AVenir) },
                     "Qui recontacter ?" to { ouvrir(Ecran.Recontacter) },
-                    (if (decisions > 0u) "Décisions ($decisions)" else "Décisions") to { ouvrir(Ecran.Decisions) },
-                    "Rappels d'anniversaire" to { ouvrir(Ecran.Rappels) },
-                    "Affichage" to { ouvrir(Ecran.Noms) },
-                    "Balayer un contact" to { ouvrir(Ecran.Gestes) },
-                    "Photos en ligne" to { ouvrir(Ecran.RecherchePhotos(null)) },
-                    "Sources" to { ouvrir(Ecran.Sources) },
-                    "Sauvegarde" to { ouvrir(Ecran.Sauvegarde) },
-                    "Corbeille" to { ouvrir(Ecran.Corbeille) },
+                    // [impl->req~parametres-reunis~1]
+                    "Paramètres" to { ouvrir(Ecran.Parametres) },
                 ),
             )
         },

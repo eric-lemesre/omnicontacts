@@ -62,6 +62,7 @@ sealed interface Ecran : Serializable {
     data class RecherchePhotos(val id: String?) : Ecran
     data object ServicesPhotos : Ecran
     data object RevuePhotos : Ecran
+    data object Parametres : Ecran
     data object Sources : Ecran
     data object Noms : Ecran
     data object Gestes : Ecran
@@ -259,6 +260,7 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         Ecran.Recontacter -> EcranRecontacter(app, ouvrir, retour)
         Ecran.Sauvegarde -> EcranSauvegarde(app, retour)
         Ecran.Corbeille -> EcranCorbeille(app, retour)
+        Ecran.Parametres -> EcranParametres(ouvrir, retour)
         Ecran.Sources -> EcranSources(app, ouvrir, retour)
         Ecran.AjoutCarnet -> EcranAjoutCarnet(app, retour)
         is Ecran.Retrait -> EcranRetrait(app, ecran.id, ecran.nom, retour)
