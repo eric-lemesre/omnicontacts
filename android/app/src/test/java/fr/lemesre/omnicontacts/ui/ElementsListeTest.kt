@@ -15,7 +15,7 @@ class ElementsListeTest {
 
     @Test
     fun `un nom accentue se range sous sa lettre sans accent`() {
-        val rangs = parInitiale(listOf("Zoé", "Élodie", "eric", "Emma").map { fiche(it) }).map { (l, f) -> l to f.map { it.nom } }
+        val rangs = Tri().ranger(listOf("Zoé", "Élodie", "eric", "Emma").map { fiche(it) }).map { (l, f) -> l to f.map { it.nom } }
 
         assertEquals(listOf("E" to listOf("Élodie", "Emma", "eric"), "Z" to listOf("Zoé")), rangs)
     }
@@ -25,7 +25,7 @@ class ElementsListeTest {
     fun `un contact se range sous son nom de tri et garde son nom affiche`() {
         val fiches = listOf(fiche("Alix Zola", "Zola Alix"), fiche("Basile Aubry", "Aubry Basile"))
 
-        val rangs = parInitiale(fiches).map { (l, f) -> l to f.map { it.nom } }
+        val rangs = Tri().ranger(fiches).map { (l, f) -> l to f.map { it.nom } }
 
         assertEquals(listOf("A" to listOf("Basile Aubry"), "Z" to listOf("Alix Zola")), rangs)
     }
@@ -40,7 +40,7 @@ class ElementsListeTest {
 
     @Test
     fun `numeros noms vides et autres alphabets se rangent en dernier`() {
-        val rangs = parInitiale(listOf("0612", "", "Яна", "Alice").map { fiche(it) }).map { (l, f) -> l to f.size }
+        val rangs = Tri().ranger(listOf("0612", "", "Яна", "Alice").map { fiche(it) }).map { (l, f) -> l to f.size }
 
         assertEquals(listOf("A" to 1, RUBRIQUE_AUTRES to 3), rangs)
     }

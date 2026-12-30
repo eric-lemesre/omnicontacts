@@ -88,10 +88,12 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
     LaunchedEffect(app.synchronisations, choisis) {
         contenu = horsInterface {
             val moi = app.coeur.moi()
+            val tri = app.tri()
             val elements = if (choisis.isEmpty()) {
-                elementsListe(moi, app.coeur.favoris(), app.coeur.prochesParCategorie().filter { it.categorie in app.categories }, app.coeur.fiches())
+                val proches = if (tri.parRelation) emptyList() else app.coeur.prochesParCategorie().filter { it.categorie in app.categories }
+                elementsListe(moi, app.coeur.favoris(), proches, app.coeur.fiches(), tri)
             } else {
-                elementsListe(null, emptyList(), emptyList(), app.coeur.fichesFiltrees(FILTRE_VIDE.copy(groupes = choisis)))
+                elementsListe(null, emptyList(), emptyList(), app.coeur.fichesFiltrees(FILTRE_VIDE.copy(groupes = choisis)), tri.parmi(choisis))
             }
             ContenuListe(elements, app.coeur.nombreDecisions(), app.coeur.groupes(), moi?.id)
         }
@@ -197,9 +199,9 @@ private fun ListeContacts(
                                 element.texte,
                                 element.nombre,
                                 element.repliee,
-                                onAppuiLong = { ouvrir(reglageDe(Reglable.CATEGORIE)) }.takeIf { element.texte in CATEGORIES },
+                                onAppuiLong = { ouvrir(reglageDe(Reglable.CATEGORIE)) }.takeIf { element.texte in CATEGORIES || element.section.startsWith(SECTION_TRI) },
                             ) {
-                                repliees = if (element.repliee) repliees - element.texte else repliees + element.texte
+                                repliees = if (element.repliee) repliees - element.section else repliees + element.section
                                 app.sectionsRepliees = repliees
                             }
                         }

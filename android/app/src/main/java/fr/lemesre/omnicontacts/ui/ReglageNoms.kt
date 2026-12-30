@@ -19,31 +19,47 @@ import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.OrdreNomFfi
 import kotlinx.coroutines.launch
 
+private const val AUCUN_CHAMP = "Rien d'autre"
+
 data class ReglageNoms(
     val affichage: OrdreNomFfi = OrdreNomFfi.PRENOM_NOM,
-    val tri: OrdreNomFfi = OrdreNomFfi.PRENOM_NOM,
+    val tri: List<ChampTri> = TRI_D_ORIGINE,
     val casse: CasseNomFfi = CasseNomFfi.SAISIE,
 ) {
+    /** Ordre du nom complet, qui départage en dernier : celui du premier des deux que le tri cite. */
+    val ordreTri: OrdreNomFfi
+        get() = if (tri.firstOrNull { it == ChampTri.NOM || it == ChampTri.PRENOM } == ChampTri.NOM) OrdreNomFfi.NOM_PRENOM else OrdreNomFfi.PRENOM_NOM
+
     fun enregistrer(preferences: SharedPreferences) = preferences.edit {
         putString(AFFICHAGE, affichage.name)
-        putString(TRI, tri.name)
+        putString(CHAMPS, tri.joinToString(",") { it.name })
+        remove(TRI)
         putString(CASSE, casse.name)
     }
 
     companion object {
         private const val AFFICHAGE = "noms.affichage"
+        private const val CHAMPS = "tri.champs"
+
+        /** Réglage d'avant le tri sur plusieurs champs, relu une dernière fois. */
         private const val TRI = "noms.tri"
+        private val TRI_D_ORIGINE = listOf(ChampTri.PRENOM, ChampTri.NOM)
         private const val CASSE = "noms.casse"
 
         /** Ordre retenu sous ce nom ; prénom d'abord s'il manque ou n'est pas connu. */
         fun ordre(nom: String?): OrdreNomFfi = OrdreNomFfi.entries.firstOrNull { it.name == nom } ?: OrdreNomFfi.PRENOM_NOM
+
+        /** Champs du tri retenus sous ce [texte], ou ceux que valait l'[ancien] réglage. */
+        fun champs(texte: String?, ancien: String?): List<ChampTri> =
+            texte.orEmpty().split(",").mapNotNull { nom -> ChampTri.entries.firstOrNull { it.name == nom } }.distinct().take(CHAMPS_TRI)
+                .ifEmpty { if (ordre(ancien) == OrdreNomFfi.NOM_PRENOM) TRI_D_ORIGINE.reversed() else TRI_D_ORIGINE }
 
         /** Casse retenue sous ce nom ; comme saisie si elle manque ou n'est pas connue. */
         fun casse(nom: String?): CasseNomFfi = CasseNomFfi.entries.firstOrNull { it.name == nom } ?: CasseNomFfi.SAISIE
 
         fun lire(preferences: SharedPreferences) = ReglageNoms(
             ordre(preferences.getString(AFFICHAGE, null)),
-            ordre(preferences.getString(TRI, null)),
+            champs(preferences.getString(CHAMPS, null), preferences.getString(TRI, null)),
             casse(preferences.getString(CASSE, null)),
         )
     }
@@ -78,8 +94,16 @@ fun EcranNoms(app: OmniContactsApp, retour: () -> Unit) {
                 // [impl->req~casse-des-noms~1]
                 ListeDeroulante("Écrire les noms en", CasseNomFfi.entries, reglage.casse, ::libelle) { regler(reglage.copy(casse = it)) }
                 Filet()
-                ListeDeroulante("Trier les contacts par", OrdreNomFfi.entries, reglage.tri, { if (it == OrdreNomFfi.PRENOM_NOM) "Prénom" else "Nom" }) {
-                    regler(reglage.copy(tri = it))
+                // [impl->req~tri-sur-plusieurs-champs~1]
+                for (rang in 0..minOf(reglage.tri.size, CHAMPS_TRI - 1)) {
+                    if (rang > 0) Filet()
+                    val libres = ChampTri.entries.filter { it !in reglage.tri.take(rang) }
+                    LigneChoix(
+                        if (rang == 0) "Trier les contacts par" else "Puis par",
+                        reglage.tri.getOrNull(rang)?.nom ?: AUCUN_CHAMP,
+                        libres.map { champ -> champ.nom to { regler(reglage.copy(tri = avecChamp(reglage.tri, rang, champ))) } } +
+                            listOfNotNull((AUCUN_CHAMP to { regler(reglage.copy(tri = avecChamp(reglage.tri, rang, null))) }).takeIf { rang > 0 }),
+                    )
                 }
             }
             Aide("Un surnom, une société ou un nom dont le carnet ne sépare pas le prénom garde son ordre. Vos fiches ne changent pas.")

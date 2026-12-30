@@ -56,6 +56,34 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Tri sur plusieurs champs
+
+`req~tri-sur-plusieurs-champs~1`
+**Statut : approuvée**
+
+Le système DOIT permettre de trier la liste sur un à trois champs, dans l'ordre
+voulu, parmi le prénom, le nom, le groupe, la relation et la société.
+
+Rationale:
+D-2027-01-24. Le premier champ fait les sections de la liste, les suivants
+départagent, et le nom complet en dernier.
+
+Critères d'acceptation :
+
+- Étant donné un tri par groupe puis par nom, alors chaque groupe fait une
+  section repliable, rangée par nom ; un contact de deux groupes figure sous
+  les deux, et ceux qui n'en ont aucun viennent en dernier.
+- Étant donné un tri par relation, alors les sections suivent les catégories de
+  liens, qui ne se répètent pas sous le profil.
+- Étant donné un tri choisi avant cette version, alors il est gardé.
+- Étant donné les personnes à rappeler, alors elles suivent le même ordre.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Titre de l'accueil
 
 `req~titre-de-l-accueil~1`

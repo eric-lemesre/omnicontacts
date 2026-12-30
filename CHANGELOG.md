@@ -17,6 +17,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   tout le monde (`req~gateau-des-rappeles~1`).
 - Les noms s'affichent comme saisis, en noms propres, en majuscules ou en
   minuscules, au choix dans « Affichage » (`req~casse-des-noms~1`).
+- La liste se trie sur un à trois champs parmi prénom, nom, groupe, relation et
+  société (`req~tri-sur-plusieurs-champs~1`).
 
 ### Modifié
 

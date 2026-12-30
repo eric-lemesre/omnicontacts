@@ -5,7 +5,9 @@ use omnicontacts_carddav::Bilan;
 use omnicontacts_core::decisions::{
     Action, Choix, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut,
 };
-use omnicontacts_core::noms::{CasseNom, OrdreNom, a_un_prenom, dans_l_ordre, dans_la_casse};
+use omnicontacts_core::noms::{
+    CasseNom, OrdreNom, a_un_prenom, dans_l_ordre, dans_la_casse, parties_de_tri,
+};
 use omnicontacts_core::photos::Album;
 use omnicontacts_core::rappels::{Portee, Rappel, Regle};
 use omnicontacts_core::referentiel::Referentiel;
@@ -564,6 +566,23 @@ pub struct ResumeFicheFfi {
     pub email: Option<String>,
 }
 
+/// Ce selon quoi une fiche se trie, outre son nom complet.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RepereTriFfi {
+    /// Fiche.
+    pub fiche_id: String,
+    /// Nom de famille, ou le nom affiché s'il ne se distingue pas.
+    pub famille: String,
+    /// Prénom, ou le nom affiché s'il ne se distingue pas.
+    pub prenom: String,
+    /// Société ; vide s'il n'y en a pas.
+    pub societe: String,
+    /// Chemins de ses groupes.
+    pub groupes: Vec<String>,
+    /// Catégories de ses liens avec la fiche « moi ».
+    pub categories: Vec<CategorieFfi>,
+}
+
 /// Sens de synchronisation d'une source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum DirectionFfi {
@@ -988,6 +1007,29 @@ fn valeur(valeur: &Valeur, sources: &Sources) -> ValeurFfi {
         origine,
         date_millis: valeur.provenance.date.millis(),
         sources: Vec::new(),
+    }
+}
+
+pub(crate) fn repere_tri(
+    fiche: &Fiche,
+    noms: ReglageNoms,
+    categories: Vec<CategorieFfi>,
+) -> RepereTriFfi {
+    let (famille, prenom) = parties_de_tri(fiche).unwrap_or_else(|| {
+        let lu = nom(fiche, noms.tri);
+        (lu.clone(), lu)
+    });
+    let societe = fiche.valeurs(Champ::Organisation).first();
+    RepereTriFfi {
+        fiche_id: fiche.id().to_string(),
+        famille,
+        prenom,
+        societe: societe
+            .and_then(|v| v.texte.split(';').next())
+            .map(|s| s.trim().to_owned())
+            .unwrap_or_default(),
+        groupes: fiche.textes(Champ::Groupes),
+        categories,
     }
 }
 

@@ -21,3 +21,4 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | `req~code-qr-d-un-contact~1` | écart | réalisée, vérification sur l'appareil à exécuter : `qr.rs`, `EcranCodeQr.kt`, `Carte::a_partager` ; `mtest~scanner-un-code-qr~1` |
 | `req~appui-long-regle~1` | écart | réalisée, vérification sur l'appareil à exécuter : `reglageDe`, `appuiLong` (`AppuiLong.kt`) ; `mtest~appui-long-regle-sur-l-appareil~1` |
 | `req~parametres-reunis~1` | écart | réalisée, vérification sur l'appareil à exécuter : `PARAMETRES`, `chercherParametres` (`EcranParametres.kt`), menu d'`EcranListe.kt` ; `mtest~parametres-reunis-sur-l-appareil~1` |
+| `req~tri-sur-plusieurs-champs~1` | écart | réalisée, vérification sur l'appareil à exécuter : `parties_de_tri` (`noms.rs`), `Coeur::reperes_de_tri`, `ui/Tri.kt`, `ui/ReglageNoms.kt` ; `mtest~tri-sur-plusieurs-champs-sur-l-appareil~1` |

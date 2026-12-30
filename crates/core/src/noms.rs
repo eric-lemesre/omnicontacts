@@ -86,11 +86,7 @@ fn propre(mot: &str, en_tete: bool, sigle: bool) -> String {
 /// Vrai si la fiche distingue un prénom.
 #[must_use]
 pub fn a_un_prenom(fiche: &Fiche) -> bool {
-    fiche.valeurs(Champ::NomStructure).first().is_some_and(|v| {
-        composantes(&v.texte)
-            .get(1)
-            .is_some_and(|p| !p.trim().is_empty())
-    })
+    !parties(fiche).1.is_empty()
 }
 
 /// Nom d'une fiche dans l'ordre voulu ; rien si elle n'en a aucun.
@@ -106,24 +102,42 @@ pub fn dans_l_ordre(fiche: &Fiche, ordre: OrdreNom) -> Option<String> {
         .first()
         .map(|v| v.texte.trim())
         .filter(|n| !n.is_empty());
-    let parties: Vec<String> = fiche
-        .valeurs(Champ::NomStructure)
-        .first()
-        .map(|v| composantes(&v.texte))
-        .unwrap_or_default()
-        .iter()
-        .take(2)
-        .map(|p| decoder(Champ::NomAffiche, p).trim().to_owned())
-        .collect();
-    let partie = |rang: usize| parties.get(rang).map_or("", String::as_str);
-    let (famille, prenom) = (partie(0), partie(1));
+    let (famille, prenom) = parties(fiche);
     let Some(affiche) = affiche else {
-        return joindre(prenom, famille, ordre);
+        return joindre(&prenom, &famille, ordre);
     };
     if prenom.is_empty() {
         return Some(affiche.to_owned());
     }
-    Some(reordonner(affiche, famille, ordre).unwrap_or_else(|| affiche.to_owned()))
+    Some(reordonner(affiche, &famille, ordre).unwrap_or_else(|| affiche.to_owned()))
+}
+
+/// Nom de famille et prénom que la fiche distingue ; vides s'ils manquent.
+fn parties(fiche: &Fiche) -> (String, String) {
+    let mut parties = fiche
+        .valeurs(Champ::NomStructure)
+        .first()
+        .map(|v| composantes(&v.texte))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|p| decoder(Champ::NomAffiche, &p).trim().to_owned());
+    let famille = parties.next().unwrap_or_default();
+    (famille, parties.next().unwrap_or_default())
+}
+
+/// Nom de famille et prénom selon lesquels trier. Rien si la fiche ne les
+/// distingue pas, ou si elle se présente sous un autre nom, comme un surnom :
+/// elle se range alors sous ce qu'on lit.
+// [impl->req~tri-sur-plusieurs-champs~1]
+#[must_use]
+pub fn parties_de_tri(fiche: &Fiche) -> Option<(String, String)> {
+    let (famille, prenom) = parties(fiche);
+    if famille.is_empty() || prenom.is_empty() {
+        return None;
+    }
+    let lu = mots_plies(&dans_l_ordre(fiche, OrdreNom::NomPrenom)?);
+    lu.starts_with(&mots_plies(&famille))
+        .then_some((famille, prenom))
 }
 
 /// Déplace le nom de famille dans un nom affiché ; rien s'il n'y figure pas,
@@ -185,6 +199,29 @@ mod tests {
 
     fn attendus(prenom_nom: &str, nom_prenom: &str) -> [Option<String>; 2] {
         [Some(prenom_nom.to_owned()), Some(nom_prenom.to_owned())]
+    }
+
+    // [utest->req~tri-sur-plusieurs-champs~1]
+    #[test]
+    fn un_surnom_se_trie_sous_ce_qu_on_lit_et_un_nom_sous_ses_parties() -> Result<(), ErreurFiche> {
+        let provenance = Provenance::referentiel(Horodatage::depuis_millis(1));
+        let parties = |affiche: &str, structure: &str| -> Result<_, ErreurFiche> {
+            let mut fiche = Fiche::nouvelle();
+            fiche.definir(Champ::NomAffiche, vec![Valeur::new(affiche, provenance)])?;
+            fiche.definir(
+                Champ::NomStructure,
+                vec![Valeur::new(structure, provenance)],
+            )?;
+            Ok(parties_de_tri(&fiche))
+        };
+
+        assert_eq!(
+            parties("Dr Zoé de La Tour", "de La Tour;Zoé;;Dr;")?,
+            Some(("de La Tour".to_owned(), "Zoé".to_owned()))
+        );
+        assert_eq!(parties("Maman", "Exemple;Camille;;;")?, None);
+        assert_eq!(parties("Garage du Port", "Port;;;;")?, None);
+        Ok(())
     }
 
     // [utest->req~casse-des-noms~1]

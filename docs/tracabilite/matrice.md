@@ -32,7 +32,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/synchro/LignesContacts.kt:4
   - `impl` — android/app/src/test/java/fr/lemesre/omnicontacts/synchro/LignesContactsTest.kt:2
   - `impl` — crates/ffi/src/lib.rs:11
-  - `impl` — crates/ffi/src/lib.rs:394
+  - `impl` — crates/ffi/src/lib.rs:418
 
 #### `req~synchronisation-directe~1`
 
@@ -48,7 +48,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/test/java/fr/lemesre/omnicontacts/sources/ConfigurationsSourcesTest.kt:2
   - `impl` — crates/ffi/src/bin/uniffi-bindgen.rs:4
   - `impl` — crates/ffi/src/lib.rs:10
-  - `impl` — crates/ffi/src/lib.rs:1679
+  - `impl` — crates/ffi/src/lib.rs:1703
 
 #### `req~presentation-des-contacts~1`
 
@@ -74,10 +74,10 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/TypesValeur.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/RouesDateTest.kt:1
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:2
-  - `impl` — crates/ffi/src/lib.rs:518
-  - `utest` — crates/ffi/src/lib.rs:2368
-  - `utest` — crates/ffi/src/lib.rs:2395
-  - `utest` — crates/ffi/src/lib.rs:2558
+  - `impl` — crates/ffi/src/lib.rs:542
+  - `utest` — crates/ffi/src/lib.rs:2392
+  - `utest` — crates/ffi/src/lib.rs:2419
+  - `utest` — crates/ffi/src/lib.rs:2610
   - `impl` — crates/ffi/src/saisie.rs:2
 
 #### `req~saisie-homogene~1`
@@ -86,7 +86,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest, mtest
 - Couvertures réelles (2) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/SaisiePleinEcran.kt:4
-  - `utest` — crates/ffi/src/lib.rs:1969
+  - `utest` — crates/ffi/src/lib.rs:1993
 
 #### `req~origines-en-icones~2`
 
@@ -97,7 +97,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Origines.kt:4
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/OriginesTest.kt:1
   - `impl` — crates/core/src/fiche.rs:317
-  - `utest` — crates/ffi/src/lib.rs:2699
+  - `utest` — crates/ffi/src/lib.rs:2751
 
 #### `req~textes-sans-vide~1`
 
@@ -131,7 +131,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (4) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/Drapeaux.kt:4
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/Numeros.kt:5
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:98
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:122
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/canaux/NumerosTest.kt:1
 
 #### `req~consultation-avant-edition~1`
@@ -152,8 +152,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/partage/Partage.kt:4
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/partage/PartageTest.kt:1
   - `impl` — crates/core/src/vcard/ecriture.rs:402
-  - `impl` — crates/ffi/src/lib.rs:431
-  - `utest` — crates/ffi/src/lib.rs:2528
+  - `impl` — crates/ffi/src/lib.rs:455
+  - `utest` — crates/ffi/src/lib.rs:2580
 
 #### `req~raccourci-d-accueil~1`
 
@@ -191,23 +191,23 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (6) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ElementsListeTest.kt:23
-  - `impl` — crates/core/src/noms.rs:101
-  - `utest` — crates/core/src/noms.rs:240
+  - `impl` — crates/core/src/noms.rs:97
+  - `utest` — crates/core/src/noms.rs:277
   - `impl` — crates/ffi/src/lib.rs:351
-  - `utest` — crates/ffi/src/lib.rs:2442
+  - `utest` — crates/ffi/src/lib.rs:2494
 
 #### `req~casse-des-noms~1`
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (8) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:78
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:94
   - `impl` — crates/core/src/noms.rs:21
   - `impl` — crates/core/src/noms.rs:44
-  - `utest` — crates/core/src/noms.rs:190
-  - `utest` — crates/core/src/noms.rs:205
-  - `utest` — crates/core/src/noms.rs:214
-  - `utest` — crates/core/src/noms.rs:224
+  - `utest` — crates/core/src/noms.rs:227
+  - `utest` — crates/core/src/noms.rs:242
+  - `utest` — crates/core/src/noms.rs:251
+  - `utest` — crates/core/src/noms.rs:261
   - `impl` — crates/ffi/src/lib.rs:352
 
 ### spec/02-exigences/canaux.md
@@ -223,7 +223,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/canaux/tests.rs:37
   - `utest` — crates/core/src/canaux/tests.rs:59
   - `utest` — crates/core/src/canaux/tests.rs:80
-  - `impl` — crates/ffi/src/lib.rs:1152
+  - `impl` — crates/ffi/src/lib.rs:1176
 
 #### `req~classements-pro-perso~2`
 
@@ -237,7 +237,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/canaux.rs:425
   - `utest` — crates/core/src/canaux/tests.rs:113
   - `utest` — crates/core/src/canaux/tests.rs:141
-  - `impl` — crates/ffi/src/lib.rs:1203
+  - `impl` — crates/ffi/src/lib.rs:1227
 
 #### `req~note-par-canal~1`
 
@@ -249,7 +249,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/canaux.rs:342
   - `utest` — crates/core/src/canaux/tests.rs:211
   - `utest` — crates/core/src/canaux/tests.rs:228
-  - `impl` — crates/ffi/src/lib.rs:1186
+  - `impl` — crates/ffi/src/lib.rs:1210
 
 #### `req~detection-assistee-canaux~2`
 
@@ -261,7 +261,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/LecteurMessageries.kt:3
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranCanaux.kt:5
   - `impl` — android/app/src/test/java/fr/lemesre/omnicontacts/canaux/CanauxTest.kt:3
-  - `impl` — crates/ffi/src/lib.rs:1153
+  - `impl` — crates/ffi/src/lib.rs:1177
 
 #### `req~actions-triees-par-preference~2`
 
@@ -271,7 +271,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/ActionsCanaux.kt:3
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranCanaux.kt:4
   - `impl` — android/app/src/test/java/fr/lemesre/omnicontacts/canaux/CanauxTest.kt:2
-  - `impl` — crates/ffi/src/modele.rs:1077
+  - `impl` — crates/ffi/src/modele.rs:1119
 
 #### `req~filtre-par-canal~1`
 
@@ -299,7 +299,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/dates/tests.rs:146
   - `utest` — crates/core/src/dates/tests.rs:330
   - `utest` — crates/core/src/synchronisation/tests.rs:1326
-  - `impl` — crates/ffi/src/lib.rs:766
+  - `impl` — crates/ffi/src/lib.rs:790
 
 #### `req~fete-du-prenom-proposee~1`
 
@@ -312,7 +312,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/dates/tests.rs:192
   - `utest` — crates/core/src/dates/tests.rs:208
   - `utest` — crates/core/src/dates/tests.rs:232
-  - `impl` — crates/ffi/src/lib.rs:803
+  - `impl` — crates/ffi/src/lib.rs:827
   - `impl` — tools/fetes.sh:17
 
 #### `req~vue-a-venir~1`
@@ -322,7 +322,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (3) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranAVenir.kt:3
   - `impl` — crates/core/src/dates.rs:518
-  - `impl` — crates/ffi/src/lib.rs:822
+  - `impl` — crates/ffi/src/lib.rs:846
 
 #### `req~synchronisation-dates~1`
 
@@ -361,8 +361,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ActivitePrincipale.kt:3
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:4
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcransDecisions.kt:3
-  - `impl` — crates/ffi/src/lib.rs:1587
-  - `impl` — crates/ffi/src/lib.rs:1599
+  - `impl` — crates/ffi/src/lib.rs:1611
+  - `impl` — crates/ffi/src/lib.rs:1623
 
 #### `req~vue-comparee~1`
 
@@ -370,7 +370,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, mtest
 - Couvertures réelles (3) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcransDecisions.kt:4
-  - `impl` — crates/ffi/src/lib.rs:1600
+  - `impl` — crates/ffi/src/lib.rs:1624
   - `impl` — crates/ffi/src/modele.rs:2
 
 #### `req~actions-de-resolution~1`
@@ -436,7 +436,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/groupes.rs:9
   - `impl` — crates/core/src/groupes.rs:220
   - `utest` — crates/core/src/groupes/tests.rs:59
-  - `impl` — crates/ffi/src/lib.rs:1250
+  - `impl` — crates/ffi/src/lib.rs:1274
 
 #### `req~groupes-hierarchiques~1`
 
@@ -450,8 +450,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/groupes.rs:322
   - `utest` — crates/core/src/groupes/tests.rs:89
   - `utest` — crates/core/src/groupes/tests.rs:107
-  - `impl` — crates/ffi/src/lib.rs:1233
-  - `impl` — crates/ffi/src/lib.rs:1283
+  - `impl` — crates/ffi/src/lib.rs:1257
+  - `impl` — crates/ffi/src/lib.rs:1307
 
 #### `req~groupes-proposes~1`
 
@@ -476,7 +476,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/groupes/tests.rs:178
   - `utest` — crates/core/src/groupes/tests.rs:191
   - `utest` — crates/core/src/groupes/tests.rs:204
-  - `impl` — crates/ffi/src/lib.rs:1314
+  - `impl` — crates/ffi/src/lib.rs:1338
 
 #### `req~groupes-en-categories~1`
 
@@ -498,7 +498,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/groupes.rs:263
   - `utest` — crates/core/src/groupes/tests.rs:230
   - `utest` — crates/core/src/synchronisation/tests.rs:1197
-  - `impl` — crates/ffi/src/lib.rs:1267
+  - `impl` — crates/ffi/src/lib.rs:1291
 
 ### spec/02-exigences/liste.md
 
@@ -515,18 +515,32 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (5) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:128
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:130
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranParametres.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ParametresTest.kt:11
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ParametresTest.kt:20
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ParametresTest.kt:27
+
+#### `req~tri-sur-plusieurs-champs~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (8) :
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:128
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:97
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Tri.kt:3
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/TriTest.kt:1
+  - `impl` — crates/core/src/noms.rs:131
+  - `utest` — crates/core/src/noms.rs:204
+  - `impl` — crates/ffi/src/lib.rs:394
+  - `utest` — crates/ffi/src/lib.rs:2466
 
 #### `req~titre-de-l-accueil~1`
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (2) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ElementsListe.kt:60
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ElementsListe.kt:51
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ElementsListeTest.kt:97
 
 #### `req~sections-repliables~2`
@@ -534,7 +548,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (4) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:91
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:92
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Composants.kt:292
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ElementsListe.kt:5
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ElementsListeTest.kt:86
@@ -552,8 +566,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/suivi.rs:96
   - `utest` — crates/core/src/suivi.rs:114
   - `utest` — crates/core/src/suivi.rs:128
-  - `impl` — crates/ffi/src/lib.rs:700
-  - `impl` — crates/ffi/src/lib.rs:717
+  - `impl` — crates/ffi/src/lib.rs:724
+  - `impl` — crates/ffi/src/lib.rs:741
 
 #### `req~balayage~1`
 
@@ -584,8 +598,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/partage/PartageTest.kt:64
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/partage/PartageTest.kt:72
   - `impl` — crates/core/src/fiche.rs:179
-  - `impl` — crates/ffi/src/lib.rs:432
-  - `utest` — crates/ffi/src/lib.rs:2482
+  - `impl` — crates/ffi/src/lib.rs:456
+  - `utest` — crates/ffi/src/lib.rs:2534
 
 #### `req~code-qr-d-un-contact~1`
 
@@ -595,7 +609,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranCodeQr.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/CodeQrTest.kt:1
   - `utest` — crates/core/src/vcard/tests.rs:395
-  - `utest` — crates/ffi/src/lib.rs:2529
+  - `utest` — crates/ffi/src/lib.rs:2581
   - `impl` — crates/ffi/src/qr.rs:2
   - `utest` — crates/ffi/src/qr.rs:66
   - `utest` — crates/ffi/src/qr.rs:80
@@ -618,7 +632,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/photos/Recuperation.kt:3
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranRecherchePhotos.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/photos/RecuperationTest.kt:1
-  - `impl` — crates/ffi/src/lib.rs:1835
+  - `impl` — crates/ffi/src/lib.rs:1859
 
 #### `req~recuperation-a-la-demande~1`
 
@@ -627,8 +641,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (13) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/photos/Recuperation.kt:4
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/photos/RecuperationTest.kt:2
-  - `impl` — crates/ffi/src/lib.rs:1111
-  - `utest` — crates/ffi/src/lib.rs:2296
+  - `impl` — crates/ffi/src/lib.rs:1135
+  - `utest` — crates/ffi/src/lib.rs:2320
   - `impl` — crates/fournisseurs/src/identite.rs:2
   - `impl` — crates/fournisseurs/src/lib.rs:7
   - `utest` — crates/fournisseurs/src/tests.rs:95
@@ -646,8 +660,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (4) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranRecherchePhotos.kt:4
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/RevuePhotosTest.kt:2
-  - `impl` — crates/ffi/src/lib.rs:1077
-  - `utest` — crates/ffi/src/lib.rs:2297
+  - `impl` — crates/ffi/src/lib.rs:1101
+  - `utest` — crates/ffi/src/lib.rs:2321
 
 #### `req~revue-des-photos-recuperees~1`
 
@@ -668,10 +682,10 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/photos/tests.rs:27
   - `utest` — crates/core/src/photos/tests.rs:45
   - `utest` — crates/core/src/photos/tests.rs:89
-  - `impl` — crates/ffi/src/lib.rs:961
-  - `impl` — crates/ffi/src/lib.rs:1018
-  - `impl` — crates/ffi/src/lib.rs:1047
-  - `utest` — crates/ffi/src/lib.rs:2330
+  - `impl` — crates/ffi/src/lib.rs:985
+  - `impl` — crates/ffi/src/lib.rs:1042
+  - `impl` — crates/ffi/src/lib.rs:1071
+  - `utest` — crates/ffi/src/lib.rs:2354
 
 #### `req~photo-poussee-redimensionnee~1`
 
@@ -714,7 +728,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/rappels.rs:289
   - `utest` — crates/core/src/rappels.rs:309
   - `utest` — crates/core/src/rappels.rs:324
-  - `impl` — crates/ffi/src/lib.rs:834
+  - `impl` — crates/ffi/src/lib.rs:858
 
 #### `req~personnes-rappelees-au-choix~1`
 
@@ -730,15 +744,15 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/rappels.rs:6
   - `utest` — crates/core/src/rappels.rs:213
   - `utest` — crates/core/src/rappels.rs:239
-  - `impl` — crates/ffi/src/lib.rs:851
-  - `impl` — crates/ffi/src/lib.rs:870
+  - `impl` — crates/ffi/src/lib.rs:875
+  - `impl` — crates/ffi/src/lib.rs:894
 
 #### `req~gateau-des-rappeles~1`
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (4) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:106
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:107
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Composants.kt:263
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/PersonnesRappelees.kt:90
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/rappels/RappelsTest.kt:124
@@ -752,7 +766,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/rappels.rs:5
   - `utest` — crates/core/src/rappels.rs:263
   - `utest` — crates/core/src/suivi.rs:142
-  - `impl` — crates/ffi/src/lib.rs:1135
+  - `impl` — crates/ffi/src/lib.rs:1159
 
 #### `req~a-venir-triee-et-cherchee~1`
 
@@ -784,10 +798,10 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/RecontacterTest.kt:2
   - `impl` — crates/core/src/recontacter.rs:5
   - `utest` — crates/core/src/recontacter.rs:143
-  - `impl` — crates/ffi/src/lib.rs:891
-  - `impl` — crates/ffi/src/lib.rs:917
-  - `impl` — crates/ffi/src/lib.rs:932
-  - `impl` — crates/ffi/src/lib.rs:947
+  - `impl` — crates/ffi/src/lib.rs:915
+  - `impl` — crates/ffi/src/lib.rs:941
+  - `impl` — crates/ffi/src/lib.rs:956
+  - `impl` — crates/ffi/src/lib.rs:971
 
 #### `req~widgets~1`
 
@@ -807,7 +821,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/signes.rs:173
   - `utest` — crates/core/src/signes.rs:187
   - `utest` — crates/core/src/signes.rs:199
-  - `utest` — crates/ffi/src/lib.rs:1905
+  - `utest` — crates/ffi/src/lib.rs:1929
 
 ### spec/02-exigences/referentiel.md
 
@@ -887,9 +901,9 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/relations.rs:531
   - `utest` — crates/core/src/relations/tests.rs:31
   - `utest` — crates/core/src/relations/tests.rs:46
-  - `impl` — crates/ffi/src/lib.rs:631
-  - `impl` — crates/ffi/src/lib.rs:646
-  - `utest` — crates/ffi/src/lib.rs:2114
+  - `impl` — crates/ffi/src/lib.rs:655
+  - `impl` — crates/ffi/src/lib.rs:670
+  - `utest` — crates/ffi/src/lib.rs:2138
 
 #### `req~liens-types~1`
 
@@ -901,8 +915,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/relations.rs:703
   - `utest` — crates/core/src/relations/tests.rs:74
   - `utest` — crates/core/src/relations/tests.rs:94
-  - `impl` — crates/ffi/src/lib.rs:544
-  - `utest` — crates/ffi/src/lib.rs:1968
+  - `impl` — crates/ffi/src/lib.rs:568
+  - `utest` — crates/ffi/src/lib.rs:1992
 
 #### `req~reciproques-automatiques~2`
 
@@ -921,8 +935,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/relations/tests.rs:311
   - `utest` — crates/core/src/relations/tests.rs:327
   - `utest` — crates/core/src/relations/tests.rs:347
-  - `impl` — crates/ffi/src/lib.rs:545
-  - `impl` — crates/ffi/src/lib.rs:741
+  - `impl` — crates/ffi/src/lib.rs:569
+  - `impl` — crates/ffi/src/lib.rs:765
 
 #### `req~reciproques-deduites~1`
 
@@ -962,7 +976,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/synchronisation/tests.rs:1025
   - `utest` — crates/core/src/synchronisation/tests.rs:1039
   - `impl` — crates/core/src/vcard/relations.rs:154
-  - `impl` — crates/ffi/src/modele.rs:1045
+  - `impl` — crates/ffi/src/modele.rs:1087
 
 #### `req~relier-une-relation~1`
 
@@ -977,8 +991,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/synchronisation/tests.rs:1053
   - `utest` — crates/core/src/synchronisation/tests.rs:1094
   - `utest` — crates/core/src/synchronisation/tests.rs:1673
-  - `impl` — crates/ffi/src/lib.rs:583
-  - `impl` — crates/ffi/src/lib.rs:609
+  - `impl` — crates/ffi/src/lib.rs:607
+  - `impl` — crates/ffi/src/lib.rs:633
 
 #### `req~categories-de-liens~1`
 
@@ -989,20 +1003,20 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/relations.rs:33
   - `impl` — crates/core/src/relations.rs:163
   - `utest` — crates/core/src/relations/tests.rs:479
-  - `utest` — crates/ffi/src/lib.rs:1933
+  - `utest` — crates/ffi/src/lib.rs:1957
 
 #### `req~section-proches~2`
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (7) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:82
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:83
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:5
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ElementsListe.kt:6
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:87
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:111
   - `impl` — crates/core/src/relations.rs:659
-  - `impl` — crates/ffi/src/lib.rs:661
-  - `utest` — crates/ffi/src/lib.rs:1932
+  - `impl` — crates/ffi/src/lib.rs:685
+  - `utest` — crates/ffi/src/lib.rs:1956
 
 #### `req~synchronisation-relations~1`
 
@@ -1022,7 +1036,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/synchronisation/tests.rs:1110
   - `impl` — crates/core/src/vcard/ecriture.rs:272
   - `impl` — crates/core/src/vcard/relations.rs:3
-  - `impl` — crates/ffi/src/modele.rs:1122
+  - `impl` — crates/ffi/src/modele.rs:1164
 
 ### spec/02-exigences/sauvegarde.md
 
@@ -1071,8 +1085,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/stockage/tests.rs:292
   - `impl` — crates/ffi/src/lib.rs:161
   - `impl` — crates/ffi/src/lib.rs:327
-  - `utest` — crates/ffi/src/lib.rs:2015
-  - `utest` — crates/ffi/src/lib.rs:2066
+  - `utest` — crates/ffi/src/lib.rs:2039
+  - `utest` — crates/ffi/src/lib.rs:2090
 
 #### `req~corbeille-de-trente-jours~1`
 
@@ -1122,7 +1136,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/sauvegarde/SauvegardeTest.kt:113
   - `impl` — crates/core/src/retrait.rs:137
   - `impl` — crates/ffi/src/lib.rs:328
-  - `utest` — crates/ffi/src/lib.rs:2036
+  - `utest` — crates/ffi/src/lib.rs:2060
 
 ### spec/02-exigences/synchronisation.md
 
@@ -1173,11 +1187,11 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/carddav/src/oauth.rs:185
   - `utest` — crates/carddav/src/oauth/tests.rs:1
   - `itest` — crates/carddav/tests/radicale.rs:366
-  - `impl` — crates/ffi/src/lib.rs:1704
-  - `impl` — crates/ffi/src/lib.rs:1727
-  - `impl` — crates/ffi/src/lib.rs:1753
-  - `utest` — crates/ffi/src/lib.rs:2857
-  - `utest` — crates/ffi/src/lib.rs:2876
+  - `impl` — crates/ffi/src/lib.rs:1728
+  - `impl` — crates/ffi/src/lib.rs:1751
+  - `impl` — crates/ffi/src/lib.rs:1777
+  - `utest` — crates/ffi/src/lib.rs:2909
+  - `utest` — crates/ffi/src/lib.rs:2928
 
 #### `req~import-stockage-local~1`
 
@@ -1191,10 +1205,10 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/import.rs:145
   - `impl` — crates/core/src/import.rs:169
   - `utest` — crates/core/src/import/tests.rs:1
-  - `impl` — crates/ffi/src/lib.rs:1447
-  - `impl` — crates/ffi/src/lib.rs:1534
-  - `impl` — crates/ffi/src/lib.rs:1575
-  - `utest` — crates/ffi/src/lib.rs:2821
+  - `impl` — crates/ffi/src/lib.rs:1471
+  - `impl` — crates/ffi/src/lib.rs:1558
+  - `impl` — crates/ffi/src/lib.rs:1599
+  - `utest` — crates/ffi/src/lib.rs:2873
 
 #### `req~comptes-du-telephone~1`
 
@@ -1245,8 +1259,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/reglages.rs:335
   - `impl` — crates/core/src/synchronisation.rs:291
   - `utest` — crates/core/src/synchronisation/tests.rs:308
-  - `impl` — crates/ffi/src/lib.rs:1391
-  - `utest` — crates/ffi/src/lib.rs:2156
+  - `impl` — crates/ffi/src/lib.rs:1415
+  - `utest` — crates/ffi/src/lib.rs:2180
 
 #### `req~decouverte-du-carnet~1`
 
@@ -1268,8 +1282,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest, mtest
 - Couvertures réelles (3) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranAjoutCarnet.kt:5
-  - `impl` — crates/ffi/src/lib.rs:1418
-  - `utest` — crates/ffi/src/lib.rs:2132
+  - `impl` — crates/ffi/src/lib.rs:1442
+  - `utest` — crates/ffi/src/lib.rs:2156
 
 #### `req~retrait-d-une-source~1`
 
@@ -1291,8 +1305,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/retrait/tests.rs:327
   - `utest` — crates/core/src/retrait/tests.rs:416
   - `impl` — crates/core/src/vcard/ecriture.rs:364
-  - `impl` — crates/ffi/src/lib.rs:1463
-  - `impl` — crates/ffi/src/lib.rs:1501
+  - `impl` — crates/ffi/src/lib.rs:1487
+  - `impl` — crates/ffi/src/lib.rs:1525
 
 #### `req~autorite-par-champ~1`
 
@@ -1307,7 +1321,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/reglages.rs:444
   - `utest` — crates/core/src/reglages.rs:485
   - `utest` — crates/core/src/reglages.rs:497
-  - `impl` — crates/ffi/src/lib.rs:1392
+  - `impl` — crates/ffi/src/lib.rs:1416
 
 #### `req~source-de-reference-unique~2`
 
@@ -1322,7 +1336,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/reglages.rs:405
   - `utest` — crates/core/src/reglages.rs:426
   - `utest` — crates/core/src/reglages.rs:459
-  - `utest` — crates/ffi/src/lib.rs:2182
+  - `utest` — crates/ffi/src/lib.rs:2206
 
 #### `req~autorite-de-la-reference~2`
 
@@ -1447,7 +1461,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-112/113 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.1 %) — 1 à couvrir.
+113/114 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.1 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

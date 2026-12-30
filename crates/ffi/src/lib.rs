@@ -48,7 +48,7 @@ pub use modele::{
 };
 pub use modele::{
     CasseNomFfi, CategorieFfi, DemandesFfi, FournisseurFfi, PhotoFfi, PorteeRappelsFfi, ProchesFfi,
-    RappelFfi, RechercheFfi, RegleRappelsFfi, RelanceFfi,
+    RappelFfi, RechercheFfi, RegleRappelsFfi, RelanceFfi, RepereTriFfi,
 };
 use modele::{Presentation, ReglageNoms};
 pub use qr::{CodeQrFfi, code_qr};
@@ -383,6 +383,30 @@ impl Coeur {
             .collect();
         fiches.sort_by_key(|f| f.cle_tri.to_lowercase());
         Ok(fiches)
+    }
+
+    /// Nom, prénom, société, groupes et catégories de lien de chaque fiche :
+    /// de quoi trier la liste sur plusieurs champs.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~tri-sur-plusieurs-champs~1]
+    pub fn reperes_de_tri(&self) -> Result<Vec<RepereTriFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        let proches = etat.referentiel.proches_par_categorie();
+        Ok(etat
+            .referentiel
+            .fiches()
+            .map(|f| {
+                let categories = proches
+                    .iter()
+                    .filter(|(_, fiches)| fiches.contains(&f.id()))
+                    .map(|(categorie, _)| (*categorie).into())
+                    .collect();
+                modele::repere_tri(f, etat.noms, categories)
+            })
+            .collect())
     }
 
     /// Toutes les fiches en entier : ce qu'Android écrit dans ses contacts,
@@ -2435,6 +2459,34 @@ mod tests {
                 ("+33639980000".to_owned(), vec!["cell".to_owned()]),
                 ("+33639980001".to_owned(), Vec::new())
             ]
+        );
+        Ok(())
+    }
+
+    // [utest->req~tri-sur-plusieurs-champs~1]
+    #[test]
+    fn une_fiche_dit_ses_reperes_de_tri() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = fiche_nommee(&coeur, "Alix Zola")?;
+        for (champ, valeur) in [
+            (ChampFfi::NomStructure, "Zola;Alix;;;"),
+            (ChampFfi::Organisation, "Garage du Port;Atelier"),
+        ] {
+            coeur.modifier_fiche(id.clone(), champ, vec![valeur.to_owned()])?;
+        }
+        coeur.ranger(id.clone(), vec!["Club/Chorale".to_owned()])?;
+
+        assert_eq!(
+            coeur.reperes_de_tri()?,
+            [RepereTriFfi {
+                fiche_id: id,
+                famille: "Zola".to_owned(),
+                prenom: "Alix".to_owned(),
+                societe: "Garage du Port".to_owned(),
+                groupes: vec!["Club/Chorale".to_owned()],
+                categories: Vec::new(),
+            }]
         );
         Ok(())
     }

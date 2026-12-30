@@ -322,6 +322,19 @@ se réduit à chaque lettre et mène au bon écran, et reste au retour.
 Covers:
 - req~parametres-reunis~1
 
+## La liste se trie sur plusieurs champs
+
+`mtest~tri-sur-plusieurs-champs-sur-l-appareil~1`
+
+**Geste** — dans « Affichage », trier par relation puis par nom, revenir à la
+liste ; replier une section ; recommencer par société, puis par groupe.
+
+**Critère** — les titres suivent le premier champ, les contacts le second ; les
+sans-valeur viennent en dernier ; le repli tient au retour.
+
+Covers:
+- req~tri-sur-plusieurs-champs~1
+
 ## Le titre de l'accueil change en se repliant
 
 `mtest~titre-de-l-accueil-sur-l-appareil~1`

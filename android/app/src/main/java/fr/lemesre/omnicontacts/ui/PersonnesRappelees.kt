@@ -128,7 +128,7 @@ fun EcranPersonnesRappelees(app: OmniContactsApp, reglage: ReglageRappels, onFer
         lues = horsInterface {
             val jour = LocalDate.now().toEpochDay()
             val moi = app.coeur.moi()?.id
-            val ordre = parInitiale(app.coeur.fiches()).flatMap { (_, rangees) -> rangees.map { it.id } }
+            val ordre = app.tri().ranger(app.coeur.fiches()).flatMap { section -> section.fiches.map { it.id } }.distinct()
             val rappelees = app.coeur.datesRappelees(jour, reglage.regle).map { it.ficheId }.toSet()
             personnesACocher(app.coeur.aVenir(FILTRE_VIDE, jour).filter { it.ficheId != moi }, rappelees, reglage.toutesDates, ordre)
         }

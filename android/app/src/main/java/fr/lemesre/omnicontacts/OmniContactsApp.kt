@@ -34,6 +34,7 @@ import fr.lemesre.omnicontacts.ui.FILTRE_VIDE
 import fr.lemesre.omnicontacts.ui.ReglageAVenir
 import fr.lemesre.omnicontacts.ui.ReglageBalayage
 import fr.lemesre.omnicontacts.ui.ReglageNoms
+import fr.lemesre.omnicontacts.ui.Tri
 import fr.lemesre.omnicontacts.ui.aMarquer
 import fr.lemesre.omnicontacts.ui.horsInterface
 import fr.lemesre.omnicontacts.widget.Widgets
@@ -123,13 +124,17 @@ class OmniContactsApp : Application() {
         }
     }
 
+    /** Tri de la liste, avec ce qu'il faut savoir des fiches ; hors du fil de l'interface. */
+    // [impl->req~tri-sur-plusieurs-champs~1]
+    fun tri(): Tri = Tri(noms.tri, coeur.reperesDeTri())
+
     fun reglerNoms(voulu: ReglageNoms) {
         voulu.enregistrer(affichage)
-        coeur.reglerNoms(voulu.affichage, voulu.tri, voulu.casse)
+        coeur.reglerNoms(voulu.affichage, voulu.ordreTri, voulu.casse)
     }
 
     val coeur: Coeur by lazy {
-        Coeur.ouvrir(File(filesDir, "referentiel.sqlite").path).also { it.reglerNoms(noms.affichage, noms.tri, noms.casse) }
+        Coeur.ouvrir(File(filesDir, "referentiel.sqlite").path).also { it.reglerNoms(noms.affichage, noms.ordreTri, noms.casse) }
     }
     val configurations: ConfigurationsSources by lazy { ConfigurationsSources(this) }
 
