@@ -380,7 +380,7 @@ impl Referentiel {
                 continue;
             }
             let copie = (lien.source, lien.uid.clone());
-            if self.sources.ecrit_vers(lien.source) {
+            if self.sources.ecrit_copie(lien) {
                 self.a_supprimer.insert(copie);
             } else {
                 // La copie reste dans une source en lecture seule : sans
@@ -457,8 +457,8 @@ impl Referentiel {
             .ok_or(ErreurSuppression::FicheInconnue(fiche))?;
         Ok(fiche
             .liens()
+            .filter(|l| self.sources.ecrit_copie(l))
             .map(|l| l.source)
-            .filter(|s| self.sources.ecrit_vers(*s))
             .collect())
     }
 

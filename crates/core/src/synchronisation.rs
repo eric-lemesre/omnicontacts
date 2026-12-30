@@ -20,7 +20,7 @@ use crate::identifiants::{DecisionId, FicheId, SourceId};
 use crate::normalisation::cle;
 use crate::photos::Album;
 use crate::referentiel::Referentiel;
-use crate::reglages::{Gagnant, Source, Suppressions};
+use crate::reglages::{Gagnant, Partage, Source, Suppressions};
 use crate::temps::Horodatage;
 use crate::vcard::{Annuaire, Carte, Memoire, lire};
 
@@ -96,9 +96,16 @@ struct Contexte {
 impl Contexte {
     /// Vrai si la copie de ce lien a quitté une source d'import.
     fn a_quitte(&self, lien: &Lien) -> bool {
-        self.presentes
-            .as_ref()
-            .is_some_and(|p| !p.contains(&lien.uid))
+        !lien.a_restaurer
+            && self
+                .presentes
+                .as_ref()
+                .is_some_and(|p| !p.contains(&lien.uid))
+    }
+
+    /// Ce que la source reçoit de la fiche de ce lien.
+    fn partage<'a>(&'a self, lien: &'a Lien) -> &'a Partage {
+        lien.partage.as_ref().unwrap_or(&self.source.partage)
     }
 }
 
@@ -123,8 +130,30 @@ impl Referentiel {
         copies: &[CopieDistante],
         date: Horodatage,
     ) -> Result<Rapport, ErreurSynchronisation> {
+        let contexte = self.contexte(source, date)?;
+        self.synchroniser_en(contexte, copies)
+    }
+
+    /// Lit la source sans rien préparer pour elle, même si ses réglages
+    /// permettent d'y écrire : ce que la fiche a de neuf reste à envoyer.
+    pub(crate) fn relire(
+        &mut self,
+        source: SourceId,
+        copies: &[CopieDistante],
+        date: Horodatage,
+    ) -> Result<Rapport, ErreurSynchronisation> {
         let mut contexte = self.contexte(source, date)?;
-        if !contexte.ecrit && contexte.source.reglages.suppressions == Suppressions::Ignorer {
+        contexte.ecrit = false;
+        self.synchroniser_en(contexte, copies)
+    }
+
+    fn synchroniser_en(
+        &mut self,
+        mut contexte: Contexte,
+        copies: &[CopieDistante],
+    ) -> Result<Rapport, ErreurSynchronisation> {
+        let source = contexte.source.id;
+        if contexte.source.reglages.suppressions == Suppressions::Ignorer {
             contexte.presentes = Some(copies.iter().map(|c| c.uid.clone()).collect());
         }
         let mut rapport = Rapport::default();
@@ -218,6 +247,19 @@ impl Referentiel {
         }
     }
 
+    /// Retient l'identifiant que la source a donné à une copie qu'elle vient
+    /// de créer.
+    // [impl->req~ecriture-vers-les-comptes~1]
+    pub fn renommer_copie(&mut self, source: SourceId, ancien: &str, nouveau: &str) {
+        if let Some(lien) = self
+            .toutes_mut()
+            .filter_map(|f| f.lien_mut(source))
+            .find(|l| l.uid == ancien)
+        {
+            nouveau.clone_into(&mut lien.uid);
+        }
+    }
+
     /// Annule une écriture que la source a refusée ou n'a pu recevoir : le
     /// lien de la copie redevient ce qu'il était avant la synchronisation.
     /// Le référentiel garde ses valeurs ; la synchronisation suivante
@@ -305,12 +347,15 @@ impl Referentiel {
             return Ok(());
         };
         let recues = carte.valeurs_avec(source, contexte.date, &contexte.annuaire, &lien.memoire);
+        // [impl->req~partage-par-contact~1]
+        let partage = contexte.partage(&lien);
+        let ecrit = contexte.ecrit && !partage.est_vide();
         // [impl->req~photo-poussee-redimensionnee~1]
         let photo = self
             .albums
             .get(&id)
             .and_then(Album::retenue)
-            .filter(|p| lien.photo != Some(p.id));
+            .filter(|p| *partage == Partage::Tout && lien.photo != Some(p.id));
         let mut a_ecrire = lien.a_restaurer || photo.is_some();
         // Dernière carte connue de la source, relue au premier besoin.
         let mut connues = None;
@@ -332,9 +377,10 @@ impl Referentiel {
             } else {
                 recouvrir(champ, &referentiel, recu)
             };
+            let envoye = ecrit && partage.contient(champ);
             let mut nouvelle_base = fusion.base;
             if fusion.ecrire_source {
-                if contexte.ecrit {
+                if envoye {
                     a_ecrire = true;
                 } else {
                     // Rien n'est écrit vers la source : la base retient ce
@@ -344,7 +390,9 @@ impl Referentiel {
                 }
             }
             if fusion.divergence {
-                en_attente.push((champ, [recu, &hors_source].concat()));
+                if envoye {
+                    en_attente.push((champ, [recu, &hors_source].concat()));
+                }
                 divergences.push((
                     champ,
                     Versions {
@@ -356,6 +404,11 @@ impl Referentiel {
             } else {
                 accords.push(champ);
             }
+            if !envoye {
+                // Un champ que la source ne reçoit pas s'y écrit tel qu'elle
+                // le porte.
+                en_attente.push((champ, recu.to_vec()));
+            }
             let mut valeurs = fusion.referentiel;
             if !fusion.divergence && champ.porte_des_types() {
                 let connues = connues.get_or_insert_with(|| {
@@ -365,8 +418,9 @@ impl Referentiel {
                     valeurs_de(carte, contexte, &lien.memoire)
                 });
                 let connues = connues.get(&champ).map_or(&[][..], Vec::as_slice);
-                a_ecrire |=
+                let types_a_ecrire =
                     fusionner_types(champ, &mut valeurs, recu, connues, gagnant, contexte.lit);
+                a_ecrire |= envoye && types_a_ecrire;
             }
             valeurs.extend(hors_source);
             fiche.definir(champ, valeurs)?;
@@ -375,7 +429,7 @@ impl Referentiel {
             }
         }
         let mut photo_ecrite = None;
-        let contenu = if a_ecrire && contexte.ecrit {
+        let contenu = if a_ecrire && ecrit {
             // Un champ qui attend une décision s'écrit tel que la source le
             // porte : la carte part entière, et la valeur du référentiel
             // recouvrirait sinon celle que l'utilisateur peut encore choisir.
@@ -519,7 +573,7 @@ impl Referentiel {
     /// Fiche dont la copie a quitté la source et portait exactement ce
     /// contenu : le même contact, à qui la source a donné un identifiant
     /// neuf (compte retiré puis rajouté, resynchronisation complète).
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     fn deja_importee(&self, importee: &Fiche, contexte: &Contexte) -> Option<FicheId> {
         contexte.presentes.as_ref()?;
         let contenu = valeurs_en_textes(importee);
@@ -555,18 +609,32 @@ impl Referentiel {
         // réécrite, à partir de la dernière connue pour garder ses
         // propriétés non interprétées.
         if lien.a_restaurer || !contexte.lit {
-            if contexte.ecrit {
-                let photo = self.albums.get(&id).and_then(Album::retenue);
+            let partage = contexte.partage(&lien);
+            if contexte.ecrit && !partage.est_vide() {
+                let entiere = *partage == Partage::Tout;
+                let photo = self
+                    .albums
+                    .get(&id)
+                    .and_then(Album::retenue)
+                    .filter(|_| entiere);
+                let mut a_rendre = Cow::Borrowed(&*fiche);
+                for champ in Champ::TOUS {
+                    if !partage.contient(champ) {
+                        a_rendre.to_mut().vider(champ);
+                    }
+                }
                 let precedente = lien
                     .carte
                     .as_deref()
+                    // Elle peut porter ce qui n'est pas partagé.
+                    .filter(|_| entiere)
                     .and_then(|texte| lire(texte).ok())
                     .and_then(|cartes| cartes.into_iter().next());
                 let contenu = Carte::reecrire_avec(
                     precedente.as_ref(),
                     contexte.source.version,
                     &lien.uid,
-                    fiche,
+                    &a_rendre,
                     &contexte.annuaire,
                     &lien.memoire,
                 )
@@ -579,7 +647,7 @@ impl Referentiel {
                 rapport
                     .avant_ecriture
                     .insert(lien.uid.clone(), (id, lien.clone()));
-                let mut base = valeurs_en_textes(fiche);
+                let mut base = valeurs_en_textes(&a_rendre);
                 let memoire = memoire_de(&contenu, &contexte.annuaire, &lien.memoire);
                 retenir_portees(&mut base, &memoire);
                 if let Some(lien) = fiche.lien_mut(source) {

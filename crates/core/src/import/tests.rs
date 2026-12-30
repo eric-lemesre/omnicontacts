@@ -296,7 +296,7 @@ fn relation(libelle: &str, nom: &str) -> RelationLue {
     }
 }
 
-// [utest->req~comptes-du-telephone~1]
+// [utest->req~comptes-du-telephone~2]
 #[test]
 fn une_relation_lue_par_son_nom_se_montre_sans_fiche_avec_son_type() -> Resultat {
     let mut referentiel = Referentiel::new();
@@ -330,7 +330,7 @@ fn une_relation_lue_par_son_nom_se_montre_sans_fiche_avec_son_type() -> Resultat
     Ok(())
 }
 
-// [utest->req~comptes-du-telephone~1]
+// [utest->req~comptes-du-telephone~2]
 #[test]
 fn une_relation_vers_une_personne_importee_mene_a_sa_fiche() -> Resultat {
     let mut referentiel = Referentiel::new();
@@ -345,7 +345,7 @@ fn une_relation_vers_une_personne_importee_mene_a_sa_fiche() -> Resultat {
     Ok(())
 }
 
-// [utest->req~comptes-du-telephone~1]
+// [utest->req~comptes-du-telephone~2]
 #[test]
 fn les_groupes_lus_rangent_la_fiche() -> Resultat {
     let mut referentiel = Referentiel::new();
@@ -364,7 +364,7 @@ fn les_groupes_lus_rangent_la_fiche() -> Resultat {
     Ok(())
 }
 
-// [utest->req~comptes-du-telephone~1]
+// [utest->req~comptes-du-telephone~2]
 #[test]
 fn des_contacts_aux_identifiants_neufs_retrouvent_leurs_fiches() -> Resultat {
     let mut referentiel = Referentiel::new();
@@ -397,7 +397,7 @@ fn des_contacts_aux_identifiants_neufs_retrouvent_leurs_fiches() -> Resultat {
     Ok(())
 }
 
-// [utest->req~comptes-du-telephone~1]
+// [utest->req~comptes-du-telephone~2]
 #[test]
 fn un_homonyme_nouveau_ne_prend_pas_la_fiche_d_un_contact_toujours_la() -> Resultat {
     let mut referentiel = Referentiel::new();
@@ -411,7 +411,7 @@ fn un_homonyme_nouveau_ne_prend_pas_la_fiche_d_un_contact_toujours_la() -> Resul
     Ok(())
 }
 
-// [utest->req~comptes-du-telephone~1]
+// [utest->req~comptes-du-telephone~2]
 #[test]
 fn une_suppression_propagee_ne_revient_pas_d_un_compte_en_lecture_seule() -> Resultat {
     let mut referentiel = Referentiel::new();

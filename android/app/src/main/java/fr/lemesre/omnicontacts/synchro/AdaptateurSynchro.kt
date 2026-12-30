@@ -19,9 +19,12 @@ import android.os.Bundle
 import android.os.IBinder
 import android.os.RemoteException
 import fr.lemesre.omnicontacts.OmniContactsApp
+import fr.lemesre.omnicontacts.coeur.DirectionFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.stockage.CarteSim
+import fr.lemesre.omnicontacts.stockage.CompteTelephone
 import fr.lemesre.omnicontacts.stockage.ComptesTelephone
+import fr.lemesre.omnicontacts.stockage.EcrivainCompte
 import fr.lemesre.omnicontacts.stockage.LectureImpossible
 import fr.lemesre.omnicontacts.stockage.StockageLocal
 import java.security.GeneralSecurityException
@@ -132,7 +135,7 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
     }
 
     /** Reprend les comptes du téléphone, chacun seulement s'il a changé depuis son dernier import. */
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     private fun lireComptes(app: OmniContactsApp, syncResult: SyncResult) {
         val stockage = StockageLocal(context)
         val comptes = try {
@@ -144,6 +147,10 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
         for (compte in comptes) {
             try {
                 val source = app.configurations.sourceDuCompte(compte, app.coeur::ajouterSourceImport) ?: continue
+                if (app.coeur.sources().any { it.id == source && it.reglages.direction != DirectionFfi.LECTURE_SEULE }) {
+                    ecrireCompte(app, stockage, compte, source, syncResult)
+                    continue
+                }
                 // Relevé avant la lecture : un changement survenu pendant sera relu.
                 val etat = stockage.etat(compte)
                 if (app.comptesLus.inchange(source, etat)) continue
@@ -164,6 +171,21 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
             }
         }
     }
+}
+
+/** Relit un compte où l'utilisateur écrit, et lui envoie ce qui a changé ici. */
+// [impl->req~ecriture-vers-les-comptes~1]
+private fun ecrireCompte(app: OmniContactsApp, stockage: StockageLocal, compte: CompteTelephone, source: String, syncResult: SyncResult) {
+    val versions = stockage.versions(compte)
+    val ecrivain = EcrivainCompte(app.contentResolver, stockage, compte, versions)
+    val bilan = app.coeur.synchroniserCompte(source, stockage.lire(compte), ecrivain)
+    // Éteinte ensuite, l'écriture ne doit pas laisser croire le compte déjà lu.
+    app.comptesLus.oublier(source)
+    syncResult.stats.numUpdates += bilan.ecrites.toLong()
+    syncResult.stats.numDeletes += bilan.supprimees.toLong()
+    syncResult.stats.numSkippedEntries += (bilan.refusees + bilan.illisibles).toLong()
+    if (bilan.refusees > 0u) app.signaler(compte.libelle, "${bilan.refusees} contact(s) à réécrire : ${ecrivain.refus}")
+    app.fichesArrivees()
 }
 
 class ServiceSynchro : Service() {

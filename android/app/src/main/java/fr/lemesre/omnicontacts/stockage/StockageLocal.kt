@@ -25,7 +25,7 @@ class StockageLocal(private val context: Context) {
     fun lire(): List<ContactLuFfi> = filtreLocal().let { (filtre, arguments) -> lire(filtre, arguments) }
 
     /** Contacts d'un compte, non supprimés. */
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     fun lire(compte: CompteTelephone): List<ContactLuFfi> = filtre(compte).let { (filtre, arguments) -> lire(filtre, arguments) }
 
     /** État des contacts d'un compte : il change dès que l'un d'eux est ajouté, modifié ou retiré. */
@@ -46,6 +46,19 @@ class StockageLocal(private val context: Context) {
         }
         // Renommer un groupe ne touche pas ses membres.
         return "$nombre:$somme:${groupes().hashCode()}"
+    }
+
+    /** Version de chaque contact brut d'un compte, à relever avant de le lire. */
+    // [impl->req~ecriture-vers-les-comptes~1]
+    fun versions(compte: CompteTelephone): Map<Long, Long> = buildMap {
+        val (filtre, arguments) = filtre(compte)
+        resolveur.query(
+            RawContacts.CONTENT_URI,
+            arrayOf(RawContacts._ID, RawContacts.VERSION),
+            "$filtre AND ${RawContacts.DELETED} = 0",
+            arguments,
+            null,
+        ).lisible().use { curseur -> while (curseur.moveToNext()) put(curseur.getLong(0), curseur.getLong(1)) }
     }
 
     private fun lire(filtre: String, arguments: Array<String>?): List<ContactLuFfi> {
@@ -82,23 +95,29 @@ class StockageLocal(private val context: Context) {
         }
     }
 
+    /** Lignes d'un seul contact brut, avec leur identifiant. */
+    fun lignesPlacees(id: Long): List<LignePlacee> = placees(listOf(id))[id].orEmpty()
+
     /** Lignes de données des contacts bruts donnés, par contact. */
-    private fun lignes(ids: Collection<Long>): Map<Long, List<Ligne>> {
+    private fun lignes(ids: Collection<Long>): Map<Long, List<Ligne>> = placees(ids).mapValues { (_, lignes) -> lignes.map { it.ligne } }
+
+    private fun placees(ids: Collection<Long>): Map<Long, List<LignePlacee>> {
         val colonnes = (1..10).map { "data$it" }
-        val parContact = mutableMapOf<Long, MutableList<Ligne>>()
+        val parContact = mutableMapOf<Long, MutableList<LignePlacee>>()
         ids.chunked(LOT).forEach { lot ->
             resolveur.query(
                 Data.CONTENT_URI,
-                arrayOf(Data.RAW_CONTACT_ID, Data.MIMETYPE) + colonnes,
+                arrayOf(Data.RAW_CONTACT_ID, Data.MIMETYPE, Data._ID) + colonnes,
                 "${Data.RAW_CONTACT_ID} IN (${lot.joinToString(",") { "?" }})",
                 lot.map(Long::toString).toTypedArray(),
                 "${Data.RAW_CONTACT_ID}, ${Data._ID}",
             ).lisible().use { curseur ->
                 while (curseur.moveToNext()) {
                     val valeurs = colonnes.mapIndexedNotNull { i, nom ->
-                        curseur.getString(i + 2)?.let { nom to it }
+                        curseur.getString(i + 3)?.let { nom to it }
                     }.toMap()
-                    parContact.getOrPut(curseur.getLong(0)) { mutableListOf() } += Ligne(curseur.getString(1), valeurs)
+                    parContact.getOrPut(curseur.getLong(0)) { mutableListOf() } +=
+                        LignePlacee(curseur.getLong(2), Ligne(curseur.getString(1), valeurs))
                 }
             }
         }
@@ -108,7 +127,7 @@ class StockageLocal(private val context: Context) {
     private fun Cursor?.lisible(): Cursor = this ?: throw LectureImpossible()
 
     /** Titre des groupes que l'utilisateur a faits, par identifiant ; ceux du système (« Mes contacts ») n'en sont pas. */
-    private fun groupes(): Map<String, String> = buildMap {
+    fun groupes(): Map<String, String> = buildMap {
         resolveur.query(
             Groups.CONTENT_URI,
             arrayOf(Groups._ID, Groups.TITLE),
@@ -120,7 +139,8 @@ class StockageLocal(private val context: Context) {
         }
     }
 
-    private fun filtre(compte: CompteTelephone): Pair<String, Array<String>?> = when {
+    /** Filtre d'un compte, valable aussi pour ses groupes : les colonnes ont le même nom. */
+    fun filtre(compte: CompteTelephone): Pair<String, Array<String>?> = when {
         compte.local -> filtreLocal()
         else -> "${RawContacts.ACCOUNT_TYPE} = ? AND IFNULL(${RawContacts.ACCOUNT_NAME}, '') = ?" to arrayOf(compte.type, compte.nom)
     }

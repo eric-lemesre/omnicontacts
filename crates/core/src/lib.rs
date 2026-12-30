@@ -14,6 +14,7 @@ pub mod corbeille;
 pub mod dates;
 pub mod decisions;
 pub mod doublons;
+pub mod envoi;
 pub mod fiche;
 pub mod fusion;
 pub mod groupes;

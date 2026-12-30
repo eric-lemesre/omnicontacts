@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use crate::champ::{Champ, Origine, Provenance, Valeur, libelle_personnalise};
 use crate::identifiants::{FicheId, PhotoId, SourceId};
 use crate::normalisation::cle;
+use crate::reglages::Partage;
 use crate::temps::Horodatage;
 
 /// Erreur de modification d'une fiche.
@@ -44,6 +45,9 @@ pub struct Lien {
     /// synchronisation, après une suppression que l'utilisateur a choisi de
     /// défaire.
     pub a_restaurer: bool,
+    /// Ce que la source reçoit de cette fiche ; `None` : le partage par
+    /// défaut de la source.
+    pub partage: Option<Partage>,
 }
 
 impl Lien {
@@ -59,6 +63,7 @@ impl Lien {
             memoire: BTreeMap::new(),
             photo: None,
             a_restaurer: false,
+            partage: None,
         }
     }
 

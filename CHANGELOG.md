@@ -5,6 +5,14 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Vos modifications peuvent partir vers les comptes Google, Murena et autres du
+  téléphone : éteint à l'origine, compte par compte, avec un aperçu avant de
+  l'étendre à tous les contacts (`req~ecriture-vers-les-comptes~1`).
+- Les origines d'un contact règlent ce que chaque compte reçoit de lui, l'y
+  ajoutent ou l'en retirent (`req~partage-par-contact~1`).
+
 ### Modifié
 
 - L'assistant de compte cherche aussi sur le web, ouvre l'application et prépare

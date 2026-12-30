@@ -1,4 +1,4 @@
-// [utest->req~comptes-du-telephone~1]
+// [utest->req~comptes-du-telephone~2]
 package fr.lemesre.omnicontacts.stockage
 
 import fr.lemesre.omnicontacts.PreferencesEnMemoire

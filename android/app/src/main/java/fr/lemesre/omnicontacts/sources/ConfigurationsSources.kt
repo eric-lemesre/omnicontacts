@@ -178,7 +178,7 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
     private fun cle(compte: CompteTelephone): String = if (compte.local) LOCAL else "$PREFIXE_COMPTE${compte.type}|${compte.nom}"
 
     /** Vrai pour une source lue dans les contacts du téléphone. */
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     fun lueSurLeTelephone(id: String): Boolean =
         id == sourceStockageLocal || preferences.all.any { (cle, valeur) -> cle.startsWith(PREFIXE_COMPTE) && valeur == id }
 
@@ -198,7 +198,7 @@ class ConfigurationsSources(private val preferences: SharedPreferences) {
      * null s'il est écarté. Un compte découvert alors qu'un carnet est déjà
      * relié directement n'est pas repris d'office : ce serait le même deux fois.
      */
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     @Synchronized
     fun sourceDuCompte(compte: CompteTelephone, creer: (String) -> String): String? {
         val connue = preferences.getString(cle(compte), null)

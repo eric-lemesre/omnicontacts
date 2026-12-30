@@ -12,13 +12,14 @@ use omnicontacts_core::photos::Album;
 use omnicontacts_core::rappels::{Portee, Rappel, Regle};
 use omnicontacts_core::referentiel::Referentiel;
 use omnicontacts_core::reglages::{
-    Autorite, Conflits, Direction, Reglages, Source, Sources, Suppressions,
+    Autorite, Conflits, Direction, Partage, Reglages, Source, Sources, Suppressions,
 };
 use omnicontacts_core::vcard::Version;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use omnicontacts_core::canaux::Contexte;
 use omnicontacts_core::dates::{DateDeFiche, TypeDate};
+use omnicontacts_core::envoi::{Changement, EcritureContact, Geste};
 use omnicontacts_core::groupes::{Combinaison, Filtre};
 use omnicontacts_core::import::{ContactLu, RelationLue, ValeurLue};
 use omnicontacts_core::relations::{Categorie, LiensRecus, Relation, SOIGNANTS, TypeRelation};
@@ -40,7 +41,7 @@ const REFERENTIEL: &str = "OmniContacts";
 const SOURCE_RETIREE: &str = "source retirée";
 
 /// Champ d'une fiche.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum ChampFfi {
     /// Nom affiché.
     NomAffiche,
@@ -778,6 +779,152 @@ pub struct SourceFfi {
     pub reglages: ReglagesFfi,
     /// Champs pour lesquels la source est désignée comme faisant foi.
     pub champs_autorite: Vec<ChampFfi>,
+    /// Partage des fiches qui n'ont pas le leur.
+    pub partage: PartageFfi,
+}
+
+/// Ce qu'une source reçoit d'une fiche (ADR-0027).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
+pub enum PartageFfi {
+    /// Toute la fiche, photo comprise.
+    Tout,
+    /// Ces seuls champs ; aucun : rien n'y est écrit.
+    Champs {
+        /// Champs partagés.
+        champs: Vec<ChampFfi>,
+    },
+}
+
+impl From<PartageFfi> for Partage {
+    fn from(partage: PartageFfi) -> Self {
+        match partage {
+            PartageFfi::Tout => Self::Tout,
+            PartageFfi::Champs { champs } => {
+                Self::Champs(champs.into_iter().map(Champ::from).collect())
+            }
+        }
+    }
+}
+
+impl From<&Partage> for PartageFfi {
+    fn from(partage: &Partage) -> Self {
+        match partage {
+            Partage::Tout => Self::Tout,
+            Partage::Champs(champs) => Self::Champs {
+                champs: champs.iter().map(|c| (*c).into()).collect(),
+            },
+        }
+    }
+}
+
+/// Place d'une fiche dans une source.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PlaceFfi {
+    /// Source.
+    pub source: SourceFfi,
+    /// Vrai si la fiche y a une copie, ou doit y être créée.
+    pub liee: bool,
+    /// Vrai si la source est écrite.
+    pub ecrite: bool,
+    /// Partage propre à la fiche ; nul : celui de la source.
+    pub partage: Option<PartageFfi>,
+}
+
+/// Changement d'une valeur d'un contact du compte.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ChangementFfi {
+    /// Valeur lue, à remplacer ou à retirer ; nulle pour un ajout.
+    pub avant: Option<ValeurLueFfi>,
+    /// Valeur voulue ; nulle pour un retrait.
+    pub apres: Option<ValeurLueFfi>,
+}
+
+/// Geste à faire sur un contact du compte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum GesteFfi {
+    /// Créer le contact.
+    Creer,
+    /// Changer ces seules valeurs.
+    Modifier,
+    /// Supprimer le contact.
+    Supprimer,
+}
+
+/// Écriture d'un contact du compte. Une valeur du champ `DATES` porte la
+/// date en texte, et pour seul type son code ou son libellé.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct EcritureContactFfi {
+    /// Identifiant du contact dans la source.
+    pub uid: String,
+    /// Geste à faire.
+    pub geste: GesteFfi,
+    /// Valeurs à changer ; toutes des ajouts pour une création.
+    pub changements: Vec<ChangementFfi>,
+}
+
+/// Ce que ferait l'écriture d'un compte.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ApercuEnvoiFfi {
+    /// Contacts à créer.
+    pub crees: u32,
+    /// Contacts à supprimer.
+    pub supprimes: u32,
+    /// Contacts à modifier.
+    pub modifies: Vec<ResumeFicheFfi>,
+    /// Nombre de contacts touchés, par champ.
+    pub champs: HashMap<ChampFfi, u32>,
+}
+
+/// Valeur écrite ; une date se défait de son code.
+fn valeur_ecrite(valeur: &ValeurLue) -> ValeurLueFfi {
+    let (texte, types) = match (valeur.champ, valeur.texte.rsplit_once(';')) {
+        (Champ::Dates, Some((_, date))) => {
+            let libelle = DateDeFiche::depuis_texte(&valeur.texte).map(|d| match d.type_date {
+                TypeDate::Fete => d.type_date.libelle().to_owned(),
+                autre => autre.code().to_owned(),
+            });
+            (date.to_owned(), libelle.into_iter().collect())
+        }
+        _ => (valeur.texte.clone(), valeur.types.clone()),
+    };
+    ValeurLueFfi {
+        champ: valeur.champ.into(),
+        texte,
+        types,
+    }
+}
+
+pub(crate) fn ecriture_contact(ecriture: &EcritureContact) -> EcritureContactFfi {
+    let ajout = |v: &ValeurLue| ChangementFfi {
+        avant: None,
+        apres: Some(valeur_ecrite(v)),
+    };
+    let (geste, changements) = match &ecriture.geste {
+        Geste::Creer(valeurs) => (GesteFfi::Creer, valeurs.iter().map(ajout).collect()),
+        Geste::Supprimer => (GesteFfi::Supprimer, Vec::new()),
+        Geste::Modifier(changements) => (
+            GesteFfi::Modifier,
+            changements
+                .iter()
+                .map(|c| match c {
+                    Changement::Ajouter(v) => ajout(v),
+                    Changement::Remplacer { avant, apres } => ChangementFfi {
+                        avant: Some(valeur_ecrite(avant)),
+                        apres: Some(valeur_ecrite(apres)),
+                    },
+                    Changement::Retirer(v) => ChangementFfi {
+                        avant: Some(valeur_ecrite(v)),
+                        apres: None,
+                    },
+                })
+                .collect(),
+        ),
+    };
+    EcritureContactFfi {
+        uid: ecriture.uid.clone(),
+        geste,
+        changements,
+    }
 }
 
 /// Sort d'un contact venu de la seule source que l'on retire.
@@ -1296,6 +1443,7 @@ pub(crate) fn source(sources: &Sources, source: &Source) -> SourceFfi {
             .filter(|(_, id)| *id == source.id)
             .map(|(champ, _)| champ.into())
             .collect(),
+        partage: (&source.partage).into(),
     }
 }
 

@@ -183,13 +183,15 @@ impl Referentiel {
             })
             .collect();
         let connues = self.copies_liees(source).len();
-        let mut rapport = self.synchroniser(source, &copies, date)?;
+        // La lecture seule d'abord : le renvoi vers la source se prépare à
+        // part, une fois tout relu (ADR-0027).
+        let mut rapport = self.relire(source, &copies, date)?;
         // Une relation ne mène qu'à une fiche déjà connue : après un premier
         // import, une relecture relie les contacts du même lot.
         if self.copies_liees(source).len() > connues
             && contacts.iter().any(|c| !c.relations.is_empty())
         {
-            let relecture = self.synchroniser(source, &copies, date)?;
+            let relecture = self.relire(source, &copies, date)?;
             rapport.decisions.extend(relecture.decisions);
         }
         Ok(Import {

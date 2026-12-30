@@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -168,6 +170,19 @@ fun LigneCase(texte: String, cochee: Boolean, changer: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(cochee, onCheckedChange = null, Modifier.padding(end = 16.dp))
+        Text(texte, fontSize = 17.sp)
+    }
+}
+
+/** Un choix parmi d'autres, sur toute la largeur d'un bloc. */
+@Composable
+fun LigneOption(texte: String, choisie: Boolean, choisir: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(choisie, role = Role.RadioButton, onClick = choisir)
+            .padding(horizontal = MARGE_CONTENU, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(choisie, onClick = null, Modifier.padding(end = 16.dp))
         Text(texte, fontSize = 17.sp)
     }
 }

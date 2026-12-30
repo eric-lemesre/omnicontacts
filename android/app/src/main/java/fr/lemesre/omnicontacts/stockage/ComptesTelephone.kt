@@ -2,7 +2,7 @@
 // DAVx⁵…) : chacun se lit avec la seule permission des contacts, sans
 // identifiant ni mot de passe, et devient une source en lecture seule
 // (ADR-0024).
-// [impl->req~comptes-du-telephone~1]
+// [impl->req~comptes-du-telephone~2]
 package fr.lemesre.omnicontacts.stockage
 
 import android.content.ContentResolver

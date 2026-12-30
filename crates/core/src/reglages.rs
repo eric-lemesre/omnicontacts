@@ -1,8 +1,9 @@
 //! Sources configurées, leurs réglages et l'autorité qui fait foi par champ.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::champ::Champ;
+use crate::fiche::Lien;
 use crate::identifiants::SourceId;
 use crate::vcard::Version;
 
@@ -65,6 +66,52 @@ pub struct Reglages {
     pub conflits: Conflits,
 }
 
+/// Ce qu'une source reçoit d'une fiche, quand elle est écrite.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+// [impl->req~partage-par-contact~1]
+pub enum Partage {
+    /// Toute la fiche, photo comprise.
+    #[default]
+    Tout,
+    /// Ces seuls champs, sans la photo ; aucun : la fiche n'y est pas écrite.
+    Champs(BTreeSet<Champ>),
+}
+
+impl Partage {
+    /// Champs que les contacts du téléphone savent porter sans perte : tous
+    /// sauf les relations, qu'ils ne connaissent que par un nom (ADR-0027).
+    #[must_use]
+    pub fn des_comptes() -> Self {
+        Self::Champs(
+            Champ::TOUS
+                .into_iter()
+                .filter(|champ| *champ != Champ::Relation)
+                .collect(),
+        )
+    }
+
+    /// Rien n'est partagé.
+    #[must_use]
+    pub const fn rien() -> Self {
+        Self::Champs(BTreeSet::new())
+    }
+
+    /// Vrai si le champ est partagé.
+    #[must_use]
+    pub fn contient(&self, champ: Champ) -> bool {
+        match self {
+            Self::Tout => true,
+            Self::Champs(champs) => champs.contains(&champ),
+        }
+    }
+
+    /// Vrai si rien n'est partagé.
+    #[must_use]
+    pub fn est_vide(&self) -> bool {
+        matches!(self, Self::Champs(champs) if champs.is_empty())
+    }
+}
+
 /// Source configurée.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Source {
@@ -76,6 +123,8 @@ pub struct Source {
     pub version: Version,
     /// Réglages de la source.
     pub reglages: Reglages,
+    /// Partage des fiches qui n'ont pas le leur.
+    pub partage: Partage,
 }
 
 /// Qui fait foi pour un champ.
@@ -138,6 +187,7 @@ impl Sources {
             nom: nom.into(),
             version,
             reglages: Reglages::default(),
+            partage: Partage::default(),
         });
         id
     }
@@ -306,6 +356,47 @@ impl Sources {
     pub fn ecrit_vers(&self, source: SourceId) -> bool {
         self.source(source)
             .is_some_and(|s| s.reglages.direction != Direction::LectureSeule)
+    }
+
+    /// Change le partage par défaut d'une source.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurReglage::SourceInconnue`].
+    // [impl->req~partage-par-contact~1]
+    pub fn partager(&mut self, id: SourceId, partage: Partage) -> Result<(), ErreurReglage> {
+        let source = self
+            .sources
+            .get_mut(&id)
+            .ok_or(ErreurReglage::SourceInconnue(id))?;
+        source.partage = partage;
+        Ok(())
+    }
+
+    /// Partage qui vaut pour la copie d'une fiche : le sien, à défaut celui
+    /// de la source.
+    #[must_use]
+    pub fn partage_de<'a>(&'a self, lien: &'a Lien) -> Option<&'a Partage> {
+        lien.partage
+            .as_ref()
+            .or_else(|| self.source(lien.source).map(|s| &s.partage))
+    }
+
+    /// Partage à donner à une fiche que l'utilisateur ajoute lui-même à une
+    /// source : le défaut de la source, ou, s'il est vide, tout ce que
+    /// savent porter les comptes du téléphone.
+    pub(crate) fn partage_d_ajout(&self, id: SourceId) -> Option<Partage> {
+        self.source(id)
+            .is_some_and(|s| s.partage.est_vide())
+            .then(Partage::des_comptes)
+    }
+
+    /// Vrai si le cœur peut écrire cette copie : la source est écrite, et
+    /// quelque chose de la fiche y est partagé.
+    // [impl->req~partage-par-contact~1]
+    #[must_use]
+    pub fn ecrit_copie(&self, lien: &Lien) -> bool {
+        self.ecrit_vers(lien.source) && self.partage_de(lien).is_some_and(|p| !p.est_vide())
     }
 
     /// Vrai si le cœur tient compte de ce que la source contient.

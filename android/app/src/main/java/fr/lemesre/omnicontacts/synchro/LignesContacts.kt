@@ -11,6 +11,7 @@ import fr.lemesre.omnicontacts.coeur.DateFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.RelationFfi
 import fr.lemesre.omnicontacts.coeur.ValeurFfi
+import fr.lemesre.omnicontacts.coeur.ValeurLueFfi
 import fr.lemesre.omnicontacts.ui.libellePersonnalise
 import java.security.MessageDigest
 
@@ -50,7 +51,7 @@ object LignesContacts {
         de(ChampFfi.EMAIL).forEach {
             lignes += Ligne(Mime.EMAIL, mapOf("data1" to it.texte) + type(it.types, ::typeAdresse))
         }
-        de(ChampFfi.ADRESSE).forEach { lignes += adresse(it) }
+        de(ChampFfi.ADRESSE).forEach { lignes += adresse(it.texte, it.types) }
         val organisation = de(ChampFfi.ORGANISATION).firstOrNull()?.texte
         val fonction = de(ChampFfi.FONCTION).firstOrNull()?.texte
         if (organisation != null || fonction != null) {
@@ -73,18 +74,32 @@ object LignesContacts {
         return lignes
     }
 
+    /** Ligne neuve d'une valeur ; le type d'une date en est le code ou le libellé. */
+    // [impl->req~ecriture-vers-les-comptes~1]
+    fun ligne(valeur: ValeurLueFfi): Ligne = when (valeur.champ) {
+        ChampFfi.TELEPHONE -> Ligne(Mime.TELEPHONE, mapOf("data1" to valeur.texte) + type(valeur.types, ::typeTelephone))
+        ChampFfi.EMAIL -> Ligne(Mime.EMAIL, mapOf("data1" to valeur.texte) + type(valeur.types, ::typeAdresse))
+        ChampFfi.ADRESSE -> adresse(valeur.texte, valeur.types)
+        ChampFfi.URL -> Ligne(Mime.SITE, mapOf("data1" to valeur.texte, "data2" to "7"))
+        ChampFfi.ANNIVERSAIRE -> evenement("naissance", "", valeur.texte)
+        ChampFfi.DATES -> valeur.types.firstOrNull().orEmpty().let { evenement(it, it, valeur.texte) }
+        else -> error("pas de ligne propre à ce champ : ${valeur.champ}")
+    }
+
     /**
      * Date (ADR-0011) : champ « Événement », de type anniversaire (3),
      * anniversaire de mariage (1), ou personnalisé (0) portant le libellé.
      */
-    fun evenement(date: DateFfi): Ligne {
-        val type = when (date.code) {
+    fun evenement(date: DateFfi): Ligne = evenement(date.code, date.libelle, date.texte)
+
+    private fun evenement(code: String, libelle: String, texte: String): Ligne {
+        val type = when (code) {
             "naissance" -> "3"
             "mariage" -> "1"
             else -> "0"
         }
-        val colonnes = mutableMapOf("data1" to date.texte, "data2" to type)
-        if (type == "0") colonnes["data3"] = date.libelle
+        val colonnes = mutableMapOf("data1" to texte, "data2" to type)
+        if (type == "0") colonnes["data3"] = libelle
         return Ligne(Mime.EVENEMENT, colonnes)
     }
 
@@ -145,9 +160,9 @@ object LignesContacts {
         texte.lowercase().split(Regex("[^\\p{L}\\p{M}\\p{N}]+")).filter { it.isNotEmpty() }.sorted()
 
     /** Adresse : boîte postale, complément, rue, ville, région, code postal, pays. */
-    private fun adresse(valeur: ValeurFfi): Ligne {
-        val parties = Adresses.parties(valeur.texte)
-        val colonnes = type(valeur.types, ::typeAdresse).toMutableMap()
+    private fun adresse(texte: String, types: List<String>): Ligne {
+        val parties = Adresses.parties(texte)
+        val colonnes = type(types, ::typeAdresse).toMutableMap()
         val ordre = listOf("data5", "data6", "data4", "data7", "data8", "data9", "data10")
         ordre.forEachIndexed { i, colonne ->
             parties.getOrNull(i)?.takeIf { it.isNotBlank() }?.let { colonnes[colonne] = it }

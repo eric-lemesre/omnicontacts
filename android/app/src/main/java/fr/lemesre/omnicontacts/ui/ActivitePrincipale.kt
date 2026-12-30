@@ -216,7 +216,7 @@ class ActivitePrincipale : ComponentActivity() {
     }
 
     /** Les contacts du téléphone arrivent d'eux-mêmes, dès que leur accès est accordé et à chaque ouverture. */
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     private fun reprendreComptes() {
         lifecycleScope.launch {
             assurerCompte()

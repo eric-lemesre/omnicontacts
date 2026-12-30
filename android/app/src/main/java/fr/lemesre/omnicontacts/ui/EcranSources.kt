@@ -68,13 +68,15 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
         Blocs {
             sources.forEach { source ->
                 Bloc {
-                    // Les sources d'import (téléphone, SIM) restent en lecture
-                    // seule (ADR-0015, ADR-0016) : rien à y régler.
+                    // La SIM reste en lecture seule (ADR-0016) : rien à y
+                    // régler ; un compte du téléphone peut être écrit (ADR-0027).
                     val carnet = app.configurations.carnet(source.id)
-                    val origine = carnet ?: if (app.configurations.lueSurLeTelephone(source.id)) {
-                        "Lue sur ce téléphone, sans jamais y écrire"
-                    } else {
-                        "(sans paramètres de connexion)"
+                    val compte = app.configurations.compteDe(source.id)
+                    val origine = when {
+                        carnet != null -> carnet
+                        compte != null -> etatEcriture(source)
+                        source.id == app.configurations.sourceSim -> "Lue sur ce téléphone, sans jamais y écrire"
+                        else -> "(sans paramètres de connexion)"
                     }
                     Row(
                         Modifier.padding(start = MARGE_CONTENU, end = 8.dp, top = 8.dp, bottom = 8.dp),
@@ -87,7 +89,7 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                                 Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        if (carnet != null) BoutonModifier("Régler ${source.nom}") { aRegler = source }
+                        if (carnet != null || compte != null) BoutonModifier("Régler ${source.nom}") { aRegler = source }
                         BoutonRetirer("Retirer ${source.nom}") { ouvrir(Ecran.Retrait(source.id, source.nom)) }
                     }
                     app.echecs[source.nom]?.let { Refus("Dernier échec : $it") }
@@ -97,7 +99,7 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                     }
                 }
             }
-            // [impl->req~comptes-du-telephone~1]
+            // [impl->req~comptes-du-telephone~2]
             ecartes.forEach { compte ->
                 Bloc {
                     LigneReglage(compte.libelle, "Présent sur ce téléphone, non repris : toucher pour reprendre ses contacts") {
@@ -125,9 +127,14 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
         }
     }
     aRegler?.let { source ->
-        EcranReglages(app, source, onFermer = { aRegler = null }) {
+        val fermer = { aRegler = null }
+        val regle: suspend () -> Unit = {
             aRegler = null
             charger()
+        }
+        when (val compte = app.configurations.compteDe(source.id)) {
+            null -> EcranReglages(app, source, fermer, regle)
+            else -> EcranEcriture(app, source, compte, fermer, regle)
         }
     }
 }

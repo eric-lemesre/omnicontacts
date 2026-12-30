@@ -4,6 +4,7 @@ package fr.lemesre.omnicontacts.ui
 
 import fr.lemesre.omnicontacts.coeur.ConflitsFfi
 import fr.lemesre.omnicontacts.coeur.DirectionFfi
+import fr.lemesre.omnicontacts.coeur.PartageFfi
 import fr.lemesre.omnicontacts.coeur.ReglagesFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.omnicontacts.coeur.SortFfi
@@ -16,7 +17,7 @@ class SortsRetraitTest {
     private fun contact(id: String, nom: String) = ResumeFicheFfi(id, nom, nom, null, null)
 
     private val reglages = ReglagesFfi(DirectionFfi.BIDIRECTIONNELLE, false, SuppressionsFfi.DEMANDER, ConflitsFfi.DEMANDER)
-    private val murena = SourceFfi("m", "Murena", false, reglages, emptyList())
+    private val murena = SourceFfi("m", "Murena", false, reglages, emptyList(), PartageFfi.Tout)
     private val contacts = listOf(contact("1", "Alice"), contact("2", "Bruno"))
 
     @Test

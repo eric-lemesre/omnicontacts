@@ -807,7 +807,27 @@ deux comptes n'y figure qu'une fois ; relations et dates sont là ; le compte
 retiré ne revient qu'à la demande ; les comptes d'origine sont inchangés.
 
 Covers:
-- req~comptes-du-telephone~1
+- req~comptes-du-telephone~2
+
+## Une modification remonte vers un compte du téléphone
+
+`mtest~ecriture-vers-un-compte-du-telephone~1`
+
+**Geste** — sur un contact fictif d'un compte Google ou Murena : « Sources »,
+crayon du compte, allumer l'envoi pour « Ceux que je désigne ». Sur la fiche,
+« Sources et origine des valeurs », choisir le compte et ne partager que les
+téléphones. Changer un numéro et la note, synchroniser, puis regarder le contact
+dans l'application du compte et sur son site. L'ajouter ensuite à un second
+compte écrit, puis l'en retirer.
+
+**Critère** — seul le numéro a changé, dans l'application du compte puis sur le
+site ; photo et autres champs demeurent ; aucun autre contact n'est touché ;
+l'ajout ne crée qu'un contact ; le retrait le supprime du second compte et laisse
+la fiche dans OmniContacts.
+
+Covers:
+- req~ecriture-vers-les-comptes~1
+- req~partage-par-contact~1
 
 ## Une adresse se lit une seule fois
 

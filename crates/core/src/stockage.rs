@@ -30,17 +30,17 @@ use crate::photos::Photo;
 use crate::rappels::Rappel;
 use crate::recontacter::Cadence;
 use crate::referentiel::Referentiel;
-use crate::reglages::{Autorite, Conflits, Direction, Reglages, Source, Suppressions};
+use crate::reglages::{Autorite, Conflits, Direction, Partage, Reglages, Source, Suppressions};
 use crate::relations::TypeRelation;
 use crate::suivi::Suivi;
 use crate::temps::Horodatage;
 use crate::vcard::Version;
 
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 10;
+const VERSION_SCHEMA: i64 = 11;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 10] = [
+const MIGRATIONS: [(i64, &str); 11] = [
     (1, SCHEMA_1),
     (2, SCHEMA_2),
     (3, SCHEMA_3),
@@ -51,6 +51,7 @@ const MIGRATIONS: [(i64, &str); 10] = [
     (8, SCHEMA_8),
     (9, SCHEMA_9),
     (10, SCHEMA_10),
+    (11, SCHEMA_11),
 ];
 
 /// Schéma d'origine.
@@ -247,6 +248,13 @@ CREATE TABLE photos (
     PRIMARY KEY (fiche_id, rang)
 ) STRICT;
 ALTER TABLE liens ADD COLUMN photo TEXT;
+";
+
+/// Version 11 : ce que chaque source reçoit d'une fiche (ADR-0027) ; `*` vaut
+/// toute la fiche, sinon la liste des champs ; nul, le défaut de la source.
+const SCHEMA_11: &str = "
+ALTER TABLE sources ADD COLUMN partage TEXT NOT NULL DEFAULT '*';
+ALTER TABLE liens ADD COLUMN partage TEXT;
 ";
 
 /// Version 10 : clés publiques des contacts (ADR-0025).
@@ -450,8 +458,8 @@ fn vider(transaction: &Transaction<'_>) -> Resultat<()> {
 
 fn ecrire_sources(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
     let mut source = transaction.prepare_cached(
-        "INSERT INTO sources (id, nom, version, direction, autorite, suppressions, conflits)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        "INSERT INTO sources (id, nom, version, direction, autorite, suppressions, conflits, partage)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
     )?;
     for s in referentiel.sources().toutes() {
         let r = s.reglages;
@@ -463,6 +471,7 @@ fn ecrire_sources(transaction: &Transaction<'_>, referentiel: &Referentiel) -> R
             code_autorite(r.autorite),
             code_suppressions(r.suppressions),
             code_conflits(r.conflits),
+            code_partage(&s.partage),
         ])?;
     }
     let mut designation = transaction
@@ -481,8 +490,8 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
     )?;
     let mut lien = transaction.prepare_cached(
-        "INSERT INTO liens (fiche_id, source_id, uid, etag, carte, a_restaurer, photo)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        "INSERT INTO liens (fiche_id, source_id, uid, etag, carte, a_restaurer, photo, partage)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
     )?;
     let mut base = transaction.prepare_cached(
         "INSERT INTO bases (fiche_id, source_id, champ, rang, texte) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -539,7 +548,8 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
                 l.etag,
                 l.carte,
                 l.a_restaurer,
-                l.photo.map(|p| p.to_string())
+                l.photo.map(|p| p.to_string()),
+                l.partage.as_ref().map(code_partage),
             ])?;
             for (champ, textes) in &l.base {
                 for (rang, texte) in textes.iter().enumerate() {
@@ -810,7 +820,8 @@ fn ecrire_copies(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
 
 fn lire_sources(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
     let mut requete = connexion.prepare(
-        "SELECT id, nom, version, direction, autorite, suppressions, conflits FROM sources",
+        "SELECT id, nom, version, direction, autorite, suppressions, conflits, partage
+         FROM sources",
     )?;
     let lignes = requete.query_map([], |l| {
         Ok((
@@ -821,10 +832,11 @@ fn lire_sources(connexion: &Connection, referentiel: &mut Referentiel) -> Result
             l.get::<_, String>(4)?,
             l.get::<_, String>(5)?,
             l.get::<_, String>(6)?,
+            l.get::<_, String>(7)?,
         ))
     })?;
     for ligne in lignes {
-        let (id, nom, version, direction, autorite, suppressions, conflits) = ligne?;
+        let (id, nom, version, direction, autorite, suppressions, conflits, partage) = ligne?;
         let source = Source {
             id: identifiant(&id, "sources.id")?,
             nom,
@@ -836,6 +848,7 @@ fn lire_sources(connexion: &Connection, referentiel: &mut Referentiel) -> Result
                 suppressions: decoder(&suppressions, "sources.suppressions", suppressions_de)?,
                 conflits: decoder(&conflits, "sources.conflits", conflits_de)?,
             },
+            partage: decoder(&partage, "sources.partage", partage_de)?,
         };
         referentiel.sources.restaurer(source);
     }
@@ -938,8 +951,9 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
     }
 
     let mut liens: BTreeMap<FicheId, Vec<Lien>> = BTreeMap::new();
-    let mut requete = connexion
-        .prepare("SELECT fiche_id, source_id, uid, etag, carte, a_restaurer, photo FROM liens")?;
+    let mut requete = connexion.prepare(
+        "SELECT fiche_id, source_id, uid, etag, carte, a_restaurer, photo, partage FROM liens",
+    )?;
     let lignes = requete.query_map([], |l| {
         Ok((
             l.get::<_, String>(0)?,
@@ -949,10 +963,11 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
             l.get::<_, Option<String>>(4)?,
             l.get::<_, bool>(5)?,
             l.get::<_, Option<String>>(6)?,
+            l.get::<_, Option<String>>(7)?,
         ))
     })?;
     for ligne in lignes {
-        let (fiche, source, uid, etag, carte, a_restaurer, photo) = ligne?;
+        let (fiche, source, uid, etag, carte, a_restaurer, photo, partage) = ligne?;
         let (fiche, source) = (
             identifiant(&fiche, "liens.fiche_id")?,
             identifiant(&source, "liens.source_id")?,
@@ -961,6 +976,9 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
         lien.etag = etag;
         lien.carte = carte;
         lien.a_restaurer = a_restaurer;
+        lien.partage = partage
+            .map(|p| decoder(&p, "liens.partage", partage_de))
+            .transpose()?;
         lien.photo = photo.map(|p| identifiant(&p, "liens.photo")).transpose()?;
         lien.base = bases.remove(&(fiche, source)).unwrap_or_default();
         lien.memoire = memoires.remove(&(fiche, source)).unwrap_or_default();
@@ -1417,6 +1435,29 @@ fn conflits_de(t: &str) -> Option<Conflits> {
     [Conflits::Demander, Conflits::AutoriteGagne]
         .into_iter()
         .find(|c| code_conflits(*c) == t)
+}
+
+fn code_partage(partage: &Partage) -> String {
+    match partage {
+        Partage::Tout => "*".to_owned(),
+        Partage::Champs(champs) => champs
+            .iter()
+            .map(|c| c.propriete_vcard())
+            .collect::<Vec<_>>()
+            .join(","),
+    }
+}
+
+fn partage_de(texte: &str) -> Option<Partage> {
+    if texte == "*" {
+        return Some(Partage::Tout);
+    }
+    texte
+        .split(',')
+        .filter(|nom| !nom.is_empty())
+        .map(Champ::depuis_propriete_vcard)
+        .collect::<Option<_>>()
+        .map(Partage::Champs)
 }
 
 const fn code_statut(s: Statut) -> &'static str {

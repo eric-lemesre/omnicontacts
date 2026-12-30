@@ -29,9 +29,10 @@ use omnicontacts_carddav::{
 use omnicontacts_core::canaux::{Contexte, TypeCanal};
 use omnicontacts_core::cles::{ClePublique, ErreurClePublique, TAILLE_MAX};
 use omnicontacts_core::dates::{AVenir, Date, DateDeFiche, TypeDate};
+use omnicontacts_core::envoi::Geste;
 use omnicontacts_core::rappels::Regle;
 use omnicontacts_core::referentiel::Referentiel;
-use omnicontacts_core::reglages::{Direction, Reglages};
+use omnicontacts_core::reglages::{Direction, Partage, Reglages};
 use omnicontacts_core::relations::{RelationSansFiche, TypeRelation};
 use omnicontacts_core::retrait::Sort;
 use omnicontacts_core::stockage::Stockage;
@@ -49,6 +50,9 @@ pub use modele::{
     DemandeGoogleFfi, DirectionFfi, FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi,
     OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi,
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
+};
+pub use modele::{
+    ApercuEnvoiFfi, ChangementFfi, EcritureContactFfi, GesteFfi, PartageFfi, PlaceFfi,
 };
 pub use modele::{
     CasseNomFfi, CategorieFfi, CleFfi, DemandesFfi, FournisseurFfi, GroupeLuFfi, PersonneFfi,
@@ -1865,6 +1869,212 @@ impl Coeur {
         })
     }
 
+    /// Allume ou éteint l'écriture vers un compte du téléphone. Allumée,
+    /// elle ne vaut encore pour aucun contact.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la source n'est pas configurée ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~ecriture-vers-les-comptes~1]
+    pub fn ecrire_vers_le_compte(&self, source: String, allumee: bool) -> Result<(), ErreurFfi> {
+        let source: SourceId = identifiant(&source, "source")?;
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .ecrire_vers_le_compte(source, allumee)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Règle ce qu'une source reçoit des fiches qui n'ont pas leur propre
+    /// partage.
+    ///
+    /// # Errors
+    ///
+    /// Celles de [`Self::ecrire_vers_le_compte`].
+    // [impl->req~partage-par-contact~1]
+    pub fn regler_partage(&self, source: String, partage: PartageFfi) -> Result<(), ErreurFfi> {
+        let source: SourceId = identifiant(&source, "source")?;
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .sources_mut()
+            .partager(source, partage.into())
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Place d'une fiche dans chaque source.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas.
+    // [impl->req~partage-par-contact~1]
+    pub fn places(&self, fiche: String) -> Result<Vec<PlaceFfi>, ErreurFfi> {
+        let id: FicheId = identifiant(&fiche, "fiche")?;
+        let etat = self.verrou()?;
+        let lue = etat
+            .referentiel
+            .fiche(id)
+            .ok_or_else(|| ErreurFfi::Introuvable(format!("fiche inconnue : {id}")))?;
+        let sources = etat.referentiel.sources();
+        Ok(sources
+            .toutes()
+            .map(|s| {
+                let lien = lue.lien(s.id);
+                PlaceFfi {
+                    source: modele::source(sources, s),
+                    liee: lien.is_some(),
+                    ecrite: sources.ecrit_vers(s.id),
+                    partage: lien.and_then(|l| l.partage.as_ref()).map(PartageFfi::from),
+                }
+            })
+            .collect())
+    }
+
+    /// Règle ce qu'une source reçoit d'une fiche ; nul : le partage de la
+    /// source.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche n'est pas liée à la source.
+    // [impl->req~partage-par-contact~1]
+    pub fn partager_fiche(
+        &self,
+        fiche: String,
+        source: String,
+        partage: Option<PartageFfi>,
+    ) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .partager_fiche(
+                identifiant(&fiche, "fiche")?,
+                identifiant(&source, "source")?,
+                partage.map(Partage::from),
+            )
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Ajoute une fiche à une source écrite.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche y est déjà, ou si la source est en
+    /// lecture seule.
+    // [impl->req~partage-par-contact~1]
+    pub fn ajouter_a_la_source(&self, fiche: String, source: String) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .ajouter_a_la_source(
+                identifiant(&fiche, "fiche")?,
+                identifiant(&source, "source")?,
+            )
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Retire une fiche d'une source écrite : sa copie y sera supprimée.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche n'y est pas, ou si la source est en
+    /// lecture seule.
+    // [impl->req~partage-par-contact~1]
+    pub fn retirer_de_la_source(&self, fiche: String, source: String) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .retirer_de_la_source(
+                identifiant(&fiche, "fiche")?,
+                identifiant(&source, "source")?,
+            )
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Ce que ferait l'écriture d'un compte avec ce partage pour toutes ses
+    /// fiches, sans rien changer.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la source n'est pas configurée.
+    // [impl->req~ecriture-vers-les-comptes~1]
+    pub fn apercu_envoi(
+        &self,
+        source: String,
+        contacts: Vec<ContactLuFfi>,
+        partage: PartageFfi,
+    ) -> Result<ApercuEnvoiFfi, ErreurFfi> {
+        let source: SourceId = identifiant(&source, "source")?;
+        let contacts: Vec<_> = contacts.into_iter().map(modele::contact_lu).collect();
+        let etat = self.verrou()?;
+        let apercu = etat
+            .referentiel
+            .apercu_envoi(source, &contacts, partage.into(), Horodatage::maintenant())
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        Ok(ApercuEnvoiFfi {
+            crees: modele::compte(apercu.crees),
+            supprimes: modele::compte(apercu.supprimes),
+            modifies: apercu
+                .modifies
+                .iter()
+                .filter_map(|id| etat.referentiel.fiche(*id))
+                .map(|f| modele::resume(f, etat.noms))
+                .collect(),
+            champs: apercu
+                .champs
+                .into_iter()
+                .map(|(champ, n)| (champ.into(), modele::compte(n)))
+                .collect(),
+        })
+    }
+
+    /// Relit un compte du téléphone et lui envoie ce qu'il doit recevoir,
+    /// contact par contact, par l'écrivain. Le verrou n'est pas tenu pendant
+    /// les écritures ; un contact refusé repart au tour suivant.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la source n'est pas configurée ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~ecriture-vers-les-comptes~1]
+    pub fn synchroniser_compte(
+        &self,
+        source: String,
+        contacts: Vec<ContactLuFfi>,
+        ecrivain: Arc<dyn EcrivainDeCompte>,
+    ) -> Result<BilanFfi, ErreurFfi> {
+        let source: SourceId = identifiant(&source, "source")?;
+        let contacts: Vec<_> = contacts.into_iter().map(modele::contact_lu).collect();
+        let (rapport, ecritures) = self
+            .verrou()?
+            .referentiel
+            .preparer_envoi(source, &contacts, Horodatage::maintenant())
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        let issues: Vec<Option<String>> = ecritures
+            .iter()
+            .map(|e| ecrivain.ecrire(modele::ecriture_contact(e)))
+            .collect();
+        let mut etat = self.verrou()?;
+        for (ecriture, issue) in ecritures.iter().zip(&issues) {
+            etat.referentiel
+                .reporter_envoi(source, &rapport, ecriture, issue.as_deref());
+        }
+        etat.enregistrer()?;
+        let refusees = issues.iter().filter(|i| i.is_none()).count();
+        let supprimees = ecritures
+            .iter()
+            .zip(&issues)
+            .filter(|(e, issue)| e.geste == Geste::Supprimer && issue.is_some())
+            .count();
+        Ok(BilanFfi {
+            ecrites: modele::compte(issues.len() - refusees - supprimees),
+            supprimees: modele::compte(supprimees),
+            refusees: modele::compte(refusees),
+            decisions: modele::compte(rapport.decisions.len()),
+            illisibles: modele::compte(rapport.illisibles.len()),
+        })
+    }
+
     /// Identifiants des contacts d'une source déjà versés au référentiel.
     ///
     /// # Errors
@@ -2068,6 +2278,26 @@ impl Coeur {
     }
 }
 
+/// Écrit un contact dans un compte du téléphone.
+// [impl->req~ecriture-vers-les-comptes~1]
+#[uniffi::export(with_foreign)]
+pub trait EcrivainDeCompte: Send + Sync {
+    /// Fait ce geste ; rend l'identifiant du contact dans la source, ou nul
+    /// si le compte l'a refusé. Ne lève aucune erreur.
+    fn ecrire(&self, ecriture: EcritureContactFfi) -> Option<String>;
+}
+
+/// Champs que les contacts d'un compte du téléphone peuvent recevoir.
+// [impl->req~partage-par-contact~1]
+#[uniffi::export]
+#[must_use]
+pub fn champs_des_comptes() -> Vec<ChampFfi> {
+    match PartageFfi::from(&Partage::des_comptes()) {
+        PartageFfi::Champs { champs } => champs,
+        PartageFfi::Tout => Vec::new(),
+    }
+}
+
 /// Adresse de retour de l'autorisation Google, captée par l'application.
 const RETOUR_GOOGLE: &str = "fr.lemesre.omnicontacts:/oauth2redirect";
 
@@ -2239,6 +2469,78 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+
+    /// Compte qui retient ce qu'on lui écrit, ou refuse tout.
+    struct FauxCompte {
+        recus: Mutex<Vec<EcritureContactFfi>>,
+        refuse: bool,
+    }
+
+    impl EcrivainDeCompte for FauxCompte {
+        fn ecrire(&self, ecriture: EcritureContactFfi) -> Option<String> {
+            let uid = ecriture.uid.clone();
+            if let Ok(mut recus) = self.recus.lock() {
+                recus.push(ecriture);
+            }
+            (!self.refuse).then_some(uid)
+        }
+    }
+
+    // [utest->req~ecriture-vers-les-comptes~1]
+    #[test]
+    fn un_compte_qui_refuse_recoit_de_nouveau_la_meme_ecriture() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let source = coeur.ajouter_source_import("Google".to_owned())?;
+        let contact = ContactLuFfi {
+            uid: "local-1".to_owned(),
+            valeurs: vec![ValeurLueFfi {
+                champ: ChampFfi::NomAffiche,
+                texte: "Alice Martin".to_owned(),
+                types: Vec::new(),
+            }],
+            dates: Vec::new(),
+            relations: Vec::new(),
+        };
+        coeur.importer(source.clone(), vec![contact.clone()])?;
+        coeur.ecrire_vers_le_compte(source.clone(), true)?;
+        coeur.regler_partage(
+            source.clone(),
+            PartageFfi::Champs {
+                champs: champs_des_comptes(),
+            },
+        )?;
+        let id = coeur.fiches()?.remove(0).id;
+        coeur.ajouter_date(id, "fete".to_owned(), "--01-13".to_owned())?;
+        let compte = |refuse| {
+            Arc::new(FauxCompte {
+                recus: Mutex::default(),
+                refuse,
+            })
+        };
+        let (sourd, ouvert) = (compte(true), compte(false));
+
+        let refus =
+            coeur.synchroniser_compte(source.clone(), vec![contact.clone()], sourd.clone())?;
+        let accord = coeur.synchroniser_compte(source, vec![contact], ouvert.clone())?;
+
+        assert_eq!((refus.refusees, accord.ecrites), (1, 1));
+        let recus = ouvert.recus.lock().map_err(|_| "verrou")?;
+        let apres = recus
+            .first()
+            .and_then(|e| e.changements.first())
+            .and_then(|c| c.apres.clone())
+            .ok_or("ajout")?;
+        assert_eq!(
+            (apres.champ, apres.texte.as_str(), &apres.types[..]),
+            (
+                ChampFfi::Dates,
+                "--01-13",
+                &["Fête du prénom".to_owned()][..]
+            )
+        );
+        Ok(())
+    }
 
     // [utest->req~relations-de-linkedin~1]
     #[test]
@@ -3232,6 +3534,7 @@ mod tests {
                     conflits: ConflitsFfi::Demander,
                 },
                 champs_autorite: Vec::new(),
+                partage: PartageFfi::Tout,
             }]
         );
         Ok(())

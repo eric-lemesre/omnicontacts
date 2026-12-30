@@ -154,7 +154,7 @@ impl Carte {
 
     /// Ajoute une relation connue par le seul nom de la personne liée, sous
     /// un libellé Apple (`_$!<Father>!$_`) ou en clair.
-    // [impl->req~comptes-du-telephone~1]
+    // [impl->req~comptes-du-telephone~2]
     pub(crate) fn ajouter_relation(&mut self, libelle: &str, nom: &str) {
         let mut groupe = relations::dernier_groupe(self.proprietes.iter());
         let ajoutees = relations::par_nom(libelle.trim(), nom.trim(), &mut groupe);
