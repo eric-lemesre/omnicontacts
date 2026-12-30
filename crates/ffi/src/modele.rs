@@ -288,17 +288,22 @@ impl From<RappelFfi> for Rappel {
 pub enum PorteeRappelsFfi {
     /// Tout le monde.
     Tous,
-    /// Les proches et les favoris.
-    ProchesEtFavoris,
-    /// Seulement les fiches ajoutées une à une.
-    Ajoutes,
+    /// Selon les favoris, les catégories et les groupes choisis.
+    Choisis,
 }
 
 /// Réglage général des rappels.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct RegleRappelsFfi {
     /// Personnes rappelées d'office.
     pub portee: PorteeRappelsFfi,
+    /// Vrai pour les favoris ; sans objet si la portée est tout le monde,
+    /// comme les deux suivants.
+    pub favoris: bool,
+    /// Catégories de proches.
+    pub categories: Vec<CategorieFfi>,
+    /// Groupes, par leur chemin.
+    pub groupes: Vec<String>,
     /// Vrai pour toutes les dates ; sinon les seuls anniversaires.
     pub toutes_dates: bool,
     /// Jours d'avance du rappel préalable ; 0 : aucun.
@@ -312,8 +317,11 @@ impl From<RegleRappelsFfi> for Regle {
         Self {
             portee: match regle.portee {
                 PorteeRappelsFfi::Tous => Portee::Tous,
-                PorteeRappelsFfi::ProchesEtFavoris => Portee::ProchesEtFavoris,
-                PorteeRappelsFfi::Ajoutes => Portee::Ajoutes,
+                PorteeRappelsFfi::Choisis => Portee::Choisis {
+                    favoris: regle.favoris,
+                    categories: regle.categories.into_iter().map(Into::into).collect(),
+                    groupes: regle.groupes,
+                },
             },
             toutes_dates: regle.toutes_dates,
             avance: regle.avance,
@@ -516,6 +524,18 @@ impl From<Categorie> for CategorieFfi {
             Categorie::Sante => Self::Sante,
             Categorie::Travail => Self::Travail,
             Categorie::Autres => Self::Autres,
+        }
+    }
+}
+
+impl From<CategorieFfi> for Categorie {
+    fn from(categorie: CategorieFfi) -> Self {
+        match categorie {
+            CategorieFfi::Famille => Self::Famille,
+            CategorieFfi::Amis => Self::Amis,
+            CategorieFfi::Sante => Self::Sante,
+            CategorieFfi::Travail => Self::Travail,
+            CategorieFfi::Autres => Self::Autres,
         }
     }
 }

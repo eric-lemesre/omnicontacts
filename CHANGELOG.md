@@ -10,6 +10,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Un appui long ouvre le réglage de ce qu'on touche : catégorie de proches,
   groupe, moyen de contact, titres d'une fiche, source
   (`req~appui-long-regle~1`).
+- Les anniversaires rappelés se choisissent par favoris, catégorie de lien ou
+  groupe, puis personne par personne (`req~personnes-rappelees-au-choix~1`).
 
 ## [0.33.0] - 2026-12-30
 

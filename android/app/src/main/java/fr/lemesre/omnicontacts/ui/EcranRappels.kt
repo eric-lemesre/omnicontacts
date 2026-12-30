@@ -2,6 +2,7 @@
 // avance ; et l'exception d'une fiche.
 // [impl->req~rappels-d-anniversaire~1]
 // [impl->req~exception-de-rappel~1]
+// [impl->req~personnes-rappelees-au-choix~1]
 package fr.lemesre.omnicontacts.ui
 
 import android.Manifest
@@ -32,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,13 +55,13 @@ import fr.lemesre.omnicontacts.coeur.PorteeRappelsFfi
 import fr.lemesre.omnicontacts.coeur.RappelFfi
 import fr.lemesre.omnicontacts.rappels.Rappels
 import fr.lemesre.omnicontacts.rappels.ReglageRappels
+import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.launch
 
 private fun libelle(portee: PorteeRappelsFfi) = when (portee) {
     PorteeRappelsFfi.TOUS -> "Tout le monde"
-    PorteeRappelsFfi.PROCHES_ET_FAVORIS -> "Proches et favoris"
-    PorteeRappelsFfi.AJOUTES -> "Seulement les personnes que j'ajoute"
+    PorteeRappelsFfi.CHOISIS -> "Selon mes choix"
 }
 
 private fun libelle(rappel: RappelFfi) = when (rappel) {
@@ -86,6 +88,13 @@ fun EcranRappels(app: OmniContactsApp, retour: () -> Unit) {
     var signes by remember { mutableStateOf(app.signes) }
     var choixHeure by rememberSaveable { mutableStateOf(false) }
     var choixAvance by rememberSaveable { mutableStateOf(false) }
+    var choixPersonnes by rememberSaveable { mutableStateOf(false) }
+    var groupes by remember { mutableStateOf(emptyList<String>()) }
+    var rappelees by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(Unit) { groupes = horsInterface { app.coeur.groupes() } }
+    LaunchedEffect(reglage, choixPersonnes) {
+        rappelees = horsInterface { app.coeur.datesRappelees(LocalDate.now().toEpochDay(), reglage.regle) }.distinctBy { it.ficheId }.size
+    }
     // L'autorisation a pu changer dans les réglages du téléphone.
     LifecycleResumeEffect(Unit) {
         autorise = Rappels.autorises(contexte)
@@ -121,6 +130,8 @@ fun EcranRappels(app: OmniContactsApp, retour: () -> Unit) {
             }
             if (reglage.actif) {
                 BlocChoix("Qui", PorteeRappelsFfi.entries, reglage.portee, ::libelle) { regler(reglage.copy(portee = it)) }
+                if (reglage.portee == PorteeRappelsFfi.CHOISIS) ChoixPersonnes(reglage, groupes, ::regler)
+                Bloc { LigneReglage("Personnes, une par une", personnes(rappelees)) { choixPersonnes = true } }
                 TitreBloc("Quand")
                 Bloc {
                     LigneReglage("Heure", lisible(reglage.heure)) { choixHeure = true }
@@ -147,14 +158,15 @@ fun EcranRappels(app: OmniContactsApp, retour: () -> Unit) {
                 }
             }
             Text(
-                "Une seule notification par jour, à l'heure choisie ou dans l'heure qui suit. Sur la fiche d'une personne, vous pouvez " +
-                    "l'ajouter ou l'enlever ; ce choix demeure quand ce réglage change. Rien n'est écrit dans votre agenda.",
+                "Une seule notification par jour, à l'heure choisie ou dans l'heure qui suit. Une personne ajoutée ou " +
+                    "enlevée une par une, ici ou sur sa fiche, le reste quand ce réglage change. Rien n'est écrit dans votre agenda.",
                 Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 15.sp,
             )
         }
     }
+    if (choixPersonnes) EcranPersonnesRappelees(app, reglage) { choixPersonnes = false }
     if (choixHeure) {
         DialogueHeure(reglage.heure, onFermer = { choixHeure = false }) { regler(reglage.copy(heure = it)) }
     }

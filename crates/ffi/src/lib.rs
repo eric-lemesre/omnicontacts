@@ -28,6 +28,7 @@ use omnicontacts_carddav::{
 };
 use omnicontacts_core::canaux::{Contexte, TypeCanal};
 use omnicontacts_core::dates::{AVenir, Date, DateDeFiche, TypeDate};
+use omnicontacts_core::rappels::Regle;
 use omnicontacts_core::referentiel::Referentiel;
 use omnicontacts_core::reglages::{Direction, Reglages};
 use omnicontacts_core::relations::{RelationSansFiche, TypeRelation};
@@ -825,8 +826,48 @@ impl Coeur {
         regle: RegleRappelsFfi,
     ) -> Result<Vec<DateAVenirFfi>, ErreurFfi> {
         let etat = self.verrou()?;
-        let dates = etat.referentiel.rappels(minuit(jour), regle.into());
+        let dates = etat.referentiel.rappels(minuit(jour), &regle.into());
         Ok(dates.iter().map(|d| a_venir(&etat, d)).collect())
+    }
+
+    /// Dates des personnes que le réglage et les exceptions retiennent,
+    /// quel que soit le jour de leur rappel.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~personnes-rappelees-au-choix~1]
+    pub fn dates_rappelees(
+        &self,
+        jour: i64,
+        regle: RegleRappelsFfi,
+    ) -> Result<Vec<DateAVenirFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        let dates = etat
+            .referentiel
+            .dates_rappelees(minuit(jour), &regle.into());
+        Ok(dates.iter().map(|d| a_venir(&etat, d)).collect())
+    }
+
+    /// Ajoute une fiche aux rappels, ou l'en retire, au regard du réglage.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~personnes-rappelees-au-choix~1]
+    pub fn choisir_rappel(
+        &self,
+        id: String,
+        voulu: bool,
+        regle: RegleRappelsFfi,
+    ) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        let regle = Regle::from(regle);
+        etat.referentiel
+            .choisir_rappel(identifiant(&id, "fiche")?, voulu, &regle.portee)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
     }
 
     /// Personnes suivies, de la plus en retard à la plus lointaine. `jour` :

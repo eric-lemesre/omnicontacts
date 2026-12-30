@@ -4,6 +4,7 @@ package fr.lemesre.omnicontacts.rappels
 
 import fr.lemesre.omnicontacts.coeur.DateAVenirFfi
 import fr.lemesre.omnicontacts.coeur.DateFfi
+import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.PorteeRappelsFfi
 import fr.lemesre.omnicontacts.coeur.RappelFfi
 import java.time.LocalDate
@@ -83,10 +84,32 @@ class RappelsTest {
 
     @Test
     fun `le reglage se relit et l'illisible reprend l'origine`() {
-        val regle = ReglageRappels(true, PorteeRappelsFfi.TOUS, LocalTime.of(7, 45), 7, chaqueJour = true, toutesDates = true)
+        val regle = ReglageRappels(
+            true, PorteeRappelsFfi.TOUS, false, setOf(CategorieFfi.SANTE), listOf("Travail/Clients, grands", "Club"),
+            LocalTime.of(7, 45), 7, chaqueJour = true, toutesDates = true,
+        )
         val mauvais = mapOf("rappels.portee" to "AUTRE", "rappels.heure" to "9999", "rappels.avance" to "-3")
 
         assertEquals(regle, ReglageRappels.depuis(regle.textes()::get))
         assertEquals(ReglageRappels(), ReglageRappels.depuis(mauvais::get))
+    }
+
+    // [utest->req~personnes-rappelees-au-choix~1]
+    @Test
+    fun `les portees des versions anterieures gardent leur sens`() {
+        val proches = ReglageRappels.depuis(mapOf("rappels.portee" to "PROCHES_ET_FAVORIS")::get)
+        val ajoutes = ReglageRappels.depuis(mapOf("rappels.portee" to "AJOUTES")::get)
+
+        assertEquals(ReglageRappels(), proches)
+        assertEquals(ReglageRappels(favoris = false, categories = emptySet()), ajoutes)
+    }
+
+    // [utest->req~personnes-rappelees-au-choix~1]
+    @Test
+    fun `un groupe renomme ou supprime suit dans le reglage`() {
+        val regle = ReglageRappels(groupes = listOf("Travail", "Travail/Clients", "Travaux"))
+
+        assertEquals(listOf("Pro", "Pro/Clients", "Travaux"), regle.avecGroupeDeplace("Travail", "Pro").groupes)
+        assertEquals(listOf("Travaux"), regle.avecGroupeDeplace("Travail", null).groupes)
     }
 }

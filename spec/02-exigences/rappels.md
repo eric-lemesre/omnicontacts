@@ -15,8 +15,7 @@ anniversaires à fêter des personnes concernées.
 
 Rationale:
 D-2026-12-20, D-2026-12-25. Éteints à l'origine ; activés, ils portent sur les
-proches et les favoris, ou sur tout le monde, ou sur les seules personnes
-ajoutées. Un rappel à l'avance, de 1 à 364 jours, s'ajoute à celui du jour,
+personnes que choisit `req~personnes-rappelees-au-choix~1`. Un rappel à l'avance, de 1 à 364 jours, s'ajoute à celui du jour,
 une fois ou chaque jour. Fêtes, mariages et autres dates s'ajoutent sur
 demande. L'alarme est inexacte : une exactitude à la
 minute ne vaut ni une autorisation de plus ni la batterie.
@@ -40,6 +39,37 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Choisir les personnes rappelées
+
+`req~personnes-rappelees-au-choix~1`
+**Statut : approuvée**
+
+Le système DOIT permettre de choisir les personnes rappelées : tout le monde,
+ou les favoris, des catégories de proches et des groupes, puis d'en ajouter et
+d'en retirer une par une dans une même liste.
+
+Rationale:
+D-2027-01-16. « Proches et favoris » ne séparait pas la famille des médecins,
+et l'exception d'une personne ne se réglait que sur sa fiche. À l'origine, les
+favoris et toutes les catégories sont choisis, comme avant.
+
+Critères d'acceptation :
+
+- Étant donné la seule catégorie « Famille » choisie, alors une nièce est
+  rappelée et un dentiste ne l'est pas.
+- Étant donné le groupe « Travail » choisi, alors une personne de
+  « Travail › Clients » est rappelée, et le reste si le groupe est renommé.
+- Étant donné une personne que le réglage retient, quand on la décoche, alors
+  elle n'est plus rappelée, et recochée elle suit de nouveau le réglage.
+- Étant donné un réglage d'une version antérieure, alors les mêmes personnes
+  sont rappelées.
+
+Covers:
+
+- feat~rappels-des-dates~1
+
+Needs: impl, utest, mtest
+
 ## Ajouter ou enlever une personne
 
 `req~exception-de-rappel~1`
@@ -54,7 +84,7 @@ corbeille, la réunion de fiches et la sauvegarde la gardent.
 
 Critères d'acceptation :
 
-- Étant donné une fiche ajoutée, quand le réglage passe aux seuls proches,
+- Étant donné une fiche ajoutée, quand le réglage passe aux seuls favoris,
   alors elle est encore rappelée.
 - Étant donné une fiche enlevée, quand le réglage passe à tout le monde, alors
   elle ne l'est pas.

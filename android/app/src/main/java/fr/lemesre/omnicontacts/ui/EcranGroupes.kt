@@ -115,6 +115,7 @@ fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
                 if (parent != parentDe(chemin)) app.coeur.deplacerGroupe(chemin, parent)
                 val deplace = cheminDe(parent, nomPropre(chemin))
                 if (nom != nomPropre(chemin)) app.coeur.renommerGroupe(deplace, cheminDe(parent, nom))
+                app.reglerRappels(app.rappels.avecGroupeDeplace(chemin, cheminDe(parent, nom)))
             }
         }
     }
@@ -125,7 +126,12 @@ fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
             "Supprimer",
             onFermer = { aSupprimer = null },
             retrait = true,
-        ) { modifier { app.coeur.supprimerGroupe(chemin) } }
+        ) {
+            modifier {
+                app.coeur.supprimerGroupe(chemin)
+                app.reglerRappels(app.rappels.avecGroupeDeplace(chemin, null))
+            }
+        }
     }
 }
 

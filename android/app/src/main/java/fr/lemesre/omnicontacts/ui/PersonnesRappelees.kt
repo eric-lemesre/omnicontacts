@@ -1,0 +1,118 @@
+// Personnes dont les dates se rappellent : par favoris, catégorie de lien ou
+// groupe, puis une par une.
+// [impl->req~personnes-rappelees-au-choix~1]
+package fr.lemesre.omnicontacts.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import fr.lemesre.omnicontacts.OmniContactsApp
+import fr.lemesre.omnicontacts.coeur.CategorieFfi
+import fr.lemesre.omnicontacts.coeur.DateAVenirFfi
+import fr.lemesre.omnicontacts.coeur.RappelFfi
+import fr.lemesre.omnicontacts.rappels.ReglageRappels
+import java.time.LocalDate
+import kotlinx.coroutines.launch
+
+/** Nombre de personnes rappelées ; null tant qu'il n'est pas compté. */
+fun personnes(nombre: Int?): String = when (nombre) {
+    null -> "…"
+    0 -> "Personne n'est rappelé"
+    1 -> "1 personne rappelée"
+    else -> "$nombre personnes rappelées"
+}
+
+/** Personne à cocher, ses dates, et si elle est rappelée. */
+data class PersonneRappelee(val id: String, val nom: String, val precision: String, val rappelee: Boolean)
+
+/** Personnes qui ont une date, par nom ; [rappelees] sont les fiches retenues. */
+fun personnesACocher(dates: List<DateAVenirFfi>, rappelees: Set<String>, toutesDates: Boolean): List<PersonneRappelee> =
+    dates.filter { toutesDates || it.date.code == "naissance" }.groupBy { it.ficheId }.map { (id, siennes) ->
+        val exception = when (siennes.first().rappel) {
+            RappelFfi.SUIVRE -> null
+            RappelFfi.TOUJOURS -> "ajoutée"
+            RappelFfi.JAMAIS -> "enlevée"
+        }
+        val quoi = siennes.map { dateLisible(it.date) } + listOfNotNull(exception)
+        PersonneRappelee(id, siennes.first().nom, quoi.joinToString(" · "), id in rappelees)
+    }.sortedBy { it.nom.lowercase() }
+
+/** Favoris, catégories de proches et groupes dont les dates se rappellent d'office. */
+@Composable
+fun ChoixPersonnes(reglage: ReglageRappels, groupes: List<String>, regler: (ReglageRappels) -> Unit) {
+    Bloc {
+        LigneCase("Favoris", reglage.favoris) { regler(reglage.copy(favoris = it)) }
+        CategorieFfi.entries.forEach { categorie ->
+            LigneCase("Proches : ${libelle(categorie).lowercase()}", categorie in reglage.categories) { voulue ->
+                regler(reglage.copy(categories = if (voulue) reglage.categories + categorie else reglage.categories - categorie))
+            }
+        }
+    }
+    val montres = groupes + reglage.groupes.filter { it !in groupes }
+    if (montres.isEmpty()) return
+    TitreBloc("Groupes")
+    Bloc {
+        montres.forEach { chemin ->
+            LigneCase(chemin.replace("/", " › "), chemin in reglage.groupes) { voulu ->
+                regler(reglage.copy(groupes = if (voulu) reglage.groupes + chemin else reglage.groupes - chemin))
+            }
+        }
+    }
+}
+
+/** Personnes qui ont une date, à cocher ou décocher une par une. */
+@Composable
+fun EcranPersonnesRappelees(app: OmniContactsApp, reglage: ReglageRappels, onFermer: () -> Unit) {
+    val contexte = LocalContext.current
+    val portee = rememberCoroutineScope()
+    var lues by remember { mutableStateOf<List<PersonneRappelee>?>(null) }
+    var changements by remember { mutableIntStateOf(0) }
+    LaunchedEffect(changements) {
+        lues = horsInterface {
+            val jour = LocalDate.now().toEpochDay()
+            val rappelees = app.coeur.datesRappelees(jour, reglage.regle).map { it.ficheId }.toSet()
+            personnesACocher(app.coeur.aVenir(FILTRE_VIDE, jour), rappelees, reglage.toutesDates)
+        }
+    }
+    PleinEcran(onFermer) {
+        Cadre(titre = "Personnes rappelées", retour = onFermer, panneau = false) {
+            val personnes = lues ?: return@Cadre
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                item(key = "titre") { TitreBloc(if (personnes.isEmpty()) "Aucune date sur vos fiches" else "Cocher pour rappeler") }
+                itemsIndexed(personnes, key = { _, personne -> personne.id }) { rang, personne ->
+                    val dernier = rang == personnes.lastIndex
+                    Box(Modifier.clip(formeLigne(rang == 0, dernier)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                        LigneContact(
+                            personne.id,
+                            personne.nom,
+                            filet = !dernier,
+                            precision = personne.precision,
+                            coche = personne.rappelee,
+                        ) {
+                            portee.launch {
+                                essayer(contexte) { app.coeur.choisirRappel(personne.id, !personne.rappelee, reglage.regle) }
+                                changements++
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -753,6 +753,20 @@ Covers:
 - req~rappels-d-anniversaire~1
 - req~exception-de-rappel~1
 
+## Les personnes rappelées se choisissent
+
+`mtest~personnes-rappelees-au-choix~1`
+
+**Geste** — « Rappels d'anniversaire », « Selon mes choix » : ne garder que
+« Famille » ; relever le nombre de personnes, ouvrir « Personnes, une par une »,
+décocher puis recocher quelqu'un ; cocher un groupe.
+
+**Critère** — le nombre suit chaque choix ; la personne décochée est dite
+« enlevée », recochée elle ne porte plus de mention.
+
+Covers:
+- req~personnes-rappelees-au-choix~1
+
 ## Les dates à venir se trient et se cherchent
 
 `mtest~dates-a-venir-triees~1`
