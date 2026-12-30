@@ -5,7 +5,9 @@
 
 use crate::champ::Champ;
 use crate::fiche::Fiche;
-use crate::normalisation::{composantes, mots_plies};
+use crate::identifiants::FicheId;
+use crate::normalisation::{cle, composantes, mots_plies};
+use crate::referentiel::Referentiel;
 use crate::vcard::decoder;
 
 /// Ordre dans lequel présenter un nom de personne.
@@ -110,6 +112,59 @@ pub fn dans_l_ordre(fiche: &Fiche, ordre: OrdreNom) -> Option<String> {
         return Some(affiche.to_owned());
     }
     Some(reordonner(affiche, &famille, ordre).unwrap_or_else(|| affiche.to_owned()))
+}
+
+/// Champs de nom à écarter : un nom affiché qui n'est que l'adresse ou le
+/// numéro du contact n'en est pas un. Des sources l'inscrivent faute de
+/// mieux, et Android le découpe ensuite en prénom et nom. Un nom détaillé
+/// n'est écarté que s'il vient de ce découpage.
+// [impl->req~contact-sans-nom~1]
+pub(crate) fn faux_noms<'a>(textes: impl Fn(Champ) -> Vec<&'a str>) -> Vec<Champ> {
+    let Some(&affiche) = textes(Champ::NomAffiche).first() else {
+        return Vec::new();
+    };
+    let repete = |champ: Champ| {
+        let nom = cle(champ, affiche);
+        !nom.is_empty() && textes(champ).iter().any(|t| cle(champ, t) == nom)
+    };
+    let sans_lettre = |texte: &str| !texte.chars().any(char::is_alphabetic);
+    if !repete(Champ::Email) && !(sans_lettre(affiche) && repete(Champ::Telephone)) {
+        return Vec::new();
+    }
+    let decoupe = textes(Champ::NomStructure)
+        .first()
+        .is_some_and(|n| n.contains('@') || sans_lettre(n));
+    if decoupe {
+        vec![Champ::NomAffiche, Champ::NomStructure]
+    } else {
+        vec![Champ::NomAffiche]
+    }
+}
+
+impl Referentiel {
+    /// Retire des fiches les noms qui n'en sont pas, enregistrés avant que
+    /// la lecture des sources ne les écarte.
+    // [impl->req~contact-sans-nom~1]
+    pub fn oublier_faux_noms(&mut self) {
+        let touchees: Vec<(FicheId, Vec<Champ>)> = self
+            .fiches()
+            .map(|fiche| {
+                let faux = faux_noms(|champ| {
+                    let valeurs = fiche.valeurs(champ).iter();
+                    valeurs.map(|v| v.texte.as_str()).collect()
+                });
+                (fiche.id(), faux)
+            })
+            .filter(|(_, faux)| !faux.is_empty())
+            .collect();
+        for (id, faux) in touchees {
+            if let Some(fiche) = self.fiche_mut(id) {
+                for champ in faux {
+                    fiche.vider(champ);
+                }
+            }
+        }
+    }
 }
 
 /// Nom de famille et prénom que la fiche distingue ; vides s'ils manquent.

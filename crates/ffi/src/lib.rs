@@ -217,9 +217,10 @@ impl Coeur {
     pub fn ouvrir(chemin: String) -> Result<Arc<Self>, ErreurFfi> {
         let stockage = Stockage::ouvrir(&PathBuf::from(chemin))
             .map_err(|e| ErreurFfi::Stockage(e.to_string()))?;
-        let referentiel = stockage
+        let mut referentiel = stockage
             .charger()
             .map_err(|e| ErreurFfi::Stockage(e.to_string()))?;
+        referentiel.oublier_faux_noms();
         let mut etat = Etat {
             referentiel,
             stockage,

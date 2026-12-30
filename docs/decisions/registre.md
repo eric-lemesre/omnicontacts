@@ -80,3 +80,4 @@ la développe (modèle : templates/fr/decision-record.md, relevés archivés ici
 | D-2027-01-26 | 2026-12-30 | Dans une fiche, chaque catégorie de relations s'ouvre dépliée, repliée ou reste masquée, au choix | [exigences relations](../../spec/02-exigences/relations.md) |
 | D-2027-01-27 | 2026-12-30 | Famille, amis, santé et travail se déduisent des relations et ne se proposent plus comme groupes à créer | [exigences groupes](../../spec/02-exigences/groupes.md) |
 | D-2027-01-28 | 2026-12-30 | Les groupes qu'un compte ne transmet pas au téléphone se reprennent d'un export vCard ; seuls les groupes en sont lus | [exigences groupes](../../spec/02-exigences/groupes.md) |
+| D-2027-01-29 | 2026-12-30 | Une adresse ou un numéro n'est jamais un nom : il en tient lieu à l'affichage ; prénom et nom se saisissent d'emblée | [exigences Android](../../spec/02-exigences/android.md) |

@@ -428,3 +428,59 @@ fn une_suppression_propagee_ne_revient_pas_d_un_compte_en_lecture_seule() -> Res
     assert_eq!(referentiel.fiches().count(), 0);
     Ok(())
 }
+
+// [utest->req~contact-sans-nom~1]
+#[test]
+fn un_nom_qui_n_est_que_l_adresse_ou_le_numero_ne_s_importe_pas() -> Resultat {
+    let mut decoupe = contact("1", "zoe@exemple.fr", "", "Zoe@exemple.fr");
+    decoupe
+        .valeurs
+        .push(valeur(Champ::NomStructure, "fr;zoe@exemple;;;", &[]));
+    let mut nomme = contact("2", "alix@exemple.fr", "", "alix@exemple.fr");
+    nomme
+        .valeurs
+        .push(valeur(Champ::NomStructure, "Zola;Alix;;;", &[]));
+    let numero = contact("3", "06 39 98 00 00", "+33639980000", "");
+    let vrai = contact("4", "Zoé 0639980001", "0639980001", "");
+    let sans = contact("5", "", "", "sans@exemple.fr");
+    let lus = [decoupe, nomme, numero, vrai, sans];
+    let mut referentiel = Referentiel::new();
+    let source = local(&mut referentiel)?;
+
+    referentiel.importer_contacts(source, &lus, date(1))?;
+    referentiel.importer_contacts(source, &lus, date(2))?;
+
+    let noms: Vec<Vec<String>> = lus
+        .iter()
+        .filter_map(|c| fiche_liee(&referentiel, source, &c.uid))
+        .map(|f| {
+            [Champ::NomAffiche, Champ::NomStructure]
+                .map(|c| f.textes(c))
+                .concat()
+        })
+        .collect();
+    let attendus: [&[&str]; 5] = [&[], &["Zola;Alix;;;"], &[], &["Zoé 0639980001"], &[]];
+    assert_eq!(noms, attendus);
+    assert_eq!(referentiel.ouvertes().count(), 0);
+    Ok(())
+}
+
+// [utest->req~contact-sans-nom~1]
+#[test]
+fn un_faux_nom_deja_enregistre_s_oublie_et_ne_revient_pas() -> Resultat {
+    let lu = [contact("1", "zoe@exemple.fr", "", "zoe@exemple.fr")];
+    let mut referentiel = Referentiel::new();
+    let source = local(&mut referentiel)?;
+    referentiel.importer_contacts(source, &lu, date(1))?;
+    let id = fiche_liee(&referentiel, source, "1").ok_or("fiche")?.id();
+    let fiche = referentiel.fiche_mut(id).ok_or("fiche")?;
+    fiche.modifier(Champ::NomAffiche, &["zoe@exemple.fr"], date(1))?;
+
+    referentiel.oublier_faux_noms();
+    referentiel.importer_contacts(source, &lu, date(2))?;
+
+    let fiche = referentiel.fiche(id).ok_or("fiche")?;
+    assert!(fiche.valeurs(Champ::NomAffiche).is_empty());
+    assert_eq!(fiche.textes(Champ::Email), ["zoe@exemple.fr"]);
+    Ok(())
+}

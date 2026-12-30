@@ -33,6 +33,7 @@ Exigences du lot 3 (D-2026-11-12), jugées sur le code de `crates/ffi` et
 | `req~adresse-sur-une-carte~1` | écart | réalisée : `canaux/Lieux.kt`, boutons dans `EcranFiche.kt` ; `LieuxTest` ; vérification sur l'appareil à exécuter (`mtest~adresse-sur-une-carte-sur-l-appareil~1`) |
 | `req~ordre-des-noms~1` | écart | réalisée : `noms.rs`, `Coeur::regler_noms`, `ui/ReglageNoms.kt` ; tests du cœur, du pont et `ElementsListeTest` ; vérification sur l'appareil à exécuter (`mtest~ordre-des-noms-sur-l-appareil~1`) |
 | `req~casse-des-noms~1` | écart | réalisée, vérification sur l'appareil à exécuter : `dans_la_casse` (`noms.rs`), `Coeur::regler_noms`, `ui/ReglageNoms.kt` ; `mtest~casse-des-noms-sur-l-appareil~1` |
+| `req~contact-sans-nom~1` | écart | réalisée, vérification sur l'appareil à exécuter : `faux_noms` (`noms.rs`), `nomAPart` (`SaisieFiche.kt`), `LignesContacts.kt` ; `mtest~contact-sans-nom-sur-l-appareil~1` |
 
 ## Écarts ouverts
 

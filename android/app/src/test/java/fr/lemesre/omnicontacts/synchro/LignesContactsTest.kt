@@ -92,6 +92,14 @@ class LignesContactsTest {
         assertEquals(1, lignes.count { it.mimetype == Mime.NOM })
     }
 
+    // [utest->req~contact-sans-nom~1]
+    @Test
+    fun uneAdresseQuiTientLieuDeNomNeSEcritPasCommeNom() {
+        val lignes = LignesContacts.lignes(fiche(ChampFfi.EMAIL to listOf(valeur("a@example.org"))).copy(nom = "a@example.org"))
+
+        assertEquals(listOf(Mime.EMAIL), lignes.map { it.mimetype })
+    }
+
     @Test
     fun leNomStructureRemplitNomEtPrenom() {
         val lignes = LignesContacts.lignes(fiche(ChampFfi.NOM_STRUCTURE to listOf(valeur("Exemple;Camille;;;"))))

@@ -153,6 +153,36 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Contact sans nom
+
+`req~contact-sans-nom~1`
+
+**Statut : approuvée**
+
+Quand un contact n'a pas de nom, le système DOIT le présenter sous sa société,
+sinon son adresse e-mail, sinon son numéro, sans jamais en faire un nom ; et
+l'écran de modification DOIT toujours offrir le prénom et le nom de famille.
+
+Rationale:
+D-2027-01-29. Des sources inscrivent l'adresse comme nom, et Android la découpe
+en prénom et nom : elle se lisait deux fois et gênait la saisie du vrai nom.
+
+Critères d'acceptation :
+
+- Étant donné une source qui donne pour nom l'adresse ou le numéro du contact,
+  quand elle est lue, alors la fiche n'a pas de nom ; un nom détaillé véritable
+  est gardé.
+- Étant donné un contact qui n'a qu'une adresse, quand l'utilisateur le modifie,
+  alors le prénom et le nom de famille sont vides et prêts à la saisie.
+- Étant donné un surnom ou une société comme nom affiché, quand l'utilisateur
+  modifie la fiche, alors ce nom se montre aussi.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Saisie homogène
 
 `req~saisie-homogene~1`

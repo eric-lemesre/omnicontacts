@@ -348,6 +348,20 @@ montre plus ; le contact existe toujours.
 Covers:
 - req~membres-d-un-groupe~1
 
+## Un contact sans nom se présente sous son adresse
+
+`mtest~contact-sans-nom-sur-l-appareil~1`
+
+**Geste** — ouvrir puis modifier un contact qui n'a qu'une adresse ; saisir un
+prénom et un nom sur le contact d'essai ; modifier un contact ordinaire.
+
+**Critère** — l'adresse ne se lit qu'une fois comme titre et une fois parmi les
+moyens ; prénom et nom sont vides puis donnent le titre ; ils sont remplis pour
+le contact ordinaire.
+
+Covers:
+- req~contact-sans-nom~1
+
 ## Les groupes se reprennent d'un export
 
 `mtest~reprise-des-groupes-sur-l-appareil~1`

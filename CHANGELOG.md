@@ -43,6 +43,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Corrigé
 
+- L'adresse ou le numéro d'un contact sans nom n'est plus pris pour son nom, et
+  la modification montre d'emblée prénom et nom (`req~contact-sans-nom~1`).
 - Un numéro court (15, 112, 3949) se compose tel quel, sans « + », et un poste
   ne se colle plus au numéro (`req~numero-compose~1`).
 

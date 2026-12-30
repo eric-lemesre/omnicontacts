@@ -21,11 +21,11 @@ import java.io.Serializable
 data class Partie(val rang: Int, val nom: String, val detail: Boolean = false)
 
 private val PARTIES_NOM = listOf(
-    Partie(3, "Titre"),
+    Partie(3, "Titre", detail = true),
     Partie(1, "Prénom"),
-    Partie(2, "Autres prénoms"),
+    Partie(2, "Autres prénoms", detail = true),
     Partie(0, "Nom de famille"),
-    Partie(4, "Suffixe"),
+    Partie(4, "Suffixe", detail = true),
 )
 private val PARTIES_ADRESSE = listOf(
     Partie(0, "Boîte postale", detail = true),
@@ -152,6 +152,19 @@ private val COMPOSITIONS = listOf(listOf(3, 1, 2, 0, 4), listOf(1, 2, 0), listOf
 private fun composer(ligne: LigneSaisie?, rangs: List<Int>): String =
     rangs.mapNotNull { ligne?.parties?.getOrNull(it)?.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
 
+/** Vrai si le nom affiché ne vient pas du prénom et du nom : un surnom, une société. */
+// [impl->req~contact-sans-nom~1]
+fun nomAPart(saisie: Saisie): Boolean {
+    val affiche = valeurs(ChampFfi.NOM_AFFICHE, saisie.lignes(ChampFfi.NOM_AFFICHE)).firstOrNull()?.texte?.trim().orEmpty()
+    val detaille = saisie.lignes(ChampFfi.NOM_STRUCTURE).firstOrNull()
+    return affiche.isNotEmpty() && COMPOSITIONS.none { composer(detaille, it) == affiche }
+}
+
+/** Nom que la saisie donne à lire : le nom affiché, sinon le prénom et le nom. */
+fun nomLu(saisie: Saisie): String =
+    saisie.lignes(ChampFfi.NOM_AFFICHE).firstOrNull()?.parties?.firstOrNull().orEmpty()
+        .ifBlank { composer(saisie.lignes(ChampFfi.NOM_STRUCTURE).firstOrNull(), listOf(1, 0)) }
+
 /**
  * Saisie dont le nom affiché suit le nom détaillé, si l'utilisateur n'a changé
  * que ce dernier. Un nom affiché qui ne venait pas des parties (un surnom)
@@ -163,8 +176,8 @@ private fun avecNomAffiche(avant: Saisie, apres: Saisie): Saisie {
     if (affiche != valeurs(ChampFfi.NOM_AFFICHE, apres.lignes(ChampFfi.NOM_AFFICHE)) || ancien?.parties == nouveau?.parties) return apres
     val texte = affiche.firstOrNull()?.texte?.trim().orEmpty()
     val rangs = COMPOSITIONS.firstOrNull { composer(ancien, it) == texte } ?: return apres
+    // Toutes les parties effacées, le nom affiché s'efface aussi.
     val compose = composer(nouveau, rangs)
-    if (compose.isEmpty()) return apres
     return apres.avec(ChampFfi.NOM_AFFICHE, listOf(ligneVide(ChampFfi.NOM_AFFICHE).avec(0, compose)))
 }
 
