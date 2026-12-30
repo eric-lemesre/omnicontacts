@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.33.0] - 2026-12-30
+
 ### Ajouté
 
 - Les numéros s'affichent tous sous la même forme, « +33 6… » avec le drapeau
