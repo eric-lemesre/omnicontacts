@@ -335,6 +335,19 @@ sans-valeur suivent par initiale, avec l'index des lettres ; le repli tient au r
 Covers:
 - req~tri-sur-plusieurs-champs~1
 
+## Un groupe se remplit depuis son écran
+
+`mtest~membres-d-un-groupe-sur-l-appareil~1`
+
+**Geste** — « Groupes » : créer un groupe proposé, le toucher, y cocher un
+contact fictif, revenir ; le décocher, puis supprimer le groupe.
+
+**Critère** — le nombre de contacts suit ; la fiche montre le groupe, puis ne le
+montre plus ; le contact existe toujours.
+
+Covers:
+- req~membres-d-un-groupe~1
+
 ## Le titre de l'accueil change en se repliant
 
 `mtest~titre-de-l-accueil-sur-l-appareil~1`

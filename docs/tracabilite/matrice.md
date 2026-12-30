@@ -466,7 +466,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (4) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranGroupes.kt:202
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranGroupes.kt:286
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/EcranGroupesTest.kt:10
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/EcranGroupesTest.kt:16
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/EcranGroupesTest.kt:23
@@ -507,6 +507,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/groupes/tests.rs:230
   - `utest` — crates/core/src/synchronisation/tests.rs:1197
   - `impl` — crates/ffi/src/lib.rs:1291
+
+#### `req~membres-d-un-groupe~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (2) :
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranGroupes.kt:176
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/MembresTest.kt:1
 
 ### spec/02-exigences/liste.md
 
@@ -1470,7 +1478,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-114/115 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.1 %) — 1 à couvrir.
+115/116 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.1 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

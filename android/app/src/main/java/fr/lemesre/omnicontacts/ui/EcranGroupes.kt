@@ -8,7 +8,9 @@
 // [impl->req~filtre-par-canal~1]
 package fr.lemesre.omnicontacts.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,12 +28,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.FiltreFfi
+import fr.lemesre.omnicontacts.coeur.RepereTriFfi
+import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import kotlinx.coroutines.launch
 
@@ -57,7 +64,11 @@ private fun nomPropre(chemin: String): String = chemin.substringAfterLast('/')
 /** Gestion des groupes. */
 @Composable
 fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
-    var groupes by remember { mutableStateOf(emptyList<String>()) }
+    // Null tant qu'ils ne sont pas lus : un écran vide dirait qu'il n'y en a pas.
+    var lus by remember { mutableStateOf<List<String>?>(null) }
+    var nombres by remember { mutableStateOf(emptyMap<String, Int>()) }
+    var ouvert by rememberSaveable { mutableStateOf<String?>(null) }
+    val groupes = lus.orEmpty()
     var ajout by remember { mutableStateOf(false) }
     var aSupprimer by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -65,7 +76,9 @@ fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
     val portee = rememberCoroutineScope()
 
     suspend fun charger() {
-        groupes = horsInterface { app.coeur.groupes() }
+        val (chemins, comptes) = horsInterface { app.coeur.groupes() to effectifs(app.coeur.reperesDeTri()) }
+        lus = chemins
+        nombres = comptes
     }
     fun modifier(appel: () -> Unit) {
         portee.launch {
@@ -84,6 +97,9 @@ fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
     Cadre(titre = "Groupes", retour = retour, panneau = false) {
         Blocs {
             message?.let { Refus(it) }
+            if (lus?.isEmpty() == true) {
+                Aide("Vous n'avez encore aucun groupe, et vos carnets n'en contiennent pas. Créez-en un, puis touchez-le pour y mettre des contacts.")
+            }
             Bloc {
                 groupes.forEachIndexed { rang, chemin ->
                     if (rang > 0) Filet()
@@ -91,7 +107,10 @@ fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
                         Modifier.padding(start = MARGE_CONTENU + retrait(chemin).dp, end = 8.dp).heightIn(min = 56.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(nomPropre(chemin), Modifier.weight(1f), fontSize = 18.sp)
+                        Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Choisir ses contacts") { ouvert = chemin }.padding(vertical = 7.dp)) {
+                            Text(nomPropre(chemin), fontSize = 18.sp)
+                            Text(contacts(nombres[chemin] ?: 0), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         BoutonModifier("Modifier $chemin") { edition = chemin }
                         BoutonRetirer("Supprimer $chemin") { aSupprimer = chemin }
                     }
@@ -99,6 +118,24 @@ fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
                 if (groupes.isNotEmpty()) Filet()
                 LigneAction("Nouveau groupe") { ajout = true }
             }
+            val proposes = if (lus == null) emptyList() else groupesProposes(groupes, emptyList())
+            if (proposes.isNotEmpty()) {
+                TitreBloc("Toucher pour créer")
+                Bloc {
+                    proposes.forEachIndexed { rang, nom ->
+                        if (rang > 0) Filet()
+                        LigneAction(nom) { modifier { app.coeur.creerGroupe(nom) } }
+                    }
+                }
+            }
+        }
+    }
+
+    ouvert?.let { chemin ->
+        EcranMembres(app, chemin) {
+            ouvert = null
+            portee.launch { charger() }
+            Compte.synchroniser()
         }
     }
 
@@ -130,6 +167,53 @@ fun EcranGroupes(app: OmniContactsApp, retour: () -> Unit) {
             modifier {
                 app.coeur.supprimerGroupe(chemin)
                 app.reglerRappels(app.rappels.avecGroupeDeplace(chemin, null))
+            }
+        }
+    }
+}
+
+/** Nombre de contacts de chaque groupe, sous-groupes à part. */
+// [impl->req~membres-d-un-groupe~1]
+fun effectifs(reperes: List<RepereTriFfi>): Map<String, Int> = reperes.flatMap { it.groupes }.groupingBy { it }.eachCount()
+
+fun contacts(nombre: Int): String = when (nombre) {
+    0 -> "Aucun contact"
+    1 -> "1 contact"
+    else -> "$nombre contacts"
+}
+
+/** Tous les contacts, cochés s'ils sont du groupe [chemin] ; leurs autres groupes en précision. */
+fun membresACocher(fiches: List<ResumeFicheFfi>, reperes: List<RepereTriFfi>, chemin: String): List<PersonneACocher> {
+    val groupes = reperes.associate { it.ficheId to it.groupes }
+    return fiches.map { fiche ->
+        val siens = groupes[fiche.id].orEmpty()
+        PersonneACocher(fiche.id, fiche.nom, (siens - chemin).joinToString(", ") { it.replace("/", " › ") }, chemin in siens)
+    }
+}
+
+/** Contacts d'un groupe : cocher y met, décocher en retire, aussitôt. */
+@Composable
+private fun EcranMembres(app: OmniContactsApp, chemin: String, onFermer: () -> Unit) {
+    val contexte = LocalContext.current
+    val portee = rememberCoroutineScope()
+    var lus by remember { mutableStateOf<List<PersonneACocher>?>(null) }
+    var changements by remember { mutableIntStateOf(0) }
+    LaunchedEffect(changements) {
+        lus = horsInterface {
+            val fiches = app.tri().ranger(app.coeur.fiches()).flatMap { it.fiches }.distinctBy { it.id }
+            membresACocher(fiches, app.coeur.reperesDeTri(), chemin)
+        }
+    }
+    PleinEcran(onFermer) {
+        Cadre(titre = nomPropre(chemin), retour = onFermer, panneau = false) {
+            ListeACocher(lus ?: return@Cadre, vide = "Aucun contact", titre = "Cocher pour mettre dans le groupe") { personne ->
+                portee.launch {
+                    essayer(contexte) {
+                        val siens = app.coeur.fiche(personne.id).groupes
+                        app.coeur.ranger(personne.id, if (personne.cochee) siens - chemin else siens + chemin)
+                    }
+                    changements++
+                }
             }
         }
     }

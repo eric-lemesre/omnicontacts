@@ -37,8 +37,8 @@ val PARAMETRES: List<Parametre> = listOf(
         listOf(Option("Vers la droite", "geste glisser appeler message"), Option("Vers la gauche", "geste glisser appeler message")),
     ),
     Parametre(
-        "Présentation", "Groupes", "Créer, renommer, supprimer", Ecran.Groupes,
-        listOf(Option("Nouveau groupe", "ajouter créer")),
+        "Présentation", "Groupes", "Créer, remplir, renommer, supprimer", Ecran.Groupes,
+        listOf(Option("Nouveau groupe", "ajouter créer"), Option("Contacts d'un groupe", "membres ajouter retirer personnes")),
     ),
     Parametre(
         "Rappels", "Rappels d'anniversaire", "Qui, quand, à l'avance", Ecran.Rappels,

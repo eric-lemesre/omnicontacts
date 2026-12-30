@@ -48,18 +48,18 @@ fun personnes(nombre: Int?): String = when (nombre) {
     else -> "$nombre personnes rappelées"
 }
 
-/** Personne à cocher, ses dates, et si elle est rappelée. */
-data class PersonneRappelee(val id: String, val nom: String, val precision: String, val rappelee: Boolean)
+/** Personne à cocher, ce qu'on en précise, et si elle l'est. */
+data class PersonneACocher(val id: String, val nom: String, val precision: String, val cochee: Boolean)
 
 /** Personnes montrées, selon qu'elles sont cochées ou non. */
 enum class Voir(val nom: String) { TOUTES("Toutes"), COCHEES("Cochées"), NON_COCHEES("Non cochées") }
 
 /** Personnes de ce côté du filtre dont un mot du nom commence par chaque mot cherché, accents et casse à part. */
-fun filtrer(personnes: List<PersonneRappelee>, voir: Voir, recherche: String): List<PersonneRappelee> {
+fun filtrer(personnes: List<PersonneACocher>, voir: Voir, recherche: String): List<PersonneACocher> {
     val cherches = mots(recherche)
     return personnes.filter { personne ->
         val nom = mots(personne.nom)
-        (voir == Voir.TOUTES || personne.rappelee == (voir == Voir.COCHEES)) && cherches.all { debut -> nom.any { it.startsWith(debut) } }
+        (voir == Voir.TOUTES || personne.cochee == (voir == Voir.COCHEES)) && cherches.all { debut -> nom.any { it.startsWith(debut) } }
     }
 }
 
@@ -69,7 +69,7 @@ fun personnesACocher(
     rappelees: Set<String>,
     toutesDates: Boolean,
     ordre: List<String>,
-): List<PersonneRappelee> {
+): List<PersonneACocher> {
     val rangs = ordre.withIndex().associate { (rang, id) -> id to rang }
     return dates.filter { toutesDates || it.date.code == "naissance" }.groupBy { it.ficheId }.map { (id, siennes) ->
         val exception = when (siennes.first().rappel) {
@@ -78,7 +78,7 @@ fun personnesACocher(
             RappelFfi.JAMAIS -> "enlevée"
         }
         val quoi = siennes.map { dateLisible(it.date) } + listOfNotNull(exception)
-        PersonneRappelee(id, siennes.first().nom, quoi.joinToString(" · "), id in rappelees)
+        PersonneACocher(id, siennes.first().nom, quoi.joinToString(" · "), id in rappelees)
     }.sortedBy { rangs[it.id] ?: rangs.size }
 }
 
@@ -115,15 +115,58 @@ fun ChoixPersonnes(reglage: ReglageRappels, groupes: List<String>, regler: (Regl
     }
 }
 
+/** Personnes à cocher, avec leur recherche et leur filtre ; [vide] se lit s'il n'y a personne. */
+@Composable
+fun ListeACocher(toutes: List<PersonneACocher>, vide: String, titre: String, onCocher: (PersonneACocher) -> Unit) {
+    var voir by rememberSaveable { mutableStateOf(Voir.TOUTES) }
+    var recherche by rememberSaveable { mutableStateOf("") }
+    val personnes = remember(toutes, voir, recherche) { filtrer(toutes, voir, recherche) }
+    Column(Modifier.fillMaxSize()) {
+        // Hors de la liste : la recherche et le filtre restent sous la main.
+        Bloc { ChampBloc(recherche, "Rechercher une personne") { recherche = it } }
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Voir.entries.forEach { choix ->
+                FilterChip(
+                    voir == choix,
+                    onClick = { voir = choix },
+                    label = { Text("${choix.nom} (${filtrer(toutes, choix, recherche).size})") },
+                    shape = CircleShape,
+                )
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item(key = "titre") {
+                TitreBloc(
+                    when {
+                        toutes.isEmpty() -> vide
+                        personnes.isEmpty() -> "Personne"
+                        else -> titre
+                    },
+                )
+            }
+            itemsIndexed(personnes, key = { _, personne -> personne.id }) { rang, personne ->
+                val dernier = rang == personnes.lastIndex
+                Box(Modifier.clip(formeLigne(rang == 0, dernier)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    LigneContact(
+                        personne.id,
+                        personne.nom,
+                        filet = !dernier,
+                        precision = personne.precision.ifEmpty { null },
+                        coche = personne.cochee,
+                    ) { onCocher(personne) }
+                }
+            }
+        }
+    }
+}
+
 /** Personnes qui ont une date, à cocher ou décocher une par une. */
 @Composable
 fun EcranPersonnesRappelees(app: OmniContactsApp, reglage: ReglageRappels, onFermer: () -> Unit) {
     val contexte = LocalContext.current
     val portee = rememberCoroutineScope()
-    var lues by remember { mutableStateOf<List<PersonneRappelee>?>(null) }
+    var lues by remember { mutableStateOf<List<PersonneACocher>?>(null) }
     var changements by remember { mutableIntStateOf(0) }
-    var voir by rememberSaveable { mutableStateOf(Voir.TOUTES) }
-    var recherche by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(changements) {
         lues = horsInterface {
             val jour = LocalDate.now().toEpochDay()
@@ -136,47 +179,10 @@ fun EcranPersonnesRappelees(app: OmniContactsApp, reglage: ReglageRappels, onFer
     PleinEcran(onFermer) {
         Cadre(titre = "Personnes rappelées", retour = onFermer, panneau = false) {
             val toutes = lues ?: return@Cadre
-            val personnes = remember(toutes, voir, recherche) { filtrer(toutes, voir, recherche) }
-            Column(Modifier.fillMaxSize()) {
-                // Hors de la liste : la recherche et le filtre restent sous la main.
-                Bloc { ChampBloc(recherche, "Rechercher une personne") { recherche = it } }
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Voir.entries.forEach { choix ->
-                        FilterChip(
-                            voir == choix,
-                            onClick = { voir = choix },
-                            label = { Text("${choix.nom} (${filtrer(toutes, choix, recherche).size})") },
-                            shape = CircleShape,
-                        )
-                    }
-                }
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-                    item(key = "titre") {
-                        TitreBloc(
-                            when {
-                                toutes.isEmpty() -> "Aucune date sur vos fiches"
-                                personnes.isEmpty() -> "Personne"
-                                else -> "Cocher pour rappeler"
-                            },
-                        )
-                    }
-                    itemsIndexed(personnes, key = { _, personne -> personne.id }) { rang, personne ->
-                        val dernier = rang == personnes.lastIndex
-                        Box(Modifier.clip(formeLigne(rang == 0, dernier)).background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                            LigneContact(
-                                personne.id,
-                                personne.nom,
-                                filet = !dernier,
-                                precision = personne.precision,
-                                coche = personne.rappelee,
-                            ) {
-                                portee.launch {
-                                    essayer(contexte) { app.coeur.choisirRappel(personne.id, !personne.rappelee, reglage.regle) }
-                                    changements++
-                                }
-                            }
-                        }
-                    }
+            ListeACocher(toutes, vide = "Aucune date sur vos fiches", titre = "Cocher pour rappeler") { personne ->
+                portee.launch {
+                    essayer(contexte) { app.coeur.choisirRappel(personne.id, !personne.cochee, reglage.regle) }
+                    changements++
                 }
             }
         }

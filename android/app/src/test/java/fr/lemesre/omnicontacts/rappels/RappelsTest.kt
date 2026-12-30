@@ -7,7 +7,7 @@ import fr.lemesre.omnicontacts.coeur.DateAVenirFfi
 import fr.lemesre.omnicontacts.coeur.DateFfi
 import fr.lemesre.omnicontacts.coeur.PorteeRappelsFfi
 import fr.lemesre.omnicontacts.coeur.RappelFfi
-import fr.lemesre.omnicontacts.ui.PersonneRappelee
+import fr.lemesre.omnicontacts.ui.PersonneACocher
 import fr.lemesre.omnicontacts.ui.Voir
 import fr.lemesre.omnicontacts.ui.aMarquer
 import fr.lemesre.omnicontacts.ui.filtrer
@@ -112,7 +112,7 @@ class RappelsTest {
     @Test
     fun `la liste a cocher se filtre et se cherche a chaque lettre`() {
         val personnes = listOf("Zoé Martin" to true, "Alix Durand" to false, "Zacharie Petit" to false)
-            .map { (nom, rappelee) -> PersonneRappelee(nom, nom, "", rappelee) }
+            .map { (nom, rappelee) -> PersonneACocher(nom, nom, "", rappelee) }
         fun noms(voir: Voir, recherche: String) = filtrer(personnes, voir, recherche).map { it.nom }
 
         assertEquals(listOf("Zoé Martin", "Alix Durand", "Zacharie Petit"), noms(Voir.TOUTES, ""))

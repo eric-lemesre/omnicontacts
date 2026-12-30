@@ -133,3 +133,29 @@ Covers:
 - feat~organisation-en-groupes~1
 
 Needs: impl, utest
+
+## Contacts d'un groupe
+
+`req~membres-d-un-groupe~1`
+**Statut : approuvée**
+
+Quand l'utilisateur ouvre un groupe, le système DOIT montrer tous les contacts,
+cochés s'ils en sont, et y mettre ou en retirer celui qu'il touche ; la liste
+des groupes DOIT dire combien de contacts chacun réunit.
+
+Rationale:
+D-2027-01-25. Ranger fiche par fiche ne permettait pas de remplir un groupe, et
+un écran vide ne disait pas qu'aucun groupe n'existe.
+
+Critères d'acceptation :
+
+- Étant donné un contact de deux groupes, quand il est décoché de l'un, alors
+  il reste dans l'autre.
+- Étant donné aucun groupe, alors l'écran le dit et propose des groupes
+  courants, créés d'un toucher.
+
+Covers:
+
+- feat~organisation-en-groupes~1
+
+Needs: impl, utest, mtest
