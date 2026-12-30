@@ -712,16 +712,12 @@ Covers:
 2. Écran de consentement OAuth : public externe, portée
    `https://www.googleapis.com/auth/carddav` ; **publier l'application**
    (« En production ») — en mode test, les jetons expirent en sept jours.
-3. Identifiants → Créer un ID client OAuth, type **Android** : paquet
-   `fr.lemesre.omnicontacts`, empreinte SHA-1 du certificat qui signe l'APK
-   (pour l'APK de débogage :
-   `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`) ;
-   dans les réglages avancés du client, **activer le schéma d'URI
-   personnalisé**.
+3. Clients → Créer un client, type **Application de bureau** (ADR-0028) ; noter
+   l'identifiant et le code secret, qui ne s'affiche qu'à la création.
 
 **Geste** — sur le Fairphone sous /e/OS (sans services Play), écran
 Sources, « Ajouter ou reconnecter un compte Google » : saisir l'adresse du
-compte et l'identifiant client, toucher « Autoriser dans le navigateur »,
+compte, l'identifiant client et son code secret, toucher « Autoriser dans le navigateur »,
 accepter chez Google (« application non vérifiée » → continuer). Revenir à
 OmniContacts, attendre la synchronisation. Modifier ensuite une fiche venue
 de Google, synchroniser, et l'ouvrir sur contacts.google.com. Enfin,

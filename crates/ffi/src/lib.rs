@@ -46,10 +46,11 @@ use omnicontacts_fournisseurs::{
 
 pub use modele::{
     ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi,
-    ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi,
-    DemandeGoogleFfi, DirectionFfi, FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi,
-    OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi,
-    StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
+    ClientGoogleFfi, ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi, DateRetenueFfi,
+    DecisionFfi, DemandeGoogleFfi, DirectionFfi, FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi,
+    NatureFfi, OrdreNomFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi,
+    SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
+    ValeurRetenueFfi,
 };
 pub use modele::{
     ApercuEnvoiFfi, ChangementFfi, EcritureContactFfi, GesteFfi, PartageFfi, PlaceFfi,
@@ -2203,7 +2204,7 @@ impl Coeur {
     }
 
     /// Demande d'autorisation d'un compte Google (ADR-0017) : la page à
-    /// ouvrir dans le navigateur, et le vérificateur et l'état à garder
+    /// ouvrir dans le navigateur, qui reviendra à `retour` (ADR-0028), et le vérificateur et l'état à garder
     /// jusqu'au retour.
     ///
     /// # Errors
@@ -2212,10 +2213,11 @@ impl Coeur {
     // [impl->req~source-google~1]
     pub fn google_demande(
         &self,
-        client: String,
+        client: ClientGoogleFfi,
+        retour: String,
         adresse: String,
     ) -> Result<DemandeGoogleFfi, ErreurFfi> {
-        let demande = client_google(client)
+        let demande = client_google(client, retour)
             .demander(Some(&adresse))
             .map_err(|_| ErreurFfi::Interne)?;
         Ok(DemandeGoogleFfi {
@@ -2235,11 +2237,12 @@ impl Coeur {
     // [impl->req~source-google~1]
     pub fn google_echanger(
         &self,
-        client: String,
+        client: ClientGoogleFfi,
+        retour: String,
         code: String,
         verificateur: String,
     ) -> Result<String, ErreurFfi> {
-        let jetons = client_google(client)
+        let jetons = client_google(client, retour)
             .echanger(&code, &Jeton::new(verificateur))
             .map_err(erreur_oauth)?;
         jetons
@@ -2263,13 +2266,13 @@ impl Coeur {
         &self,
         source: String,
         adresse: String,
-        client: String,
+        client: ClientGoogleFfi,
         renouvellement: String,
     ) -> Result<BilanFfi, ErreurFfi> {
         let source: SourceId = identifiant(&source, "source")?;
         let carnet =
             ClientCardDav::carnet_google(&adresse).map_err(|e| ErreurFfi::Carnet(e.to_string()))?;
-        let acces = client_google(client)
+        let acces = client_google(client, String::new())
             .renouveler(&Jeton::new(renouvellement))
             .map_err(erreur_oauth)?;
         let client = ClientCardDav::avec_jeton(&carnet, &acces)
@@ -2298,13 +2301,13 @@ pub fn champs_des_comptes() -> Vec<ChampFfi> {
     }
 }
 
-/// Adresse de retour de l'autorisation Google, captée par l'application.
-const RETOUR_GOOGLE: &str = "fr.lemesre.omnicontacts:/oauth2redirect";
-
-fn client_google(identifiant: String) -> ClientOAuth {
+/// Client OAuth de l'utilisateur ; un renouvellement se passe de retour.
+fn client_google(client: ClientGoogleFfi, retour: String) -> ClientOAuth {
+    let secret = client.secret.map(|s| s.trim().to_owned());
     ClientOAuth {
-        identifiant: identifiant.trim().to_owned(),
-        retour: RETOUR_GOOGLE.to_owned(),
+        identifiant: client.identifiant.trim().to_owned(),
+        secret: secret.filter(|s| !s.is_empty()).map(Jeton::new),
+        retour,
         points: Points::google(),
     }
 }
@@ -3597,18 +3600,29 @@ mod tests {
         Ok(())
     }
 
+    fn client_d_essai() -> ClientGoogleFfi {
+        ClientGoogleFfi {
+            identifiant: "123-abc".to_owned(),
+            secret: None,
+        }
+    }
+
     // [utest->req~source-google~1]
     #[test]
     fn une_demande_google_revient_a_l_application_sans_montrer_son_verificateur() -> Essai {
         let base = Base::new();
         let coeur = Coeur::ouvrir(base.chemin())?;
-        let demande = coeur.google_demande("123-abc".to_owned(), "alice@gmail.com".to_owned())?;
+        let demande = coeur.google_demande(
+            client_d_essai(),
+            "http://127.0.0.1:9004".to_owned(),
+            "alice@gmail.com".to_owned(),
+        )?;
         let debug = format!("{demande:?}");
         assert_eq!(
             (
                 demande
                     .url
-                    .contains("redirect_uri=fr.lemesre.omnicontacts%3A%2Foauth2redirect"),
+                    .contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A9004"),
                 debug.contains(&demande.verificateur)
             ),
             (true, false)
@@ -3625,7 +3639,7 @@ mod tests {
         let resultat = coeur.synchroniser_google(
             source,
             "pas-une-adresse".to_owned(),
-            "123-abc".to_owned(),
+            client_d_essai(),
             "1//renouv".to_owned(),
         );
         assert!(matches!(resultat, Err(ErreurFfi::Carnet(_))));

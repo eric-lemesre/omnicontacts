@@ -82,6 +82,7 @@ Proposé ──▶ Accepté ──▶ Déprécié
 | [ADR-0025](0025-garder-les-cles-openpgp-a-part-des-coordonnees.md) | Garder les clés OpenPGP à part des coordonnées | Accepté |
 | [ADR-0026](0026-lire-les-visages-nommes-d-immich-par-une-cle-limitee.md) | Lire les visages nommés d'Immich par une clé limitée | Accepté |
 | [ADR-0027](0027-ecrire-dans-les-comptes-du-telephone-ligne-par-ligne.md) | Écrire dans les comptes du téléphone, ligne par ligne | Accepté |
+| [ADR-0028](0028-recevoir-le-retour-de-google-sur-une-adresse-locale.md) | Recevoir le retour de Google sur une adresse locale | Accepté |
 
 Les décisions fondatrices du gabarit alm-forge restent consultables dans son
 dépôt d'origine.

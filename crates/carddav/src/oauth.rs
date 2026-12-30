@@ -1,6 +1,7 @@
 //! Autorisation OAuth 2.0 d'un compte Google pour son interface CardDAV
 //! (ADR-0017) : client natif public, flux « code d'autorisation » avec
-//! PKCE `S256` (RFC 7636), sans secret client ni services Play.
+//! PKCE `S256` (RFC 7636), sans services Play. Le retour se fait sur une
+//! adresse locale (ADR-0028).
 
 use std::fmt;
 use std::time::Duration;
@@ -69,7 +70,10 @@ impl fmt::Debug for Jeton {
 pub struct ClientOAuth {
     /// Identifiant du client, créé par l'utilisateur dans la console Google.
     pub identifiant: String,
-    /// Adresse de retour, captée par l'application.
+    /// Secret que la console remet avec un client de bureau. Il ne protège
+    /// rien dans une application installée, mais le serveur peut l'exiger.
+    pub secret: Option<Jeton>,
+    /// Adresse de retour, écoutée par l'application.
     pub retour: String,
     /// Adresses du serveur d'autorisation.
     pub points: Points,
@@ -194,6 +198,8 @@ impl ClientOAuth {
     }
 
     fn poster(&self, parametres: &[(&str, &str)]) -> Result<Jetons, ErreurOAuth> {
+        let secret = self.secret.as_ref().map(|s| ("client_secret", s.valeur()));
+        let parametres: Vec<_> = parametres.iter().copied().chain(secret).collect();
         let agent: Agent = Agent::config_builder()
             .http_status_as_error(false)
             .timeout_global(Some(DELAI))
@@ -204,7 +210,7 @@ impl ClientOAuth {
             .uri(&self.points.echange)
             .header("Content-Type", "application/x-www-form-urlencoded")
             .header("Accept", "application/json")
-            .body(formulaire(parametres))
+            .body(formulaire(&parametres))
             .map_err(|e| ErreurOAuth::Transport(e.to_string()))?;
         let mut reponse = agent
             .run(requete)

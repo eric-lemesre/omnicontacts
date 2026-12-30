@@ -81,7 +81,7 @@ class AdaptateurSynchro(context: Context) : AbstractThreadedSyncAdapter(context,
         }
         for (source in app.configurations.toutesGoogle(coeur.sources())) {
             try {
-                val bilan = coeur.synchroniserGoogle(source.id, source.adresse, source.client, source.renouvellement())
+                val bilan = coeur.synchroniserGoogle(source.id, source.adresse, source.client.ouvrir(), source.renouvellement())
                 syncResult.stats.numUpdates += bilan.ecrites.toLong()
                 syncResult.stats.numDeletes += bilan.supprimees.toLong()
                 syncResult.stats.numSkippedEntries += bilan.refusees.toLong()

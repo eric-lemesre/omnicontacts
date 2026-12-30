@@ -1646,6 +1646,24 @@ pub(crate) fn contact_lu(contact: ContactLuFfi) -> ContactLu {
     }
 }
 
+/// Client OAuth que l'utilisateur a créé dans la console Google (ADR-0028).
+/// Son `Debug` ne montre pas le secret.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ClientGoogleFfi {
+    /// Identifiant du client.
+    pub identifiant: String,
+    /// Secret remis avec lui, s'il en a un.
+    pub secret: Option<String>,
+}
+
+impl std::fmt::Debug for ClientGoogleFfi {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ClientGoogleFfi")
+            .field("identifiant", &self.identifiant)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Demande d'autorisation d'un compte Google (ADR-0017). Son `Debug` ne
 /// montre pas le vérificateur.
 #[derive(Clone, PartialEq, Eq, uniffi::Record)]

@@ -57,7 +57,7 @@ class Archive(val base: ByteArray, val reglages: Map<String, Map<String, String>
 
 /** Réglages des sources, séparés de leurs secrets. */
 object ReglagesSources {
-    private val SUFFIXES_SECRETS = listOf(".iv", ".mdp", ".jeton")
+    private val SUFFIXES_SECRETS = listOf(".iv", ".mdp", ".jeton", ".secret", ".iv-secret")
     private val CONNEXION = listOf(".carnet", ".utilisateur", ".adresse", ".client")
 
     private fun secret(cle: String) = SUFFIXES_SECRETS.any(cle::endsWith) || cle.startsWith("google.attente.")

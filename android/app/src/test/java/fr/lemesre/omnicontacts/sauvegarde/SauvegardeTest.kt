@@ -51,7 +51,7 @@ class SauvegardeTest {
     fun `aucun secret de connexion n'entre dans une sauvegarde`() {
         val reglages = mapOf(
             "s1.carnet" to "https://a", "s1.utilisateur" to "u", "s1.iv" to "x", "s1.mdp" to "x",
-            "s2.adresse" to "g", "s2.jeton" to "x", "google.attente.etat" to "x", "google.client" to "c",
+            "s2.adresse" to "g", "s2.jeton" to "x", "s2.secret" to "x", "s2.iv-secret" to "x", "google.attente.etat" to "x", "google.client" to "c",
         )
 
         assertEquals(setOf("s1.carnet", "s1.utilisateur", "s2.adresse", "google.client"), ReglagesSources.sansSecrets(reglages).keys)
@@ -138,5 +138,13 @@ class SauvegardeTest {
         assertNotNull(Sauvegardes.refus("court", "court"))
         assertNotNull(Sauvegardes.refus("assez long ici", "assez long la"))
         assertNull(Sauvegardes.refus("assez long ici", "assez long ici"))
+    }
+
+    // [utest->req~source-google~1]
+    @Test
+    fun `le secret d'un client Google inchange survit entier a la restauration`() {
+        val sauvegardes = mapOf("s1.adresse" to "a", "s1.client" to "c")
+        val presents = sauvegardes + mapOf("s1.secret" to "s", "s1.iv-secret" to "i", "s1.jeton" to "j", "s1.iv" to "v")
+        assertEquals(presents, ReglagesSources.restaurer(sauvegardes, presents))
     }
 }

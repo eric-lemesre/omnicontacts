@@ -11,7 +11,8 @@ type Essai = Result<(), Box<dyn std::error::Error>>;
 fn client(echange: &str) -> ClientOAuth {
     ClientOAuth {
         identifiant: "123-abc.apps.googleusercontent.com".to_owned(),
-        retour: "fr.lemesre.omnicontacts:/oauth2redirect".to_owned(),
+        secret: Some(Jeton::new("GOCSPX-essai")),
+        retour: "http://127.0.0.1:9004".to_owned(),
         points: Points {
             autorisation: "https://accounts.example/auth".to_owned(),
             echange: echange.to_owned(),
@@ -80,7 +81,7 @@ fn la_demande_porte_le_client_le_retour_la_portee_le_defi_et_l_etat() -> Essai {
     let demande = client("http://localhost/token").demander(Some("alice@gmail.com"))?;
     let attendu = format!(
         "https://accounts.example/auth?client_id=123-abc.apps.googleusercontent.com\
-         &redirect_uri=fr.lemesre.omnicontacts%3A%2Foauth2redirect&response_type=code\
+         &redirect_uri=http%3A%2F%2F127.0.0.1%3A9004&response_type=code\
          &scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcarddav&access_type=offline\
          &prompt=consent&code_challenge_method=S256&state={}&code_challenge={}\
          &login_hint=alice%40gmail.com",
@@ -143,7 +144,9 @@ fn le_renouvellement_rend_un_jeton_d_acces_neuf() -> Essai {
     assert_eq!(
         (
             acces,
-            recue.contains("grant_type=refresh_token&refresh_token=1%2F%2Frenouv")
+            recue.contains(
+                "grant_type=refresh_token&refresh_token=1%2F%2Frenouv&client_secret=GOCSPX-essai"
+            )
         ),
         (Jeton::new("ya29.neuf"), true)
     );
@@ -190,4 +193,24 @@ fn le_debug_des_jetons_ne_montre_aucun_jeton() {
         expire_dans: 1,
     };
     assert!(!format!("{jetons:?}").contains("secret"));
+}
+
+#[test]
+fn un_client_sans_secret_n_en_envoie_pas() -> Essai {
+    let (adresse, requete) = serveur(200, r#"{"access_token":"ya29.neuf","expires_in":3599}"#)?;
+    let sans_secret = ClientOAuth {
+        secret: None,
+        ..client(&adresse)
+    };
+    sans_secret.renouveler(&Jeton::new("1//renouv"))?;
+    assert!(!requete.recv()?.contains("client_secret"));
+    Ok(())
+}
+
+#[test]
+fn l_adresse_a_ouvrir_et_le_debug_du_client_taisent_le_secret() -> Essai {
+    let client = client("http://localhost/token");
+    let demande = client.demander(None)?;
+    assert!(!format!("{client:?}{}", demande.url).contains("GOCSPX"));
+    Ok(())
 }

@@ -15,6 +15,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ### Modifié
 
+- La connexion directe à Google revient par une adresse locale, et demande un
+  client « Application de bureau » avec son code secret : Google n'accepte plus
+  l'ancien retour sur Android (`req~source-google~1`).
 - L'assistant de compte cherche aussi sur le web, ouvre l'application et prépare
   un message pour demander son compte à la personne ; il sert maintenant pour
   Signal, Telegram et Matrix (`req~assistant-de-compte~2`).

@@ -45,7 +45,8 @@ dépendre des services Google Play.
 Rationale:
 § 5.1 ; /e/OS ne fournit pas les services Play. Google n'ouvre plus son
 CardDAV qu'à OAuth 2.0 ; l'identifiant client est celui que l'utilisateur
-crée dans la console Google Cloud (D-2026-11-15, ADR-0017).
+crée dans la console Google Cloud (D-2026-11-15, ADR-0017) ; le retour se fait
+sur une adresse locale (ADR-0028).
 
 Critères d'acceptation :
 
