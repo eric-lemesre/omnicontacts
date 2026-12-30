@@ -221,3 +221,47 @@ Covers:
 - feat~photos-maitrisees~1
 
 Needs: impl, utest, mtest
+
+## Assistants pour Immich, Google Photos et LinkedIn
+
+`req~assistants-de-services~1`
+**Statut : approuvée**
+
+Le système DOIT conduire l'utilisateur pas à pas pour chacun de ces services :
+ouvrir la bonne page, dire quoi y faire, puis reprendre la main.
+
+Rationale:
+D-2027-02-04. Sans guide, trouver une clé ou un fichier décourage.
+
+Critères d'acceptation :
+
+- Étant donné Immich, alors la page des clés du serveur saisi s'ouvre d'un toucher.
+- Étant donné Google Photos ou LinkedIn, alors aucun identifiant de développeur
+  n'est demandé.
+
+Covers:
+
+- feat~photos-maitrisees~1
+
+Needs: impl, utest, mtest
+
+## Profils des relations LinkedIn
+
+`req~relations-de-linkedin~1`
+**Statut : approuvée**
+
+Le système DOIT lire le fichier des relations que LinkedIn remet à l'utilisateur,
+et proposer d'ajouter leur profil aux contacts de même nom.
+
+Critères d'acceptation :
+
+- Étant donné l'archive ou le fichier seul, alors il est lu sur le téléphone sans
+  aucune demande à LinkedIn.
+- Étant donné les contacts reconnus, alors ils sont montrés avant tout ajout.
+- Étant donné un homonyme ou un nom inconnu, alors rien n'est ajouté.
+
+Covers:
+
+- feat~photos-maitrisees~1
+
+Needs: impl, utest, mtest

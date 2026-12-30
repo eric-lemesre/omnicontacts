@@ -1,5 +1,6 @@
 // Immich : relier sa photothèque, puis proposer les visages nommés aux contacts.
 // [impl->req~visages-d-immich~1]
+// [impl->req~assistants-de-services~1]
 package fr.lemesre.omnicontacts.ui
 
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,7 @@ fun EcranImmich(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Uni
     var enCours by remember { mutableStateOf<String?>(null) }
     var trouvees by remember { mutableStateOf<Rapprochement?>(null) }
     val portee = rememberCoroutineScope()
+    val contexte = LocalContext.current
     val aRevoir = app.recuperation.aRevoir.size
 
     fun etape(titre: String, action: suspend () -> Unit) {
@@ -68,13 +71,22 @@ fun EcranImmich(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Uni
             enCours?.let { Aide(it) }
             val serveur = relie
             if (serveur == null) {
-                Aide(
-                    "Dans Immich, ouvrez les réglages de votre compte, « Clés d'API », et créez une clé avec la seule permission " +
-                        "« person.read ». Elle ne permet de lire que les noms et les visages.",
-                )
-                Bloc {
+                Aide("Immich est votre propre photothèque : OmniContacts n'en lira que les noms et les visages, quand vous le demanderez.")
+                Etape(1, "Adresse de votre serveur", "Celle que vous voyez dans le navigateur, ou dans l'application Immich : votre portrait, puis « URL du serveur ».") {
+                    Filet()
                     ChampBloc(adresse, "Adresse du serveur", clavier = CLAVIER_ADRESSE) { adresse = it }
                 }
+                Etape(
+                    2,
+                    "Créer une clé dans Immich",
+                    "Créez une nouvelle clé d'API et ne cochez que la permission « person.read ». Immich ne la montre qu'une fois : copiez-la.",
+                ) {
+                    Filet()
+                    LigneReglage("Ouvrir les clés d'API", if (adresse.isBlank()) "Donnez d'abord l'adresse" else null) {
+                        if (adresse.isNotBlank()) message = ouvrirAdresse(contexte, pageDesCles(adresse))
+                    }
+                }
+                Etape(3, "Coller la clé", "Elle est chiffrée sur ce téléphone. Une adresse en http:// n'est admise que sur le réseau de la maison, où la clé circule en clair.")
                 ChampMotDePasse(cle, "Clé d'API") { cle = it }
                 BoutonPilule("Relier") {
                     etape("Connexion au serveur…") {
@@ -86,7 +98,6 @@ fun EcranImmich(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Uni
                         relie = app.immich.adresse
                     }
                 }
-                Aide("La clé est chiffrée sur ce téléphone. Une adresse en http:// n'est admise que sur le réseau de la maison, où elle circule en clair.")
             } else {
                 Bloc {
                     LigneReglage("Chercher les visages", "Les noms se comparent sur ce téléphone, rien n'est envoyé à $serveur") {
@@ -129,6 +140,12 @@ fun EcranImmich(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Uni
             if (aRevoir > 0) BoutonPilule("Revoir les photos trouvées ($aRevoir)") { ouvrir(Ecran.RevuePhotos) }
         }
     }
+}
+
+/** Page d'Immich où se créent les clés d'API. */
+fun pageDesCles(serveur: String): String {
+    val base = serveur.trim().trimEnd('/').removeSuffix("/api")
+    return (if ("://" in base) base else "https://$base") + "/user-settings?isOpen=api-keys"
 }
 
 private val CLAVIER_ADRESSE = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri)

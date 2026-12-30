@@ -1386,6 +1386,36 @@ impl Coeur {
         etat.enregistrer()
     }
 
+    /// Déclare un même service pour plusieurs fiches, chacune avec son compte,
+    /// en un seul enregistrement ; rend leur nombre.
+    ///
+    /// # Errors
+    ///
+    /// Comme [`Self::declarer_canal`] ; rien n'est alors enregistré.
+    // [impl->req~relations-de-linkedin~1]
+    pub fn declarer_comptes(
+        &self,
+        code: String,
+        comptes: HashMap<String, String>,
+    ) -> Result<u32, ErreurFfi> {
+        let mut etat = self.verrou()?;
+        let mut modifie = etat.referentiel.clone();
+        let mut nombre = 0;
+        for (id, compte) in comptes {
+            modifie
+                .declarer_canal(
+                    identifiant(&id, "fiche")?,
+                    TypeCanal::depuis_texte(&code),
+                    &compte,
+                )
+                .map_err(ErreurFfi::refuse)?;
+            nombre += 1;
+        }
+        etat.referentiel = modifie;
+        etat.enregistrer()?;
+        Ok(nombre)
+    }
+
     /// Retire une messagerie déclarée, par sa clé.
     ///
     /// # Errors
@@ -2209,6 +2239,24 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+
+    // [utest->req~relations-de-linkedin~1]
+    #[test]
+    fn des_comptes_s_enregistrent_ensemble_ou_pas_du_tout() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let (alix, zoe) = (coeur.creer_fiche()?, coeur.creer_fiche()?);
+        let comptes = |a: &str, z: &str| {
+            HashMap::from([(alix.clone(), a.to_owned()), (zoe.clone(), z.to_owned())])
+        };
+
+        let refus = coeur.declarer_comptes("LinkedIn".to_owned(), comptes("alix", " "));
+        let apres_refus = coeur.fiche(alix.clone())?.canaux.len();
+        let nombre = coeur.declarer_comptes("LinkedIn".to_owned(), comptes("alix", "zoe"))?;
+
+        assert_eq!((refus.is_err(), apres_refus, nombre), (true, 0, 2));
+        Ok(())
+    }
 
     // [utest->req~icone-de-cle~1]
     #[test]

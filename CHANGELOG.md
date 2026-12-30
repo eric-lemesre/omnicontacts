@@ -19,6 +19,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   minuscules, au choix dans « Affichage » (`req~casse-des-noms~1`).
 - Dans une fiche, les relations se rangent par catégorie, dépliée, repliée ou
   masquée au choix (`req~relations-de-la-fiche-au-choix~1`).
+- Un assistant pas à pas pour Immich, Google Photos et LinkedIn ; les profils des
+  relations LinkedIn se reprennent de leur fichier (`req~assistants-de-services~1`,
+  `req~relations-de-linkedin~1`).
 - Les visages nommés d'une photothèque Immich se proposent aux contacts sans
   photo (`req~visages-d-immich~1`).
 - Les clés publiques OpenPGP des contacts se collent, s'ouvrent ou se cherchent,

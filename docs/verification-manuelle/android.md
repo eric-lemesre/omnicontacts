@@ -348,6 +348,21 @@ montre plus ; le contact existe toujours.
 Covers:
 - req~membres-d-un-groupe~1
 
+## Les assistants conduisent jusqu'au bout
+
+`mtest~assistants-sur-l-appareil~1`
+
+**Geste** — dans « Paramètres », suivre « Google Photos » puis « LinkedIn » avec
+un fichier d'essai qui nomme le contact d'essai ; dans « Immich », ouvrir la page
+des clés.
+
+**Critère** — chaque page s'ouvre ; le profil est ajouté au contact d'essai après
+accord ; la page des clés est celle du serveur.
+
+Covers:
+- req~assistants-de-services~1
+- req~relations-de-linkedin~1
+
 ## Les visages d'Immich se proposent
 
 `mtest~immich-sur-l-appareil~1`

@@ -21,6 +21,8 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | `req~liens-vers-les-services-de-photos~1` | écart | réalisée, vérification sur l'appareil à exécuter : `LiensPhotos.kt`, `EcranPhotos.kt` ; `mtest~liens-de-photos-sur-l-appareil~1` |
 | `req~photos-manquantes-en-serie~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Serie.kt`, `EcranPhotosManquantes.kt` ; `mtest~photos-manquantes-sur-l-appareil~1` |
 | `req~visages-d-immich~1` | écart | réalisée, vérification sur un vrai serveur à exécuter : `immich.rs`, `ReglageImmich.kt`, `EcranImmich.kt` ; `mtest~immich-sur-l-appareil~1` |
+| `req~assistants-de-services~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Assistant.kt`, `EcranImmich.kt` ; `mtest~assistants-sur-l-appareil~1` |
+| `req~relations-de-linkedin~1` | écart | réalisée, vérification sur l'appareil à exécuter : `ExportLinkedIn.kt`, `EcranLinkedIn.kt`, `declarer_comptes` ; `mtest~assistants-sur-l-appareil~1` |
 
 ## Écarts ouverts
 

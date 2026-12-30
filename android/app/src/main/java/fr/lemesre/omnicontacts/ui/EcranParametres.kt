@@ -72,8 +72,16 @@ val PARAMETRES: List<Parametre> = listOf(
         listOf(Option("Contacts sans photo", "portrait image linkedin facebook google immich synology partager")),
     ),
     Parametre(
-        "Comptes et données", "Immich", "Visages nommés de votre photothèque", Ecran.Immich,
+        "Comptes et données", "Immich", "Assistant : visages nommés de votre photothèque", Ecran.Immich,
         listOf(Option("Serveur et clé Immich", "photo portrait phototheque visage")),
+    ),
+    Parametre(
+        "Comptes et données", "Google Photos", "Assistant : y prendre les photos manquantes", Ecran.GooglePhotos,
+        listOf(Option("Photos de Google", "photo portrait image")),
+    ),
+    Parametre(
+        "Comptes et données", "LinkedIn", "Assistant : reprendre les profils de vos relations", Ecran.LinkedIn,
+        listOf(Option("Relations LinkedIn", "photo portrait profil importer")),
     ),
     Parametre(
         "Comptes et données", "Photos en ligne", "Services publics : Gravatar, GitHub…", Ecran.RecherchePhotos(null),

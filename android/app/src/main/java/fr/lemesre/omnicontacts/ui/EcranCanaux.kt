@@ -436,7 +436,7 @@ private fun EcranMessagerie(fiche: FicheFfi, numeros: List<String>, onAnnuler: (
 }
 
 /** Ouvre une adresse du web ; rend le motif d'un échec, ou null. */
-private fun ouvrirAdresse(contexte: Context, adresse: String): String? = try {
+fun ouvrirAdresse(contexte: Context, adresse: String): String? = try {
     contexte.startActivity(Intent(Intent.ACTION_VIEW, adresse.toUri()))
     null
 } catch (_: ActivityNotFoundException) {
