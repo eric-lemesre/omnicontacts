@@ -61,8 +61,9 @@ Needs: impl, utest, mtest
 `req~tri-sur-plusieurs-champs~1`
 **Statut : approuvée**
 
-Le système DOIT permettre de trier la liste sur un à trois champs, dans l'ordre
-voulu, parmi le prénom, le nom, le groupe, la relation et la société.
+Le système DOIT permettre de trier la liste sur un ou plusieurs champs, écrits
+entre virgules dans l'ordre voulu, parmi le prénom, le nom, le groupe, la
+relation et la société.
 
 Rationale:
 D-2027-01-24. Le premier champ fait les sections de la liste, les suivants
@@ -72,7 +73,10 @@ Critères d'acceptation :
 
 - Étant donné un tri par groupe puis par nom, alors chaque groupe fait une
   section repliable, rangée par nom ; un contact de deux groupes figure sous
-  les deux, et ceux qui n'en ont aucun viennent en dernier.
+  les deux, et ceux qui n'en ont aucun suivent par initiale.
+- Étant donné un tri quelconque, alors l'index des lettres reste montré dès que
+  des contacts se rangent par initiale.
+- Étant donné un champ inconnu, alors il est signalé et le tri ne change pas.
 - Étant donné un tri par relation, alors les sections suivent les catégories de
   liens, qui ne se répètent pas sous le profil.
 - Étant donné un tri choisi avant cette version, alors il est gardé.

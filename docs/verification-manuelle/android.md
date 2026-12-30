@@ -326,11 +326,11 @@ Covers:
 
 `mtest~tri-sur-plusieurs-champs-sur-l-appareil~1`
 
-**Geste** — dans « Affichage », trier par relation puis par nom, revenir à la
+**Geste** — dans « Affichage », écrire « Relation, Nom », revenir à la
 liste ; replier une section ; recommencer par société, puis par groupe.
 
 **Critère** — les titres suivent le premier champ, les contacts le second ; les
-sans-valeur viennent en dernier ; le repli tient au retour.
+sans-valeur suivent par initiale, avec l'index des lettres ; le repli tient au retour.
 
 Covers:
 - req~tri-sur-plusieurs-champs~1

@@ -9,21 +9,24 @@ import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import java.text.Collator
 import java.util.Locale
 
-/** Champ selon lequel trier ; [sans] : section des contacts qui ne l'ont pas. */
-enum class ChampTri(val nom: String, val sans: String = "") {
+/** Champ selon lequel trier. */
+enum class ChampTri(val nom: String) {
     PRENOM("Prénom"),
     NOM("Nom"),
-    GROUPE("Groupe", "Sans groupe"),
-    RELATION("Relation", "Sans relation"),
-    SOCIETE("Société", "Sans société"),
+    GROUPE("Groupe"),
+    RELATION("Relation"),
+    SOCIETE("Société"),
 }
 
-/** Nombre de champs que l'on peut enchaîner. */
-const val CHAMPS_TRI = 3
+/** Champs du tri tels qu'on les écrit : « Nom, Prénom ». */
+fun ecrireChamps(champs: List<ChampTri>): String = champs.joinToString(", ") { it.nom }
 
-/** [champs] choisis, une fois [champ] mis au [rang] voulu ; null y met fin au tri. Un champ ne sert qu'une fois. */
-fun avecChamp(champs: List<ChampTri>, rang: Int, champ: ChampTri?): List<ChampTri> =
-    if (champ == null) champs.take(rang) else (champs.take(rang) + champ + champs.drop(rang + 1)).distinct()
+/** Champs lus dans un [texte] à virgules, accents et casse à part, et ce qui n'en est pas un. */
+fun lireChamps(texte: String): Pair<List<ChampTri>, List<String>> {
+    val morceaux = texte.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    val lus = morceaux.map { morceau -> ChampTri.entries.firstOrNull { mots(it.nom) == mots(morceau) } }
+    return lus.filterNotNull().distinct() to morceaux.filterIndexed { rang, _ -> lus[rang] == null }
+}
 
 /** Contacts d'une section ; [initiale] : son titre est une lettre, que l'index propose. */
 data class Section(val titre: String, val fiches: List<ResumeFicheFfi>, val initiale: Boolean)
@@ -63,24 +66,26 @@ class Tri(private val champs: List<ChampTri> = listOf(ChampTri.PRENOM), reperes:
         }.plus(parNomComplet).reduce { avant, apres -> avant.thenComparing(apres) }
     }
 
-    /** Contacts en sections. Celui qui a plusieurs groupes ou catégories figure sous chacun. */
+    private fun parInitiale(fiches: List<ResumeFicheFfi>, champ: ChampTri, selon: List<ChampTri>): List<Section> =
+        fiches.groupBy { initiale(texte(it, champ)) }.toList()
+            .sortedWith(compareBy({ it.first == RUBRIQUE_AUTRES }, { it.first }))
+            .map { (lettre, siennes) -> Section(lettre, siennes.sortedWith(comparateur(selon)), initiale = true) }
+
+    /**
+     * Contacts en sections. Celui qui a plusieurs groupes ou catégories figure
+     * sous chacun ; ceux qui n'en ont pas suivent, par ordre alphabétique :
+     * l'index des lettres reste ainsi utile.
+     */
     fun ranger(fiches: List<ResumeFicheFfi>): List<Section> {
         val premier = champs.firstOrNull() ?: ChampTri.PRENOM
-        if (premier == ChampTri.NOM || premier == ChampTri.PRENOM) {
-            return fiches.groupBy { initiale(texte(it, premier)) }.toList()
-                .sortedWith(compareBy({ it.first == RUBRIQUE_AUTRES }, { it.first }))
-                .map { (lettre, siennes) -> Section(lettre, siennes.sortedWith(comparateur(champs)), initiale = true) }
-        }
-        val rangees = fiches.flatMap { fiche -> titres(fiche, premier).ifEmpty { listOf("") }.map { it to fiche } }
-            .groupBy({ it.first }, { it.second })
-        val ordre = if (premier == ChampTri.RELATION) {
-            CategorieFfi.entries.map(::libelle).filter { it in rangees }
-        } else {
-            rangees.keys.filter { it.isNotEmpty() }.sortedWith(alphabet)
-        }
-        return (ordre + listOf("").filter { it in rangees }).map { titre ->
-            Section(titre.ifEmpty { premier.sans }, rangees.getValue(titre).sortedWith(comparateur(champs.drop(1))), initiale = false)
-        }
+        if (premier in NOMS) return parInitiale(fiches, premier, champs)
+        val suivants = champs.drop(1)
+        val (avec, sans) = fiches.partition { titres(it, premier).isNotEmpty() }
+        val rangees = avec.flatMap { fiche -> titres(fiche, premier).map { it to fiche } }.groupBy({ it.first }, { it.second })
+        val ordre = if (premier == ChampTri.RELATION) CategorieFfi.entries.map(::libelle).filter { it in rangees } else rangees.keys.sortedWith(alphabet)
+        val lettre = suivants.firstOrNull { it in NOMS } ?: ChampTri.PRENOM
+        return ordre.map { titre -> Section(titre, rangees.getValue(titre).sortedWith(comparateur(suivants)), initiale = false) } +
+            parInitiale(sans, lettre, listOf(lettre) + suivants)
     }
 
     private fun titres(fiche: ResumeFicheFfi, champ: ChampTri): List<String> {
@@ -90,5 +95,9 @@ class Tri(private val champs: List<ChampTri> = listOf(ChampTri.PRENOM), reperes:
             ChampTri.RELATION -> repere.categories.map(::libelle)
             else -> listOf(repere.societe).filter { it.isNotEmpty() }
         }.distinct()
+    }
+
+    private companion object {
+        val NOMS = setOf(ChampTri.NOM, ChampTri.PRENOM)
     }
 }

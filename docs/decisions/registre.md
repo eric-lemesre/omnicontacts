@@ -75,4 +75,4 @@ la développe (modèle : templates/fr/decision-record.md, relevés archivés ici
 | D-2027-01-21 | 2026-12-30 | La casse des noms affichés se choisit (comme saisi, nom propre, majuscules, minuscules), sans rien changer aux fiches | [exigences android](../../spec/02-exigences/android.md) |
 | D-2027-01-22 | 2026-12-30 | Le menu de l'accueil garde quatre gestes courants et « Paramètres », qui réunit et cherche tous les réglages | [exigences liste](../../spec/02-exigences/liste.md) |
 | D-2027-01-23 | 2026-12-30 | Un numéro s'affiche international, local ou comme saisi, avec ou sans espaces | [exigences android](../../spec/02-exigences/android.md) |
-| D-2027-01-24 | 2026-12-30 | La liste se trie sur un à trois champs parmi prénom, nom, groupe, relation et société ; le premier fait les sections | [exigences liste](../../spec/02-exigences/liste.md) |
+| D-2027-01-24 | 2026-12-30 | La liste se trie sur des champs écrits entre virgules, dans l'ordre voulu, parmi prénom, nom, groupe, relation et société ; le premier fait les sections | [exigences liste](../../spec/02-exigences/liste.md) |

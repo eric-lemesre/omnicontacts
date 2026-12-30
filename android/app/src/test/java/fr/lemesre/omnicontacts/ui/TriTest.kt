@@ -32,15 +32,15 @@ class TriTest {
     }
 
     @Test
-    fun `un contact figure sous chacun de ses groupes et les autres en dernier`() {
-        val attendu = listOf("Chorale" to listOf("Zoé Aubry"), "Club" to listOf("Zoé Aubry", "Alix Zola"), "Sans groupe" to listOf("Basile Aubry"))
+    fun `un contact figure sous chacun de ses groupes et les autres suivent par initiale`() {
+        val attendu = listOf("Chorale" to listOf("Zoé Aubry"), "Club" to listOf("Zoé Aubry", "Alix Zola"), "A" to listOf("Basile Aubry"))
 
         assertEquals(attendu, ranger(ChampTri.GROUPE, ChampTri.NOM))
     }
 
     @Test
     fun `les relations suivent l ordre des categories`() {
-        assertEquals(listOf("Famille", "Amis", "Sans relation"), ranger(ChampTri.RELATION).map { it.first })
+        assertEquals(listOf("Famille", "Amis", "A", "Z"), ranger(ChampTri.RELATION).map { it.first })
     }
 
     @Test
@@ -61,11 +61,12 @@ class TriTest {
     }
 
     @Test
-    fun `un champ ne sert qu une fois et retirer un rang ote les suivants`() {
-        val champs = listOf(ChampTri.NOM, ChampTri.PRENOM, ChampTri.GROUPE)
+    fun `les champs s ecrivent et se lisent entre virgules dans l ordre voulu`() {
+        val champs = listOf(ChampTri.SOCIETE, ChampTri.NOM, ChampTri.PRENOM)
 
-        assertEquals(listOf(ChampTri.GROUPE, ChampTri.PRENOM), avecChamp(champs, 0, ChampTri.GROUPE))
-        assertEquals(listOf(ChampTri.NOM), avecChamp(champs, 1, null))
+        assertEquals("Société, Nom, Prénom", ecrireChamps(champs))
+        assertEquals(champs to emptyList<String>(), lireChamps("societe,NOM , prénom, nom,"))
+        assertEquals(listOf(ChampTri.NOM) to listOf("Ville"), lireChamps("Nom, Ville"))
     }
 
     @Test

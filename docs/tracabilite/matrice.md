@@ -131,7 +131,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (4) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/Drapeaux.kt:4
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/Numeros.kt:5
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:122
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:158
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/canaux/NumerosTest.kt:1
 
 #### `req~consultation-avant-edition~1`
@@ -201,7 +201,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (8) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:94
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:138
   - `impl` — crates/core/src/noms.rs:21
   - `impl` — crates/core/src/noms.rs:44
   - `utest` — crates/core/src/noms.rs:227
@@ -535,7 +535,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest, mtest
 - Couvertures réelles (8) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:128
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:97
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:141
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Tri.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/TriTest.kt:1
   - `impl` — crates/core/src/noms.rs:131
@@ -1021,7 +1021,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:83
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:5
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ElementsListe.kt:6
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:111
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:147
   - `impl` — crates/core/src/relations.rs:659
   - `impl` — crates/ffi/src/lib.rs:685
   - `utest` — crates/ffi/src/lib.rs:1956

@@ -4,12 +4,24 @@
 package fr.lemesre.omnicontacts.ui
 
 import android.content.SharedPreferences
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.canaux.FormeNumero
@@ -18,8 +30,6 @@ import fr.lemesre.omnicontacts.coeur.CasseNomFfi
 import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.OrdreNomFfi
 import kotlinx.coroutines.launch
-
-private const val AUCUN_CHAMP = "Rien d'autre"
 
 data class ReglageNoms(
     val affichage: OrdreNomFfi = OrdreNomFfi.PRENOM_NOM,
@@ -51,7 +61,7 @@ data class ReglageNoms(
 
         /** Champs du tri retenus sous ce [texte], ou ceux que valait l'[ancien] réglage. */
         fun champs(texte: String?, ancien: String?): List<ChampTri> =
-            texte.orEmpty().split(",").mapNotNull { nom -> ChampTri.entries.firstOrNull { it.name == nom } }.distinct().take(CHAMPS_TRI)
+            texte.orEmpty().split(",").mapNotNull { nom -> ChampTri.entries.firstOrNull { it.name == nom } }.distinct()
                 .ifEmpty { if (ordre(ancien) == OrdreNomFfi.NOM_PRENOM) TRI_D_ORIGINE.reversed() else TRI_D_ORIGINE }
 
         /** Casse retenue sous ce nom ; comme saisie si elle manque ou n'est pas connue. */
@@ -77,6 +87,40 @@ private fun libelle(casse: CasseNomFfi) = when (casse) {
     CasseNomFfi.MINUSCULES -> "minuscules"
 }
 
+/** Champs du tri, écrits à la suite ou touchés dans l'ordre voulu ; rien n'est retenu tant que l'un d'eux est inconnu. */
+@Composable
+private fun ChampsDuTri(champs: List<ChampTri>, onChoix: (List<ChampTri>) -> Unit) {
+    var texte by rememberSaveable { mutableStateOf(ecrireChamps(champs)) }
+    val (lus, inconnus) = lireChamps(texte)
+    fun ecrire(voulu: String) {
+        texte = voulu
+        val (choisis, autres) = lireChamps(voulu)
+        if (choisis.isNotEmpty() && autres.isEmpty()) onChoix(choisis)
+    }
+    ChampBloc(texte, "Trier les contacts par", changer = ::ecrire)
+    if (inconnus.isNotEmpty() || lus.isEmpty()) {
+        Text(
+            if (lus.isEmpty() && inconnus.isEmpty()) "Indiquer au moins un champ" else "Champ inconnu : ${inconnus.joinToString(", ")}",
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(horizontal = MARGE_CONTENU),
+        )
+    }
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ChampTri.entries.forEach { champ ->
+            val rang = lus.indexOf(champ)
+            FilterChip(
+                rang >= 0,
+                onClick = { ecrire(ecrireChamps(if (rang >= 0) lus - champ else lus + champ)) },
+                label = { Text(if (rang >= 0) "${rang + 1}. ${champ.nom}" else champ.nom) },
+                shape = CircleShape,
+            )
+        }
+    }
+}
+
 @Composable
 fun EcranNoms(app: OmniContactsApp, retour: () -> Unit) {
     var reglage by remember { mutableStateOf(app.noms) }
@@ -95,17 +139,9 @@ fun EcranNoms(app: OmniContactsApp, retour: () -> Unit) {
                 ListeDeroulante("Écrire les noms en", CasseNomFfi.entries, reglage.casse, ::libelle) { regler(reglage.copy(casse = it)) }
                 Filet()
                 // [impl->req~tri-sur-plusieurs-champs~1]
-                for (rang in 0..minOf(reglage.tri.size, CHAMPS_TRI - 1)) {
-                    if (rang > 0) Filet()
-                    val libres = ChampTri.entries.filter { it !in reglage.tri.take(rang) }
-                    LigneChoix(
-                        if (rang == 0) "Trier les contacts par" else "Puis par",
-                        reglage.tri.getOrNull(rang)?.nom ?: AUCUN_CHAMP,
-                        libres.map { champ -> champ.nom to { regler(reglage.copy(tri = avecChamp(reglage.tri, rang, champ))) } } +
-                            listOfNotNull((AUCUN_CHAMP to { regler(reglage.copy(tri = avecChamp(reglage.tri, rang, null))) }).takeIf { rang > 0 }),
-                    )
-                }
+                ChampsDuTri(reglage.tri) { regler(reglage.copy(tri = it)) }
             }
+            Aide("Les champs du tri se séparent par des virgules : le premier fait les titres de la liste, les suivants départagent.")
             Aide("Un surnom, une société ou un nom dont le carnet ne sépare pas le prénom garde son ordre. Vos fiches ne changent pas.")
             TitreBloc("Relations à montrer sous votre profil")
             // [impl->req~section-proches~2]
