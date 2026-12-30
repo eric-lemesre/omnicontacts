@@ -85,6 +85,7 @@ Proposé ──▶ Accepté ──▶ Déprécié
 | [ADR-0028](0028-recevoir-le-retour-de-google-sur-une-adresse-locale.md) | Recevoir le retour de Google sur une adresse locale | Accepté |
 | [ADR-0029](0029-suivre-les-groupes-en-les-lisant-chez-le-service.md) | Suivre les groupes en les lisant chez le service | Accepté |
 | [ADR-0030](0030-exporter-et-importer-tous-les-contacts-en-vcard.md) | Exporter et importer tous les contacts en vCard | Accepté |
+| [ADR-0031](0031-signer-la-version-installable-par-une-cle-hors-du-depot.md) | Signer la version installable par une clé hors du dépôt | Accepté |
 
 Les décisions fondatrices du gabarit alm-forge restent consultables dans son
 dépôt d'origine.

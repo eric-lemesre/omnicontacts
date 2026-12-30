@@ -474,6 +474,22 @@ le contact ordinaire.
 Covers:
 - req~contact-sans-nom~1
 
+## La version signée remplace la précédente
+
+`mtest~version-signee-sur-l-appareil~1`
+
+**Préalable** — une sauvegarde récente ; la clé créée et mise en lieu sûr.
+
+**Geste** — relever le nombre de contacts et de sources ; `sh tools/android.sh
+livraison`, puis installer l'APK par-dessus la version en place ; ouvrir
+l'application, puis lancer une synchronisation.
+
+**Critère** — l'installation aboutit sans désinstaller ; contacts, réglages et mots
+de passe des sources sont là ; `run-as` est refusé.
+
+Covers:
+- req~version-signee-installable~1
+
 ## Un fichier de contacts sort et rentre
 
 `mtest~fichier-de-contacts-sur-l-appareil~1`

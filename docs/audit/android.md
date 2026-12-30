@@ -35,6 +35,7 @@ Exigences du lot 3 (D-2026-11-12), jugées sur le code de `crates/ffi` et
 | `req~casse-des-noms~1` | écart | réalisée, vérification sur l'appareil à exécuter : `dans_la_casse` (`noms.rs`), `Coeur::regler_noms`, `ui/ReglageNoms.kt` ; `mtest~casse-des-noms-sur-l-appareil~1` |
 | `req~contact-sans-nom~1` | écart | réalisée, vérification sur l'appareil à exécuter : `faux_noms` (`noms.rs`), `nomAPart` (`SaisieFiche.kt`), `LignesContacts.kt` ; `mtest~contact-sans-nom-sur-l-appareil~1` |
 | `req~applications-dans-leur-tache~1` | écart | réalisée, vérification sur l'appareil à exécuter : `startActivity` (`ActivitePrincipale.kt`) ; `mtest~applications-dans-leur-tache-sur-l-appareil~1` |
+| `req~version-signee-installable~1` | écart | réalisée, vérification sur l'appareil à exécuter : `cle`, `livraison` (`tools/android.sh`) ; `tools/android-signature-test.sh` ; `mtest~version-signee-sur-l-appareil~1` |
 
 ## Écarts ouverts
 

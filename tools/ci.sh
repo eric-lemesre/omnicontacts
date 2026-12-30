@@ -176,6 +176,7 @@ etape "test — lanceur parallèle" sh tools/paralleles-test.sh
 # Liste protégée ('FIN') : rien n'y est développé avant le lanceur.
 etapes_paralleles <<'FIN'
 test — lanceur	sh tools/ci-test.sh
+test — signature Android	sh tools/android-signature-test.sh
 test — anti-secrets	sh tools/secrets-test.sh
 test — données	sh tools/donnees-test.sh
 test — liens	sh tools/liens-test.sh

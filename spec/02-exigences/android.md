@@ -600,3 +600,29 @@ Covers:
 - feat~integration-android~1
 
 Needs: impl, utest, mtest
+
+## Version signée installable
+
+`req~version-signee-installable~1`
+**Statut : approuvée**
+
+Le système DOIT se livrer en une version signée par une clé propre au projet, non
+débogable, qui s'installe par-dessus la précédente en gardant les données ; la clé
+et son mot de passe DOIVENT rester hors du dépôt.
+
+Rationale:
+D-2027-02-06, ADR-0031. Une version de débogage laisse lire la base par câble.
+
+Critères d'acceptation :
+
+- Étant donné aucune clé, quand une livraison est demandée, alors elle est refusée.
+- Étant donné une clé existante, quand sa création est redemandée, alors elle est
+  refusée et la clé n'est pas touchée.
+- Étant donné la version de débogage installée, quand la version signée l'est à son
+  tour, alors contacts et réglages demeurent.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest

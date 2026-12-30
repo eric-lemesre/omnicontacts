@@ -233,6 +233,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ActivitePrincipale.kt:148
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/OuverturesTest.kt:1
 
+#### `req~version-signee-installable~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (2) :
+  - `utest` — tools/android-signature-test.sh:4
+  - `impl` — tools/android.sh:81
+
 ### spec/02-exigences/canaux.md
 
 #### `req~canaux-par-identifiant~1`
@@ -1765,7 +1773,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-136/137 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.3 %) — 1 à couvrir.
+137/138 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.3 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 
@@ -1862,5 +1870,5 @@ Fichiers d'outillage (`tools/`, hooks git, gabarits de forge) qui ne portent AUC
 - `tools/hooks/commit-msg.sh`
 - `tools/hooks/pre-commit.sh`
 
-**Total : 70/80 fichier(s) d'outillage sans trace de traçabilité.**
+**Total : 70/81 fichier(s) d'outillage sans trace de traçabilité.**
 

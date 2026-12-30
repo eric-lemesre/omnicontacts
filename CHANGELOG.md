@@ -18,6 +18,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Tous les contacts s'exportent dans un fichier vCard, sans perte ou au format le
   plus répandu (`req~export-vcard-complet~1`), et un fichier vCard s'importe après
   aperçu, même ancien (`req~import-d-un-fichier-vcard~1`).
+- L'application se livre en version signée, qui remplace celle du téléphone en
+  gardant ses données (`req~version-signee-installable~1`).
 
 ### Modifié
 
