@@ -280,6 +280,225 @@ suggestions n'ont créé aucun groupe.
 Covers:
 - req~groupes-proposes~1
 
+## Un appui long ouvre le réglage
+
+`mtest~appui-long-regle-sur-l-appareil~1`
+
+**Geste** — appuyer longuement sur le titre « Famille », sur un groupe du
+filtre, puis, dans une fiche, sur l'icône d'un moyen de contact, sur les titres
+« Relations », « Groupes » et « Dates », et sur une source de l'origine des
+valeurs.
+
+**Critère** — « Affichage », « Groupes », « Moyens préférés », « Affichage »,
+« Groupes », les rappels et « Sources » s'ouvrent ; aucun appel ni message ne
+part, et un toucher bref agit comme avant.
+
+Covers:
+- req~appui-long-regle~1
+
+## La casse des noms se choisit
+
+`mtest~casse-des-noms-sur-l-appareil~1`
+
+**Geste** — dans « Affichage », choisir tour à tour chaque casse et revenir à
+la liste ; ouvrir une fiche, puis « Modifier ».
+
+**Critère** — liste et fiche suivent la casse choisie ; la saisie montre le nom
+tel qu'il est enregistré ; l'ordre de la liste ne change pas.
+
+Covers:
+- req~casse-des-noms~1
+
+## Les paramètres se réunissent et se cherchent
+
+`mtest~parametres-reunis-sur-l-appareil~1`
+
+**Geste** — ouvrir le menu de l'accueil, « Paramètres » ; ouvrir chaque ligne
+et revenir ; chercher « drap », « avance » et « doublon ».
+
+**Critère** — sept entrées au menu, les deux dernières à part ; chaque ligne ouvre son écran ; la recherche
+se réduit à chaque lettre et mène au bon écran, et reste au retour.
+
+Covers:
+- req~parametres-reunis~1
+
+## La liste se trie sur plusieurs champs
+
+`mtest~tri-sur-plusieurs-champs-sur-l-appareil~1`
+
+**Geste** — dans « Affichage », écrire « Relation, Nom », revenir à la
+liste ; replier une section ; recommencer par société, puis par groupe.
+
+**Critère** — les titres suivent le premier champ, les contacts le second ; les
+sans-valeur suivent par initiale, avec l'index des lettres ; le repli tient au retour.
+
+Covers:
+- req~tri-sur-plusieurs-champs~1
+
+## Un groupe se remplit depuis son écran
+
+`mtest~membres-d-un-groupe-sur-l-appareil~1`
+
+**Geste** — « Groupes » : créer un groupe proposé, le toucher, y cocher un
+contact fictif, revenir ; le décocher, puis supprimer le groupe.
+
+**Critère** — le nombre de contacts suit ; la fiche montre le groupe, puis ne le
+montre plus ; le contact existe toujours.
+
+Covers:
+- req~membres-d-un-groupe~1
+
+## Les assistants conduisent jusqu'au bout
+
+`mtest~assistants-sur-l-appareil~1`
+
+**Geste** — dans « Paramètres », suivre « Google Photos » puis « LinkedIn » avec
+un fichier d'essai qui nomme le contact d'essai ; dans « Immich », ouvrir la page
+des clés.
+
+**Critère** — chaque page s'ouvre ; le profil est ajouté au contact d'essai après
+accord ; la page des clés est celle du serveur.
+
+Covers:
+- req~assistants-de-services~1
+- req~relations-de-linkedin~1
+
+## Les visages d'Immich se proposent
+
+`mtest~immich-sur-l-appareil~1`
+
+**Geste** — dans « Paramètres », « Immich », saisir l'adresse du serveur et une
+clé limitée à `person.read` ; chercher les visages ; revoir ; choisir le contact
+d'une autre personne ; cesser d'utiliser Immich.
+
+**Critère** — les contacts sans photo de même nom sont listés ; aucun visage
+n'est retenu sans revue ; l'adresse et la clé sont redemandées ensuite.
+
+Covers:
+- req~visages-d-immich~1
+
+## Une clé publique se cherche et se vérifie
+
+`mtest~cles-publiques-sur-l-appareil~1`
+
+**Geste** — sur le contact d'essai, menu « Plus », « Clés de chiffrement » ;
+activer un annuaire, chercher ; coller une clé d'essai ; cocher « J'ai vérifié
+l'empreinte » ; revenir à la liste ; retirer la clé.
+
+**Critère** — l'hôte interrogé est écrit avant la recherche ; la clé paraît au
+bord gauche du portrait, grise puis verte ; elle disparaît une fois retirée.
+
+Covers:
+- req~cles-publiques-openpgp~1
+- req~recherche-de-cles~1
+- req~icone-de-cle~1
+
+## Un compte se trouve avec l'assistant
+
+`mtest~assistant-de-compte-sur-l-appareil~1`
+
+**Geste** — sur le contact d'essai, choisir LinkedIn, « Chercher », copier le
+lien d'un profil, revenir et « Coller », puis « Vérifier » ; partager un profil
+Instagram vers « Compte d'un contact ».
+
+**Critère** — la saisie en cours est retrouvée au retour ; le compte est
+reconnu ; le contact d'essai est proposé pour le profil partagé.
+
+Covers:
+- req~assistant-de-compte~1
+
+## Les photos manquantes s'enchaînent
+
+`mtest~photos-manquantes-sur-l-appareil~1`
+
+**Geste** — dans « Paramètres », ouvrir « Photos manquantes » ; toucher un
+service, y partager une image, la cadrer et l'enregistrer ; passer le suivant.
+
+**Critère** — le cadrage porte le nom du contact ; le suivant est proposé après
+l'enregistrement ; le contact passé ne revient qu'à la demande.
+
+Covers:
+- req~photos-manquantes-en-serie~1
+
+## Un compte de réseau s'enregistre et s'ouvre
+
+`mtest~identifiants-de-plateformes-sur-l-appareil~1`
+
+**Geste** — sur le contact d'essai, ajouter un compte LinkedIn en collant
+l'adresse d'un profil, puis un nom Discord ; toucher chacun ; les retirer.
+
+**Critère** — le compte seul est gardé ; LinkedIn ouvre le profil ; le nom
+Discord est copié ; l'icône est celle de l'application installée.
+
+Covers:
+- req~identifiants-de-plateformes~1
+
+## Une photo se cherche chez un service et revient par le partage
+
+`mtest~liens-de-photos-sur-l-appareil~1`
+
+**Geste** — depuis « Photos » d'un contact, ouvrir chaque service proposé ;
+partager une image vers « Photo d'un contact ».
+
+**Critère** — le profil ou la recherche s'ouvre ; au retour, ce contact est
+proposé d'emblée.
+
+Covers:
+- req~liens-vers-les-services-de-photos~1
+
+## Un contact sans nom se présente sous son adresse
+
+`mtest~contact-sans-nom-sur-l-appareil~1`
+
+**Geste** — ouvrir puis modifier un contact qui n'a qu'une adresse ; saisir un
+prénom et un nom sur le contact d'essai ; modifier un contact ordinaire.
+
+**Critère** — l'adresse ne se lit qu'une fois comme titre et une fois parmi les
+moyens ; prénom et nom sont vides puis donnent le titre ; ils sont remplis pour
+le contact ordinaire.
+
+Covers:
+- req~contact-sans-nom~1
+
+## Les groupes se reprennent d'un export
+
+`mtest~reprise-des-groupes-sur-l-appareil~1`
+
+**Geste** — dans « Groupes », ouvrir un export vCard de Google, décocher un
+groupe, reprendre les autres ; recommencer avec le même fichier.
+
+**Critère** — les groupes cochés portent les contacts annoncés, le décoché
+n'apparaît pas ; la seconde reprise n'ajoute rien ; aucune fiche n'est créée.
+
+Covers:
+- req~reprise-des-groupes~1
+
+## Les groupes déduits suivent les relations
+
+`mtest~groupes-deduits-sur-l-appareil~1`
+
+**Geste** — ouvrir « Groupes », puis « Famille » sous « Déduits de vos
+relations » ; toucher une personne.
+
+**Critère** — le nombre et les personnes sont ceux des liens de famille ; la
+fiche s'ouvre ; rien ne propose de créer « Famille ».
+
+Covers:
+- req~groupes-deduits-des-relations~1
+
+## Les relations d'une fiche se replient
+
+`mtest~relations-de-la-fiche-sur-l-appareil~1`
+
+**Geste** — dans « Affichage », replier une catégorie et en masquer une autre ;
+ouvrir une fiche qui a les deux ; toucher le titre replié ; quitter et revenir.
+
+**Critère** — la première montre son nombre et s'ouvre au toucher, puis se
+retrouve repliée ; la seconde est signalée ; « Gérer » les liste toutes.
+
+Covers:
+- req~relations-de-la-fiche-au-choix~1
+
 ## Le titre de l'accueil change en se repliant
 
 `mtest~titre-de-l-accueil-sur-l-appareil~1`
@@ -320,18 +539,19 @@ Covers:
 
 ## Les numéros s'affichent tous sous la forme choisie
 
-`mtest~format-des-numeros-sur-l-appareil~1`
+`mtest~format-des-numeros-sur-l-appareil~2`
 
-**Geste** — « Plus d'options », « Affichage » : choisir tour à tour les deux
-formes de numéro, avec et sans drapeau ; ouvrir une fiche qui a un numéro
+**Geste** — « Plus d'options », « Affichage » : choisir tour à tour les trois
+formes de numéro, avec et sans espaces ni drapeau ; ouvrir une fiche qui a un numéro
 français écrit « 0… », un autre écrit « +33… » et un numéro étranger.
 
-**Critère** — les deux numéros français prennent la même forme ; l'étranger
+**Critère** — les deux numéros français prennent la même forme, sauf « comme
+saisi » ; l'étranger
 garde son indicatif, avec le bon drapeau ; appeler compose toujours le numéro
 de la fiche ; les carnets ne changent pas.
 
 Covers:
-- req~format-des-numeros~1
+- req~format-des-numeros~2
 
 ## Les textes se suivent sans vide superflu
 
@@ -514,6 +734,7 @@ l'appareil de référence.
 | 2026-12-28 | Fairphone 6, Android 16 (/e/OS), carte SIM de 15 entrées | 0.1.0 + correctifs à paraître | partiel : compte créé au premier lancement (arrêt corrigé) ; SIM lue en entier, noms et numéros identiques dans l'application Contacts (espace ajoutée par Android corrigée), carte inchangée après synchronisation ; reste à modifier un numéro et à vérifier que la carte le garde |
 | 2026-12-28 | émulateur Android 16 (API 36), Radicale à deux carnets, KeePassDX 4.6.3 | 0.1.0 + correctifs à paraître | concluant : carnet trouvé sans son adresse, choix entre deux carnets, remplissage par KeePassDX sans perte des autres champs, lecture seule par défaut, saisie gardée après rotation et après un mot de passe refusé |
 | 2026-12-29 | Fairphone 6, Android 16 (/e/OS), carnet CardDAV en lecture seule | 0.1.0 + correctifs à paraître | partiel : contact fictif créé avec un numéro au type personnalisé, publié dans Android, modifié puis supprimé partout ; un lien écrit d'un seul côté par le carnet se lit des deux, et remplit « Proches ». Défauts corrigés ensuite : « Valider » caché par le clavier, frappe restée dans le champ précédent, suppression sans nom. Restent l'adresse, le groupe et la date à enregistrer, et l'ajout d'une relation |
+| 2026-12-30 | Fairphone 6, Android 16 (/e/OS), environ 2 300 fiches | 0.34.0 | partiel : base existante convertie sans perte ; contact fictif créé avec un e-mail seul, qui lui sert de titre une seule fois, puis nommé par « Modifier » : prénom et nom lus dans l'application et dans Android ; lien d'un profil LinkedIn reconnu et enregistré ; clés de chiffrement, paramètres, assistants et photos manquantes affichés sans arrêt. Défaut corrigé ensuite : deux comptages différents des photos manquantes. Reste à essayer : une vraie clé, un serveur Immich, un fichier LinkedIn, une image partagée |
 
 ## Un contact se partage
 
@@ -734,8 +955,36 @@ composeur ; rallumé, le téléphone rappelle encore, une fois ; la fiche enlev�
 n'est plus rappelée ; rien dans l'agenda.
 
 Covers:
-- req~rappels-d-anniversaire~1
+- req~rappels-d-anniversaire~2
 - req~exception-de-rappel~1
+
+## Les personnes rappelées se choisissent
+
+`mtest~personnes-rappelees-au-choix~1`
+
+**Geste** — « Rappels d'anniversaire », « Selon mes choix » : ne garder que
+« Famille » ; relever le nombre de personnes, ouvrir « Personnes, une par une »,
+décocher puis recocher quelqu'un ; cocher un groupe.
+
+**Critère** — le nombre suit chaque choix ; la personne décochée est dite
+« enlevée », recochée elle ne porte plus de mention.
+
+Covers:
+- req~personnes-rappelees-au-choix~1
+
+## Un gâteau marque les personnes rappelées
+
+`mtest~gateau-des-rappeles~1`
+
+**Geste** — rappels allumés, « Selon mes choix », « Famille » seule ; revenir à
+la liste, ouvrir une fiche marquée ; puis choisir « Tout le monde » ; puis
+éteindre les rappels.
+
+**Critère** — le gâteau est au bord du portrait des seules personnes rappelées,
+lisible sur une photo ; il disparaît pour « Tout le monde » et rappels éteints.
+
+Covers:
+- req~gateau-des-rappeles~1
 
 ## Les dates à venir se trient et se cherchent
 
@@ -798,7 +1047,7 @@ Covers:
 
 `mtest~widgets~1`
 
-**Geste** — poser les widgets « Proches et favoris » et « Dates à venir » ;
+**Geste** — poser les widgets « Relations et favoris » et « Dates à venir » ;
 toucher une personne dans chacun ; ôter un favori fictif, quitter
 l'application ; passer en thème sombre ; regarder le lendemain matin, avant
 d'ouvrir l'application.
@@ -832,7 +1081,8 @@ Covers:
 
 **Geste** — sur une fiche fictive à deux numéros et un anniversaire, « Partager »,
 « Code QR » ; décocher un numéro ; scanner le code avec l'appareil photo d'un
-autre téléphone, en thème clair puis sombre.
+autre téléphone, en thème clair puis sombre. Recommencer par « Mon code QR »,
+dans le menu de l'accueil.
 
 **Critère** — l'autre téléphone propose d'ajouter le contact, avec son nom, le
 numéro gardé et la date, sans le numéro décoché ; l'écran revient à sa clarté

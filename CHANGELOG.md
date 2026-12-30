@@ -5,6 +5,68 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.34.0] - 2026-12-30
+
+### Ajouté
+
+- Un appui long ouvre le réglage de ce qu'on touche : catégorie de proches,
+  groupe, moyen de contact, titres d'une fiche, source
+  (`req~appui-long-regle~1`).
+- Les anniversaires rappelés se choisissent par favoris, catégorie de lien ou
+  groupe, puis personne par personne, dans une liste qui se filtre et se
+  cherche (`req~personnes-rappelees-au-choix~1`).
+- Un petit gâteau marque le portrait des personnes rappelées, si ce n'est pas
+  tout le monde (`req~gateau-des-rappeles~1`).
+- Les noms s'affichent comme saisis, en noms propres, en majuscules ou en
+  minuscules, au choix dans « Affichage » (`req~casse-des-noms~1`).
+- Dans une fiche, les relations se rangent par catégorie, dépliée, repliée ou
+  masquée au choix (`req~relations-de-la-fiche-au-choix~1`).
+- Un assistant pas à pas pour Immich, Google Photos et LinkedIn ; les profils des
+  relations LinkedIn se reprennent de leur fichier (`req~assistants-de-services~1`,
+  `req~relations-de-linkedin~1`).
+- Les visages nommés d'une photothèque Immich se proposent aux contacts sans
+  photo (`req~visages-d-immich~1`).
+- Les clés publiques OpenPGP des contacts se collent, s'ouvrent ou se cherchent,
+  et une clé marque leur portrait (`req~cles-publiques-openpgp~1`,
+  `req~recherche-de-cles~1`, `req~icone-de-cle~1`).
+- Un assistant aide à trouver le compte d'un contact : recherche, collage,
+  vérification, partage du profil (`req~assistant-de-compte~1`).
+- Les photos manquantes s'ajoutent en série : ouvrir le profil, partager
+  l'image, cadrer, suivant (`req~photos-manquantes-en-serie~1`).
+- Une fiche garde les comptes du contact sur Discord, LinkedIn, Facebook,
+  Instagram et d'autres réseaux (`req~identifiants-de-plateformes~1`).
+- Depuis les photos d'un contact, LinkedIn, Facebook, Google Photos, Immich et
+  Synology Photos s'ouvrent d'un toucher (`req~liens-vers-les-services-de-photos~1`).
+- Les groupes se reprennent d'un export vCard, de Google par exemple
+  (`req~reprise-des-groupes~1`).
+- Les groupes famille, amis, santé et travail se déduisent des relations
+  (`req~groupes-deduits-des-relations~1`).
+- Un groupe s'ouvre sur ses contacts, à cocher ou décocher ; des groupes
+  courants se créent d'un toucher (`req~membres-d-un-groupe~1`).
+- « Mon code QR », dans le menu de l'accueil, montre sa propre carte
+  (`req~code-qr-d-un-contact~1`).
+- La liste se trie sur plusieurs champs, écrits entre virgules dans l'ordre
+  voulu : prénom, nom, groupe, relation, société (`req~tri-sur-plusieurs-champs~1`).
+
+### Modifié
+
+- « Décisions » s'appelle maintenant « Doublons / fusions »
+  (`req~boite-de-decisions~1`).
+- Un numéro s'affiche international, local ou comme saisi, avec ou sans espaces
+  (`req~format-des-numeros~2`).
+- Le menu de l'accueil se limite aux gestes courants ; « Paramètres » réunit
+  tous les réglages et permet de les chercher (`req~parametres-reunis~1`).
+- Votre propre anniversaire n'est plus jamais rappelé, même si votre fiche
+  avait été ajoutée (`req~rappels-d-anniversaire~2`).
+
+### Corrigé
+
+- L'adresse ou le numéro d'un contact sans nom n'est plus pris pour son nom, et
+  la modification montre d'emblée prénom et nom, l'autre nom à afficher venant
+  en dernier (`req~contact-sans-nom~1`).
+- Un numéro court (15, 112, 3949) se compose tel quel, sans « + », et un poste
+  ne se colle plus au numéro (`req~numero-compose~1`).
+
 ## [0.33.0] - 2026-12-30
 
 ### Ajouté

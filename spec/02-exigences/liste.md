@@ -3,6 +3,92 @@
 **Statut : ACTIVE** — domaine acté le 2026-12-29 (D-2026-12-24) au lot 8 :
 retrouver une personne et agir pour elle sans ouvrir sa fiche.
 
+## Appui long vers le réglage
+
+`req~appui-long-regle~1`
+**Statut : approuvée**
+
+Quand l'utilisateur appuie longuement sur un élément qui a un réglage, le
+système DOIT ouvrir ce réglage : catégorie de proches, groupe du filtre, moyen
+de contact, titres « Joindre », « Relations », « Groupes » et « Dates » d'une
+fiche, source dans l'origine des valeurs.
+
+Rationale:
+D-2027-01-15. Le réglage se cherche là où son effet se voit ; le menu reste
+l'autre chemin, car un appui long ne se devine pas.
+
+Critères d'acceptation :
+
+- Étant donné la section « Famille », quand l'utilisateur appuie longuement sur
+  son titre, alors « Affichage » s'ouvre et la section ne se replie pas.
+- Étant donné un contact de la liste, alors l'appui long le choisit toujours.
+- Étant donné un lecteur d'écran, alors le geste s'annonce « Régler ».
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
+## Paramètres réunis
+
+`req~parametres-reunis~1`
+**Statut : approuvée**
+
+Le menu de l'accueil DOIT se limiter aux gestes courants et à « Paramètres »,
+qui réunit tous les réglages par thème et les trouve par leur nom, par celui de
+leurs options ou par un synonyme, à chaque lettre.
+
+Rationale:
+D-2027-01-22. Treize entrées mêlaient gestes et réglages ; le menu suit celui
+des contacts de Samsung.
+
+Critères d'acceptation :
+
+- Étant donné le menu de l'accueil, alors il propose choisir des contacts,
+  mon code QR, groupes, dates à venir et qui recontacter, puis, séparés d'un
+  trait, corbeille et paramètres.
+- Étant donné « drap » cherché dans les paramètres, alors l'option du drapeau se
+  montre sous « Affichage », et la toucher ouvre cet écran.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
+## Tri sur plusieurs champs
+
+`req~tri-sur-plusieurs-champs~1`
+**Statut : approuvée**
+
+Le système DOIT permettre de trier la liste sur un ou plusieurs champs, écrits
+entre virgules dans l'ordre voulu, parmi le prénom, le nom, le groupe, la
+relation et la société.
+
+Rationale:
+D-2027-01-24. Le premier champ fait les sections de la liste, les suivants
+départagent, et le nom complet en dernier.
+
+Critères d'acceptation :
+
+- Étant donné un tri par groupe puis par nom, alors chaque groupe fait une
+  section repliable, rangée par nom ; un contact de deux groupes figure sous
+  les deux, et ceux qui n'en ont aucun suivent par initiale.
+- Étant donné un tri quelconque, alors l'index des lettres reste montré dès que
+  des contacts se rangent par initiale.
+- Étant donné un champ inconnu, alors il est signalé et le tri ne change pas.
+- Étant donné un tri par relation, alors les sections suivent les catégories de
+  liens, qui ne se répètent pas sous le profil.
+- Étant donné un tri choisi avant cette version, alors il est gardé.
+- Étant donné les personnes à rappeler, alors elles suivent le même ordre.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Titre de l'accueil
 
 `req~titre-de-l-accueil~1`

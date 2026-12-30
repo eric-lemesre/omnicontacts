@@ -2,12 +2,13 @@
 <resources>
     <string name="app_name">OmniContacts</string>
     <string name="nom_sous_l_icone">Contacts</string>
-    <string name="widget_proches">Proches et favoris</string>
-    <string name="widget_proches_description">Ouvrir la fiche d\'un proche ou d\'un favori</string>
-    <string name="widget_proches_vide">Ajoutez des proches à votre fiche, ou des favoris</string>
+    <string name="widget_proches">Relations et favoris</string>
+    <string name="widget_proches_description">Ouvrir la fiche d\'une relation ou d\'un favori</string>
+    <string name="widget_proches_vide">Ajoutez des relations à votre fiche, ou des favoris</string>
     <string name="widget_dates">Dates à venir</string>
     <string name="widget_dates_description">Les prochains anniversaires et autres dates</string>
     <string name="widget_dates_titre">À venir</string>
     <string name="widget_dates_vide">Aucune date à venir</string>
     <string name="photo_d_un_contact">Photo d\'un contact</string>
+    <string name="compte_d_un_contact">Compte d\'un contact</string>
 </resources>

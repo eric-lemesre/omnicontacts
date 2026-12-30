@@ -148,6 +148,13 @@ class Recuperation(private val preferences: SharedPreferences, private val porte
         avancement = null
     }
 
+    /** Met à la revue une image venue de [provenance] ; faux si elle ne convient pas ou est déjà connue. */
+    fun proposer(fiche: String, octets: ByteArray, provenance: String): Boolean = synchronized(verrou) {
+        val nouvelle = ajouter(ouvrirCoeur(), fiche, octets, provenance) ?: return false
+        changerARevoir { it + nouvelle }
+        true
+    }
+
     /** Ajoute une image aux candidates ; null si elle ne convient pas, est déjà connue, ou si la fiche a disparu. */
     private fun ajouter(coeur: Coeur, fiche: String, octets: ByteArray, provenance: String): Trouvaille? {
         val image = decoder(octets, Images.COTE)?.takeUnless(::estUnMotif) ?: return null

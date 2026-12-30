@@ -214,6 +214,30 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Relations d'une fiche au choix
+
+`req~relations-de-la-fiche-au-choix~1`
+**Statut : approuvée**
+
+Le système DOIT ranger les relations d'une fiche par catégorie, et permettre de
+choisir, pour chacune, si elle s'ouvre dépliée, repliée ou reste masquée.
+
+Rationale:
+D-2027-01-26. Une fiche très liée repousse ses autres informations loin en bas.
+
+Critères d'acceptation :
+
+- Étant donné une catégorie repliée, alors son titre dit combien de relations il
+  cache, et la toucher les montre le temps de la visite.
+- Étant donné une catégorie masquée, alors la fiche le signale et la gestion des
+  relations les montre toujours.
+
+Covers:
+
+- feat~relations-entre-contacts~1
+
+Needs: impl, utest, mtest
+
 ## Section « Proches »
 
 `req~section-proches~2`

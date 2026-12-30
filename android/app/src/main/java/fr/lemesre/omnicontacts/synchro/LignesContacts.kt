@@ -39,7 +39,11 @@ object LignesContacts {
         fun de(champ: ChampFfi): List<ValeurFfi> = valeurs[champ].orEmpty()
 
         val lignes = mutableListOf<Ligne>()
-        lignes += nom(fiche.nom, de(ChampFfi.NOM_STRUCTURE).firstOrNull()?.texte)
+        // Une adresse ou un numéro qui tient lieu de nom n'en devient pas un sur le téléphone, qui sait s'en passer.
+        // [impl->req~contact-sans-nom~1]
+        if ((de(ChampFfi.EMAIL) + de(ChampFfi.TELEPHONE)).none { it.texte == fiche.nom }) {
+            lignes += nom(fiche.nom, de(ChampFfi.NOM_STRUCTURE).firstOrNull()?.texte)
+        }
         de(ChampFfi.TELEPHONE).forEach {
             lignes += Ligne(Mime.TELEPHONE, mapOf("data1" to it.texte) + type(it.types, ::typeTelephone))
         }

@@ -164,6 +164,8 @@ fun EcranEdition(app: OmniContactsApp, id: String?, retour: () -> Unit, onEnregi
 @Composable
 private fun Formulaire(app: OmniContactsApp, id: String?, saisie: Saisie, changer: (Saisie) -> Unit) {
     var nomDetaille by rememberSaveable { mutableStateOf(false) }
+    // Décidé à l'ouverture : le champ ne surgit pas en cours de frappe.
+    val aPart = rememberSaveable(id) { nomAPart(saisie) }
     // Champs rares ouverts : ils le restent si on les vide en cours de saisie.
     var tout by rememberSaveable { mutableStateOf(false) }
     val renseignes = remember(id) { RARES.filter(saisie::renseigne) }
@@ -172,17 +174,20 @@ private fun Formulaire(app: OmniContactsApp, id: String?, saisie: Saisie, change
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-            Portrait(id.orEmpty(), saisie.lignes(ChampFfi.NOM_AFFICHE).firstOrNull()?.parties?.firstOrNull().orEmpty(), 100.dp)
+            Portrait(id.orEmpty(), nomLu(saisie), 100.dp)
         }
         BlocSaisie(Icones.Personne) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { ChampUnique(ChampFfi.NOM_AFFICHE, saisie, changer) }
+                Column(Modifier.weight(1f)) {
+                    ChampUnique(ChampFfi.NOM_STRUCTURE, saisie, changer, nomDetaille)
+                    // En dernier : en tête, on y écrivait le nom de famille.
+                    if (nomDetaille || aPart) ChampUnique(ChampFfi.NOM_AFFICHE, saisie, changer)
+                }
                 BoutonIcone(
                     if (nomDetaille) Icones.Replier else Icones.Deplier,
                     if (nomDetaille) "Masquer le nom détaillé" else "Afficher le nom détaillé",
                 ) { nomDetaille = !nomDetaille }
             }
-            if (nomDetaille) ChampUnique(ChampFfi.NOM_STRUCTURE, saisie, changer)
         }
         BlocValeurs(ChampFfi.TELEPHONE, saisie, changer)
         BlocValeurs(ChampFfi.EMAIL, saisie, changer)
@@ -219,9 +224,9 @@ fun BlocSaisie(icone: ImageVector, contenu: @Composable () -> Unit) {
 
 /** Champ à une seule valeur, en une ou plusieurs parties. */
 @Composable
-private fun ChampUnique(champ: ChampFfi, saisie: Saisie, changer: (Saisie) -> Unit) {
+private fun ChampUnique(champ: ChampFfi, saisie: Saisie, changer: (Saisie) -> Unit, detaille: Boolean = true) {
     val ligne = saisie.lignes(champ).firstOrNull() ?: ligneVide(champ)
-    ChampsLigne(champ, ligne, if (champ == ChampFfi.NOM_AFFICHE) "Nom" else nomCourt(champ), detaille = true) {
+    ChampsLigne(champ, ligne, if (champ == ChampFfi.NOM_AFFICHE) "Afficher sous un autre nom (surnom…)" else nomCourt(champ), detaille) {
         changer(saisie.avec(champ, listOf(it)))
     }
 }

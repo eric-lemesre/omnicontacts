@@ -66,11 +66,9 @@ impl Transport for Reseau {
             ureq::Error::Timeout(_) => {
                 ErreurFournisseur::Reseau("le service ne répond pas".to_owned())
             }
-            ureq::Error::HostNotFound => {
-                ErreurFournisseur::Reseau("service introuvable".to_owned())
-            }
+            ureq::Error::HostNotFound => ErreurFournisseur::Introuvable,
             ureq::Error::BodyExceedsLimit(_) => {
-                ErreurFournisseur::Reseau("image trop lourde".to_owned())
+                ErreurFournisseur::Reseau("réponse trop lourde".to_owned())
             }
             _ => ErreurFournisseur::Reseau("connexion impossible".to_owned()),
         };

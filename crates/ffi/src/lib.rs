@@ -27,7 +27,9 @@ use omnicontacts_carddav::{
     ClientCardDav, Compte, ErreurCardDav, MotDePasse, decouvrir, envoyer, lire_carnet, reporter,
 };
 use omnicontacts_core::canaux::{Contexte, TypeCanal};
+use omnicontacts_core::cles::{ClePublique, ErreurClePublique, TAILLE_MAX};
 use omnicontacts_core::dates::{AVenir, Date, DateDeFiche, TypeDate};
+use omnicontacts_core::rappels::Regle;
 use omnicontacts_core::referentiel::Referentiel;
 use omnicontacts_core::reglages::{Direction, Reglages};
 use omnicontacts_core::relations::{RelationSansFiche, TypeRelation};
@@ -36,9 +38,11 @@ use omnicontacts_core::stockage::Stockage;
 use omnicontacts_core::vcard::{Carte, Version};
 use omnicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 
-use omnicontacts_fournisseurs::{ErreurFournisseur, Fournisseur, Identite, Reseau};
+use omnicontacts_fournisseurs::immich::{ErreurImmich, Immich};
+use omnicontacts_fournisseurs::{
+    Annuaire, DemandeCle, ErreurFournisseur, Fournisseur, Identite, Reseau, openpgp,
+};
 
-use modele::ReglageNoms;
 pub use modele::{
     ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, CanalFfi, CarnetFfi, ChampFfi, ChoixFfi,
     ConflitsFfi, ContactLuFfi, DateAVenirFfi, DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi,
@@ -47,9 +51,11 @@ pub use modele::{
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use modele::{
-    CategorieFfi, DemandesFfi, FournisseurFfi, PhotoFfi, PorteeRappelsFfi, ProchesFfi, RappelFfi,
-    RechercheFfi, RegleRappelsFfi, RelanceFfi,
+    CasseNomFfi, CategorieFfi, CleFfi, DemandesFfi, FournisseurFfi, GroupeLuFfi, PersonneFfi,
+    PhotoFfi, PorteeRappelsFfi, ProchesFfi, RappelFfi, RechercheClesFfi, RechercheFfi,
+    RegleRappelsFfi, RelanceFfi, RepereTriFfi,
 };
+use modele::{Presentation, ReglageNoms};
 pub use qr::{CodeQrFfi, code_qr};
 pub use saisie::{
     ChampSaisiFfi, DateSaisieFfi, RelationSaisieFfi, SaisieFicheFfi, ValeurSaisieFfi,
@@ -105,6 +111,41 @@ impl Etat {
             }
             ErreurFfi::Stockage(e.to_string())
         })
+    }
+
+    /// Ajoute des clés publiques à une fiche et enregistre ; rend leur nombre,
+    /// et celui des nouvelles.
+    fn retenir_cles(
+        &mut self,
+        id: FicheId,
+        cles: Vec<openpgp::Cle>,
+        provenance: &str,
+    ) -> Result<(u32, u32), ErreurFfi> {
+        // Tout ou rien : une clé refusée ne laisse pas les autres en mémoire.
+        if let Some(lourde) = cles.iter().find(|c| c.octets.len() > TAILLE_MAX) {
+            return Err(ErreurFfi::refuse(ErreurClePublique::TropLourde(
+                lourde.octets.len(),
+            )));
+        }
+        let date = Horodatage::maintenant();
+        let (mut trouvees, mut nouvelles) = (0, 0);
+        for cle in cles {
+            let cle = ClePublique {
+                empreinte: cle.empreinte,
+                octets: cle.octets.into(),
+                provenance: provenance.to_owned(),
+                date,
+                verifiee: false,
+            };
+            let nouvelle = self
+                .referentiel
+                .ajouter_cle_publique(id, cle)
+                .map_err(ErreurFfi::refuse)?;
+            trouvees += 1;
+            nouvelles += u32::from(nouvelle);
+        }
+        self.enregistrer()?;
+        Ok((trouvees, nouvelles))
     }
 
     /// Efface de la corbeille les fiches dont la garde est échue.
@@ -215,9 +256,10 @@ impl Coeur {
     pub fn ouvrir(chemin: String) -> Result<Arc<Self>, ErreurFfi> {
         let stockage = Stockage::ouvrir(&PathBuf::from(chemin))
             .map_err(|e| ErreurFfi::Stockage(e.to_string()))?;
-        let referentiel = stockage
+        let mut referentiel = stockage
             .charger()
             .map_err(|e| ErreurFfi::Stockage(e.to_string()))?;
+        referentiel.oublier_faux_noms();
         let mut etat = Etat {
             referentiel,
             stockage,
@@ -340,18 +382,30 @@ impl Coeur {
         etat.enregistrer()
     }
 
-    /// Règle l'ordre des noms à l'écran et celui du tri, indépendants l'un de
-    /// l'autre. Le réglage vaut tant que le cœur est ouvert : l'application
+    /// Règle l'ordre et la casse des noms à l'écran, et l'ordre du tri, qui en
+    /// est indépendant. Le réglage vaut tant que le cœur est ouvert : l'application
     /// le retient et le redonne.
     ///
     /// # Errors
     ///
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     // [impl->req~ordre-des-noms~1]
-    pub fn regler_noms(&self, affichage: OrdreNomFfi, tri: OrdreNomFfi) -> Result<(), ErreurFfi> {
+    // [impl->req~casse-des-noms~1]
+    pub fn regler_noms(
+        &self,
+        affichage: OrdreNomFfi,
+        tri: OrdreNomFfi,
+        casse: CasseNomFfi,
+    ) -> Result<(), ErreurFfi> {
         self.verrou()?.noms = ReglageNoms {
-            affichage: Some(affichage.into()),
-            tri: Some(tri.into()),
+            affichage: Presentation {
+                ordre: Some(affichage.into()),
+                casse: casse.into(),
+            },
+            tri: Presentation {
+                ordre: Some(tri.into()),
+                ..Presentation::default()
+            },
         };
         Ok(())
     }
@@ -372,6 +426,30 @@ impl Coeur {
         Ok(fiches)
     }
 
+    /// Nom, prénom, société, groupes et catégories de lien de chaque fiche :
+    /// de quoi trier la liste sur plusieurs champs.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~tri-sur-plusieurs-champs~1]
+    pub fn reperes_de_tri(&self) -> Result<Vec<RepereTriFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        let proches = etat.referentiel.proches_par_categorie();
+        Ok(etat
+            .referentiel
+            .fiches()
+            .map(|f| {
+                let categories = proches
+                    .iter()
+                    .filter(|(_, fiches)| fiches.contains(&f.id()))
+                    .map(|(categorie, _)| (*categorie).into())
+                    .collect();
+                modele::repere_tri(f, etat.noms, categories)
+            })
+            .collect())
+    }
+
     /// Toutes les fiches en entier : ce qu'Android écrit dans ses contacts,
     /// une fois chacune, sous le seul compte de l'application.
     ///
@@ -386,7 +464,7 @@ impl Coeur {
             .referentiel
             .fiches()
             // Le nom tel quel : l'ordre choisi ne vaut que pour nos écrans.
-            .map(|f| modele::fiche(f, &etat.referentiel, &recus, None))
+            .map(|f| modele::fiche(f, &etat.referentiel, &recus, Presentation::default()))
             .collect())
     }
 
@@ -818,15 +896,55 @@ impl Coeur {
     /// # Errors
     ///
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
-    // [impl->req~rappels-d-anniversaire~1]
+    // [impl->req~rappels-d-anniversaire~2]
     pub fn rappels(
         &self,
         jour: i64,
         regle: RegleRappelsFfi,
     ) -> Result<Vec<DateAVenirFfi>, ErreurFfi> {
         let etat = self.verrou()?;
-        let dates = etat.referentiel.rappels(minuit(jour), regle.into());
+        let dates = etat.referentiel.rappels(minuit(jour), &regle.into());
         Ok(dates.iter().map(|d| a_venir(&etat, d)).collect())
+    }
+
+    /// Dates des personnes que le réglage et les exceptions retiennent,
+    /// quel que soit le jour de leur rappel.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~personnes-rappelees-au-choix~1]
+    pub fn dates_rappelees(
+        &self,
+        jour: i64,
+        regle: RegleRappelsFfi,
+    ) -> Result<Vec<DateAVenirFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        let dates = etat
+            .referentiel
+            .dates_rappelees(minuit(jour), &regle.into());
+        Ok(dates.iter().map(|d| a_venir(&etat, d)).collect())
+    }
+
+    /// Ajoute une fiche aux rappels, ou l'en retire, au regard du réglage.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la fiche n'existe pas ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~personnes-rappelees-au-choix~1]
+    pub fn choisir_rappel(
+        &self,
+        id: String,
+        voulu: bool,
+        regle: RegleRappelsFfi,
+    ) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        let regle = Regle::from(regle);
+        etat.referentiel
+            .choisir_rappel(identifiant(&id, "fiche")?, voulu, &regle.portee)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
     }
 
     /// Personnes suivies, de la plus en retard à la plus lointaine. `jour` :
@@ -1073,6 +1191,162 @@ impl Coeur {
         })
     }
 
+    /// Clés publiques d'une fiche.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si l'identifiant est mal formé.
+    // [impl->req~cles-publiques-openpgp~1]
+    pub fn cles_publiques(&self, id: String) -> Result<Vec<CleFfi>, ErreurFfi> {
+        let id = identifiant(&id, "fiche")?;
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .cles_publiques(id)
+            .iter()
+            .filter_map(|c| {
+                let lue = openpgp::lire(&c.octets).ok()?.into_iter().next()?;
+                Some(CleFfi {
+                    empreinte: c.empreinte.clone(),
+                    identites: lue.identites,
+                    creation: i64::from(lue.creation) * 1000,
+                    revoquee: lue.revoquee,
+                    provenance: c.provenance.clone(),
+                    verifiee: c.verifiee,
+                    texte: openpgp::armer(&c.octets),
+                })
+            })
+            .collect())
+    }
+
+    /// Fiches qui ont une clé publique utilisable ; vrai si l'une est vérifiée.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~icone-de-cle~1]
+    pub fn fiches_avec_cle(&self) -> Result<HashMap<String, bool>, ErreurFfi> {
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .fiches()
+            .filter_map(|f| {
+                // Une clé révoquée ne sert plus : elle ne se signale pas.
+                let mut utiles = etat
+                    .referentiel
+                    .cles_publiques(f.id())
+                    .iter()
+                    .filter(|c| {
+                        openpgp::lire(&c.octets).is_ok_and(|lues| lues.iter().all(|l| !l.revoquee))
+                    })
+                    .peekable();
+                utiles.peek()?;
+                Some((f.id().to_string(), utiles.any(|c| c.verifiee)))
+            })
+            .collect())
+    }
+
+    /// Ajoute les clés publiques d'un texte ou d'un fichier ; rend leur nombre.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si le contenu n'est pas une clé publique ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    pub fn ajouter_cles(
+        &self,
+        id: String,
+        contenu: Vec<u8>,
+        provenance: String,
+    ) -> Result<u32, ErreurFfi> {
+        let id = identifiant(&id, "fiche")?;
+        let cles = openpgp::lire(&contenu).map_err(ErreurFfi::refuse)?;
+        let (trouvees, _) = self.verrou()?.retenir_cles(id, cles, &provenance)?;
+        Ok(trouvees)
+    }
+
+    /// Hôtes à qui partirait la recherche de clés d'une fiche ; aucun si
+    /// elle n'a ni adresse ni compte pour cet annuaire.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] pour un identifiant ou un annuaire inconnu.
+    // [impl->req~recherche-de-cles~1]
+    pub fn hotes_des_cles(&self, id: String, annuaire: String) -> Result<Vec<String>, ErreurFfi> {
+        let annuaire = self::annuaire(&annuaire)?;
+        let id = identifiant(&id, "fiche")?;
+        let demandes = demandes_de_cles(&self.verrou()?.referentiel, id, annuaire);
+        let mut hotes: Vec<String> = Vec::new();
+        for demande in demandes {
+            if !hotes.contains(&demande.hote) {
+                hotes.push(demande.hote);
+            }
+        }
+        Ok(hotes)
+    }
+
+    /// Cherche les clés d'une fiche dans un annuaire et ajoute celles qu'il
+    /// donne. Le référentiel reste libre pendant les demandes.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] pour un identifiant ou un annuaire inconnu ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~recherche-de-cles~1]
+    pub fn chercher_cles(
+        &self,
+        id: String,
+        annuaire: String,
+    ) -> Result<RechercheClesFfi, ErreurFfi> {
+        let annuaire = self::annuaire(&annuaire)?;
+        let id = identifiant(&id, "fiche")?;
+        let demandes = demandes_de_cles(&self.verrou()?.referentiel, id, annuaire);
+        let recherche = annuaire.chercher(&self.reseau, &demandes);
+        let (trouvees, nouvelles) = if recherche.cles.is_empty() {
+            (0, 0)
+        } else {
+            self.verrou()?
+                .retenir_cles(id, recherche.cles, annuaire.nom())?
+        };
+        Ok(RechercheClesFfi {
+            trouvees,
+            nouvelles,
+            echec: recherche.echec.map(|e| e.to_string()),
+        })
+    }
+
+    /// Note que l'utilisateur a vérifié une clé, ou s'en dédit.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche ne porte pas cette clé ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    pub fn verifier_cle(
+        &self,
+        id: String,
+        empreinte: String,
+        verifiee: bool,
+    ) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .verifier_cle_publique(identifiant(&id, "fiche")?, &empreinte, verifiee)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
+    /// Oublie une clé.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche ne porte pas cette clé ;
+    /// [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    pub fn retirer_cle(&self, id: String, empreinte: String) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .retirer_cle_publique(identifiant(&id, "fiche")?, &empreinte)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()
+    }
+
     /// Règle l'exception d'une fiche aux rappels.
     ///
     /// # Errors
@@ -1110,6 +1384,36 @@ impl Coeur {
             .declarer_canal(fiche, TypeCanal::depuis_texte(&code), &identifiant_canal)
             .map_err(ErreurFfi::refuse)?;
         etat.enregistrer()
+    }
+
+    /// Déclare un même service pour plusieurs fiches, chacune avec son compte,
+    /// en un seul enregistrement ; rend leur nombre.
+    ///
+    /// # Errors
+    ///
+    /// Comme [`Self::declarer_canal`] ; rien n'est alors enregistré.
+    // [impl->req~relations-de-linkedin~1]
+    pub fn declarer_comptes(
+        &self,
+        code: String,
+        comptes: HashMap<String, String>,
+    ) -> Result<u32, ErreurFfi> {
+        let mut etat = self.verrou()?;
+        let mut modifie = etat.referentiel.clone();
+        let mut nombre = 0;
+        for (id, compte) in comptes {
+            modifie
+                .declarer_canal(
+                    identifiant(&id, "fiche")?,
+                    TypeCanal::depuis_texte(&code),
+                    &compte,
+                )
+                .map_err(ErreurFfi::refuse)?;
+            nombre += 1;
+        }
+        etat.referentiel = modifie;
+        etat.enregistrer()?;
+        Ok(nombre)
     }
 
     /// Retire une messagerie déclarée, par sa clé.
@@ -1170,6 +1474,53 @@ impl Coeur {
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     pub fn groupes(&self) -> Result<Vec<String>, ErreurFfi> {
         Ok(self.verrou()?.referentiel.groupes())
+    }
+
+    /// Groupes d'un export vCard, avec le nombre de contacts reconnus ; rien
+    /// ne change.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si le texte n'est pas une suite de vCard.
+    // [impl->req~reprise-des-groupes~1]
+    pub fn groupes_d_un_export(&self, texte: &str) -> Result<Vec<GroupeLuFfi>, ErreurFfi> {
+        let cartes = omnicontacts_core::vcard::lire(texte).map_err(ErreurFfi::refuse)?;
+        let compte = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        Ok(self
+            .verrou()?
+            .referentiel
+            .groupes_des_cartes(&cartes)
+            .into_iter()
+            .map(|(chemin, lu)| GroupeLuFfi {
+                chemin,
+                contacts: compte(lu.fiches.len()),
+                introuvables: compte(lu.introuvables),
+            })
+            .collect())
+    }
+
+    /// Range les contacts reconnus dans les groupes choisis de l'export ;
+    /// rend le nombre d'appartenances ajoutées.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si le texte n'est pas une suite de vCard.
+    // [impl->req~reprise-des-groupes~1]
+    pub fn reprendre_groupes(&self, texte: &str, choisis: Vec<String>) -> Result<u32, ErreurFfi> {
+        let cartes = omnicontacts_core::vcard::lire(texte).map_err(ErreurFfi::refuse)?;
+        let mut etat = self.verrou()?;
+        let date = Horodatage::maintenant();
+        let mut ajoutees = 0;
+        for (chemin, lu) in etat.referentiel.groupes_des_cartes(&cartes) {
+            if choisis.contains(&chemin) {
+                ajoutees += etat
+                    .referentiel
+                    .joindre_au_groupe(&chemin, &lu.fiches, date)
+                    .map_err(ErreurFfi::refuse)?;
+            }
+        }
+        etat.enregistrer()?;
+        Ok(u32::try_from(ajoutees).unwrap_or(u32::MAX))
     }
 
     /// Crée un groupe vide, par son chemin, et rend le chemin normalisé.
@@ -1796,6 +2147,82 @@ fn fournisseur(code: &str) -> Result<Fournisseur, ErreurFfi> {
     Fournisseur::depuis_code(code).ok_or_else(|| ErreurFfi::Introuvable(format!("service {code}")))
 }
 
+/// Personnes nommées dans la photothèque Immich de l'utilisateur.
+///
+/// # Errors
+///
+/// [`ErreurFfi::Autorisation`] si la clé est refusée ; [`ErreurFfi::Refuse`]
+/// si l'adresse ne convient pas ou si le serveur ne répond pas.
+// [impl->req~visages-d-immich~1]
+#[uniffi::export]
+pub fn personnes_immich(adresse: &str, cle: &str) -> Result<Vec<PersonneFfi>, ErreurFfi> {
+    let personnes = Immich::nouveau(adresse, cle)
+        .and_then(|i| i.personnes())
+        .map_err(erreur_immich)?;
+    Ok(personnes
+        .into_iter()
+        .map(|p| PersonneFfi {
+            id: p.id,
+            nom: p.nom,
+        })
+        .collect())
+}
+
+/// Visage d'une personne de la photothèque, dans son format d'origine.
+///
+/// # Errors
+///
+/// Comme [`personnes_immich`].
+// [impl->req~visages-d-immich~1]
+#[uniffi::export]
+pub fn visage_immich(adresse: &str, cle: &str, personne: &str) -> Result<Vec<u8>, ErreurFfi> {
+    Immich::nouveau(adresse, cle)
+        .and_then(|i| i.visage(personne))
+        .map_err(erreur_immich)
+}
+
+fn erreur_immich(erreur: ErreurImmich) -> ErreurFfi {
+    match erreur {
+        ErreurImmich::Cle => ErreurFfi::Autorisation(erreur.to_string()),
+        _ => ErreurFfi::refuse(erreur),
+    }
+}
+
+/// Annuaires de clés, dans l'ordre de présentation.
+// [impl->req~recherche-de-cles~1]
+#[uniffi::export]
+#[must_use]
+pub fn annuaires_de_cles() -> Vec<FournisseurFfi> {
+    Annuaire::TOUS
+        .into_iter()
+        .map(|a| FournisseurFfi {
+            code: a.code().to_owned(),
+            nom: a.nom().to_owned(),
+        })
+        .collect()
+}
+
+fn annuaire(code: &str) -> Result<Annuaire, ErreurFfi> {
+    Annuaire::depuis_code(code).ok_or_else(|| ErreurFfi::Introuvable(format!("annuaire {code}")))
+}
+
+/// Recherches de clés possibles pour une fiche : son compte GitHub vient de
+/// ses sites ou de ses comptes enregistrés.
+fn demandes_de_cles(referentiel: &Referentiel, id: FicheId, annuaire: Annuaire) -> Vec<DemandeCle> {
+    referentiel.fiche(id).map_or_else(Vec::new, |f| {
+        let mut sites = f.textes(Champ::Url);
+        let comptes = referentiel.canaux_de(id).map(|c| c.declares.iter());
+        sites.extend(
+            comptes
+                .into_iter()
+                .flatten()
+                .filter(|c| c.type_canal.libelle() == "GitHub")
+                .map(|c| format!("https://github.com/{}", c.identifiant)),
+        );
+        annuaire.demandes(&f.textes(Champ::Email), &sites)
+    })
+}
+
 /// Ce qui désigne une fiche auprès d'un service ; rien si elle n'existe plus.
 fn identites_photos(
     referentiel: &Referentiel,
@@ -1812,6 +2239,44 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+
+    // [utest->req~relations-de-linkedin~1]
+    #[test]
+    fn des_comptes_s_enregistrent_ensemble_ou_pas_du_tout() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let (alix, zoe) = (coeur.creer_fiche()?, coeur.creer_fiche()?);
+        let comptes = |a: &str, z: &str| {
+            HashMap::from([(alix.clone(), a.to_owned()), (zoe.clone(), z.to_owned())])
+        };
+
+        let refus = coeur.declarer_comptes("LinkedIn".to_owned(), comptes("alix", " "));
+        let apres_refus = coeur.fiche(alix.clone())?.canaux.len();
+        let nombre = coeur.declarer_comptes("LinkedIn".to_owned(), comptes("alix", "zoe"))?;
+
+        assert_eq!((refus.is_err(), apres_refus, nombre), (true, 0, 2));
+        Ok(())
+    }
+
+    // [utest->req~icone-de-cle~1]
+    #[test]
+    fn une_cle_marque_la_fiche_puis_dit_si_elle_est_verifiee() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = coeur.creer_fiche()?;
+        let cle = include_bytes!("../../fournisseurs/src/essais/alix.asc").to_vec();
+        coeur.ajouter_cles(id.clone(), cle, "Collage".to_owned())?;
+        let trouvee = coeur.fiches_avec_cle()?;
+        let empreinte = "41A381B2CB74ACE051968DCCF0181E419F3F338D".to_owned();
+
+        coeur.verifier_cle(id.clone(), empreinte, true)?;
+
+        assert_eq!(
+            (trouvee.get(&id), coeur.fiches_avec_cle()?.get(&id)),
+            (Some(&false), Some(&true))
+        );
+        Ok(())
+    }
 
     type Essai = Result<(), Box<dyn std::error::Error>>;
 
@@ -2386,6 +2851,34 @@ mod tests {
         Ok(())
     }
 
+    // [utest->req~tri-sur-plusieurs-champs~1]
+    #[test]
+    fn une_fiche_dit_ses_reperes_de_tri() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = fiche_nommee(&coeur, "Alix Zola")?;
+        for (champ, valeur) in [
+            (ChampFfi::NomStructure, "Zola;Alix;;;"),
+            (ChampFfi::Organisation, "Garage du Port;Atelier"),
+        ] {
+            coeur.modifier_fiche(id.clone(), champ, vec![valeur.to_owned()])?;
+        }
+        coeur.ranger(id.clone(), vec!["Club/Chorale".to_owned()])?;
+
+        assert_eq!(
+            coeur.reperes_de_tri()?,
+            [RepereTriFfi {
+                fiche_id: id,
+                famille: "Zola".to_owned(),
+                prenom: "Alix".to_owned(),
+                societe: "Garage du Port".to_owned(),
+                groupes: vec!["Club/Chorale".to_owned()],
+                categories: Vec::new(),
+            }]
+        );
+        Ok(())
+    }
+
     // [utest->req~ordre-des-noms~1]
     #[test]
     fn l_affichage_et_le_tri_des_noms_se_reglent_separement() -> Essai {
@@ -2396,18 +2889,26 @@ mod tests {
             let structure = format!("{famille};{prenom};;;");
             coeur.modifier_fiche(id, ChampFfi::NomStructure, vec![structure])?;
         }
-        let noms = |affichage, tri| -> Result<Vec<String>, ErreurFfi> {
-            coeur.regler_noms(affichage, tri)?;
+        let noms = |affichage, tri, casse| -> Result<Vec<String>, ErreurFfi> {
+            coeur.regler_noms(affichage, tri, casse)?;
             Ok(coeur.fiches()?.into_iter().map(|f| f.nom).collect())
         };
 
         assert_eq!(
-            noms(OrdreNomFfi::PrenomNom, OrdreNomFfi::NomPrenom)?,
+            noms(
+                OrdreNomFfi::PrenomNom,
+                OrdreNomFfi::NomPrenom,
+                CasseNomFfi::Saisie
+            )?,
             ["Basile Aubry", "Alix Zola"]
         );
         assert_eq!(
-            noms(OrdreNomFfi::NomPrenom, OrdreNomFfi::PrenomNom)?,
-            ["Zola Alix", "Aubry Basile"]
+            noms(
+                OrdreNomFfi::NomPrenom,
+                OrdreNomFfi::PrenomNom,
+                CasseNomFfi::Majuscules
+            )?,
+            ["ZOLA ALIX", "AUBRY BASILE"]
         );
         let publies: Vec<String> = coeur
             .fiches_completes()?

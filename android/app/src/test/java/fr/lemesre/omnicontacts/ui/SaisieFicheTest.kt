@@ -168,6 +168,31 @@ class SaisieFicheTest {
         assertEquals(listOf(listOf("Alice Durand"), listOf("Durand Alice"), listOf("Dr Alice Durand")), noms)
     }
 
+    // [utest->req~contact-sans-nom~1]
+    @Test
+    fun `un contact sans nom en recoit un par son prenom et son nom, et le perd avec eux`() {
+        val vide = saisieInitiale(null)
+        val saisi = vide.changer(nom, 0) { it.avec(1, "Alice").avec(0, "Martin") }
+        val nomme = nomme("Alice Martin")
+        val efface = nomme.changer(nom, 0) { ligne -> ligne.parties.indices.fold(ligne) { l, rang -> l.avec(rang, "") } }
+        fun affiche(avant: Saisie, apres: Saisie) =
+            changements(avant, apres)?.champs?.first { it.champ == ChampFfi.NOM_AFFICHE }?.valeurs?.map { it.texte }
+
+        assertEquals(listOf("Alice Martin"), affiche(vide, saisi))
+        assertEquals(emptyList<String>(), affiche(nomme, efface))
+        assertEquals(listOf(false, false, true), listOf(vide, nomme, nomme("Lili")).map(::nomAPart))
+    }
+
+    // [utest->req~contact-sans-nom~1]
+    @Test
+    fun `un nom affiche qui n est que le nom de famille se complete du prenom`() {
+        val avant = avec(nom, ";Alice" to emptyList()).avec(ChampFfi.NOM_AFFICHE, listOf(LigneSaisie(listOf("Martin"), emptyList(), "Martin")))
+
+        val apres = changements(avant, avant.changer(nom, 0) { it.avec(0, "Martin") })
+
+        assertEquals(listOf("Alice Martin"), apres?.champs?.first { it.champ == ChampFfi.NOM_AFFICHE }?.valeurs?.map { it.texte })
+    }
+
     @Test
     fun `un surnom affiche ne suit pas le nom detaille`() {
         val avant = nomme("Lili")

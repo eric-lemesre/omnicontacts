@@ -161,7 +161,7 @@ fun EcranAVenir(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Uni
 private fun LigneDate(date: DateAVenirFfi, aujourdhui: LocalDate, avecSignes: Boolean, filet: Boolean, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(start = 18.dp, end = MARGE_CONTENU, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Portrait(date.ficheId, date.nom, 36.dp)
+            PortraitMarque(date.ficheId, date.nom, 36.dp)
             Column(Modifier.padding(start = 16.dp)) {
                 Text(date.nom.ifBlank { "(sans nom)" }, fontSize = 18.sp)
                 val nature = if (date.date.code == "naissance") "" else "${date.date.libelle} : "

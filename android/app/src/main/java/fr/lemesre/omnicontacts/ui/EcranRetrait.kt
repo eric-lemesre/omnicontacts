@@ -124,7 +124,7 @@ fun EcranRetrait(app: OmniContactsApp, id: String, nom: String, retour: () -> Un
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     recapitulatif(contacts, sorts, arrivees).forEach { Text("• $it") }
                     if (lu.partages > 0u) Text("• Aussi dans une autre source, ils y restent : ${lu.partages}")
-                    if (lu.decisions > 0u) Text("• Décisions en attente abandonnées : ${lu.decisions}")
+                    if (lu.decisions > 0u) Text("• Doublons et fusions à vérifier, abandonnés : ${lu.decisions}")
                     Text("Rien n'est supprimé sur « $nom ».", Modifier.padding(top = 12.dp))
                     if (sorts.values.any { it == SortFfi.Retirer }) {
                         Text("Pour les contacts retirés, les modifications pas encore envoyées sont perdues.")

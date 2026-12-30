@@ -70,6 +70,10 @@ class PhotosTelephone(private val resolveur: ContentResolver, private val ouvrir
         return image
     }
 
+    /** Fiches qui ont une photo, retenue ou du téléphone. À appeler hors du fil de l'interface. */
+    // [impl->req~photos-manquantes-en-serie~1]
+    fun illustrees(etat: Int): Set<String> = ouvrirCoeur().photosRetenues().keys + indexer(etat).keys
+
     private fun retenue(fiche: String, cote: Int, etat: Int): Bitmap? = try {
         val connues = retenues?.takeIf { it.first == etat }?.second
             ?: ouvrirCoeur().photosRetenues().also { retenues = etat to it }

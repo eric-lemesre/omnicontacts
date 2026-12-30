@@ -270,8 +270,13 @@ impl Carte {
                 );
             }
         }
+        let faux = crate::noms::faux_noms(|champ| {
+            let siennes = valeurs.get(&champ).into_iter().flatten();
+            siennes.map(|v| v.texte.as_str()).collect()
+        });
         valeurs
             .into_iter()
+            .filter(|(champ, _)| !faux.contains(champ))
             .map(|(champ, valeurs)| (champ, crate::fiche::sans_doublon(champ, valeurs)))
             .collect()
     }

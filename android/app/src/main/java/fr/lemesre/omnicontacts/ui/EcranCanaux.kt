@@ -7,11 +7,14 @@
 package fr.lemesre.omnicontacts.ui
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -58,6 +61,8 @@ import fr.lemesre.omnicontacts.canaux.ApplicationsMessageries
 import fr.lemesre.omnicontacts.canaux.DetectionCanaux
 import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.canaux.Numeros.lisible
+import fr.lemesre.omnicontacts.canaux.Plateforme
+import fr.lemesre.omnicontacts.canaux.Plateformes
 import fr.lemesre.omnicontacts.coeur.CanalFfi
 import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
@@ -65,16 +70,23 @@ import fr.lemesre.omnicontacts.coeur.FicheFfi
 import kotlinx.coroutines.launch
 
 /** Messageries proposées à la déclaration : code et libellé. */
-private val MESSAGERIES = listOf("whatsapp" to "WhatsApp", "signal" to "Signal", "telegram" to "Telegram", "matrix" to "Matrix")
+private val MESSAGERIES = listOf("whatsapp" to "WhatsApp", "signal" to "Signal", "telegram" to "Telegram", "matrix" to "Matrix (Element)")
 
 /** Canaux filtrables : code et libellé. */
-val CANAUX_FILTRABLES = listOf("appel" to "Appel", "sms" to "SMS", "email" to "E-mail") + MESSAGERIES
+val CANAUX_FILTRABLES = listOf("appel" to "Appel", "sms" to "SMS", "email" to "E-mail") + MESSAGERIES + Plateformes.TOUTES.map { it.nom to it.nom }
+
+/** Identifiant d'un canal, tel qu'on le lit : un numéro mis en forme, un compte à la lettre. */
+private fun lu(canal: CanalFfi, drapeau: Boolean = false): String = when {
+    Plateformes.de(canal.code) != null -> canal.identifiant
+    drapeau -> avecDrapeau(canal.identifiant)
+    else -> lisible(canal.identifiant)
+}
 
 @Composable
 fun SectionCanaux(app: OmniContactsApp, fiche: FicheFfi, detectes: List<CanalFfi>, onPreferes: () -> Unit, recharger: suspend () -> Unit) {
     val contexte = LocalContext.current
     val portee = rememberCoroutineScope()
-    var ajout by remember { mutableStateOf(false) }
+    var ajout by rememberSaveable { mutableStateOf(false) }
     var note by remember { mutableStateOf<CanalFfi?>(null) }
     var details by remember { mutableStateOf<List<CanalFfi>?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -95,15 +107,15 @@ fun SectionCanaux(app: OmniContactsApp, fiche: FicheFfi, detectes: List<CanalFfi
         message = joindre(app, contexte, fiche, canal)
     }
 
-    TitreBloc("Joindre")
+    TitreBloc("Joindre", onPreferes)
     Bloc {
         DetectionCanaux.parCoordonnee(fiche.canaux + detectes).forEachIndexed { rang, canaux ->
             if (rang > 0) Filet()
-            LigneCoordonnee(canaux, typeDe(fiche, canaux), onOuvrir = ::ouvrir) { details = canaux }
+            LigneCoordonnee(canaux, typeDe(fiche, canaux), onOuvrir = ::ouvrir, onRegler = onPreferes) { details = canaux }
         }
         message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
         Filet()
-        LigneAction("Ajouter une messagerie") { ajout = true }
+        LigneAction("Ajouter une messagerie ou un réseau") { ajout = true }
         if (fiche.canaux.isNotEmpty()) LigneAction("Moyens préférés", Icones.Etoile, onPreferes)
     }
 
@@ -126,7 +138,7 @@ fun SectionCanaux(app: OmniContactsApp, fiche: FicheFfi, detectes: List<CanalFfi
     }
     if (ajout) {
         val numeros = fiche.champs.filter { it.champ == ChampFfi.TELEPHONE }.flatMap { it.valeurs }.map { it.texte }
-        EcranMessagerie(numeros, onAnnuler = { ajout = false }) { code, identifiant ->
+        EcranMessagerie(fiche, numeros, onAnnuler = { ajout = false }) { code, identifiant ->
             ajout = false
             modifier { app.coeur.declarerCanal(fiche.id, code, identifiant) }
         }
@@ -144,7 +156,7 @@ fun SectionCanaux(app: OmniContactsApp, fiche: FicheFfi, detectes: List<CanalFfi
  * numéro s'ouvre dans le composeur : l'appel ne part jamais d'un seul geste.
  */
 fun ouvrirCanal(contexte: Context, canal: CanalFfi): String? {
-    val uri = ActionsCanaux.uri(canal.code, canal.identifiant) ?: return "${canal.libelle} ne s'ouvre pas d'ici"
+    val uri = ActionsCanaux.uri(canal.code, canal.identifiant) ?: return copier(contexte, canal)
     val action = when {
         uri.startsWith("tel:") -> Intent.ACTION_DIAL
         uri.startsWith("smsto:") || uri.startsWith("mailto:") -> Intent.ACTION_SENDTO
@@ -167,6 +179,13 @@ fun ouvrirCanal(contexte: Context, canal: CanalFfi): String? {
     } catch (_: ActivityNotFoundException) {
         "Aucune application pour ${canal.libelle}"
     }
+}
+
+/** Copie un identifiant qu'aucun lien n'ouvre, et le dit. */
+// [impl->req~identifiants-de-plateformes~1]
+private fun copier(contexte: Context, canal: CanalFfi): String {
+    contexte.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(canal.libelle, canal.identifiant))
+    return "« ${canal.identifiant} » est copié : ${canal.libelle} n'ouvre pas ce compte par un lien"
 }
 
 /** Fonds des boutons ronds, assez soutenus pour une icône blanche. */
@@ -196,13 +215,15 @@ private fun couleur(canal: CanalFfi): Color = when (canal.code) {
 
 /** Bouton rond d'un canal ; une messagerie porte l'icône de son application, à défaut son initiale. */
 @Composable
-fun BoutonCanal(canal: CanalFfi, taille: Dp, onClick: () -> Unit) {
+fun BoutonCanal(canal: CanalFfi, taille: Dp, onAppuiLong: () -> Unit, onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(
+        Modifier.size(48.dp).clip(CircleShape).combinedClickable(
             role = Role.Button,
-            onClickLabel = "${canal.libelle} ${lisible(canal.identifiant)}",
+            onClickLabel = "${canal.libelle} ${lu(canal)}",
+            onLongClickLabel = REGLER,
+            onLongClick = onAppuiLong,
             onClick = onClick,
-        ).semantics { contentDescription = "${canal.libelle} ${lisible(canal.identifiant)}" },
+        ).semantics { contentDescription = "${canal.libelle} ${lu(canal)}" },
         contentAlignment = Alignment.Center,
     ) { PastilleCanal(canal, taille) }
 }
@@ -258,7 +279,13 @@ private const val BOUTONS_A_COTE = 3
 
 /** Un numéro ou une adresse, et les canaux qui y mènent ; la toucher ouvre ses réglages. */
 @Composable
-private fun LigneCoordonnee(canaux: List<CanalFfi>, type: String?, onOuvrir: (CanalFfi) -> Unit, onDetails: () -> Unit) {
+private fun LigneCoordonnee(
+    canaux: List<CanalFfi>,
+    type: String?,
+    onOuvrir: (CanalFfi) -> Unit,
+    onRegler: () -> Unit,
+    onDetails: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = "Notes et réglages", onClick = onDetails)
             .padding(start = MARGE_CONTENU, end = 12.dp, top = 8.dp, bottom = 8.dp),
@@ -266,7 +293,7 @@ private fun LigneCoordonnee(canaux: List<CanalFfi>, type: String?, onOuvrir: (Ca
     ) {
         Column(Modifier.weight(1f)) {
             Text(type ?: nature(canaux), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(avecDrapeau(canaux.first().identifiant), fontSize = 18.sp)
+            Text(lu(canaux.first(), drapeau = true), fontSize = 18.sp)
             canaux.forEach { canal ->
                 val marques = listOfNotNull("travail".takeIf { canal.preferePro }, "privé".takeIf { canal.preferePerso })
                 if (marques.isNotEmpty()) {
@@ -277,11 +304,11 @@ private fun LigneCoordonnee(canaux: List<CanalFfi>, type: String?, onOuvrir: (Ca
             if (canaux.size > BOUTONS_A_COTE) {
                 // Le bouton fait 48 dp autour d'une icône de 36 : on l'aligne sur le texte.
                 FlowRow(Modifier.offset(x = (-6).dp).padding(top = 4.dp)) {
-                    canaux.forEach { canal -> BoutonCanal(canal, 36.dp) { onOuvrir(canal) } }
+                    canaux.forEach { canal -> BoutonCanal(canal, 36.dp, onRegler) { onOuvrir(canal) } }
                 }
             }
         }
-        if (canaux.size <= BOUTONS_A_COTE) canaux.forEach { canal -> BoutonCanal(canal, 36.dp) { onOuvrir(canal) } }
+        if (canaux.size <= BOUTONS_A_COTE) canaux.forEach { canal -> BoutonCanal(canal, 36.dp, onRegler) { onOuvrir(canal) } }
     }
 }
 
@@ -299,7 +326,7 @@ private fun EcranCoordonnee(
 ) {
     var aRetirer by remember { mutableStateOf<CanalFfi?>(null) }
     PleinEcran(onFermer) {
-        Cadre(titre = avecDrapeau(canaux.first().identifiant), retour = onFermer, panneau = false) {
+        Cadre(titre = lu(canaux.first(), drapeau = true), retour = onFermer, panneau = false) {
             Blocs {
                 Bloc {
                     canaux.forEachIndexed { rang, canal ->
@@ -342,18 +369,26 @@ private fun EcranCoordonnee(
     }
 }
 
-/** Déclaration d'une messagerie : type, puis numéro de la fiche ou pseudonyme. */
+/** Messageries qui se rattachent à un numéro ; les autres, à un compte. */
+private val PAR_NUMERO = listOf("whatsapp", "signal", "telegram", "")
+
+/** Déclaration d'une messagerie ou d'un réseau : type, puis numéro de la fiche ou compte. */
 @Composable
-private fun EcranMessagerie(numeros: List<String>, onAnnuler: () -> Unit, onConfirmer: (String, String) -> Unit) {
+private fun EcranMessagerie(fiche: FicheFfi, numeros: List<String>, onAnnuler: () -> Unit, onConfirmer: (String, String) -> Unit) {
+    val contexte = LocalContext.current
+    val sites = fiche.champs.filter { it.champ == ChampFfi.URL }.flatMap { it.valeurs }.map { it.texte }
+    var message by remember { mutableStateOf<String?>(null) }
     var code by rememberSaveable { mutableStateOf("signal") }
     var autre by rememberSaveable { mutableStateOf("") }
     // Vide : un pseudonyme, à écrire.
     var numero by rememberSaveable { mutableStateOf(numeros.firstOrNull().orEmpty()) }
     var pseudonyme by rememberSaveable { mutableStateOf("") }
     val type = if (code.isEmpty()) autre.trim() else code
-    val identifiant = numero.ifEmpty { pseudonyme.trim() }
+    val plateforme = Plateformes.de(type)
+    val offerts = if (code in PAR_NUMERO) numeros.distinct() else emptyList()
+    val identifiant = numero.takeIf { it in offerts } ?: plateforme?.let { Plateformes.compte(it, pseudonyme) } ?: pseudonyme.trim()
     EcranSaisie(
-        titre = "Ajouter une messagerie",
+        titre = "Messagerie ou réseau",
         valide = type.isNotEmpty() && identifiant.isNotEmpty(),
         modifiee = autre.isNotBlank() || pseudonyme.isNotBlank(),
         onAnnuler = onAnnuler,
@@ -361,23 +396,102 @@ private fun EcranMessagerie(numeros: List<String>, onAnnuler: () -> Unit, onConf
         onValider = { onConfirmer(type, identifiant) },
     ) {
         Bloc {
-            val noms = (MESSAGERIES + ("" to "Autre…")).toMap()
-            ListeDeroulante("Messagerie", noms.keys.toList(), code, { noms.getValue(it) }) { code = it }
+            val noms = (MESSAGERIES + Plateformes.TOUTES.map { it.nom to it.nom } + ("" to "Autre…")).toMap()
+            ListeDeroulante("Messagerie", noms.keys.toList(), code, { noms.getValue(it) }) { choisi ->
+                code = choisi
+                // Le profil est peut-être déjà parmi les sites de la fiche.
+                if (pseudonyme.isBlank()) pseudonyme = Plateformes.de(choisi)?.let { Plateformes.parmi(it, sites) }.orEmpty()
+            }
             if (code.isEmpty()) {
                 Filet()
                 ChampBloc(autre, "Nom de la messagerie") { autre = it }
             }
         }
         Bloc {
-            if (numeros.isNotEmpty()) {
-                ListeDeroulante("Identifiant", numeros.distinct() + "", numero, { if (it.isEmpty()) "Pseudonyme…" else avecDrapeau(it) }) { numero = it }
+            if (offerts.isNotEmpty()) {
+                ListeDeroulante("Identifiant", offerts + "", numero, { if (it.isEmpty()) "Pseudonyme…" else avecDrapeau(it) }) { numero = it }
             }
-            if (numero.isEmpty()) {
-                if (numeros.isNotEmpty()) Filet()
-                ChampBloc(pseudonyme, "Pseudonyme (@nom…)", clavier = PSEUDONYME) { pseudonyme = it }
+            if (numero !in offerts) {
+                if (offerts.isNotEmpty()) Filet()
+                val exemple = plateforme?.exemple ?: if (code == "matrix") "@nom:serveur.org" else "@nom"
+                ChampBloc(pseudonyme, "Compte ($exemple)", clavier = PSEUDONYME) { pseudonyme = it }
             }
         }
+        message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
+        if (plateforme != null) {
+            AssistantCompte(
+                fiche,
+                plateforme,
+                identifiant,
+                onOuvrir = { adresse -> message = ouvrirAdresse(contexte, adresse) },
+                onTrouve = { trouvee, compte ->
+                    message = null
+                    code = trouvee.nom
+                    pseudonyme = compte
+                },
+                onRefus = { message = it },
+            )
+        }
     }
+}
+
+/** Ouvre une adresse du web ; rend le motif d'un échec, ou null. */
+fun ouvrirAdresse(contexte: Context, adresse: String): String? = try {
+    contexte.startActivity(Intent(Intent.ACTION_VIEW, adresse.toUri()))
+    null
+} catch (_: ActivityNotFoundException) {
+    "Aucune application pour ouvrir cette page"
+}
+
+/** Comptes que la personne a ailleurs, sauf les suites de chiffres : elle reprend souvent le même nom. */
+fun comptesAilleurs(canaux: List<CanalFfi>, plateforme: Plateforme): List<String> = canaux
+    .filter { it.declare && it.code != plateforme.nom && (Plateformes.de(it.code) != null || it.identifiant.startsWith("@")) }
+    .map { it.identifiant.removePrefix("@").substringBefore('@').substringBefore(':') }
+    .filter { compte -> compte.any { it.isLetter() } }
+    .distinct()
+
+/**
+ * Aide à trouver un compte : le chercher sur la plateforme, coller ce qu'on y a
+ * copié, essayer un nom pris ailleurs, et vérifier en ouvrant le profil.
+ */
+// [impl->req~assistant-de-compte~1]
+@Composable
+private fun AssistantCompte(
+    fiche: FicheFfi,
+    plateforme: Plateforme,
+    compte: String,
+    onOuvrir: (String) -> Unit,
+    onTrouve: (Plateforme, String) -> Unit,
+    onRefus: (String) -> Unit,
+) {
+    val contexte = LocalContext.current
+    val nomme = fiche.champs.any { it.champ == ChampFfi.NOM_AFFICHE || it.champ == ChampFfi.NOM_STRUCTURE }
+    val recherche = plateforme.chercher(fiche.nom).takeIf { nomme }
+    TitreBloc("Trouver le compte")
+    Bloc {
+        if (recherche != null) {
+            LigneReglage("Chercher « ${fiche.nom} »", "Le nom part vers ${recherche.toUri().host}") { onOuvrir(recherche) }
+            Filet()
+        }
+        LigneReglage("Coller", "Le lien ou le nom que vous venez de copier") {
+            val copie = contexte.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.coerceToText(contexte)?.toString()?.trim().orEmpty()
+            val reconnu = Plateformes.reconnaitre(copie)
+            when {
+                reconnu != null -> onTrouve(reconnu.first, reconnu.second)
+                copie.isEmpty() || copie.any { it.isWhitespace() || it == '/' } -> onRefus("Ce qui est copié n'est ni un profil connu, ni un nom de compte")
+                else -> onTrouve(plateforme, Plateformes.compte(plateforme, copie))
+            }
+        }
+        comptesAilleurs(fiche.canaux, plateforme).filter { it != compte }.forEach { ailleurs ->
+            Filet()
+            LigneReglage("Essayer « $ailleurs »", "Son compte sur un autre service") { onTrouve(plateforme, ailleurs) }
+        }
+        plateforme.adresse(compte)?.let { adresse ->
+            Filet()
+            LigneReglage("Vérifier", "Ouvrir le profil de « $compte »") { onOuvrir(adresse) }
+        }
+    }
+    Aide(plateforme.aide + " Vous pouvez aussi partager le profil vers « Compte d'un contact ».")
 }
 
 /** Un pseudonyme s'écrit à la lettre. */
@@ -388,7 +502,7 @@ private fun DialogueNote(canal: CanalFfi, onAnnuler: () -> Unit, onConfirmer: (S
     var texte by remember { mutableStateOf(canal.note.orEmpty()) }
     DialogueSaisie(
         onDismissRequest = onAnnuler,
-        title = { Text("Note — ${canal.libelle} ${lisible(canal.identifiant)}") },
+        title = { Text("Note — ${canal.libelle} ${lu(canal)}") },
         text = { OutlinedTextField(texte, { texte = it }, label = { Text("Note (vide : aucune)") }) },
         confirmButton = { TextButton(onClick = { onConfirmer(texte) }) { Text("Enregistrer") } },
         dismissButton = { TextButton(onClick = onAnnuler) { Text("Annuler") } },

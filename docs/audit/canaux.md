@@ -20,7 +20,13 @@ Exigences du lot 4 (D-2026-11-13), jugées sur le code de `crates/core`,
 | `req~note-par-canal~1` | conforme | note libre par clé de canal, retirée si vide, présentée sous le bouton du canal ; tests `canaux::tests::notes` |
 | `req~detection-assistee-canaux~2` | écart | réalisée, vérification sur l'appareil à exécuter : `LecteurMessageries` lit les contacts que WhatsApp, Signal et Telegram déclarent, `DetectionCanaux` les rapproche des numéros (tests JVM `CanauxTest`), icône de l'application à côté du numéro (`ApplicationsMessageries`), canal enregistré seulement sur « Enregistrer » ; `mtest~detection-messageries-sur-l-appareil~1` |
 | `req~actions-triees-par-preference~2` | écart | réalisée, vérification sur l'appareil à exécuter : un bouton par canal, préférés pro et perso marqués, adresse d'action par canal (`ActionsCanaux`, tests JVM `CanauxTest`), sans mode global ; `mtest~actions-canaux-sur-l-appareil~1` |
+| `req~numero-compose~1` | conforme | `ActionsCanaux.numero` ; `CanauxTest` |
 | `req~filtre-par-canal~1` | conforme | `Filtre::canal`, appliqué par `Referentiel::filtrer` sur les canaux disponibles, choix du canal dans le filtre de la liste ; tests `canaux::tests::filtre` |
+| `req~identifiants-de-plateformes~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Plateformes.kt`, `EcranMessagerie` (`EcranCanaux.kt`) ; `mtest~identifiants-de-plateformes-sur-l-appareil~1` |
+| `req~assistant-de-compte~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Plateformes.kt`, `AssistantCompte` (`EcranCanaux.kt`), `recevoirCompte` ; `mtest~assistant-de-compte-sur-l-appareil~1` |
+| `req~cles-publiques-openpgp~1` | écart | réalisée, vérification sur l'appareil à exécuter : `openpgp.rs`, `crates/core/src/cles.rs` ; `mtest~cles-publiques-sur-l-appareil~1` |
+| `req~recherche-de-cles~1` | écart | réalisée, vérification sur l'appareil à exécuter : `crates/fournisseurs/src/cles.rs`, `EcranCles.kt` ; `mtest~cles-publiques-sur-l-appareil~1` |
+| `req~icone-de-cle~1` | écart | réalisée, vérification sur l'appareil à exécuter : `PortraitMarque`, `fiches_avec_cle` ; `mtest~cles-publiques-sur-l-appareil~1` |
 
 ## Écarts ouverts
 

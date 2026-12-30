@@ -3,6 +3,7 @@
 // [impl->req~presentation-des-contacts~1]
 package fr.lemesre.omnicontacts.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -50,8 +52,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -60,6 +64,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -186,20 +191,38 @@ fun BoutonIcone(icone: ImageVector, libelle: String, modifier: Modifier = Modifi
 
 /** Menu « Plus » : libellé et action de chaque entrée. */
 @Composable
-fun MenuPlus(entrees: List<Pair<String, () -> Unit>>) {
+fun MenuPlus(entrees: List<Pair<String, () -> Unit>>, aPart: Int = 0) {
     var ouvert by remember { mutableStateOf(false) }
     Box {
         BoutonIcone(Icones.Plus, "Plus d'options") { ouvert = true }
-        EntreesMenu(ouvert, entrees) { ouvert = false }
+        EntreesMenu(ouvert, entrees, aPart) { ouvert = false }
     }
 }
 
+/** Trait pointillé, qui sépare sans couper. */
 @Composable
-fun EntreesMenu(ouvert: Boolean, entrees: List<Pair<String, () -> Unit>>, onFermer: () -> Unit) {
+private fun Pointille() {
+    val couleur = MaterialTheme.colorScheme.outline
+    Canvas(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp).height(1.dp)) {
+        val pas = 4.dp.toPx()
+        drawLine(
+            couleur,
+            Offset(0f, size.height / 2),
+            Offset(size.width, size.height / 2),
+            strokeWidth = size.height,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(pas, pas)),
+        )
+    }
+}
+
+/** Menu déroulant ; un trait pointillé sépare les [aPart] dernières entrées. */
+@Composable
+fun EntreesMenu(ouvert: Boolean, entrees: List<Pair<String, () -> Unit>>, aPart: Int = 0, onFermer: () -> Unit) {
     DropdownMenu(expanded = ouvert, onDismissRequest = onFermer, shape = RoundedCornerShape(24.dp)) {
-        entrees.forEach { (libelle, action) ->
+        entrees.forEachIndexed { rang, (libelle, action) ->
+            if (aPart > 0 && rang == entrees.size - aPart) Pointille()
             DropdownMenuItem(
-                text = { Text(libelle, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 12.dp)) },
+                text = { Text(libelle, fontSize = 17.sp, fontWeight = FontWeight.Normal, modifier = Modifier.padding(horizontal = 12.dp)) },
                 onClick = {
                     onFermer()
                     action()
@@ -254,25 +277,65 @@ fun Portrait(id: String, nom: String, taille: Dp, modifier: Modifier = Modifier)
     }
 }
 
+/** Fond du gâteau, lisible sur une photo comme sur une teinte. */
+private val FOND_GATEAU = Color(0xFFC2185B)
+
+/** Fonds de la clé : vérifiée par l'utilisateur, ou seulement trouvée. */
+private val FOND_CLE_VERIFIEE = Color(0xFF14804A)
+private val FOND_CLE = Color(0xFF5F6368)
+
+/** Pastille au bord d'un portrait. */
+@Composable
+private fun Pastille(icone: ImageVector, description: String, fond: Color, taille: Dp, modifier: Modifier) {
+    Box(
+        modifier.size(taille * 0.3f + 6.dp).clip(CircleShape).background(fond).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icone, contentDescription = null, Modifier.size(taille * 0.2f + 5.dp), tint = Color.White) }
+}
+
+/** Portrait qui porte une clé à gauche si l'on a celle de cette personne, et un gâteau à droite quand sa date se rappelle, et pas celles de toutes. */
+// [impl->req~icone-de-cle~1]
+// [impl->req~gateau-des-rappeles~1]
+@Composable
+fun PortraitMarque(id: String, nom: String, taille: Dp, modifier: Modifier = Modifier) {
+    val marque = id in LocalApplication.current?.marquees.orEmpty()
+    Box {
+        Portrait(id, nom, taille, modifier)
+        if (marque) {
+            Pastille(Icones.Gateau, "Date rappelée", FOND_GATEAU, taille, Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp))
+        }
+        LocalApplication.current?.clesConnues?.get(id)?.let { verifiee ->
+            val description = if (verifiee) "Clé de chiffrement vérifiée" else "Clé de chiffrement à vérifier"
+            Pastille(Icones.Cle, description, if (verifiee) FOND_CLE_VERIFIEE else FOND_CLE, taille, Modifier.align(Alignment.BottomStart).offset((-4).dp, 2.dp))
+        }
+    }
+}
+
 /** Titre gris au-dessus d'un bloc. */
 @Composable
-fun TitreBloc(texte: String) {
+fun TitreBloc(texte: String, onAppuiLong: (() -> Unit)? = null) {
     Text(
         texte,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 18.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
+        modifier = Modifier.appuiLong(onAppuiLong).padding(start = 18.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
     )
 }
 
 /** Titre d'un bloc que l'on replie ou déplie ; replié, il dit combien il en cache. */
 // [impl->req~sections-repliables~2]
 @Composable
-fun TitreRepliable(texte: String, nombre: Int, replie: Boolean, basculer: () -> Unit) {
+fun TitreRepliable(texte: String, nombre: Int, replie: Boolean, onAppuiLong: (() -> Unit)? = null, basculer: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(FORME_BLOC)
-            .clickable(role = Role.Button, onClickLabel = if (replie) "Déplier" else "Replier", onClick = basculer)
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = if (replie) "Déplier" else "Replier",
+                onLongClickLabel = REGLER.takeIf { onAppuiLong != null },
+                onLongClick = onAppuiLong,
+                onClick = basculer,
+            )
             .semantics { stateDescription = if (replie) "Repliée" else "Dépliée" }
             .heightIn(min = 48.dp).padding(start = 18.dp, end = 26.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -354,7 +417,7 @@ fun LigneContact(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             coche?.let { Checkbox(it, onCheckedChange = null, Modifier.padding(end = 16.dp)) }
-            Portrait(id, nom, 36.dp)
+            PortraitMarque(id, nom, 36.dp)
             Column(Modifier.padding(start = 16.dp)) {
                 Text(nom.ifBlank { "(sans nom)" }, fontSize = 18.sp)
                 precision?.let { Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }

@@ -82,7 +82,7 @@ fun EcranDecisions(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> 
     var decisions by remember { mutableStateOf(emptyList<DecisionFfi>()) }
     LaunchedEffect(app.synchronisations) { decisions = horsInterface { app.coeur.decisions() } }
     Cadre(
-        titre = "Décisions (${decisions.size})",
+        titre = "Doublons / fusions (${decisions.size})",
         retour = retour,
     ) {
         LazyColumn(Modifier.fillMaxSize()) {

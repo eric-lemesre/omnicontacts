@@ -57,7 +57,7 @@ fun signes(date: DateFfi): String? = listOfNotNull(date.astrologique, date.chino
 
 /** Dates d'une fiche, sur son écran. */
 @Composable
-fun SectionDates(app: OmniContactsApp, fiche: FicheFfi, recharger: suspend () -> Unit) {
+fun SectionDates(app: OmniContactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> Unit, recharger: suspend () -> Unit) {
     val portee = rememberCoroutineScope()
     var proposees by remember { mutableStateOf(emptyList<String>()) }
     var ajout by remember { mutableStateOf(false) }
@@ -79,7 +79,7 @@ fun SectionDates(app: OmniContactsApp, fiche: FicheFfi, recharger: suspend () ->
         }
     }
 
-    TitreBloc("Dates")
+    TitreBloc("Dates") { ouvrir(reglageDe(Reglable.DATE)) }
     Bloc {
         fiche.dates.forEachIndexed { rang, date ->
             if (rang > 0) Filet()
@@ -105,7 +105,8 @@ fun SectionDates(app: OmniContactsApp, fiche: FicheFfi, recharger: suspend () ->
         message?.let { Refus(it) }
         if (fiche.dates.isNotEmpty() || proposees.isNotEmpty()) Filet()
         LigneAction("Ajouter une date") { ajout = true }
-        if (fiche.dates.isNotEmpty()) {
+        // Sa propre fiche n'est jamais rappelée.
+        if (fiche.dates.isNotEmpty() && !fiche.estMoi) {
             Filet()
             LigneRappel(app, fiche, recharger)
         }

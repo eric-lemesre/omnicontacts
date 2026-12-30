@@ -5,7 +5,9 @@ use omnicontacts_carddav::Bilan;
 use omnicontacts_core::decisions::{
     Action, Choix, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut,
 };
-use omnicontacts_core::noms::{OrdreNom, dans_l_ordre};
+use omnicontacts_core::noms::{
+    CasseNom, OrdreNom, a_un_prenom, dans_l_ordre, dans_la_casse, parties_de_tri,
+};
 use omnicontacts_core::photos::Album;
 use omnicontacts_core::rappels::{Portee, Rappel, Regle};
 use omnicontacts_core::referentiel::Referentiel;
@@ -288,17 +290,22 @@ impl From<RappelFfi> for Rappel {
 pub enum PorteeRappelsFfi {
     /// Tout le monde.
     Tous,
-    /// Les proches et les favoris.
-    ProchesEtFavoris,
-    /// Seulement les fiches ajoutées une à une.
-    Ajoutes,
+    /// Selon les favoris, les catégories et les groupes choisis.
+    Choisis,
 }
 
 /// Réglage général des rappels.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct RegleRappelsFfi {
     /// Personnes rappelées d'office.
     pub portee: PorteeRappelsFfi,
+    /// Vrai pour les favoris ; sans objet si la portée est tout le monde,
+    /// comme les deux suivants.
+    pub favoris: bool,
+    /// Catégories de proches.
+    pub categories: Vec<CategorieFfi>,
+    /// Groupes, par leur chemin.
+    pub groupes: Vec<String>,
     /// Vrai pour toutes les dates ; sinon les seuls anniversaires.
     pub toutes_dates: bool,
     /// Jours d'avance du rappel préalable ; 0 : aucun.
@@ -312,8 +319,11 @@ impl From<RegleRappelsFfi> for Regle {
         Self {
             portee: match regle.portee {
                 PorteeRappelsFfi::Tous => Portee::Tous,
-                PorteeRappelsFfi::ProchesEtFavoris => Portee::ProchesEtFavoris,
-                PorteeRappelsFfi::Ajoutes => Portee::Ajoutes,
+                PorteeRappelsFfi::Choisis => Portee::Choisis {
+                    favoris: regle.favoris,
+                    categories: regle.categories.into_iter().map(Into::into).collect(),
+                    groupes: regle.groupes,
+                },
             },
             toutes_dates: regle.toutes_dates,
             avance: regle.avance,
@@ -372,6 +382,45 @@ pub struct RechercheFfi {
     pub echec: Option<String>,
     /// Vrai si le service n'accepte plus de demande pour le moment.
     pub limite: bool,
+}
+
+/// Clé publique `OpenPGP` d'un contact.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CleFfi {
+    /// Empreinte, en hexadécimal majuscule.
+    pub empreinte: String,
+    /// Noms et adresses que la clé porte.
+    pub identites: Vec<String>,
+    /// Date de création, en millisecondes depuis le 1er janvier 1970.
+    pub creation: i64,
+    /// Vrai si la clé annonce sa révocation.
+    pub revoquee: bool,
+    /// D'où elle vient.
+    pub provenance: String,
+    /// Vrai si l'utilisateur l'a vérifiée.
+    pub verifiee: bool,
+    /// Clé en texte, à copier ou à partager.
+    pub texte: String,
+}
+
+/// Personne nommée dans la photothèque Immich de l'utilisateur.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PersonneFfi {
+    /// Identifiant chez Immich.
+    pub id: String,
+    /// Nom donné par l'utilisateur.
+    pub nom: String,
+}
+
+/// Ce qu'un annuaire de clés a donné pour une fiche.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RechercheClesFfi {
+    /// Clés trouvées, déjà connues comprises.
+    pub trouvees: u32,
+    /// Clés que la fiche n'avait pas.
+    pub nouvelles: u32,
+    /// Motif du dernier échec.
+    pub echec: Option<String>,
 }
 
 /// Service de photos en ligne.
@@ -465,6 +514,8 @@ pub struct RelationFfi {
     pub fiche_id: String,
     /// Nom de la fiche liée.
     pub nom: String,
+    /// Catégorie sous laquelle la montrer.
+    pub categorie: CategorieFfi,
 }
 
 /// Relation vers une personne qui n'a pas de fiche.
@@ -476,6 +527,8 @@ pub struct RelationSansFicheFfi {
     pub libelle: String,
     /// Nom de la personne, tel que la source l'écrit.
     pub nom: String,
+    /// Catégorie sous laquelle la montrer.
+    pub categorie: CategorieFfi,
 }
 
 /// Type de relation proposé à l'utilisateur.
@@ -520,6 +573,18 @@ impl From<Categorie> for CategorieFfi {
     }
 }
 
+impl From<CategorieFfi> for Categorie {
+    fn from(categorie: CategorieFfi) -> Self {
+        match categorie {
+            CategorieFfi::Famille => Self::Famille,
+            CategorieFfi::Amis => Self::Amis,
+            CategorieFfi::Sante => Self::Sante,
+            CategorieFfi::Travail => Self::Travail,
+            CategorieFfi::Autres => Self::Autres,
+        }
+    }
+}
+
 /// Proches d'une même catégorie.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ProchesFfi {
@@ -542,6 +607,34 @@ pub struct ResumeFicheFfi {
     pub telephone: Option<String>,
     /// Premier e-mail.
     pub email: Option<String>,
+}
+
+/// Groupe trouvé dans un export de contacts.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct GroupeLuFfi {
+    /// Chemin du groupe.
+    pub chemin: String,
+    /// Contacts reconnus dans le référentiel.
+    pub contacts: u32,
+    /// Contacts de l'export qui ne se reconnaissent pas.
+    pub introuvables: u32,
+}
+
+/// Ce selon quoi une fiche se trie, outre son nom complet.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct RepereTriFfi {
+    /// Fiche.
+    pub fiche_id: String,
+    /// Nom de famille, ou le nom affiché s'il ne se distingue pas.
+    pub famille: String,
+    /// Prénom, ou le nom affiché s'il ne se distingue pas.
+    pub prenom: String,
+    /// Société ; vide s'il n'y en a pas.
+    pub societe: String,
+    /// Chemins de ses groupes.
+    pub groupes: Vec<String>,
+    /// Catégories de ses liens avec la fiche « moi ».
+    pub categories: Vec<CategorieFfi>,
 }
 
 /// Sens de synchronisation d'une source.
@@ -887,19 +980,50 @@ impl From<OrdreNomFfi> for OrdreNom {
     }
 }
 
-/// Ordre des noms à l'écran et ordre du tri, indépendants ; sans réglage, le
-/// nom tel que la fiche le porte.
+/// Casse des noms à l'écran.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CasseNomFfi {
+    /// Comme la fiche le porte.
+    Saisie,
+    /// Une majuscule à chaque mot, particules à part.
+    NomPropre,
+    /// Tout en majuscules.
+    Majuscules,
+    /// Tout en minuscules.
+    Minuscules,
+}
+
+impl From<CasseNomFfi> for CasseNom {
+    fn from(casse: CasseNomFfi) -> Self {
+        match casse {
+            CasseNomFfi::Saisie => Self::Saisie,
+            CasseNomFfi::NomPropre => Self::NomPropre,
+            CasseNomFfi::Majuscules => Self::Majuscules,
+            CasseNomFfi::Minuscules => Self::Minuscules,
+        }
+    }
+}
+
+/// Présentation d'un nom ; par défaut, tel que la fiche le porte.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct Presentation {
+    pub(crate) ordre: Option<OrdreNom>,
+    pub(crate) casse: CasseNom,
+}
+
+/// Noms à l'écran, et noms selon lesquels trier : réglés séparément.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct ReglageNoms {
-    pub(crate) affichage: Option<OrdreNom>,
-    pub(crate) tri: Option<OrdreNom>,
+    pub(crate) affichage: Presentation,
+    pub(crate) tri: Presentation,
 }
 
 /// Nom à afficher : nom affiché, sinon prénom et nom, sinon organisation,
 /// sinon premier e-mail ou téléphone.
-pub(crate) fn nom(fiche: &Fiche, ordre: Option<OrdreNom>) -> String {
+pub(crate) fn nom(fiche: &Fiche, presentation: Presentation) -> String {
     let premier = |champ: Champ| fiche.valeurs(champ).first().map(|v| v.texte.clone());
-    ordre
+    presentation
+        .ordre
         .and_then(|ordre| dans_l_ordre(fiche, ordre))
         .or_else(|| premier(Champ::NomAffiche))
         .or_else(|| {
@@ -915,6 +1039,7 @@ pub(crate) fn nom(fiche: &Fiche, ordre: Option<OrdreNom>) -> String {
             })
         })
         .filter(|n| !n.trim().is_empty())
+        .map(|n| dans_la_casse(&n, presentation.casse, a_un_prenom(fiche)))
         .or_else(|| {
             premier(Champ::Organisation).map(|o| o.split(';').next().unwrap_or_default().to_owned())
         })
@@ -939,6 +1064,29 @@ fn valeur(valeur: &Valeur, sources: &Sources) -> ValeurFfi {
     }
 }
 
+pub(crate) fn repere_tri(
+    fiche: &Fiche,
+    noms: ReglageNoms,
+    categories: Vec<CategorieFfi>,
+) -> RepereTriFfi {
+    let (famille, prenom) = parties_de_tri(fiche).unwrap_or_else(|| {
+        let lu = nom(fiche, noms.tri);
+        (lu.clone(), lu)
+    });
+    let societe = fiche.valeurs(Champ::Organisation).first();
+    RepereTriFfi {
+        fiche_id: fiche.id().to_string(),
+        famille,
+        prenom,
+        societe: societe
+            .and_then(|v| v.texte.split(';').next())
+            .map(|s| s.trim().to_owned())
+            .unwrap_or_default(),
+        groupes: fiche.textes(Champ::Groupes),
+        categories,
+    }
+}
+
 pub(crate) fn resume(fiche: &Fiche, noms: ReglageNoms) -> ResumeFicheFfi {
     let premier = |champ: Champ| fiche.valeurs(champ).first().map(|v| v.texte.clone());
     ResumeFicheFfi {
@@ -954,7 +1102,7 @@ pub(crate) fn fiche(
     fiche: &Fiche,
     referentiel: &Referentiel,
     recus: &LiensRecus,
-    affichage: Option<OrdreNom>,
+    affichage: Presentation,
 ) -> FicheFfi {
     let sources = referentiel.sources();
     let canaux_propres = referentiel.canaux_de(fiche.id());
@@ -996,6 +1144,11 @@ pub(crate) fn fiche(
             .into_iter()
             .map(|r| RelationSansFicheFfi {
                 code: r.type_relation.as_ref().map(|t| t.jeton().to_owned()),
+                categorie: r
+                    .type_relation
+                    .as_ref()
+                    .map_or(Categorie::Autres, TypeRelation::categorie)
+                    .into(),
                 libelle: r
                     .type_relation
                     .map_or_else(|| "Relation".to_owned(), |t| libelle_relation(&t)),
@@ -1071,7 +1224,7 @@ fn libelle_relation(type_relation: &TypeRelation) -> String {
 pub(crate) fn relation(
     relation: &Relation,
     referentiel: &Referentiel,
-    affichage: Option<OrdreNom>,
+    affichage: Presentation,
 ) -> RelationFfi {
     RelationFfi {
         code: relation.type_relation.jeton().to_owned(),
@@ -1080,11 +1233,12 @@ pub(crate) fn relation(
         nom: referentiel
             .fiche(relation.fiche)
             .map_or_else(|| "(fiche disparue)".to_owned(), |f| nom(f, affichage)),
+        categorie: relation.type_relation.categorie().into(),
     }
 }
 
 /// Texte lisible d'une valeur de relation : « Parent : Basile ».
-fn relation_lisible(texte: &str, referentiel: &Referentiel, affichage: Option<OrdreNom>) -> String {
+fn relation_lisible(texte: &str, referentiel: &Referentiel, affichage: Presentation) -> String {
     Relation::depuis_texte(texte).map_or_else(
         || texte.to_owned(),
         |r| {
@@ -1167,7 +1321,7 @@ fn choix(choix: Choix) -> ChoixFfi {
 pub(crate) fn decision(
     decision: &Decision,
     referentiel: &Referentiel,
-    affichage: Option<OrdreNom>,
+    affichage: Presentation,
 ) -> DecisionFfi {
     let sources = referentiel.sources();
     let source_nom = sources

@@ -128,4 +128,12 @@ class CanauxTest {
     fun leNumeroDUnIdentifiantWhatsAppSeRetrouve() {
         assertEquals("+33639980000", DetectionCanaux.numeroWhatsApp("33639980000@s.whatsapp.net"))
     }
+
+    // [utest->req~numero-compose~1]
+    @Test
+    fun `un numero court se compose tel quel et un poste ne s y colle pas`() {
+        val lus = listOf("15", "112", "3949", "+33143000000;ext=12", "06 39 98 00 00", "0041791234567").map { ActionsCanaux.uri("appel", it) }
+
+        assertEquals(listOf("tel:15", "tel:112", "tel:3949", "tel:+33143000000", "tel:+33639980000", "tel:+41791234567"), lus)
+    }
 }

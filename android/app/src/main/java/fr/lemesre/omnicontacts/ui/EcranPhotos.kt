@@ -5,6 +5,8 @@
 package fr.lemesre.omnicontacts.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -63,13 +65,20 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
 import fr.lemesre.omnicontacts.OmniContactsApp
+import fr.lemesre.omnicontacts.canaux.ActionsCanaux
+import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
+import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.PhotoFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.omnicontacts.photos.Cadrage
 import fr.lemesre.omnicontacts.photos.Images
+import fr.lemesre.omnicontacts.photos.LienPhotos
+import fr.lemesre.omnicontacts.photos.PHOTOTHEQUES
 import fr.lemesre.omnicontacts.photos.decoder
+import fr.lemesre.omnicontacts.photos.liensPhotos
 import java.io.File
 import java.text.DateFormat
 import java.text.Normalizer
@@ -89,6 +98,7 @@ private const val COTE_VIGNETTE = 192
 fun EcranPhotos(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
     var photos by remember { mutableStateOf<List<PhotoFfi>?>(null) }
     var nom by remember { mutableStateOf("") }
+    var liens by remember { mutableStateOf(emptyList<LienPhotos>()) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
     // Fichier que l'appareil photo remplit : l'application peut être arrêtée entre-temps.
     var prise by rememberSaveable { mutableStateOf<String?>(null) }
@@ -97,7 +107,9 @@ fun EcranPhotos(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retou
     LaunchedEffect(id, app.synchronisations) {
         try {
             photos = horsInterface { app.coeur.photos(id) }
-            nom = horsInterface { app.coeur.fiche(id).nom }
+            val fiche = horsInterface { app.coeur.fiche(id) }
+            nom = fiche.nom
+            liens = horsInterface { liensDe(contexte, fiche) }
         } catch (erreur: ErreurFfi) {
             photos = null
             message = erreur.message
@@ -143,6 +155,16 @@ fun EcranPhotos(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retou
                 }
             }
             BoutonPilule("Chercher en ligne") { ouvrir(Ecran.RecherchePhotos(id)) }
+            if (liens.isNotEmpty()) {
+                TitreBloc("Aller la chercher")
+                Bloc {
+                    liens.forEachIndexed { rang, lien ->
+                        if (rang > 0) Filet()
+                        LigneReglage(lien.service, lien.detail) { message = ouvrirLien(contexte, lien) }
+                    }
+                }
+                Aide("Enregistrez ou partagez-y l'image vers « Photo d'un contact » : $nom sera proposé. OmniContacts ne lit rien dans ces services ; ils reçoivent le nom cherché.")
+            }
             if (lues.isNotEmpty()) {
                 TitreBloc("Photo retenue")
                 Bloc {
@@ -161,6 +183,28 @@ fun EcranPhotos(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retou
                 }
             }
         }
+    }
+}
+
+/** Services où chercher la photo de cette fiche. À appeler hors du fil de l'interface. */
+fun liensDe(contexte: Context, fiche: FicheFfi): List<LienPhotos> {
+    // Une adresse ou un numéro qui tient lieu de nom ne part pas dans une recherche.
+    val nomme = fiche.champs.any { it.champ == ChampFfi.NOM_AFFICHE || it.champ == ChampFfi.NOM_STRUCTURE }
+    val sites = fiche.champs.filter { it.champ == ChampFfi.URL }.flatMap { it.valeurs }.map { it.texte } +
+        fiche.canaux.filter { it.declare }.mapNotNull { ActionsCanaux.uri(it.code, it.identifiant) }
+    val installes = PHOTOTHEQUES.keys.filter { contexte.packageManager.getLaunchIntentForPackage(it) != null }.toSet()
+    return liensPhotos(fiche.nom.takeIf { nomme }, sites, installes)
+}
+
+/** Ouvre le service ; rend le motif d'un échec, ou null. */
+// [impl->req~liens-vers-les-services-de-photos~1]
+fun ouvrirLien(contexte: Context, lien: LienPhotos): String? {
+    val intention = lien.adresse?.let { Intent(Intent.ACTION_VIEW, it.toUri()) } ?: lien.paquet?.let(contexte.packageManager::getLaunchIntentForPackage)
+    return try {
+        intention?.let(contexte::startActivity) ?: return "${lien.service} ne s'ouvre pas"
+        null
+    } catch (_: ActivityNotFoundException) {
+        "Aucune application pour ouvrir ${lien.service}"
     }
 }
 
@@ -211,7 +255,19 @@ private val CADRAGE_GARDE = listSaver<Cadrage, Float>(
 
 /** Cadrage en carré de l'image [fichier] pour la fiche [id]. */
 @Composable
-fun EcranCadrage(app: OmniContactsApp, id: String, fichier: String, provenance: String, retour: () -> Unit, onFait: () -> Unit) {
+fun EcranCadrage(
+    app: OmniContactsApp,
+    id: String,
+    fichier: String,
+    provenance: String,
+    retour: () -> Unit,
+    onAutre: (() -> Unit)? = null,
+    onFait: () -> Unit,
+) {
+    // Une image attendue s'ouvre sans demander à qui elle est : on dit pour qui.
+    var nom by remember { mutableStateOf<String?>(null) }
+    val contexte = LocalContext.current
+    LaunchedEffect(id) { if (onAutre != null) essayer(contexte) { nom = app.coeur.fiche(id).nom } }
     var image by remember { mutableStateOf<Bitmap?>(null) }
     var cadrage by rememberSaveable(stateSaver = CADRAGE_GARDE) { mutableStateOf(Cadrage()) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
@@ -228,7 +284,7 @@ fun EcranCadrage(app: OmniContactsApp, id: String, fichier: String, provenance: 
 
     // Couché, le téléphone laisse peu de hauteur : l'image y tient entière.
     val hauteur = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
-    Cadre(titre = "Cadrer la photo", retour = retour, panneau = false, barre = {
+    Cadre(titre = nom ?: "Cadrer la photo", retour = retour, panneau = false, barre = {
         image?.let { lue -> BoutonPilule("Enregistrer") { app.enregistrerPhoto(id, fichier, lue, cadrage, provenance) } }
     }) {
         Column(
@@ -242,6 +298,7 @@ fun EcranCadrage(app: OmniContactsApp, id: String, fichier: String, provenance: 
                 Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (onAutre != null) BoutonPilule("Pour quelqu'un d'autre", onAutre)
             val dessin = remember(lue) { lue.asImageBitmap() }
             Canvas(
                 Modifier.widthIn(max = minOf(420.dp, hauteur * 0.4f)).fillMaxWidth().aspectRatio(1f).clip(FORME_BLOC)
@@ -268,7 +325,7 @@ fun EcranCadrage(app: OmniContactsApp, id: String, fichier: String, provenance: 
 }
 
 /** Mots d'un texte, sans casse ni accents. */
-private fun mots(texte: String): Set<String> =
+fun mots(texte: String): Set<String> =
     Normalizer.normalize(texte.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
         .split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet()
 
@@ -284,9 +341,9 @@ fun proposees(fiches: List<ResumeFicheFfi>, texte: String, derniere: String?): L
 
 private const val PROPOSEES = 3
 
-/** Choix du contact auquel va une image partagée, accompagnée de [texte]. */
+/** Choix du contact auquel va ce qui est partagé, accompagné de [texte] ; [precision] dit ce que c'est. */
 @Composable
-fun EcranDestinataire(app: OmniContactsApp, texte: String, retour: () -> Unit, onChoix: (String) -> Unit) {
+fun EcranDestinataire(app: OmniContactsApp, texte: String, retour: () -> Unit, precision: String? = null, onChoix: (String) -> Unit) {
     var toutes by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
     var trouvees by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
     var recherche by rememberSaveable { mutableStateOf("") }
@@ -304,6 +361,7 @@ fun EcranDestinataire(app: OmniContactsApp, texte: String, retour: () -> Unit, o
 
     Cadre(titre = "", panneau = false, actions = { ChampRecherche(recherche, foyer, retour) { recherche = it } }) {
         LazyColumn(Modifier.fillMaxSize()) {
+            if (precision != null) item(key = "precision") { Aide(precision) }
             fun groupe(titre: String, cle: String, fiches: List<ResumeFicheFfi>) {
                 item(key = cle) { TitreBloc(titre) }
                 itemsIndexed(fiches, key = { _, fiche -> cle + fiche.id }) { rang, fiche ->

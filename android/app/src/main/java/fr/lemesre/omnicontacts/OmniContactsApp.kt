@@ -23,6 +23,9 @@ import fr.lemesre.omnicontacts.photos.Cadrage
 import fr.lemesre.omnicontacts.photos.Images
 import fr.lemesre.omnicontacts.photos.PhotosTelephone
 import fr.lemesre.omnicontacts.photos.Recuperation
+import fr.lemesre.omnicontacts.photos.ReglageImmich
+import fr.lemesre.omnicontacts.photos.Serie
+import fr.lemesre.omnicontacts.photos.servicesActifs
 import fr.lemesre.omnicontacts.rappels.Rappels
 import fr.lemesre.omnicontacts.rappels.ReglageRappels
 import fr.lemesre.omnicontacts.sauvegarde.Sauvegardes
@@ -30,12 +33,21 @@ import fr.lemesre.omnicontacts.sauvegarde.TravailSauvegarde
 import fr.lemesre.omnicontacts.sources.ConfigurationsSources
 import fr.lemesre.omnicontacts.stockage.ComptesLus
 import fr.lemesre.omnicontacts.ui.Ecran
+import fr.lemesre.omnicontacts.ui.FILTRE_VIDE
 import fr.lemesre.omnicontacts.ui.ReglageAVenir
 import fr.lemesre.omnicontacts.ui.ReglageBalayage
 import fr.lemesre.omnicontacts.ui.ReglageNoms
+import fr.lemesre.omnicontacts.ui.Tri
+import fr.lemesre.omnicontacts.ui.Volet
+import fr.lemesre.omnicontacts.ui.aMarquer
+import fr.lemesre.omnicontacts.ui.ecrireReplis
+import fr.lemesre.omnicontacts.ui.ecrireVolets
 import fr.lemesre.omnicontacts.ui.horsInterface
+import fr.lemesre.omnicontacts.ui.lireReplis
+import fr.lemesre.omnicontacts.ui.lireVolets
 import fr.lemesre.omnicontacts.widget.Widgets
 import java.io.File
+import java.time.LocalDate
 import java.util.concurrent.locks.ReentrantLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -87,8 +99,14 @@ class OmniContactsApp : Application() {
     /** Sections de la liste que l'utilisateur a repliées. */
     // [impl->req~sections-repliables~2]
     var sectionsRepliees: Set<String>
-        get() = affichage.getString(REPLIEES, null).orEmpty().split(',').filter { it.isNotEmpty() }.toSet()
-        set(voulues) = affichage.edit { putString(REPLIEES, voulues.joinToString(",")) }
+        get() = lireReplis(affichage.getString(REPLIEES, null))
+        set(voulues) = affichage.edit { putString(REPLIEES, ecrireReplis(voulues)) }
+
+    /** Catégories de relations dépliées, repliées ou masquées dans une fiche. */
+    // [impl->req~relations-de-la-fiche-au-choix~1]
+    var voletsRelations: Map<CategorieFfi, Volet>
+        get() = lireVolets(affichage.getString(VOLETS, null))
+        set(voulus) = affichage.edit { putString(VOLETS, ecrireVolets(voulus)) }
 
     /** Rappels d'anniversaire. */
     val rappels: ReglageRappels get() = ReglageRappels.lire(affichage)
@@ -99,13 +117,50 @@ class OmniContactsApp : Application() {
         Rappels.executer(this)
     }
 
+    /** Fiches à marquer d'un gâteau : celles dont une date se rappelle, si ce n'est pas le cas de toutes. */
+    // [impl->req~gateau-des-rappeles~1]
+    var marquees: Set<String> by mutableStateOf(emptySet())
+        private set
+
+    /** Fiches qui ont une clé publique ; vrai si elle est vérifiée. */
+    // [impl->req~icone-de-cle~1]
+    var clesConnues: Map<String, Boolean> by mutableStateOf(emptyMap())
+        private set
+
+    /** Annuaires de clés activés ; aucun au départ. */
+    // [impl->req~recherche-de-cles~1]
+    var annuaires: Set<String>
+        get() = servicesActifs(affichage.getString(ANNUAIRES, null))
+        set(voulus) = affichage.edit { putString(ANNUAIRES, voulus.joinToString(" ")) }
+
+    /** À appeler hors du fil de l'interface, quand un rappel ou une clé a pu changer. */
+    fun relireMarquees() {
+        clesConnues = coeur.fichesAvecCle()
+        val reglage = rappels
+        marquees = if (!reglage.actif) {
+            emptySet()
+        } else {
+            val jour = LocalDate.now().toEpochDay()
+            val avecDate = coeur.aVenir(FILTRE_VIDE, jour).filter { reglage.toutesDates || it.date.code == "naissance" }
+            aMarquer(
+                coeur.datesRappelees(jour, reglage.regle).map { it.ficheId }.toSet(),
+                avecDate.map { it.ficheId }.toSet(),
+                coeur.moi()?.id,
+            )
+        }
+    }
+
+    /** Tri de la liste, avec ce qu'il faut savoir des fiches ; hors du fil de l'interface. */
+    // [impl->req~tri-sur-plusieurs-champs~1]
+    fun tri(): Tri = Tri(noms.tri, coeur.reperesDeTri())
+
     fun reglerNoms(voulu: ReglageNoms) {
         voulu.enregistrer(affichage)
-        coeur.reglerNoms(voulu.affichage, voulu.tri)
+        coeur.reglerNoms(voulu.affichage, voulu.ordreTri, voulu.casse)
     }
 
     val coeur: Coeur by lazy {
-        Coeur.ouvrir(File(filesDir, "referentiel.sqlite").path).also { it.reglerNoms(noms.affichage, noms.tri) }
+        Coeur.ouvrir(File(filesDir, "referentiel.sqlite").path).also { it.reglerNoms(noms.affichage, noms.ordreTri, noms.casse) }
     }
     val configurations: ConfigurationsSources by lazy { ConfigurationsSources(this) }
 
@@ -162,6 +217,8 @@ class OmniContactsApp : Application() {
 
     /** Photos demandées aux services en ligne. */
     val recuperation: Recuperation by lazy { Recuperation(affichage, portee) { coeur } }
+    val immich: ReglageImmich by lazy { ReglageImmich(getSharedPreferences("immich", MODE_PRIVATE)) }
+    val serie: Serie by lazy { Serie(affichage) }
 
     /** Une photo vient de changer : les portraits se relisent, puis Android et les sources la reçoivent. */
     fun photoChangee() {
@@ -224,6 +281,8 @@ class OmniContactsApp : Application() {
         const val SIGNES = "signes"
         const val MASQUEES = "categories_masquees"
         const val REPLIEES = "sections_repliees"
+        const val VOLETS = "relations.fiche"
         const val DERNIERE_FICHE = "derniere_fiche"
+        const val ANNUAIRES = "cles.annuaires"
     }
 }

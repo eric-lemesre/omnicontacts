@@ -116,6 +116,32 @@ Covers:
 
 Needs: impl, mtest
 
+## Numéro composé
+
+`req~numero-compose~1`
+**Statut : approuvée**
+
+Quand l'utilisateur appelle ou écrit à un numéro, le système DOIT transmettre
+sa forme internationale, quelle que soit la forme affichée ou saisie, sauf pour
+un numéro court, transmis tel quel.
+
+Rationale:
+La forme internationale aboutit de n'importe quel pays : il n'est pas
+nécessaire de connaître celui du réseau. Un numéro court n'existe que dans son
+pays.
+
+Critères d'acceptation :
+
+- Étant donné « 06 39 98 00 00 », alors « +33639980000 » est transmis.
+- Étant donné « 15 », « 112 » ou « 3949 », alors le numéro ne change pas.
+- Étant donné un numéro suivi d'un poste, alors le poste ne s'y ajoute pas.
+
+Covers:
+
+- feat~canaux-preferes~1
+
+Needs: impl, utest
+
 ## Filtrage par canal
 
 `req~filtre-par-canal~1`
@@ -129,3 +155,125 @@ Covers:
 - feat~canaux-preferes~1
 
 Needs: impl, utest
+
+## Comptes sur les plateformes et réseaux
+
+`req~identifiants-de-plateformes~1`
+**Statut : approuvée**
+
+Le système DOIT garder pour une fiche ses comptes sur Matrix, Discord,
+LinkedIn, Facebook, Messenger, Instagram, X, Mastodon, Bluesky, Threads,
+Snapchat, TikTok, YouTube, GitHub, GitLab, Threema ou toute plateforme nommée,
+et ouvrir le profil d'un toucher.
+
+Rationale:
+D-2027-01-31. Le compte se saisit ou se tire de l'adresse du profil ; aucun
+service n'est interrogé. Comme les messageries, il reste au référentiel
+(ADR-0014).
+
+Critères d'acceptation :
+
+- Étant donné l'adresse d'un profil collée, alors seul le compte est enregistré.
+- Étant donné un site de la fiche chez la plateforme choisie, alors son compte
+  est proposé.
+- Étant donné un compte que la plateforme n'ouvre par aucun lien, comme un nom
+  Discord, quand l'utilisateur le touche, alors il est copié.
+- Étant donné un compte fait de chiffres, alors il n'est pas traité comme un
+  numéro de téléphone.
+
+Covers:
+
+- feat~canaux-preferes~1
+
+Needs: impl, utest, mtest
+
+## Assistant pour trouver un compte
+
+`req~assistant-de-compte~1`
+**Statut : approuvée**
+
+Quand l'utilisateur ajoute le compte d'un contact, le système DOIT l'aider à le
+trouver : chercher le nom sur la plateforme, coller le lien ou le nom copié,
+essayer un compte déjà connu ailleurs, vérifier en ouvrant le profil, et
+recevoir un profil partagé par une autre application.
+
+Rationale:
+D-2027-02-03. L'identifiant est souvent invisible dans l'application ; le lien
+du profil, lui, se copie ou se partage.
+
+Critères d'acceptation :
+
+- Étant donné une recherche proposée, alors le service qui recevra le nom est
+  écrit avant le toucher ; un contact sans nom ne se cherche pas.
+- Étant donné le profil d'une autre plateforme collé, alors c'est elle qui est
+  choisie.
+- Étant donné un profil partagé vers l'application, alors le dernier contact
+  ouvert est proposé d'emblée.
+- Étant donné une page qui n'est pas un profil, alors rien n'est enregistré.
+
+Covers:
+
+- feat~canaux-preferes~1
+
+Needs: impl, utest, mtest
+
+## Clés publiques OpenPGP
+
+`req~cles-publiques-openpgp~1`
+**Statut : approuvée**
+
+Le système DOIT garder les clés publiques OpenPGP d'un contact, collées, lues
+dans un fichier ou trouvées, en montrer l'empreinte, et ne tenir une clé pour
+vérifiée que si l'utilisateur l'a dit.
+
+Critères d'acceptation :
+
+- Étant donné une clé privée, alors elle est refusée.
+- Étant donné une clé vérifiée retrouvée, alors elle reste vérifiée ; étant
+  donné une autre clé, alors elle est à vérifier.
+- Étant donné une clé qui annonce sa révocation, alors l'écran le dit.
+- Étant donné deux fiches réunies, une sauvegarde ou un retour de la
+  corbeille, alors les clés suivent.
+
+Covers:
+
+- feat~cles-des-contacts~1
+
+Needs: impl, utest, mtest
+
+## Recherche de clés dans des annuaires
+
+`req~recherche-de-cles~1`
+**Statut : approuvée**
+
+Le système DOIT chercher la clé d'un contact, à la seule demande de
+l'utilisateur, dans les annuaires activés : domaine de l'adresse (WKD),
+keys.openpgp.org, GitHub par le compte.
+
+Critères d'acceptation :
+
+- Étant donné une installation neuve, alors aucun annuaire n'est activé.
+- Étant donné une recherche proposée, alors l'hôte qui la recevra est écrit.
+- Étant donné une clé qui ne porte pas l'adresse cherchée, alors elle est
+  écartée.
+
+Covers:
+
+- feat~cles-des-contacts~1
+
+Needs: impl, utest, mtest
+
+## Icône de clé sur le portrait
+
+`req~icone-de-cle~1`
+**Statut : approuvée**
+
+Le système DOIT marquer d'une clé, au bord gauche du portrait, les contacts
+dont il garde une clé utilisable : verte si l'utilisateur l'a vérifiée, grise
+sinon.
+
+Covers:
+
+- feat~cles-des-contacts~1
+
+Needs: impl, utest, mtest

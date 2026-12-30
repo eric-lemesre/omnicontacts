@@ -1,14 +1,24 @@
 // Action d'un canal : l'adresse qu'ouvre son bouton, vers l'application
 // concernée. Code pur, éprouvé sur la JVM.
 // [impl->req~actions-triees-par-preference~2]
+// [impl->req~numero-compose~1]
 package fr.lemesre.omnicontacts.canaux
 
 object ActionsCanaux {
-    /** Numéro international, chiffres seuls précédés de `+` (indicatif +33 par défaut). */
-    fun numero(texte: String): String {
+    /** Longueur au plus d'un numéro court (15, 112, 3949), qui n'existe que dans son pays. */
+    private const val NUMERO_COURT = 6
+
+    /**
+     * Numéro international, chiffres seuls précédés de `+` (indicatif +33 par
+     * défaut) : il aboutit de n'importe quel pays. Un numéro court reste tel
+     * quel, et le poste (`;ext=12`) n'en fait pas partie.
+     */
+    fun numero(brut: String): String {
+        val texte = brut.substringBefore(';')
         val chiffres = texte.filter { it.isDigit() }
         return when {
             texte.trim().startsWith("+") -> "+$chiffres"
+            chiffres.length <= NUMERO_COURT -> chiffres
             chiffres.startsWith("00") -> "+" + chiffres.drop(2)
             chiffres.startsWith("0") -> "+33" + chiffres.drop(1)
             else -> "+$chiffres"
@@ -46,7 +56,7 @@ object ActionsCanaux {
             "appel" -> "tel:${numero(brut)}"
             "sms" -> "smsto:${numero(brut)}"
             "email" -> "mailto:${encoder(brut, "@")}"
-            "whatsapp" -> "https://wa.me/${numero(brut).drop(1)}"
+            "whatsapp" -> "https://wa.me/${numero(brut).removePrefix("+")}"
             "signal" -> "https://signal.me/#p/${numero(brut)}"
             "telegram" -> if (brut.startsWith("@")) {
                 brut.drop(1).takeIf { PSEUDO_TELEGRAM.matches(it) }?.let { "https://t.me/$it" }
@@ -54,7 +64,7 @@ object ActionsCanaux {
                 "https://t.me/${numero(brut)}"
             }
             "matrix" -> "https://matrix.to/#/${encoder(brut, "@:")}"
-            else -> null
+            else -> Plateformes.de(code)?.adresse(brut)
         }
     }
 }

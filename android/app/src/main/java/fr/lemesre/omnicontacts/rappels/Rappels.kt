@@ -1,7 +1,7 @@
 // Rappel quotidien : une alarme inexacte à l'heure choisie, et une seule
 // notification par jour, qui réunit les dates à fêter. Rien n'est écrit dans
 // l'agenda (OQ-004).
-// [impl->req~rappels-d-anniversaire~1]
+// [impl->req~rappels-d-anniversaire~2]
 package fr.lemesre.omnicontacts.rappels
 
 import android.Manifest

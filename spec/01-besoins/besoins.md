@@ -113,6 +113,19 @@ et 9) : interroger un service tiers révèle l'identité de mes contacts.
 
 Needs: req
 
+## Écrire à quelqu'un en secret
+
+`feat~cles-des-contacts~1`
+
+Je veux garder la clé publique de chiffrement de mes contacts, la trouver
+sans effort quand elle est publiée, et voir d'un coup d'œil qui en a une.
+
+Rationale:
+D-2027-02-02. Une clé trouvée n'est pas une clé sûre : seule la personne peut
+confirmer que c'est la sienne.
+
+Needs: req
+
 ## Ne pas oublier les dates qui comptent
 
 `feat~dates-a-retenir~1`

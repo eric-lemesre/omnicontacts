@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,8 +25,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.lifecycleScope
 import fr.lemesre.omnicontacts.OmniContactsApp
+import fr.lemesre.omnicontacts.canaux.Plateformes
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import fr.lemesre.omnicontacts.partage.Partage
@@ -53,7 +56,7 @@ sealed interface Ecran : Serializable {
     data class CodeQr(val nom: String, val carte: String) : Ecran
 
     /** Cadrage d'une image du dossier de travail pour une fiche. */
-    data class Cadrer(val id: String, val fichier: String, val provenance: String) : Ecran
+    data class Cadrer(val id: String, val fichier: String, val provenance: String, val serie: Boolean = false) : Ecran
 
     /** Choix du contact d'une image partagée, et le texte qui l'accompagnait. */
     data class Destinataire(val fichier: String, val texte: String) : Ecran
@@ -61,7 +64,17 @@ sealed interface Ecran : Serializable {
     /** Recherche de photos en ligne, pour une fiche ou, sans identifiant, pour plusieurs. */
     data class RecherchePhotos(val id: String?) : Ecran
     data object ServicesPhotos : Ecran
+    data object Immich : Ecran
+    data object GooglePhotos : Ecran
+    data object LinkedIn : Ecran
+    data class Cles(val id: String) : Ecran
+    data object AnnuairesCles : Ecran
+
+    /** Compte reçu par un partage, dont il faut dire à qui il est. */
+    data class CompteRecu(val plateforme: String, val compte: String, val texte: String) : Ecran
+    data object PhotosManquantes : Ecran
     data object RevuePhotos : Ecran
+    data object Parametres : Ecran
     data object Sources : Ecran
     data object Noms : Ecran
     data object Gestes : Ecran
@@ -107,7 +120,10 @@ class ActivitePrincipale : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val app = application as OmniContactsApp
         // Recréée, l'activité garde l'écran ouvert par l'image déjà reçue.
-        if (savedInstanceState == null) recevoirImage(intent)
+        if (savedInstanceState == null) {
+            recevoirImage(intent)
+            recevoirCompte(intent)
+        }
         setContent {
             ThemeOmniContacts {
                 DemandePermissions { reprendreComptes() }
@@ -124,6 +140,21 @@ class ActivitePrincipale : ComponentActivity() {
         super.onNewIntent(intent)
         ecranDemande(intent)?.let { demande = it }
         recevoirImage(intent)
+        recevoirCompte(intent)
+    }
+
+    /** Reconnaît le profil partagé par une autre application, puis demande à qui il est. */
+    // [impl->req~assistant-de-compte~1]
+    private fun recevoirCompte(intention: Intent) {
+        if (intention.action != Intent.ACTION_SEND || intention.type != "text/plain") return
+        val texte = listOf(Intent.EXTRA_SUBJECT, Intent.EXTRA_TITLE, Intent.EXTRA_TEXT)
+            .mapNotNull { intention.getCharSequenceExtra(it) }.joinToString(" ").take(TEXTE_RECU)
+        val reconnu = Plateformes.reconnaitre(texte)
+        if (reconnu == null) {
+            Toast.makeText(this, "Aucun profil reconnu dans ce partage ; copiez plutôt le nom du compte", Toast.LENGTH_LONG).show()
+        } else {
+            (application as OmniContactsApp).ecranPret = Ecran.CompteRecu(reconnu.first.nom, reconnu.second, texte)
+        }
     }
 
     /** Copie l'image partagée, puis demande à qui elle est. */
@@ -131,7 +162,9 @@ class ActivitePrincipale : ComponentActivity() {
         val adresse = Images.recue(intention) ?: return
         val texte = listOf(Intent.EXTRA_SUBJECT, Intent.EXTRA_TITLE, Intent.EXTRA_TEXT)
             .mapNotNull { intention.getCharSequenceExtra(it) }.joinToString(" ").take(TEXTE_RECU)
-        (application as OmniContactsApp).preparerImage(adresse) { Ecran.Destinataire(it, texte) }
+        val app = application as OmniContactsApp
+        val attente = app.serie.attente?.takeIf { it.tient(System.currentTimeMillis()) }
+        app.preparerImage(adresse) { if (attente != null) Ecran.Cadrer(attente.fiche, it, attente.service, serie = true) else Ecran.Destinataire(it, texte) }
     }
 
     /**
@@ -225,10 +258,13 @@ private fun Navigation(app: OmniContactsApp, depart: Ecran?, demande: Ecran?, on
     val retour: () -> Unit = { if (pile.size > 1) quitter() }
     BackHandler(enabled = pile.size > 1, onBack = retour)
     val visite = pile.last()
+    LaunchedEffect(visite.numero, app.synchronisations) { horsInterface { app.relireMarquees() } }
     etats.SaveableStateProvider(visite.numero) {
         Affichage(app, visite.ecran, ouvrir, retour) {
+            // L'écran voulu est déjà dessous : y revenir plutôt que l'empiler.
+            val dessous = pile.getOrNull(pile.size - 2)?.ecran
             quitter()
-            ouvrir(it)
+            if (dessous != it) ouvrir(it)
         }
     }
 }
@@ -245,11 +281,40 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         is Ecran.MoyensPreferes -> EcranMoyensPreferes(app, ecran.id, retour)
         is Ecran.CodeQr -> EcranCodeQr(ecran.nom, ecran.carte, retour)
         is Ecran.Photos -> EcranPhotos(app, ecran.id, ouvrir, retour)
-        is Ecran.Cadrer -> EcranCadrage(app, ecran.id, ecran.fichier, ecran.provenance, retour) {
-            if (ecran.provenance == PARTAGE) remplacer(Ecran.Fiche(ecran.id)) else retour()
+        is Ecran.Cadrer -> EcranCadrage(
+            app,
+            ecran.id,
+            ecran.fichier,
+            ecran.provenance,
+            retour,
+            onAutre = if (ecran.serie) ({ remplacer(Ecran.Destinataire(ecran.fichier, "")) }) else null,
+        ) {
+            when {
+                ecran.serie -> {
+                    app.serie.attente = null
+                    remplacer(Ecran.PhotosManquantes)
+                }
+                ecran.provenance == PARTAGE -> remplacer(Ecran.Fiche(ecran.id))
+                else -> retour()
+            }
         }
         is Ecran.Destinataire -> EcranDestinataire(app, ecran.texte, retour) { remplacer(Ecran.Cadrer(it, ecran.fichier, PARTAGE)) }
+        is Ecran.CompteRecu -> {
+            val contexte = LocalContext.current
+            EcranDestinataire(app, ecran.texte, retour, "${ecran.plateforme} : ${ecran.compte}") { fiche ->
+                app.portee.launch {
+                    essayer(contexte) { app.coeur.declarerCanal(fiche, ecran.plateforme, ecran.compte) }
+                    remplacer(Ecran.Fiche(fiche))
+                }
+            }
+        }
         is Ecran.RecherchePhotos -> EcranRecherchePhotos(app, ecran.id, ouvrir, retour)
+        Ecran.PhotosManquantes -> EcranPhotosManquantes(app, ouvrir, retour)
+        is Ecran.Cles -> EcranCles(app, ecran.id, ouvrir, retour)
+        Ecran.AnnuairesCles -> EcranAnnuairesCles(app, retour)
+        Ecran.GooglePhotos -> EcranGooglePhotos(app, ouvrir, retour)
+        Ecran.LinkedIn -> EcranLinkedIn(app, ouvrir, retour)
+        Ecran.Immich -> EcranImmich(app, ouvrir, retour)
         Ecran.ServicesPhotos -> EcranServicesPhotos(app, retour)
         Ecran.RevuePhotos -> EcranRevuePhotos(app, retour)
         Ecran.Noms -> EcranNoms(app, retour)
@@ -258,10 +323,11 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         Ecran.Recontacter -> EcranRecontacter(app, ouvrir, retour)
         Ecran.Sauvegarde -> EcranSauvegarde(app, retour)
         Ecran.Corbeille -> EcranCorbeille(app, retour)
+        Ecran.Parametres -> EcranParametres(ouvrir, retour)
         Ecran.Sources -> EcranSources(app, ouvrir, retour)
         Ecran.AjoutCarnet -> EcranAjoutCarnet(app, retour)
         is Ecran.Retrait -> EcranRetrait(app, ecran.id, ecran.nom, retour)
-        Ecran.Groupes -> EcranGroupes(app, retour)
+        Ecran.Groupes -> EcranGroupes(app, ouvrir, retour)
         Ecran.AVenir -> EcranAVenir(app, ouvrir, retour)
         Ecran.Decisions -> EcranDecisions(app, ouvrir, retour)
         is Ecran.Decision -> EcranDecision(app, ecran.id, retour)

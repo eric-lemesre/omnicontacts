@@ -153,6 +153,36 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Contact sans nom
+
+`req~contact-sans-nom~1`
+
+**Statut : approuvée**
+
+Quand un contact n'a pas de nom, le système DOIT le présenter sous sa société,
+sinon son adresse e-mail, sinon son numéro, sans jamais en faire un nom ; et
+l'écran de modification DOIT toujours offrir le prénom et le nom de famille.
+
+Rationale:
+D-2027-01-29. Des sources inscrivent l'adresse comme nom, et Android la découpe
+en prénom et nom : elle se lisait deux fois et gênait la saisie du vrai nom.
+
+Critères d'acceptation :
+
+- Étant donné une source qui donne pour nom l'adresse ou le numéro du contact,
+  quand elle est lue, alors la fiche n'a pas de nom ; un nom détaillé véritable
+  est gardé.
+- Étant donné un contact qui n'a qu'une adresse, quand l'utilisateur le modifie,
+  alors le prénom et le nom de famille sont vides et prêts à la saisie.
+- Étant donné un surnom ou une société comme nom affiché, quand l'utilisateur
+  modifie la fiche, alors ce nom se montre aussi.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Saisie homogène
 
 `req~saisie-homogene~1`
@@ -301,26 +331,30 @@ Needs: impl, utest, mtest
 
 ## Forme des numéros au choix
 
-`req~format-des-numeros~1`
+`req~format-des-numeros~2`
 
 **Statut : approuvée**
 
-Quand un numéro du pays de l'utilisateur est affiché, le système DOIT lui
-donner la forme choisie dans les réglages, internationale ou nationale, quelle
-que soit celle de la fiche, et montrer le drapeau du pays devant un indicatif
-si l'utilisateur le veut.
+Quand un numéro est affiché, le système DOIT lui donner la forme choisie dans
+les réglages : internationale (avec l'indicatif), locale (sans l'indicatif) ou
+comme saisi, chacune avec ou sans espaces, et montrer le drapeau du pays devant
+un indicatif si l'utilisateur le veut.
 
 Rationale:
-D-2027-01-11. Selon le carnet, un numéro s'écrit « 06… » ou « +33 6… » ; ce
-n'est qu'une affaire d'affichage. La valeur enregistrée ne change pas.
+D-2027-01-11, D-2027-01-23. Selon le carnet, un numéro s'écrit « 06… » ou
+« +33 6… » ; ce n'est qu'une affaire d'affichage. La valeur enregistrée ne
+change pas.
 
 Critères d'acceptation :
 
 - Étant donné « 0639980000 » et « +33639980000 », quand la forme
   internationale est choisie, alors les deux se lisent « +33 6 39 98 00 00 » ;
-  sous la forme nationale, « 06 39 98 00 00 ».
+  sous la forme locale, « 06 39 98 00 00 » ; comme saisis, chacun garde ou non
+  son indicatif.
+- Étant donné l'option des espaces éteinte, alors les chiffres se suivent sous
+  les trois formes.
 - Étant donné un numéro étranger, alors il garde son indicatif sous les deux
-  formes, avec le drapeau de son pays.
+  premières formes, avec le drapeau de son pays.
 - Étant donné un indicatif que plusieurs pays partagent, comme +1, alors aucun
   drapeau n'est montré.
 
@@ -509,6 +543,34 @@ Critères d'acceptation :
   « Camille EXEMPLE ».
 - Étant donné un surnom, une raison sociale ou un nom dont la source ne sépare
   pas le prénom, quand l'ordre change, alors ce nom reste tel quel.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
+## Casse des noms
+
+`req~casse-des-noms~1`
+**Statut : approuvée**
+
+Le système DOIT permettre de choisir la casse des noms affichés : comme saisis,
+en noms propres, en majuscules ou en minuscules.
+
+Rationale:
+D-2027-01-21. Les carnets mêlent « Camille EXEMPLE » et « camille exemple » ;
+une seule casse rend la liste plus lisible. Comme l'ordre, elle ne vaut que
+pour les écrans de l'application.
+
+Critères d'acceptation :
+
+- Étant donné « MARIE-ange d'ARTAGNAN » et les noms propres, alors on lit
+  « Marie-Ange d'Artagnan » ; « McDonald », qui mêle les casses, ne change pas.
+- Étant donné un nom sans prénom et les noms propres, alors un sigle de quatre
+  lettres au plus reste en majuscules.
+- Étant donné une casse choisie, alors les fiches, les carnets et les contacts
+  publiés dans Android gardent la leur, et le tri ne change pas.
 
 Covers:
 

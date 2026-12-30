@@ -24,6 +24,7 @@ Exigences du lot 4 (D-2026-11-13), jugées sur le code de `crates/core`,
 | `req~section-proches~2` | écart | réalisée, vérification sur l'appareil à exécuter : `Referentiel::proches_par_categorie`, `ElementsListe.kt`, `OmniContactsApp.categories` ; `mtest~section-proches-sur-l-appareil~2` |
 | `req~categories-de-liens~1` | écart | réalisée, vérification sur l'appareil à exécuter : `TypeRelation::categorie`, `SOIGNANTS`, `EcranRelations.kt` ; `mtest~section-proches-sur-l-appareil~2` |
 | `req~synchronisation-relations~1` | conforme | `RELATED` en 4.0 (UID de la copie, sinon nom), convention Apple en 3.0, relation impossible à porter gardée au référentiel sans être réputée retirée, propriété non résolue conservée (`vcard/relations.rs`, `synchronisation.rs`, ADR-0011) ; champ « Relation » d'Android (`LignesContacts.relation`) ; tests `synchronisation::tests::relations`, `LignesContactsTest` |
+| `req~relations-de-la-fiche-au-choix~1` | écart | réalisée, vérification sur l'appareil à exécuter : `VoletsRelations.kt`, `SectionRelations`, `ui/ReglageNoms.kt` ; `mtest~relations-de-la-fiche-sur-l-appareil~1` |
 
 ## Écarts ouverts
 

@@ -21,8 +21,8 @@ sealed interface ElementListe {
     val cle: String
 
     /** [repliee] est nul pour une section qui reste toujours ouverte ; [nombre] compte ses contacts. */
-    data class Titre(val texte: String, val nombre: Int = 0, val repliee: Boolean? = null) : ElementListe {
-        override val cle = "titre-$texte"
+    data class Titre(val texte: String, val nombre: Int = 0, val repliee: Boolean? = null, val section: String = texte) : ElementListe {
+        override val cle = "titre-$section"
     }
 
     data class Contact(
@@ -47,15 +47,6 @@ fun parNom(fiches: List<ResumeFicheFfi>): List<ResumeFicheFfi> {
     return fiches.sortedWith { a, b -> ordre.compare(a.cleTri, b.cleTri) }
 }
 
-/** Contacts rangés par initiale du nom de tri, qui peut différer du nom affiché, dans l'ordre alphabétique français, « # » en dernier. */
-fun parInitiale(fiches: List<ResumeFicheFfi>): List<Pair<String, List<ResumeFicheFfi>>> {
-    return fiches
-        .groupBy { initiale(it.cleTri) }
-        .toList()
-        .sortedWith(compareBy({ it.first == RUBRIQUE_AUTRES }, { it.first }))
-        .map { (lettre, rangees) -> lettre to parNom(rangees) }
-}
-
 /** Titre de l'accueil, déplié ou non ; pendant un choix de contacts, il dit combien le sont. */
 // [impl->req~titre-de-l-accueil~1]
 fun titreAccueil(choisis: Int?, deplie: Boolean): String = when (choisis) {
@@ -65,8 +56,14 @@ fun titreAccueil(choisis: Int?, deplie: Boolean): String = when (choisis) {
     else -> "$choisis choisis"
 }
 
+/** Titres des sections de proches. */
+val CATEGORIES: Set<String> get() = CategorieFfi.entries.map(::libelle).toSet()
+
 /** Sections que l'on peut replier ; leurs contacts figurent aussi à leur initiale. */
-val REPLIABLES = setOf("Favoris") + CategorieFfi.entries.map(::libelle)
+val REPLIABLES = setOf("Favoris") + CATEGORIES
+
+/** Marque les sections du tri : un groupe peut porter le nom d'une section de l'accueil. */
+const val SECTION_TRI = "tri:"
 
 /** Titre de la section qui montre les proches d'une catégorie. */
 fun libelle(categorie: CategorieFfi): String = when (categorie) {
@@ -77,12 +74,12 @@ fun libelle(categorie: CategorieFfi): String = when (categorie) {
     CategorieFfi.AUTRES -> "Autres liens"
 }
 
-private fun bloc(titre: String, fiches: List<ResumeFicheFfi>): List<ElementListe> =
+private fun bloc(titre: String, fiches: List<ResumeFicheFfi>, section: String = titre): List<ElementListe> =
     if (fiches.isEmpty()) {
         emptyList()
     } else {
-        listOf(ElementListe.Titre(titre, fiches.size, if (titre in REPLIABLES) false else null)) + fiches.mapIndexed { rang, fiche ->
-            ElementListe.Contact(fiche, titre, rang == 0, rang == fiches.lastIndex)
+        listOf(ElementListe.Titre(titre, fiches.size, if (section in REPLIABLES || section.startsWith(SECTION_TRI)) false else null, section)) + fiches.mapIndexed { rang, fiche ->
+            ElementListe.Contact(fiche, section, rang == 0, rang == fiches.lastIndex)
         }
     }
 
@@ -92,14 +89,24 @@ fun elementsListe(
     favoris: List<ResumeFicheFfi>,
     proches: List<ProchesFfi>,
     fiches: List<ResumeFicheFfi>,
+    tri: Tri = Tri(),
 ): List<ElementListe> =
     bloc("Mon profil", listOfNotNull(moi)) + bloc("Favoris", parNom(favoris)) + proches.flatMap { bloc(libelle(it.categorie), it.fiches) } +
-        parInitiale(fiches.filter { it.id != moi?.id }).flatMap { (lettre, rangees) -> bloc(lettre, rangees) }
+        tri.ranger(fiches.filter { it.id != moi?.id }).flatMap { (titre, rangees, initiale) ->
+            bloc(titre, rangees, if (initiale) titre else SECTION_TRI + titre)
+        }
+
+/** Sections repliées, une par ligne : un titre de groupe ou de société peut porter une virgule. */
+fun ecrireReplis(sections: Set<String>): String = sections.joinToString("") { "\n$it" }
+
+/** Sections écrites par [ecrireReplis], ou entre virgules avant la 0.34.0. */
+fun lireReplis(texte: String?): Set<String> =
+    texte.orEmpty().let { it.split(if (it.startsWith('\n')) '\n' else ',') }.filter { it.isNotEmpty() }.toSet()
 
 /** La liste sans les contacts des sections repliées, dont le titre reste. */
 fun replier(elements: List<ElementListe>, repliees: Set<String>): List<ElementListe> = elements.mapNotNull { element ->
     when (element) {
-        is ElementListe.Titre -> if (element.repliee == null) element else element.copy(repliee = element.texte in repliees)
+        is ElementListe.Titre -> if (element.repliee == null) element else element.copy(repliee = element.section in repliees)
         is ElementListe.Contact -> element.takeIf { it.section !in repliees }
     }
 }
@@ -111,5 +118,5 @@ fun aChoisir(elements: List<ElementListe>, moi: String?): List<String> =
 /** Place du titre de chaque initiale dans la liste à plat. */
 fun reperes(elements: List<ElementListe>): List<Pair<String, Int>> =
     elements.mapIndexedNotNull { place, element ->
-        (element as? ElementListe.Titre)?.takeIf { it.texte.length == 1 }?.let { it.texte to place }
+        (element as? ElementListe.Titre)?.takeIf { it.section.length == 1 }?.let { it.texte to place }
     }

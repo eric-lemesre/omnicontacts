@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -56,16 +57,21 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
+import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
+import fr.lemesre.omnicontacts.partage.Partage
 import kotlinx.coroutines.launch
 
 /** Nombre de contacts à partir duquel l'index des initiales s'affiche. */
@@ -81,13 +87,30 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
     // Fiches cochées ; null hors de la sélection.
     var coches by rememberSaveable { mutableStateOf<List<String>?>(null) }
     BackHandler(enabled = coches != null) { coches = null }
+    val contexte = LocalContext.current
+    val portee = rememberCoroutineScope()
+    // Ma fiche, le temps de choisir ce que mon code QR en dit.
+    // [impl->req~code-qr-d-un-contact~1]
+    var maFiche by remember { mutableStateOf<FicheFfi?>(null) }
+    maFiche?.let { mienne ->
+        DialoguePartage(Partage.elements(mienne, true), "Afficher", onAnnuler = { maFiche = null }) { retenus ->
+            maFiche = null
+            portee.launch {
+                var carte: String? = null
+                essayer(contexte) { carte = app.coeur.carteAPartager(mienne.id, retenus.mapNotNull { it.valeur }, retenus.mapNotNull { it.date }) }
+                carte?.let { ouvrir(Ecran.CodeQr(Partage.nom(mienne), it)) }
+            }
+        }
+    }
     LaunchedEffect(app.synchronisations, choisis) {
         contenu = horsInterface {
             val moi = app.coeur.moi()
+            val tri = app.tri()
             val elements = if (choisis.isEmpty()) {
-                elementsListe(moi, app.coeur.favoris(), app.coeur.prochesParCategorie().filter { it.categorie in app.categories }, app.coeur.fiches())
+                val proches = if (tri.parRelation) emptyList() else app.coeur.prochesParCategorie().filter { it.categorie in app.categories }
+                elementsListe(moi, app.coeur.favoris(), proches, app.coeur.fiches(), tri)
             } else {
-                elementsListe(null, emptyList(), emptyList(), app.coeur.fichesFiltrees(FILTRE_VIDE.copy(groupes = choisis)))
+                elementsListe(null, emptyList(), emptyList(), app.coeur.fichesFiltrees(FILTRE_VIDE.copy(groupes = choisis)), tri.parmi(choisis))
             }
             ContenuListe(elements, app.coeur.nombreDecisions(), app.coeur.groupes(), moi?.id)
         }
@@ -118,19 +141,20 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
             MenuPlus(
                 listOf<Pair<String, () -> Unit>>(
                     "Choisir des contacts" to { coches = emptyList() },
-                    "Filtrer" to { ouvrir(Ecran.Recherche(filtrer = true)) },
+                    "Mon code QR" to {
+                        portee.launch {
+                            maFiche = horsInterface { app.coeur.moi()?.let { app.coeur.fiche(it.id) } }
+                            if (maFiche == null) Toast.makeText(contexte, "Ouvrez d'abord votre fiche, puis « Plus », « C'est moi »", Toast.LENGTH_LONG).show()
+                        }
+                    },
                     "Groupes" to { ouvrir(Ecran.Groupes) },
                     "Dates à venir" to { ouvrir(Ecran.AVenir) },
                     "Qui recontacter ?" to { ouvrir(Ecran.Recontacter) },
-                    (if (decisions > 0u) "Décisions ($decisions)" else "Décisions") to { ouvrir(Ecran.Decisions) },
-                    "Rappels d'anniversaire" to { ouvrir(Ecran.Rappels) },
-                    "Affichage" to { ouvrir(Ecran.Noms) },
-                    "Balayer un contact" to { ouvrir(Ecran.Gestes) },
-                    "Photos en ligne" to { ouvrir(Ecran.RecherchePhotos(null)) },
-                    "Sources" to { ouvrir(Ecran.Sources) },
-                    "Sauvegarde" to { ouvrir(Ecran.Sauvegarde) },
                     "Corbeille" to { ouvrir(Ecran.Corbeille) },
+                    // [impl->req~parametres-reunis~1]
+                    "Paramètres" to { ouvrir(Ecran.Parametres) },
                 ),
+                aPart = 2,
             )
         },
     ) {
@@ -182,7 +206,7 @@ private fun ListeContacts(
     val eloigne by remember { derivedStateOf { etat.firstVisibleItemIndex > 8 } }
     Column(Modifier.fillMaxSize()) {
         // Hors de la liste : le filtre reste sous la main quand elle défile.
-        if (groupes.isNotEmpty()) PastillesGroupes(groupes, choisis, onGroupes)
+        if (groupes.isNotEmpty()) PastillesGroupes(groupes, choisis, onGroupes) { ouvrir(reglageDe(Reglable.GROUPE)) }
         Box(Modifier.fillMaxSize().clip(FORME_BLOC)) {
             LazyColumn(Modifier.fillMaxSize(), state = etat, contentPadding = PaddingValues(bottom = 24.dp)) {
                 if (contenu.decisions > 0u) {
@@ -196,8 +220,13 @@ private fun ListeContacts(
                         is ElementListe.Titre -> if (element.repliee == null) {
                             TitreBloc(element.texte)
                         } else {
-                            TitreRepliable(element.texte, element.nombre, element.repliee) {
-                                repliees = if (element.repliee) repliees - element.texte else repliees + element.texte
+                            TitreRepliable(
+                                element.texte,
+                                element.nombre,
+                                element.repliee,
+                                onAppuiLong = { ouvrir(reglageDe(Reglable.CATEGORIE)) }.takeIf { element.texte in CATEGORIES || element.section.startsWith(SECTION_TRI) },
+                            ) {
+                                repliees = if (element.repliee) repliees - element.section else repliees + element.section
                                 app.sectionsRepliees = repliees
                             }
                         }
@@ -243,22 +272,36 @@ private fun ListeContacts(
 
 /** Filtre par groupe, à portée de doigt : plusieurs groupes s'ajoutent, sous-groupes compris. */
 @Composable
-private fun PastillesGroupes(groupes: List<String>, choisis: List<String>, onGroupes: (List<String>) -> Unit) {
+private fun PastillesGroupes(groupes: List<String>, choisis: List<String>, onGroupes: (List<String>) -> Unit, onRegler: () -> Unit) {
     LazyRow(
         Modifier.fillMaxWidth().padding(bottom = 4.dp),
         contentPadding = PaddingValues(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        item { FilterChip(choisis.isEmpty(), onClick = { onGroupes(emptyList()) }, label = { Text("Tous") }, shape = CircleShape) }
+        item { PastilleGroupe("Tous", choisis.isEmpty(), onRegler) { onGroupes(emptyList()) } }
         items(groupes) { chemin ->
             val choisi = chemin in choisis
-            FilterChip(
-                choisi,
-                onClick = { onGroupes(if (choisi) choisis - chemin else choisis + chemin) },
-                label = { Text(chemin.replace("/", " › ")) },
-                shape = CircleShape,
-            )
+            PastilleGroupe(chemin.replace("/", " › "), choisi, onRegler) { onGroupes(if (choisi) choisis - chemin else choisis + chemin) }
         }
+    }
+}
+
+/** Pastille d'un filtre. Celle de Material ignore l'appui long : un calque le reçoit, et parle pour elle. */
+@Composable
+private fun PastilleGroupe(nom: String, choisie: Boolean, onAppuiLong: () -> Unit, onClick: () -> Unit) {
+    Box {
+        FilterChip(choisie, onClick = {}, label = { Text(nom) }, shape = CircleShape, modifier = Modifier.clearAndSetSemantics {})
+        Box(
+            Modifier.matchParentSize().clip(CircleShape).combinedClickable(
+                role = Role.Checkbox,
+                onLongClickLabel = REGLER,
+                onLongClick = onAppuiLong,
+                onClick = onClick,
+            ).semantics {
+                contentDescription = nom
+                toggleableState = ToggleableState(choisie)
+            },
+        )
     }
 }
 
@@ -273,12 +316,12 @@ internal fun formeLigne(premier: Boolean, dernier: Boolean): RoundedCornerShape 
 private fun BlocDecisions(nombre: UInt, onVoir: () -> Unit) {
     Bloc {
         Text(
-            if (nombre == 1u) "1 décision vous attend." else "$nombre décisions vous attendent.",
+            if (nombre == 1u) "1 doublon ou fusion à vérifier" else "$nombre doublons ou fusions à vérifier",
             fontSize = 17.sp,
             modifier = Modifier.padding(start = MARGE_CONTENU, end = MARGE_CONTENU, top = 18.dp),
         )
         TextButton(onClick = onVoir, modifier = Modifier.align(Alignment.End).padding(end = 12.dp, bottom = 6.dp)) {
-            Text("Décider", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text("Vérifier", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

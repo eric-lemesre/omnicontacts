@@ -139,7 +139,7 @@ fun PastilleOrigine(nom: String, origines: Map<String, Origine>, taille: Dp = 28
 /** Sources de la fiche, puis provenance de chaque valeur par une icône. */
 // [impl->req~provenance-par-champ~1]
 @Composable
-fun EcranOrigines(app: OmniContactsApp, fiche: FicheFfi, onFermer: () -> Unit) {
+fun EcranOrigines(app: OmniContactsApp, fiche: FicheFfi, onSources: () -> Unit, onFermer: () -> Unit) {
     val origines = lireOrigines(app)
     val lignes = lignesOrigine(fiche.champs)
     val noms = (fiche.sources + lignes.flatMap { it.sources }).distinct()
@@ -150,7 +150,7 @@ fun EcranOrigines(app: OmniContactsApp, fiche: FicheFfi, onFermer: () -> Unit) {
                     noms.forEachIndexed { rang, nom ->
                         if (rang > 0) Filet(debut = 68.dp)
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = MARGE_CONTENU, vertical = 8.dp),
+                            Modifier.fillMaxWidth().appuiLong(onSources).padding(horizontal = MARGE_CONTENU, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

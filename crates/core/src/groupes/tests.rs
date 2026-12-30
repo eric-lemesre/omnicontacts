@@ -252,3 +252,67 @@ mod renommage {
         Ok(())
     }
 }
+
+mod reprise {
+    use super::*;
+    use crate::vcard::lire;
+
+    fn carte(nom: &str, telephone: &str, groupes: &str) -> String {
+        format!(
+            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:{nom}\r\nTEL:{telephone}\r\nCATEGORIES:{groupes}\r\nEND:VCARD\r\n"
+        )
+    }
+
+    // [utest->req~reprise-des-groupes~1]
+    #[test]
+    fn une_fiche_se_reconnait_a_son_nom_et_ses_autres_groupes_restent() -> Resultat {
+        let (mut referentiel, ids) = referentiel(&[("Alix Zola", &["Club"]), ("Basile", &[])])?;
+        let cartes = lire(&carte("ZOLA Alix", "0639980000", "club,Chorale,myContacts"))?;
+
+        let lus = referentiel.groupes_des_cartes(&cartes);
+        assert_eq!(lus.keys().collect::<Vec<_>>(), ["Chorale", "Club"]);
+        let chorale = lus.get("Chorale").cloned().unwrap_or_default();
+        assert_eq!(
+            referentiel.joindre_au_groupe("Chorale", &chorale.fiches, date(2))?,
+            1
+        );
+        assert_eq!(
+            referentiel.joindre_au_groupe("Chorale", &chorale.fiches, date(3))?,
+            0
+        );
+        assert_eq!(
+            referentiel.groupes_de(*ids.first().ok_or("fiche")?),
+            ["Club", "Chorale"]
+        );
+        Ok(())
+    }
+
+    // [utest->req~reprise-des-groupes~1]
+    #[test]
+    fn un_numero_partage_ou_des_homonymes_ne_rangent_personne_au_hasard() -> Resultat {
+        let (mut referentiel, ids) =
+            referentiel(&[("Alix", &[]), ("Camille", &[]), ("Camille", &[])])?;
+        for (id, numero) in ids.iter().zip(["0143000000", "0639980000", "0639980001"]) {
+            let mut fiche = referentiel.fiche(*id).cloned().ok_or("fiche")?;
+            fiche.modifier(Champ::Telephone, &[numero], date(1))?;
+            referentiel.ajouter(fiche);
+        }
+        let texte = carte("Dominique", "0143000000", "Foyer")
+            + &carte("Camille", "0700000000", "Homonymes")
+            + &carte("Camille", "+33639980001", "Reconnue");
+
+        let lus = referentiel.groupes_des_cartes(&lire(&texte)?);
+
+        let vus: Vec<_> = lus
+            .iter()
+            .map(|(g, l)| (g.as_str(), l.fiches.len(), l.introuvables))
+            .collect();
+        assert_eq!(
+            vus,
+            [("Foyer", 0, 1), ("Homonymes", 0, 1), ("Reconnue", 1, 0)]
+        );
+        let reconnue = lus.get("Reconnue").ok_or("groupe")?;
+        assert!(reconnue.fiches.contains(ids.last().ok_or("fiche")?));
+        Ok(())
+    }
+}

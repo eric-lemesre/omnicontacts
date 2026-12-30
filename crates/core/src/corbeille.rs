@@ -3,6 +3,7 @@
 
 use crate::canaux::CanauxDeFiche;
 use crate::champ::{Champ, Valeur};
+use crate::cles::ClePublique;
 use crate::fiche::Fiche;
 use crate::identifiants::{FicheId, SourceId};
 use crate::photos::Album;
@@ -21,6 +22,7 @@ pub struct FicheSupprimee {
     pub(crate) canaux: Option<CanauxDeFiche>,
     pub(crate) suivi: Option<Suivi>,
     pub(crate) album: Option<Album>,
+    pub(crate) cles: Option<Vec<ClePublique>>,
     /// Vrai si c'était la fiche « moi ».
     pub(crate) moi: bool,
     /// Relations d'autres fiches qui la désignaient, avec leur porteuse.
@@ -119,6 +121,7 @@ impl Referentiel {
             canaux: self.canaux.get(&id).cloned(),
             suivi: self.suivis.get(&id).copied(),
             album: self.albums.get(&id).cloned(),
+            cles: self.cles.get(&id).cloned(),
             moi: self.moi == Some(id),
             entrantes,
             reliures,
@@ -204,6 +207,9 @@ impl Referentiel {
         }
         if let Some(album) = jetee.album {
             self.albums.insert(id, album);
+        }
+        if let Some(cles) = jetee.cles {
+            self.cles.insert(id, cles);
         }
         if jetee.moi && self.moi.is_none() {
             self.moi = Some(id);

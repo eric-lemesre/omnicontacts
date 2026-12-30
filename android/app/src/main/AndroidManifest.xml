@@ -26,6 +26,24 @@
         <package android:name="org.telegram.messenger.web" />
         <package android:name="io.element.android.x" />
         <package android:name="im.vector.app" />
+        <!-- Réseaux où un contact a un compte : icône et ouverture du profil. -->
+        <package android:name="ch.threema.app" />
+        <package android:name="com.discord" />
+        <package android:name="com.facebook.katana" />
+        <package android:name="com.facebook.orca" />
+        <package android:name="com.github.android" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.instagram.barcelona" />
+        <package android:name="com.linkedin.android" />
+        <package android:name="com.snapchat.android" />
+        <package android:name="com.twitter.android" />
+        <package android:name="com.zhiliaoapp.musically" />
+        <package android:name="org.joinmastodon.android" />
+        <package android:name="xyz.blueskyweb.app" />
+        <!-- Photothèques qu'une fiche propose d'ouvrir. -->
+        <package android:name="app.alextran.immich" />
+        <package android:name="com.synology.projectkailash" />
         <!-- Icône des comptes du téléphone. -->
         <intent>
             <action android:name="android.accounts.AccountAuthenticator" />
@@ -55,6 +73,12 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- Profil partagé par un réseau : compte d'un contact. -->
+            <intent-filter android:label="@string/compte_d_un_contact">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 

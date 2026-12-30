@@ -59,7 +59,12 @@ object DetectionCanaux {
      */
     fun parCoordonnee(canaux: List<CanalFfi>): List<List<CanalFfi>> = canaux.groupBy { canal ->
         val identifiant = canal.identifiant.trim()
-        if (Numeros.estNumero(identifiant)) ActionsCanaux.numero(identifiant) else identifiant
+        when {
+            // Un compte fait de chiffres n'est pas un numéro de téléphone.
+            Plateformes.de(canal.code) != null -> "compte:$identifiant"
+            Numeros.estNumero(identifiant) -> ActionsCanaux.numero(identifiant)
+            else -> identifiant
+        }
     }.values.toList()
 
     /** Numéro porté par l'identifiant WhatsApp (`33612345678@s.whatsapp.net`), s'il y en a un. */

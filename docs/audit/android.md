@@ -25,13 +25,15 @@ Exigences du lot 3 (D-2026-11-12), jugées sur le code de `crates/ffi` et
 | `req~textes-sans-vide~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Theme.kt` (`HAUTEUR_LIGNE`), `Composants.kt`, `LignesReglage.kt` ; `mtest~textes-sans-vide-sur-l-appareil~1` |
 | `req~portrait-du-telephone~1` | écart | réalisée : `photos/PhotosTelephone.kt` (photo choisie par Android pour le contact réuni, lecture locale), `Portrait` dans `ui/Composants.kt` ; réduction éprouvée par `PhotosTelephoneTest` ; vérification sur l'appareil à exécuter (`mtest~portrait-du-telephone-sur-l-appareil~1`) |
 | `req~numeros-lisibles~1` | écart | réalisée : `canaux/Numeros.kt` (plan de numérotation d'Android), dans la liste, la fiche et ses dialogues ; reconnaissance d'un numéro éprouvée par `CanauxTest` ; vérification sur l'appareil à exécuter (`mtest~numeros-lisibles-sur-l-appareil~1`) |
-| `req~format-des-numeros~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Numeros.kt`, `Drapeaux.kt`, écran « Affichage » ; `mtest~format-des-numeros-sur-l-appareil~1` |
+| `req~format-des-numeros~2` | écart | réalisée, vérification sur l'appareil à exécuter : `Numeros.kt`, `Drapeaux.kt`, écran « Affichage » ; `mtest~format-des-numeros-sur-l-appareil~2` |
 | `req~consultation-avant-edition~1` | écart | réalisée : `EcranFiche.kt` (consultation), `EcranEdition.kt` (rien d'écrit avant « Enregistrer », abandon confirmé, fiche nouvelle créée à l'enregistrement), `SaisieFiche.kt` (seuls les champs changés sont écrits ; `SaisieFicheTest`) ; à vérifier sur le Fairphone (`mtest~consultation-avant-edition-sur-l-appareil~1`) |
 | `req~partage-d-un-contact~1` | écart | réalisée : `Carte::a_partager` (`vcard/ecriture.rs`), `partage/Partage.kt` ; tests du pont et `PartageTest` ; vérification sur l'appareil à exécuter (`mtest~partage-sur-l-appareil~1`) |
 | `req~raccourci-d-accueil~1` | écart | réalisée : `partage/Raccourci.kt`, dialogue dans `EcranFiche.kt` ; `PartageTest` ; vérification sur l'appareil à exécuter (`mtest~raccourci-sur-l-appareil~1`) |
 | `req~adresse-sans-repetition~1` | écart | réalisée : `synchro/Adresses.kt`, employé par la fiche, le formulaire, le partage, la carte et les contacts du téléphone ; `AdressesTest`, `SaisieFicheTest` ; vérification sur l'appareil à exécuter (`mtest~adresse-sans-repetition-sur-l-appareil~1`) |
 | `req~adresse-sur-une-carte~1` | écart | réalisée : `canaux/Lieux.kt`, boutons dans `EcranFiche.kt` ; `LieuxTest` ; vérification sur l'appareil à exécuter (`mtest~adresse-sur-une-carte-sur-l-appareil~1`) |
 | `req~ordre-des-noms~1` | écart | réalisée : `noms.rs`, `Coeur::regler_noms`, `ui/ReglageNoms.kt` ; tests du cœur, du pont et `ElementsListeTest` ; vérification sur l'appareil à exécuter (`mtest~ordre-des-noms-sur-l-appareil~1`) |
+| `req~casse-des-noms~1` | écart | réalisée, vérification sur l'appareil à exécuter : `dans_la_casse` (`noms.rs`), `Coeur::regler_noms`, `ui/ReglageNoms.kt` ; `mtest~casse-des-noms-sur-l-appareil~1` |
+| `req~contact-sans-nom~1` | écart | réalisée, vérification sur l'appareil à exécuter : `faux_noms` (`noms.rs`), `nomAPart` (`SaisieFiche.kt`), `LignesContacts.kt` ; `mtest~contact-sans-nom-sur-l-appareil~1` |
 
 ## Écarts ouverts
 
