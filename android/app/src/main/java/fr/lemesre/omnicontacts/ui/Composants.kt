@@ -3,6 +3,7 @@
 // [impl->req~presentation-des-contacts~1]
 package fr.lemesre.omnicontacts.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,8 +52,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -188,20 +191,38 @@ fun BoutonIcone(icone: ImageVector, libelle: String, modifier: Modifier = Modifi
 
 /** Menu « Plus » : libellé et action de chaque entrée. */
 @Composable
-fun MenuPlus(entrees: List<Pair<String, () -> Unit>>) {
+fun MenuPlus(entrees: List<Pair<String, () -> Unit>>, derniereAPart: Boolean = false) {
     var ouvert by remember { mutableStateOf(false) }
     Box {
         BoutonIcone(Icones.Plus, "Plus d'options") { ouvert = true }
-        EntreesMenu(ouvert, entrees) { ouvert = false }
+        EntreesMenu(ouvert, entrees, derniereAPart) { ouvert = false }
     }
 }
 
+/** Trait pointillé, qui sépare sans couper. */
 @Composable
-fun EntreesMenu(ouvert: Boolean, entrees: List<Pair<String, () -> Unit>>, onFermer: () -> Unit) {
+private fun Pointille() {
+    val couleur = MaterialTheme.colorScheme.outline
+    Canvas(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp).height(1.dp)) {
+        val pas = 4.dp.toPx()
+        drawLine(
+            couleur,
+            Offset(0f, size.height / 2),
+            Offset(size.width, size.height / 2),
+            strokeWidth = size.height,
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(pas, pas)),
+        )
+    }
+}
+
+/** Menu déroulant ; [derniereAPart] : un trait pointillé précède la dernière entrée. */
+@Composable
+fun EntreesMenu(ouvert: Boolean, entrees: List<Pair<String, () -> Unit>>, derniereAPart: Boolean = false, onFermer: () -> Unit) {
     DropdownMenu(expanded = ouvert, onDismissRequest = onFermer, shape = RoundedCornerShape(24.dp)) {
-        entrees.forEach { (libelle, action) ->
+        entrees.forEachIndexed { rang, (libelle, action) ->
+            if (derniereAPart && rang == entrees.lastIndex) Pointille()
             DropdownMenuItem(
-                text = { Text(libelle, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 12.dp)) },
+                text = { Text(libelle, fontSize = 17.sp, fontWeight = FontWeight.Normal, modifier = Modifier.padding(horizontal = 12.dp)) },
                 onClick = {
                     onFermer()
                     action()

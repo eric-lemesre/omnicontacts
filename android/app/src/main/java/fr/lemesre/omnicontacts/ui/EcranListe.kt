@@ -127,9 +127,11 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
                     "Groupes" to { ouvrir(Ecran.Groupes) },
                     "Dates à venir" to { ouvrir(Ecran.AVenir) },
                     "Qui recontacter ?" to { ouvrir(Ecran.Recontacter) },
+                    "Corbeille" to { ouvrir(Ecran.Corbeille) },
                     // [impl->req~parametres-reunis~1]
                     "Paramètres" to { ouvrir(Ecran.Parametres) },
                 ),
+                derniereAPart = true,
             )
         },
     ) {

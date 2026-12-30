@@ -113,7 +113,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest, mtest
 - Couvertures réelles (3) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/photos/PhotosTelephone.kt:5
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Composants.kt:227
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Composants.kt:248
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/photos/PhotosTelephoneTest.kt:1
 
 #### `req~numeros-lisibles~1`
@@ -523,7 +523,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (5) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:130
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:131
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranParametres.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ParametresTest.kt:11
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ParametresTest.kt:20
@@ -557,7 +557,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest, mtest
 - Couvertures réelles (4) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:92
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Composants.kt:292
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Composants.kt:313
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ElementsListe.kt:5
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ElementsListeTest.kt:86
 
@@ -761,7 +761,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest, mtest
 - Couvertures réelles (4) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/OmniContactsApp.kt:107
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Composants.kt:263
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Composants.kt:284
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/PersonnesRappelees.kt:90
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/rappels/RappelsTest.kt:124
 

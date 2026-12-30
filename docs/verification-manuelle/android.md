@@ -316,7 +316,7 @@ Covers:
 **Geste** — ouvrir le menu de l'accueil, « Paramètres » ; ouvrir chaque ligne
 et revenir ; chercher « drap », « avance » et « doublon ».
 
-**Critère** — cinq entrées au menu ; chaque ligne ouvre son écran ; la recherche
+**Critère** — six entrées au menu, la dernière à part ; chaque ligne ouvre son écran ; la recherche
 se réduit à chaque lettre et mène au bon écran, et reste au retour.
 
 Covers:
