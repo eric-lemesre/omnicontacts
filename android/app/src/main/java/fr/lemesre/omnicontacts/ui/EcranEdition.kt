@@ -426,7 +426,7 @@ private fun BlocRelations(app: OmniContactsApp, id: String, saisie: Saisie, chan
             ajout = false
             modifiee = null
         }
-        DialogueRelation(app, id, onAnnuler = fermer, initiale = modifiee) { nouvelle ->
+        EcranRelation(app, id, onAnnuler = fermer, initiale = modifiee) { nouvelle ->
             val avant = modifiee
             fermer()
             val inchangee = avant != null && avant.code == nouvelle.code && avant.ficheId == nouvelle.ficheId &&
@@ -451,10 +451,11 @@ private fun LigneRetirable(nature: String, valeur: String, modifier: () -> Unit,
     }
 }
 
+/** Poubelle rouge : retirer ce que dit la ligne. */
 @Composable
 fun BoutonRetirer(libelle: String, retirer: () -> Unit) {
     IconButton(onClick = retirer) {
-        Icon(Icones.Retirer, contentDescription = libelle, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.error)
+        Icon(Icones.Corbeille, contentDescription = libelle, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.error)
     }
 }
 

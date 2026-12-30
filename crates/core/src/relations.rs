@@ -52,6 +52,25 @@ pub enum TypeRelation {
 }
 
 impl TypeRelation {
+    /// Libellés usuels sans type prédéfini, proposés avant même d'avoir
+    /// servi.
+    pub const USUELS: [&'static str; 14] = [
+        "Grand-parent",
+        "Petit-enfant",
+        "Oncle",
+        "Tante",
+        "Neveu",
+        "Nièce",
+        "Cousin",
+        "Cousine",
+        "Beau-frère",
+        "Belle-sœur",
+        "Parrain",
+        "Marraine",
+        "Filleul",
+        "Voisin",
+    ];
+
     /// Types prédéfinis, dans l'ordre de présentation.
     pub const PREDEFINIS: [Self; 7] = [
         Self::Conjoint,
@@ -111,7 +130,7 @@ impl TypeRelation {
 
     /// Inverse fixé d'un type prédéfini ; aucun pour médecin et les types
     /// personnalisés, dont l'inverse se déclare.
-    // [impl->req~reciproques-automatiques~1]
+    // [impl->req~reciproques-automatiques~2]
     #[must_use]
     pub const fn inverse_predefini(&self) -> Option<Self> {
         match self {
@@ -173,7 +192,7 @@ const SUFFIXE_INVERSE: &str = " de";
 const COUPLE: [&str; 3] = ["domesticpartner", "partner", "partenaire"];
 
 /// Codes et libellés, pliés, des liens qui valent dans les deux sens.
-const SYMETRIQUES: [&str; 11] = [
+const SYMETRIQUES: [&str; 12] = [
     "domesticpartner",
     "partner",
     "partenaire",
@@ -185,12 +204,13 @@ const SYMETRIQUES: [&str; 11] = [
     "voisine",
     "associe",
     "exconjoint",
+    "beaufrereoubellesoeur",
 ];
 
 /// Types personnalisés courants et leur inverse, valables dans les deux
 /// sens ; le premier couple qui porte un type l'emporte. « Manager »,
 /// « Assistant » et « Referred by » sont des codes de Google.
-const INVERSES_NATURELS: [(&str, &str); 12] = [
+const INVERSES_NATURELS: [(&str, &str); 17] = [
     ("Médecin", "Patient"),
     ("Manager", "Collaborateur"),
     ("Responsable", "Collaborateur"),
@@ -203,6 +223,11 @@ const INVERSES_NATURELS: [(&str, &str); 12] = [
     ("Tante", "Neveu ou nièce"),
     ("Employeur", "Employé"),
     ("Client", "Fournisseur"),
+    ("Oncle ou tante", "Neveu ou nièce"),
+    ("Neveu", "Oncle ou tante"),
+    ("Nièce", "Oncle ou tante"),
+    ("Beau-frère", "Beau-frère ou belle-sœur"),
+    ("Belle-sœur", "Beau-frère ou belle-sœur"),
 ];
 
 /// Type sans casse, accents ni séparateurs : `DOMESTIC_PARTNER` et
@@ -221,6 +246,11 @@ pub struct Relation {
 }
 
 impl Relation {
+    /// Vrai si deux relations d'une même fiche disent le même lien.
+    fn equivaut(&self, autre: &Self) -> bool {
+        self.fiche == autre.fiche && self.type_relation.equivaut(&autre.type_relation)
+    }
+
     /// Texte de la valeur du champ `Relation` : le jeton du type, `;`
     /// échappé, puis l'identifiant de la fiche liée.
     #[must_use]
@@ -299,7 +329,7 @@ impl Inverses {
 
     /// Inverse d'un type : fixé pour un type prédéfini qui en a un, sinon
     /// celui que l'utilisateur a déclaré.
-    // [impl->req~reciproques-automatiques~1]
+    // [impl->req~reciproques-automatiques~2]
     #[must_use]
     pub fn inverse(&self, type_relation: &TypeRelation) -> Option<TypeRelation> {
         type_relation.inverse_predefini().or_else(|| {
@@ -425,7 +455,13 @@ impl Referentiel {
     // [impl->req~reciproques-deduites~1]
     #[must_use]
     pub fn relations_montrees(&self, fiche: FicheId, recus: &LiensRecus) -> Vec<Relation> {
-        let mut relations = self.relations(fiche);
+        // Deux sources écrivent parfois le même lien de deux façons.
+        let mut relations: Vec<Relation> = Vec::new();
+        for relation in self.relations(fiche) {
+            if !relations.iter().any(|r| r.equivaut(&relation)) {
+                relations.push(relation);
+            }
+        }
         if !self.fiches.contains_key(&fiche) {
             return relations;
         }
@@ -501,15 +537,16 @@ impl Referentiel {
         proches
     }
 
-    /// Lie une fiche à une autre, et crée la réciproque si le type a un
-    /// inverse. Un lien déjà présent n'est pas dupliqué.
+    /// Lie une fiche à une autre par un lien unique, enregistré sur
+    /// `fiche` et lu dans l'autre sens sur `liee`. Un lien équivalent, d'où
+    /// qu'il se lise, n'est pas dupliqué ; un lien différent s'y ajoute.
     ///
     /// # Errors
     ///
     /// [`ErreurRelation`] si une fiche est inconnue, ou pour un lien d'une
     /// fiche vers elle-même ; rien n'est alors modifié.
     // [impl->req~liens-types~1]
-    // [impl->req~reciproques-automatiques~1]
+    // [impl->req~reciproques-automatiques~2]
     pub fn lier(
         &mut self,
         fiche: FicheId,
@@ -518,20 +555,27 @@ impl Referentiel {
         date: Horodatage,
     ) -> Result<(), ErreurRelation> {
         self.verifier_lien(fiche, &type_relation, liee)?;
-        let inverse = self.inverses.inverse(&type_relation);
-        self.ajouter_relation(fiche, type_relation, liee, date);
-        if let Some(inverse) = inverse {
-            self.ajouter_relation(liee, inverse, fiche, date);
+        let voulue = Relation {
+            type_relation,
+            fiche: liee,
+        };
+        let deja = self
+            .relations_montrees(fiche, &self.liens_recus())
+            .iter()
+            .any(|r| r.equivaut(&voulue));
+        if !deja {
+            self.ajouter_relation(fiche, voulue.type_relation, liee, date);
         }
         Ok(())
     }
 
-    /// Retire un lien, et sa réciproque si elle existe.
+    /// Retire un lien, de quelque fiche qu'on le lise : toutes ses écritures
+    /// équivalentes, des deux côtés.
     ///
     /// # Errors
     ///
     /// [`ErreurRelation::FicheInconnue`] si une fiche est inconnue.
-    // [impl->req~reciproques-automatiques~1]
+    // [impl->req~reciproques-automatiques~2]
     pub fn delier(
         &mut self,
         fiche: FicheId,
@@ -544,10 +588,10 @@ impl Referentiel {
             }
         }
         self.retirer_relations(fiche, |r| {
-            r.type_relation == *type_relation && r.fiche == liee
+            r.fiche == liee && r.type_relation.equivaut(type_relation)
         });
-        // La réciproque, et tout lien d'où celui-ci se déduisait : resté là,
-        // il le ferait reparaître. Un autre lien de la fiche peut encore le
+        // Une source l'écrit parfois aussi, ou seulement, sur l'autre fiche :
+        // resté là, le lien reparaîtrait. Un autre lien de la fiche peut encore le
         // justifier : il demeure alors.
         let inverses = self.inverses.clone();
         let restants: Vec<TypeRelation> = self

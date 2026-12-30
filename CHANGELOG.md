@@ -14,8 +14,20 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   identifiant ni mot de passe ; ces comptes ne sont jamais modifiés
   (`req~comptes-du-telephone~1`).
 
+- Les liens usuels (neveu, nièce, beau-frère, cousin…) se proposent d'emblée
+  (`req~liens-types~1`).
+
+### Modifié
+
+- Les relations se gèrent en plein écran : portrait, crayon, poubelle rouge,
+  et liste déroulante des liens (`req~saisie-homogene~1`).
+- Un lien entre deux personnes ne s'enregistre qu'une fois ; chaque fiche le
+  lit sous son libellé (`req~reciproques-automatiques~2`).
+
 ### Corrigé
 
+- Un même lien écrit de deux façons par deux comptes ne paraît plus deux fois
+  (`req~reciproques-automatiques~2`).
 - Deux contacts identiques sans numéro ni e-mail se réunissent sans demander
   (`req~detection-doublons~1`).
 - Retirer un compte de plus de 500 contacts les retire aussi de l'annuaire du

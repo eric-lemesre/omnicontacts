@@ -38,21 +38,32 @@ Covers:
 
 Needs: impl, utest
 
-## Réciproques automatiques
+## Un lien unique, lu des deux côtés
 
-`req~reciproques-automatiques~1`
+`req~reciproques-automatiques~2`
 **Statut : approuvée**
 
-Quand un lien typé est créé entre deux fiches, le système DOIT créer le lien
-réciproque (parent ↔ enfant, conjoint ↔ conjoint), en utilisant pour un type
-personnalisé l'inverse défini par l'utilisateur s'il existe.
+Quand l'utilisateur lie deux fiches, le système DOIT enregistrer un seul
+lien et le montrer sur chacune sous le libellé qui vaut de son côté (parent ↔
+enfant, conjoint ↔ conjoint), en utilisant pour un type personnalisé
+l'inverse défini par l'utilisateur s'il existe.
+
+Rationale:
+D-2027-01-05. Deux personnes ont un ou plusieurs liens ; seul le libellé
+s'inverse. Deux enregistrements, un par sens, pouvaient se contredire.
 
 Critères d'acceptation :
 
-- Étant donné A lié à B comme « parent », quand le lien est créé, alors B est
-  lié à A comme « enfant ».
-- Étant donné un type personnalisé sans inverse défini, quand le lien est
-  créé, alors aucun lien réciproque n'est créé.
+- Étant donné A liée à B comme « parent », quand B est affichée, alors A y
+  figure comme « enfant », et un seul lien est enregistré.
+- Étant donné ce lien, quand l'utilisateur le pose à nouveau depuis B
+  (« enfant »), alors aucun second lien n'est ajouté.
+- Étant donné A et B à la fois conjoints et collègues, quand l'utilisateur
+  retire « collègue » depuis l'une des fiches, alors seul « conjoint » reste
+  sur les deux.
+- Étant donné deux sources qui écrivent le même lien différemment (« Domestic
+  Partner », « Domestic_partner »), quand la fiche est affichée, alors il n'y
+  figure qu'une fois.
 
 Covers:
 

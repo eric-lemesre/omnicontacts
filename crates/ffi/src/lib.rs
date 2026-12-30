@@ -520,8 +520,8 @@ impl Coeur {
         Ok(fiche.to_string())
     }
 
-    /// Lie une fiche à une autre par un type de relation (code ou libellé),
-    /// et crée la réciproque si le type a un inverse.
+    /// Lie une fiche à une autre par un type de relation (code ou libellé) :
+    /// un seul lien, que chaque fiche lit sous son propre libellé.
     ///
     /// # Errors
     ///
@@ -529,7 +529,7 @@ impl Coeur {
     /// [`ErreurFfi::Refuse`] si une fiche est inconnue, ou pour un lien
     /// d'une fiche vers elle-même.
     // [impl->req~liens-types~1]
-    // [impl->req~reciproques-automatiques~1]
+    // [impl->req~reciproques-automatiques~2]
     pub fn lier(&self, id: String, type_relation: String, liee: String) -> Result<(), ErreurFfi> {
         let (fiche, liee) = (identifiant(&id, "fiche")?, identifiant(&liee, "fiche")?);
         let mut etat = self.verrou()?;
@@ -544,7 +544,7 @@ impl Coeur {
         etat.enregistrer()
     }
 
-    /// Retire un lien, et sa réciproque.
+    /// Retire un lien, de quelque fiche qu'on le lise.
     ///
     /// # Errors
     ///
@@ -703,7 +703,7 @@ impl Coeur {
     /// # Errors
     ///
     /// [`ErreurFfi::Refuse`] si l'un a un inverse fixé, ou un libellé vide.
-    // [impl->req~reciproques-automatiques~1]
+    // [impl->req~reciproques-automatiques~2]
     pub fn declarer_inverse(
         &self,
         type_relation: String,
@@ -1851,6 +1851,29 @@ mod tests {
                 ("mariage".to_owned(), false)
             ]
         );
+        Ok(())
+    }
+
+    // [utest->req~liens-types~1]
+    // [utest->req~saisie-homogene~1]
+    #[test]
+    fn les_liens_usuels_se_proposent_et_deux_ecritures_d_un_type_une_fois() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let alix = fiche_nommee(&coeur, "Alix")?;
+        let basile = fiche_nommee(&coeur, "Basile")?;
+        let camille = fiche_nommee(&coeur, "Camille")?;
+        coeur.lier(alix.clone(), "DOMESTIC_PARTNER".to_owned(), basile)?;
+        coeur.lier(alix, "Domestic Partner".to_owned(), camille)?;
+
+        let libelles: Vec<String> = coeur
+            .types_relation()?
+            .into_iter()
+            .map(|t| t.libelle)
+            .collect();
+
+        assert_eq!(libelles.iter().filter(|l| *l == "Partenaire").count(), 1);
+        assert!(libelles.iter().any(|l| l == "Nièce"));
         Ok(())
     }
 

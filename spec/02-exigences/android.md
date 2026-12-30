@@ -153,6 +153,38 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Saisie homogène
+
+`req~saisie-homogene~1`
+
+**Statut : approuvée**
+
+Quand un écran permet de créer, de modifier ou de retirer quelque chose, le
+système DOIT le présenter comme les autres : en plein écran et en blocs
+arrondis, un crayon pour modifier, une poubelle rouge pour retirer, une liste
+déroulante pour un choix parmi plusieurs.
+
+Rationale:
+D-2027-01-06. Des dialogues à boutons radio et à liens « Retirer » côtoyaient
+des écrans en blocs ; ils se lisaient mal et juraient avec le reste.
+
+Critères d'acceptation :
+
+- Étant donné une fiche qui a des relations, quand l'utilisateur les gère,
+  alors chacune porte son portrait, un crayon et une poubelle rouge.
+- Étant donné la création d'une relation, quand l'utilisateur choisit le lien,
+  alors les liens possibles, usuels compris, se déroulent sans doublon.
+- Étant donné un retrait qui s'applique aussitôt, quand l'utilisateur touche
+  la poubelle, alors une confirmation est demandée.
+- Étant donné une saisie commencée, quand l'utilisateur quitte l'écran, alors
+  l'abandon est confirmé.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
 ## Portraits en photo
 
 `req~portrait-du-telephone~1`

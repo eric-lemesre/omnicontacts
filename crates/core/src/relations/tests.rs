@@ -176,7 +176,11 @@ mod liens {
 mod reciproques {
     use super::*;
 
-    // [utest->req~reciproques-automatiques~1]
+    fn montrees(referentiel: &Referentiel, fiche: FicheId) -> Vec<Relation> {
+        referentiel.relations_montrees(fiche, &referentiel.liens_recus())
+    }
+
+    // [utest->req~reciproques-automatiques~2]
     #[test]
     fn le_parent_d_une_fiche_a_cette_fiche_pour_enfant() -> Resultat {
         let (mut referentiel, fiches) = referentiel(&["Alix", "Basile"])?;
@@ -187,7 +191,7 @@ mod reciproques {
         referentiel.lier(a, TypeRelation::Parent, b, date(2))?;
 
         assert_eq!(
-            referentiel.relations(b),
+            montrees(&referentiel, b),
             [Relation {
                 type_relation: TypeRelation::Enfant,
                 fiche: a
@@ -196,7 +200,7 @@ mod reciproques {
         Ok(())
     }
 
-    // [utest->req~reciproques-automatiques~1]
+    // [utest->req~reciproques-automatiques~2]
     #[test]
     fn un_conjoint_est_conjoint_en_retour() -> Resultat {
         let (mut referentiel, fiches) = referentiel(&["Alix", "Basile"])?;
@@ -207,7 +211,7 @@ mod reciproques {
         referentiel.lier(a, TypeRelation::Conjoint, b, date(2))?;
 
         assert_eq!(
-            referentiel.relations(b),
+            montrees(&referentiel, b),
             [Relation {
                 type_relation: TypeRelation::Conjoint,
                 fiche: a
@@ -216,26 +220,22 @@ mod reciproques {
         Ok(())
     }
 
-    // [utest->req~reciproques-automatiques~1]
+    // [utest->req~reciproques-automatiques~2]
     #[test]
-    fn un_type_personnalise_sans_inverse_ne_cree_aucune_reciproque() -> Resultat {
+    fn un_lien_ne_s_enregistre_que_sur_la_fiche_d_ou_on_le_pose() -> Resultat {
         let (mut referentiel, fiches) = referentiel(&["Alix", "Basile"])?;
         let [a, b] = ids(2, &fiches)?[..] else {
             return Err("deux fiches attendues".into());
         };
 
-        referentiel.lier(
-            a,
-            TypeRelation::depuis_texte("Voisin de palier"),
-            b,
-            date(2),
-        )?;
+        referentiel.lier(a, TypeRelation::Parent, b, date(2))?;
 
+        assert_eq!(referentiel.relations(a).len(), 1);
         assert!(referentiel.relations(b).is_empty());
         Ok(())
     }
 
-    // [utest->req~reciproques-automatiques~1]
+    // [utest->req~reciproques-automatiques~2]
     #[test]
     fn un_type_personnalise_prend_l_inverse_declare() -> Resultat {
         let (mut referentiel, fiches) = referentiel(&["Alix", "Basile"])?;
@@ -249,7 +249,7 @@ mod reciproques {
         referentiel.lier(a, parrain, b, date(2))?;
 
         assert_eq!(
-            referentiel.relations(b),
+            montrees(&referentiel, b),
             [Relation {
                 type_relation: filleul,
                 fiche: a
@@ -272,7 +272,7 @@ mod reciproques {
         referentiel.lier(a, TypeRelation::Medecin, b, date(2))?;
 
         assert_eq!(
-            referentiel.relations(b),
+            montrees(&referentiel, b),
             [Relation {
                 type_relation: patient,
                 fiche: a
@@ -304,7 +304,61 @@ mod reciproques {
 
         referentiel.delier(a, &TypeRelation::Parent, b)?;
 
+        assert!(montrees(&referentiel, b).is_empty());
+        Ok(())
+    }
+
+    // [utest->req~reciproques-automatiques~2]
+    #[test]
+    fn poser_le_lien_depuis_l_autre_fiche_n_en_ajoute_pas_un_second() -> Resultat {
+        let (mut referentiel, fiches) = referentiel(&["Alix", "Basile"])?;
+        let [a, b] = ids(2, &fiches)?[..] else {
+            return Err("deux fiches attendues".into());
+        };
+        referentiel.lier(a, TypeRelation::Parent, b, date(2))?;
+
+        referentiel.lier(b, TypeRelation::Enfant, a, date(3))?;
+
         assert!(referentiel.relations(b).is_empty());
+        assert_eq!(montrees(&referentiel, a).len(), 1);
+        Ok(())
+    }
+
+    // [utest->req~reciproques-automatiques~2]
+    #[test]
+    fn deux_personnes_peuvent_avoir_plusieurs_liens_differents() -> Resultat {
+        let (mut referentiel, fiches) = referentiel(&["Alix", "Basile"])?;
+        let [a, b] = ids(2, &fiches)?[..] else {
+            return Err("deux fiches attendues".into());
+        };
+        referentiel.lier(a, TypeRelation::Conjoint, b, date(2))?;
+        referentiel.lier(b, TypeRelation::Collegue, a, date(3))?;
+
+        referentiel.delier(a, &TypeRelation::Collegue, b)?;
+
+        let types: Vec<TypeRelation> = montrees(&referentiel, b)
+            .into_iter()
+            .map(|r| r.type_relation)
+            .collect();
+        assert_eq!(types, [TypeRelation::Conjoint]);
+        Ok(())
+    }
+
+    // [utest->req~reciproques-automatiques~2]
+    #[test]
+    fn deux_ecritures_du_meme_lien_n_en_font_qu_un_et_partent_ensemble() -> Resultat {
+        let (mut referentiel, fiches) = referentiel(&["Alix", "Basile"])?;
+        let [a, b] = ids(2, &fiches)?[..] else {
+            return Err("deux fiches attendues".into());
+        };
+        for ecriture in ["Domestic Partner", "Domestic_partner"] {
+            referentiel.ajouter_relation(a, TypeRelation::depuis_texte(ecriture), b, date(2));
+        }
+        assert_eq!(montrees(&referentiel, a).len(), 1);
+
+        referentiel.delier(b, &TypeRelation::Conjoint, a)?;
+
+        assert!(referentiel.relations(a).is_empty());
         Ok(())
     }
 }
@@ -404,6 +458,9 @@ mod reciproques_deduites {
             ("Assistant", "Manager"),
             ("Relative", "Relative"),
             ("Filleul", "Parrain"),
+            ("Nièce", "Oncle ou tante"),
+            ("Oncle ou tante", "Neveu ou nièce"),
+            ("Beau-frère", "Beau-frère ou belle-sœur"),
             ("Témoin", "Témoin de"),
             ("Témoin de", "Témoin"),
         ] {
@@ -489,15 +546,16 @@ mod reciproques_deduites {
     // [utest->req~reciproques-deduites~1]
     #[test]
     fn retirer_un_lien_garde_la_reciproque_qu_un_autre_justifie() -> Resultat {
-        let (mut referentiel, a, b) = a_sens_unique(TypeRelation::Conjoint)?;
-        let partenaire = TypeRelation::depuis_texte("PARTNER");
-        referentiel.ajouter_relation(a, partenaire.clone(), b, date(3));
-        referentiel.ajouter_relation(b, TypeRelation::Conjoint, a, date(3));
+        let marraine = TypeRelation::depuis_texte("Marraine");
+        let parrain = TypeRelation::depuis_texte("Parrain");
+        let (mut referentiel, a, b) = a_sens_unique(marraine.clone())?;
+        referentiel.ajouter_relation(a, parrain.clone(), b, date(3));
+        referentiel.ajouter_relation(b, TypeRelation::depuis_texte("Filleul"), a, date(3));
 
-        referentiel.delier(a, &partenaire, b)?;
+        referentiel.delier(a, &parrain, b)?;
 
         assert_eq!(referentiel.relations(b).len(), 1);
-        referentiel.delier(a, &TypeRelation::Conjoint, b)?;
+        referentiel.delier(a, &marraine, b)?;
         assert!(referentiel.relations(b).is_empty());
         Ok(())
     }

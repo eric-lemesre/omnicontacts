@@ -43,7 +43,9 @@ object Icones {
     val Etoile by lazy {
         icone("etoile", "M12 3.5 L14.6 9 L20.5 9.7 L16.1 13.7 L17.3 19.6 L12 16.7 L6.7 19.6 L7.9 13.7 L3.5 9.7 L9.4 9 Z")
     }
-    val Retirer by lazy { icone("retirer", "M4 12 A8 8 0 1 0 20 12 A8 8 0 1 0 4 12 M8.5 12 H15.5") }
+    val Corbeille by lazy {
+        icone("corbeille", "M4 6.5 H20 M9 6.5 V4 H15 V6.5 M6 6.5 L7 20 H17 L18 6.5 M10 10.5 V16.5 M14 10.5 V16.5")
+    }
     val Calendrier by lazy { icone("calendrier", "M4 6 H20 V20 H4 Z M4 10.5 H20 M8 3.5 V7 M16 3.5 V7") }
     val Relation by lazy {
         icone(

@@ -42,6 +42,7 @@ private val SOMBRE = darkColorScheme(
     surfaceContainerHighest = Color(0xFF3A3A3D),
     outline = Color(0xFF8D8D90),
     outlineVariant = Color(0xFF3A3A3D),
+    error = Color(0xFFFF5A4F),
 )
 
 private val CLAIR = lightColorScheme(
@@ -60,6 +61,7 @@ private val CLAIR = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE4E4E8),
     outline = Color(0xFF77777C),
     outlineVariant = Color(0xFFDCDCE0),
+    error = Color(0xFFC62828),
 )
 
 /** Texte courant sans l'interlettrage de Material, pour des noms plus compacts. */

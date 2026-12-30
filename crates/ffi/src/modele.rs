@@ -1042,8 +1042,9 @@ fn relation_lisible(texte: &str, referentiel: &Referentiel, affichage: Option<Or
     )
 }
 
-/// Types de relation à proposer : les prédéfinis, puis les personnalisés
-/// déjà employés ou dotés d'un inverse, par ordre alphabétique.
+/// Types de relation à proposer : les prédéfinis, les usuels, puis les
+/// personnalisés déjà employés ou dotés d'un inverse, par ordre alphabétique ;
+/// deux écritures du même libellé ne se proposent qu'une fois.
 pub(crate) fn types_relation(referentiel: &Referentiel) -> Vec<TypeRelationFfi> {
     let inverses = referentiel.inverses();
     let mut personnalises: BTreeSet<String> = inverses
@@ -1058,12 +1059,15 @@ pub(crate) fn types_relation(referentiel: &Referentiel) -> Vec<TypeRelationFfi> 
         }
     }
     let predefinis = TypeRelation::PREDEFINIS.into_iter();
-    let autres = personnalises
-        .iter()
-        .map(|l| TypeRelation::depuis_texte(l))
+    let autres = TypeRelation::USUELS
+        .into_iter()
+        .chain(personnalises.iter().map(String::as_str))
+        .map(TypeRelation::depuis_texte)
         .filter(|t| matches!(t, TypeRelation::Personnalise(_)));
+    let mut libelles = BTreeSet::new();
     predefinis
         .chain(autres)
+        .filter(|t| libelles.insert(libelle_relation(t).to_lowercase()))
         .map(|t| TypeRelationFfi {
             code: t.jeton().to_owned(),
             libelle: libelle_relation(&t),

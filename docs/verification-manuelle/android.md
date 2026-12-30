@@ -249,6 +249,21 @@ deux » seulement pour un champ multivalué).
 Covers:
 - req~vue-comparee~1
 
+## Les écrans de saisie ont le même aspect
+
+`mtest~saisie-homogene-sur-l-appareil~1`
+
+**Geste** — sur une fiche, « Gérer » les relations : en ajouter une, la
+modifier par le crayon, la retirer par la poubelle ; commencer un ajout et
+revenir en arrière. Ouvrir la fiche de l'autre personne à chaque étape.
+
+**Critère** — plein écran, blocs arrondis, crayon, poubelle rouge, liens dans
+une liste déroulante ; l'autre fiche montre toujours le même lien, sous son
+libellé inverse, une seule fois ; retrait et abandon sont confirmés.
+
+Covers:
+- req~saisie-homogene~1
+
 ## La section « Proches » rassemble les fiches liées à la fiche « moi »
 
 `mtest~section-proches-sur-l-appareil~1`
