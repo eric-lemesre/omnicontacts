@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import fr.lemesre.omnicontacts.OmniContactsApp
+import fr.lemesre.omnicontacts.canaux.ActionsCanaux
 import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.PhotoFfi
@@ -109,7 +110,8 @@ fun EcranPhotos(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retou
             nom = fiche.nom
             // Une adresse ou un numéro qui tient lieu de nom ne part pas dans une recherche.
             val nomme = fiche.champs.any { it.champ == ChampFfi.NOM_AFFICHE || it.champ == ChampFfi.NOM_STRUCTURE }
-            val sites = fiche.champs.filter { it.champ == ChampFfi.URL }.flatMap { it.valeurs }.map { it.texte }
+            val sites = fiche.champs.filter { it.champ == ChampFfi.URL }.flatMap { it.valeurs }.map { it.texte } +
+                fiche.canaux.filter { it.declare }.mapNotNull { ActionsCanaux.uri(it.code, it.identifiant) }
             liens = liensPhotos(nom.takeIf { nomme }, sites, PHOTOTHEQUES.keys.filter { contexte.packageManager.getLaunchIntentForPackage(it) != null }.toSet())
         } catch (erreur: ErreurFfi) {
             photos = null

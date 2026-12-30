@@ -64,7 +64,7 @@ object ActionsCanaux {
                 "https://t.me/${numero(brut)}"
             }
             "matrix" -> "https://matrix.to/#/${encoder(brut, "@:")}"
-            else -> null
+            else -> Plateformes.de(code)?.adresse(brut)
         }
     }
 }

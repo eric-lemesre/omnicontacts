@@ -155,3 +155,34 @@ Covers:
 - feat~canaux-preferes~1
 
 Needs: impl, utest
+
+## Comptes sur les plateformes et réseaux
+
+`req~identifiants-de-plateformes~1`
+**Statut : approuvée**
+
+Le système DOIT garder pour une fiche ses comptes sur Matrix, Discord,
+LinkedIn, Facebook, Messenger, Instagram, X, Mastodon, Bluesky, Threads,
+Snapchat, TikTok, YouTube, GitHub, GitLab, Threema ou toute plateforme nommée,
+et ouvrir le profil d'un toucher.
+
+Rationale:
+D-2027-01-31. Le compte se saisit ou se tire de l'adresse du profil ; aucun
+service n'est interrogé. Comme les messageries, il reste au référentiel
+(ADR-0014).
+
+Critères d'acceptation :
+
+- Étant donné l'adresse d'un profil collée, alors seul le compte est enregistré.
+- Étant donné un site de la fiche chez la plateforme choisie, alors son compte
+  est proposé.
+- Étant donné un compte que la plateforme n'ouvre par aucun lien, comme un nom
+  Discord, quand l'utilisateur le touche, alors il est copié.
+- Étant donné un compte fait de chiffres, alors il n'est pas traité comme un
+  numéro de téléphone.
+
+Covers:
+
+- feat~canaux-preferes~1
+
+Needs: impl, utest, mtest

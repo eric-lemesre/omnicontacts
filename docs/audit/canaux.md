@@ -22,6 +22,7 @@ Exigences du lot 4 (D-2026-11-13), jugées sur le code de `crates/core`,
 | `req~actions-triees-par-preference~2` | écart | réalisée, vérification sur l'appareil à exécuter : un bouton par canal, préférés pro et perso marqués, adresse d'action par canal (`ActionsCanaux`, tests JVM `CanauxTest`), sans mode global ; `mtest~actions-canaux-sur-l-appareil~1` |
 | `req~numero-compose~1` | conforme | `ActionsCanaux.numero` ; `CanauxTest` |
 | `req~filtre-par-canal~1` | conforme | `Filtre::canal`, appliqué par `Referentiel::filtrer` sur les canaux disponibles, choix du canal dans le filtre de la liste ; tests `canaux::tests::filtre` |
+| `req~identifiants-de-plateformes~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Plateformes.kt`, `EcranMessagerie` (`EcranCanaux.kt`) ; `mtest~identifiants-de-plateformes-sur-l-appareil~1` |
 
 ## Écarts ouverts
 

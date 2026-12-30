@@ -306,6 +306,15 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/canaux/tests.rs:261
   - `impl` — crates/core/src/groupes.rs:364
 
+#### `req~identifiants-de-plateformes~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (3) :
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/canaux/Plateformes.kt:5
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranCanaux.kt:185
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/canaux/PlateformesTest.kt:1
+
 ### spec/02-exigences/dates.md
 
 #### `req~types-de-dates~1`
@@ -770,7 +779,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest, mtest
 - Couvertures réelles (3) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/photos/LiensPhotos.kt:4
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranPhotos.kt:191
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranPhotos.kt:193
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/photos/LiensPhotosTest.kt:1
 
 ### spec/02-exigences/rappels.md
@@ -1532,7 +1541,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-120/121 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.2 %) — 1 à couvrir.
+121/122 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.2 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

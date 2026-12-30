@@ -18,7 +18,7 @@ object ApplicationsMessageries {
     )
 
     /** Paquet installé de la messagerie, ou null. */
-    fun paquet(paquets: PackageManager, code: String): String? = PAQUETS[code].orEmpty().firstOrNull {
+    fun paquet(paquets: PackageManager, code: String): String? = (PAQUETS[code] ?: Plateformes.de(code)?.paquets.orEmpty()).firstOrNull {
         try {
             paquets.getApplicationInfo(it, 0).enabled
         } catch (_: PackageManager.NameNotFoundException) {

@@ -348,6 +348,19 @@ montre plus ; le contact existe toujours.
 Covers:
 - req~membres-d-un-groupe~1
 
+## Un compte de réseau s'enregistre et s'ouvre
+
+`mtest~identifiants-de-plateformes-sur-l-appareil~1`
+
+**Geste** — sur le contact d'essai, ajouter un compte LinkedIn en collant
+l'adresse d'un profil, puis un nom Discord ; toucher chacun ; les retirer.
+
+**Critère** — le compte seul est gardé ; LinkedIn ouvre le profil ; le nom
+Discord est copié ; l'icône est celle de l'application installée.
+
+Covers:
+- req~identifiants-de-plateformes~1
+
 ## Une photo se cherche chez un service et revient par le partage
 
 `mtest~liens-de-photos-sur-l-appareil~1`
