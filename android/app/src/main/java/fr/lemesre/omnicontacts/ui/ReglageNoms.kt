@@ -154,6 +154,18 @@ fun EcranNoms(app: OmniContactsApp, retour: () -> Unit) {
                     }
                 }
             }
+            TitreBloc("Relations dans une fiche")
+            // [impl->req~relations-de-la-fiche-au-choix~1]
+            Bloc {
+                var volets by remember { mutableStateOf(app.voletsRelations) }
+                volets.entries.forEachIndexed { rang, (categorie, volet) ->
+                    if (rang > 0) Filet()
+                    ListeDeroulante(libelle(categorie), Volet.entries, volet, { it.nom }) {
+                        volets = volets + (categorie to it)
+                        app.voletsRelations = volets
+                    }
+                }
+            }
             TitreBloc("Numéros de téléphone")
             // [impl->req~format-des-numeros~2]
             Bloc {

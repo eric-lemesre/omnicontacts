@@ -35,8 +35,13 @@ import fr.lemesre.omnicontacts.ui.ReglageAVenir
 import fr.lemesre.omnicontacts.ui.ReglageBalayage
 import fr.lemesre.omnicontacts.ui.ReglageNoms
 import fr.lemesre.omnicontacts.ui.Tri
+import fr.lemesre.omnicontacts.ui.Volet
 import fr.lemesre.omnicontacts.ui.aMarquer
+import fr.lemesre.omnicontacts.ui.ecrireReplis
+import fr.lemesre.omnicontacts.ui.ecrireVolets
 import fr.lemesre.omnicontacts.ui.horsInterface
+import fr.lemesre.omnicontacts.ui.lireReplis
+import fr.lemesre.omnicontacts.ui.lireVolets
 import fr.lemesre.omnicontacts.widget.Widgets
 import java.io.File
 import java.time.LocalDate
@@ -91,8 +96,14 @@ class OmniContactsApp : Application() {
     /** Sections de la liste que l'utilisateur a repliées. */
     // [impl->req~sections-repliables~2]
     var sectionsRepliees: Set<String>
-        get() = affichage.getString(REPLIEES, null).orEmpty().split(',').filter { it.isNotEmpty() }.toSet()
-        set(voulues) = affichage.edit { putString(REPLIEES, voulues.joinToString(",")) }
+        get() = lireReplis(affichage.getString(REPLIEES, null))
+        set(voulues) = affichage.edit { putString(REPLIEES, ecrireReplis(voulues)) }
+
+    /** Catégories de relations dépliées, repliées ou masquées dans une fiche. */
+    // [impl->req~relations-de-la-fiche-au-choix~1]
+    var voletsRelations: Map<CategorieFfi, Volet>
+        get() = lireVolets(affichage.getString(VOLETS, null))
+        set(voulus) = affichage.edit { putString(VOLETS, ecrireVolets(voulus)) }
 
     /** Rappels d'anniversaire. */
     val rappels: ReglageRappels get() = ReglageRappels.lire(affichage)
@@ -253,6 +264,7 @@ class OmniContactsApp : Application() {
         const val SIGNES = "signes"
         const val MASQUEES = "categories_masquees"
         const val REPLIEES = "sections_repliees"
+        const val VOLETS = "relations.fiche"
         const val DERNIERE_FICHE = "derniere_fiche"
     }
 }

@@ -348,6 +348,19 @@ montre plus ; le contact existe toujours.
 Covers:
 - req~membres-d-un-groupe~1
 
+## Les relations d'une fiche se replient
+
+`mtest~relations-de-la-fiche-sur-l-appareil~1`
+
+**Geste** — dans « Affichage », replier une catégorie et en masquer une autre ;
+ouvrir une fiche qui a les deux ; toucher le titre replié ; quitter et revenir.
+
+**Critère** — la première montre son nombre et s'ouvre au toucher, puis se
+retrouve repliée ; la seconde est signalée ; « Gérer » les liste toutes.
+
+Covers:
+- req~relations-de-la-fiche-au-choix~1
+
 ## Le titre de l'accueil change en se repliant
 
 `mtest~titre-de-l-accueil-sur-l-appareil~1`

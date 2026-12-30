@@ -96,6 +96,13 @@ fun elementsListe(
             bloc(titre, rangees, if (initiale) titre else SECTION_TRI + titre)
         }
 
+/** Sections repliées, une par ligne : un titre de groupe ou de société peut porter une virgule. */
+fun ecrireReplis(sections: Set<String>): String = sections.joinToString("") { "\n$it" }
+
+/** Sections écrites par [ecrireReplis], ou entre virgules avant la 0.34.0. */
+fun lireReplis(texte: String?): Set<String> =
+    texte.orEmpty().let { it.split(if (it.startsWith('\n')) '\n' else ',') }.filter { it.isNotEmpty() }.toSet()
+
 /** La liste sans les contacts des sections repliées, dont le titre reste. */
 fun replier(elements: List<ElementListe>, repliees: Set<String>): List<ElementListe> = elements.mapNotNull { element ->
     when (element) {

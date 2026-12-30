@@ -27,6 +27,7 @@ val PARAMETRES: List<Parametre> = listOf(
             Option("Écrire les noms en", "casse majuscules minuscules propre"),
             Option("Trier les contacts par", "tri ordre alphabétique nom prénom groupe relation société"),
             Option("Relations à montrer sous votre profil", "catégories famille amis santé travail proches accueil"),
+            Option("Relations dans une fiche", "catégories replier déplier masquer famille amis santé travail"),
             Option("Afficher les numéros", "téléphone international local national saisi +33 indicatif format"),
             Option("Espaces entre les chiffres", "numéros téléphone"),
             Option("Drapeau du pays devant l'indicatif"),

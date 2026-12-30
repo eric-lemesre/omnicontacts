@@ -475,6 +475,8 @@ pub struct RelationFfi {
     pub fiche_id: String,
     /// Nom de la fiche liée.
     pub nom: String,
+    /// Catégorie sous laquelle la montrer.
+    pub categorie: CategorieFfi,
 }
 
 /// Relation vers une personne qui n'a pas de fiche.
@@ -486,6 +488,8 @@ pub struct RelationSansFicheFfi {
     pub libelle: String,
     /// Nom de la personne, tel que la source l'écrit.
     pub nom: String,
+    /// Catégorie sous laquelle la montrer.
+    pub categorie: CategorieFfi,
 }
 
 /// Type de relation proposé à l'utilisateur.
@@ -1090,6 +1094,11 @@ pub(crate) fn fiche(
             .into_iter()
             .map(|r| RelationSansFicheFfi {
                 code: r.type_relation.as_ref().map(|t| t.jeton().to_owned()),
+                categorie: r
+                    .type_relation
+                    .as_ref()
+                    .map_or(Categorie::Autres, TypeRelation::categorie)
+                    .into(),
                 libelle: r
                     .type_relation
                     .map_or_else(|| "Relation".to_owned(), |t| libelle_relation(&t)),
@@ -1174,6 +1183,7 @@ pub(crate) fn relation(
         nom: referentiel
             .fiche(relation.fiche)
             .map_or_else(|| "(fiche disparue)".to_owned(), |f| nom(f, affichage)),
+        categorie: relation.type_relation.categorie().into(),
     }
 }
 

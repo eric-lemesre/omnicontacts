@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
+import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.RelationFfi
@@ -51,7 +53,6 @@ import fr.lemesre.omnicontacts.coeur.RelationSaisieFfi
 import fr.lemesre.omnicontacts.coeur.RelationSansFicheFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.omnicontacts.coeur.SaisieFicheFfi
-import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.TypeRelationFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import kotlinx.coroutines.launch
@@ -89,39 +90,52 @@ fun SectionRelations(app: OmniContactsApp, fiche: FicheFfi, ouvrir: (Ecran) -> U
     }
 
     val sansRelation = fiche.relations.isEmpty() && fiche.relationsSansFiche.isEmpty()
-    TitreBloc("Relations") { ouvrir(reglageDe(Reglable.RELATION)) }
-    Bloc {
+    val regler = { ouvrir(reglageDe(Reglable.RELATION)) }
+    TitreBloc("Relations", regler)
+    val rangees = ranger(fiche, app.voletsRelations)
+    val montrees = rangees.filter { it.volet != Volet.MASQUE }
+    // Catégories dont l'état diffère du réglage, le temps de cette visite.
+    var basculees by rememberSaveable(fiche.id) { mutableStateOf(emptyList<String>()) }
+
+    /** Une case du bloc ; null pour « Gérer », qui ajoute et retire. */
+    @Composable
+    fun RowScope.Case(relation: Any?) = when (relation) {
+        is RelationFfi -> CaseRelation(
+            relation.libelle,
+            relation.nom,
+            Modifier.weight(1f).clip(FORME_CASE).clickable { ouvrir(Ecran.Fiche(relation.ficheId)) },
+        ) { Portrait(relation.ficheId, relation.nom, PORTRAIT) }
+        is RelationSansFicheFfi -> CaseRelation(
+            relation.libelle,
+            relation.nom,
+            Modifier.weight(1f).clip(FORME_CASE).clickable(onClickLabel = "Relier à une fiche") { aRelier = relation },
+        ) { PortraitSansFiche() }
+        else -> CaseGerer(vide = sansRelation, Modifier.weight(1f)) { if (sansRelation) ajout = true else gestion = true }
+    }
+
+    @Composable
+    fun Grille(cases: List<Any?>) = Bloc {
+        val parRang = if (LocalDensity.current.fontScale > GRANDE_POLICE) 3 else 4
         Column(Modifier.padding(horizontal = 14.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            // Les personnes sans fiche suivent celles qui en ont une ; une dernière
-            // case, « Gérer », ferme la grille : elle ajoute et retire.
-            val parRang = if (LocalDensity.current.fontScale > GRANDE_POLICE) 3 else 4
-            val cases: List<Any?> = fiche.relations + fiche.relationsSansFiche + null
             cases.chunked(parRang).forEach { rang ->
                 Row(Modifier.fillMaxWidth()) {
-                    rang.forEach { relation ->
-                        when (relation) {
-                            is RelationFfi -> CaseRelation(
-                                relation.libelle,
-                                relation.nom,
-                                Modifier.weight(1f).clip(FORME_CASE).clickable { ouvrir(Ecran.Fiche(relation.ficheId)) },
-                            ) { Portrait(relation.ficheId, relation.nom, PORTRAIT) }
-                            is RelationSansFicheFfi -> CaseRelation(
-                                relation.libelle,
-                                relation.nom,
-                                Modifier.weight(1f).clip(FORME_CASE)
-                                    .clickable(onClickLabel = "Relier à une fiche") { aRelier = relation },
-                            ) { PortraitSansFiche() }
-                            else -> CaseGerer(vide = sansRelation, Modifier.weight(1f)) {
-                                if (sansRelation) ajout = true else gestion = true
-                            }
-                        }
-                    }
+                    rang.forEach { Case(it) }
                     repeat(parRang - rang.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            message?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 10.dp)) }
         }
     }
+    montrees.forEach { (categorie, relations, volet) ->
+        val repliee = (volet == Volet.REPLIE) != (categorie.name in basculees)
+        TitreRepliable(libelle(categorie), relations.size, repliee, regler) {
+            basculees = if (categorie.name in basculees) basculees - categorie.name else basculees + categorie.name
+        }
+        if (!repliee) Grille(relations)
+    }
+    Grille(listOf(null))
+    val masquees = rangees.filter { it.volet == Volet.MASQUE }
+    if (masquees.isNotEmpty()) Aide("Masquées ici : ${masquees.joinToString(", ") { "${libelle(it.categorie)} (${it.relations.size})" }}")
+    message?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = MARGE_CONTENU)) }
 
     /** Pose [nouvelle] à la place de [ancienne], ou à la suite, en une seule écriture. */
     fun poser(ancienne: RelationFfi?, nouvelle: RelationSaisie) {

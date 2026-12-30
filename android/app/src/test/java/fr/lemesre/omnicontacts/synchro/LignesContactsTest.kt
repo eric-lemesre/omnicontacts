@@ -4,6 +4,7 @@
 // [utest->req~synchronisation-dates~1]
 package fr.lemesre.omnicontacts.synchro
 
+import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.ChampFfi
 import fr.lemesre.omnicontacts.coeur.ChampValeursFfi
 import fr.lemesre.omnicontacts.coeur.DateFfi
@@ -46,7 +47,7 @@ class LignesContactsTest {
     @Test
     fun unConjointSEcritParSonNomEtLeTypeAndroidConjoint() {
         val lignes = LignesContacts.lignes(
-            fiche().copy(relations = listOf(RelationFfi("conjoint", "Conjoint", "f2", "Dominique Fictif"))),
+            fiche().copy(relations = listOf(RelationFfi("conjoint", "Conjoint", "f2", "Dominique Fictif", CategorieFfi.FAMILLE))),
         )
 
         assertEquals(
@@ -79,7 +80,7 @@ class LignesContactsTest {
 
     @Test
     fun unMedecinSEcritEnTypePersonnaliseAvecSonLibelle() {
-        val colonnes = LignesContacts.relation(RelationFfi("medecin", "Médecin", "f3", "Docteur Martin")).colonnes
+        val colonnes = LignesContacts.relation(RelationFfi("medecin", "Médecin", "f3", "Docteur Martin", CategorieFfi.SANTE)).colonnes
 
         assertEquals(mapOf("data1" to "Docteur Martin", "data2" to "0", "data3" to "Médecin"), colonnes)
     }
