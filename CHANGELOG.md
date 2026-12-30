@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.34.0] - 2026-12-30
+
 ### Ajouté
 
 - Un appui long ouvre le réglage de ce qu'on touche : catégorie de proches,
