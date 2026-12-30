@@ -36,7 +36,7 @@ laisse les autres intactes.
 
 **Un lot par contact**, qui vérifie d'abord la version du contact relevée avant la
 lecture : s'il a changé, tout le lot est refusé et l'écriture repart au tour
-suivant. Un contact en lecture seule est refusé.
+suivant. Une ligne qu'Android protège fait de même échouer le lot.
 
 **Suppressions** : un contact n'est supprimé d'un compte que si l'utilisateur l'en
 retire, ou l'y coche en supprimant la fiche. Une disparition dans le compte

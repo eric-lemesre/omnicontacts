@@ -20,9 +20,6 @@ import fr.lemesre.omnicontacts.coeur.EcrivainDeCompte
 import fr.lemesre.omnicontacts.coeur.GesteFfi
 import fr.lemesre.omnicontacts.synchro.Mime
 
-/** Compte ou contact que le téléphone interdit de modifier. */
-private class NonModifiable : IllegalStateException("ce contact ne se modifie pas")
-
 /** [versions] : version de chaque contact brut, relevée avant la lecture du compte. */
 class EcrivainCompte(
     private val resolveur: ContentResolver,
@@ -53,7 +50,6 @@ class EcrivainCompte(
     private fun refuser(erreur: Exception): String? {
         refus = when (erreur) {
             is ContactChange, is OperationApplicationException -> "un contact a changé pendant l'écriture"
-            is NonModifiable -> "un contact ne se modifie pas"
             else -> erreur.javaClass.simpleName
         }
         return null
@@ -77,11 +73,13 @@ class EcrivainCompte(
         val id = id(ecriture)
         val gestes = PlanEnvoi.gestes(stockage.lignesPlacees(id), ecriture.changements, stockage.groupes())
         val operations = arrayListOf(inchange(id))
+        // Une ligne protégée ne se change pas, sans erreur : le nombre attendu refuse alors le lot.
         gestes.forEach { geste ->
             operations += when (geste) {
                 is Geste.Modifier -> ContentProviderOperation.newUpdate(ligne(geste.id))
                     .apply { geste.colonnes.forEach { (colonne, texte) -> withValue(colonne, texte) } }
-                is Geste.Supprimer -> ContentProviderOperation.newDelete(ligne(geste.id))
+                    .withExpectedCount(1)
+                is Geste.Supprimer -> ContentProviderOperation.newDelete(ligne(geste.id)).withExpectedCount(1)
                 else -> checkNotNull(insertion(geste)).withValue(Data.RAW_CONTACT_ID, id)
             }.build()
         }
@@ -91,7 +89,7 @@ class EcrivainCompte(
 
     private fun supprimer(ecriture: EcritureContactFfi): String {
         val id = id(ecriture)
-        val suppression = ContentProviderOperation.newDelete(ContentUris.withAppendedId(RawContacts.CONTENT_URI, id)).build()
+        val suppression = ContentProviderOperation.newDelete(ContentUris.withAppendedId(RawContacts.CONTENT_URI, id)).withExpectedCount(1).build()
         resolveur.applyBatch(ContactsContract.AUTHORITY, arrayListOf(inchange(id), suppression))
         return ecriture.uid
     }
@@ -115,17 +113,7 @@ class EcrivainCompte(
             .withExpectedCount(1)
             .build()
 
-    private fun id(ecriture: EcritureContactFfi): Long {
-        val id = ContactsLocaux.idBrut(ecriture.uid) ?: throw ContactChange()
-        resolveur.query(
-            ContentUris.withAppendedId(RawContacts.CONTENT_URI, id),
-            arrayOf(RawContacts.RAW_CONTACT_IS_READ_ONLY),
-            null,
-            null,
-            null,
-        )?.use { if (it.moveToFirst() && it.getInt(0) != 0) throw NonModifiable() }
-        return id
-    }
+    private fun id(ecriture: EcritureContactFfi): Long = ContactsLocaux.idBrut(ecriture.uid) ?: throw ContactChange()
 
     private fun ligne(id: Long) = ContentUris.withAppendedId(Data.CONTENT_URI, id)
 
