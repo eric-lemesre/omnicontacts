@@ -19,3 +19,4 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | `req~widgets~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Widgets.kt`, dispositions `widget_*.xml` ; `mtest~widgets~1` |
 | `req~croisement-des-signes~1` | écart | réalisée, vérification sur l'appareil à exécuter : `croisement` et ses 144 formules, comptées par un test ; affichage par `SectionDates` ; `mtest~croisement-des-signes~1` |
 | `req~personnes-rappelees-au-choix~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Portee::Choisis`, `choisir_rappel` (`rappels.rs`), `ReglageRappels`, `PersonnesRappelees.kt` ; `mtest~personnes-rappelees-au-choix~1` |
+| `req~gateau-des-rappeles~1` | écart | réalisée, vérification sur l'appareil à exécuter : `aMarquer`, `PortraitMarque`, `OmniContactsApp.relireMarquees` ; `mtest~gateau-des-rappeles~1` |

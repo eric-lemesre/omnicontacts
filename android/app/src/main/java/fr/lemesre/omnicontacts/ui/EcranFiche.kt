@@ -216,7 +216,7 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
                         val marques = listOfNotNull("Mon profil".takeIf { lue.estMoi }, "Favori".takeIf { lue.favori })
                         if (marques.isNotEmpty()) Text(marques.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Portrait(
+                    PortraitMarque(
                         lue.id,
                         lue.nom,
                         60.dp,

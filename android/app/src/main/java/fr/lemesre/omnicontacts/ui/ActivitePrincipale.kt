@@ -225,6 +225,7 @@ private fun Navigation(app: OmniContactsApp, depart: Ecran?, demande: Ecran?, on
     val retour: () -> Unit = { if (pile.size > 1) quitter() }
     BackHandler(enabled = pile.size > 1, onBack = retour)
     val visite = pile.last()
+    LaunchedEffect(visite.numero, app.synchronisations) { horsInterface { app.relireMarquees() } }
     etats.SaveableStateProvider(visite.numero) {
         Affichage(app, visite.ecran, ouvrir, retour) {
             quitter()

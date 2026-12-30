@@ -12,6 +12,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   (`req~appui-long-regle~1`).
 - Les anniversaires rappelés se choisissent par favoris, catégorie de lien ou
   groupe, puis personne par personne (`req~personnes-rappelees-au-choix~1`).
+- Un petit gâteau marque le portrait des personnes rappelées, si ce n'est pas
+  tout le monde (`req~gateau-des-rappeles~1`).
 
 ## [0.33.0] - 2026-12-30
 

@@ -767,6 +767,20 @@ décocher puis recocher quelqu'un ; cocher un groupe.
 Covers:
 - req~personnes-rappelees-au-choix~1
 
+## Un gâteau marque les personnes rappelées
+
+`mtest~gateau-des-rappeles~1`
+
+**Geste** — rappels allumés, « Selon mes choix », « Famille » seule ; revenir à
+la liste, ouvrir une fiche marquée ; puis choisir « Tout le monde » ; puis
+éteindre les rappels.
+
+**Critère** — le gâteau est au bord du portrait des seules personnes rappelées,
+lisible sur une photo ; il disparaît pour « Tout le monde » et rappels éteints.
+
+Covers:
+- req~gateau-des-rappeles~1
+
 ## Les dates à venir se trient et se cherchent
 
 `mtest~dates-a-venir-triees~1`

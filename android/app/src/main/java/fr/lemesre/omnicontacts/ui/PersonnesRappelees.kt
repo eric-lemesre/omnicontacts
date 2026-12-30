@@ -53,13 +53,23 @@ fun personnesACocher(dates: List<DateAVenirFfi>, rappelees: Set<String>, toutesD
         PersonneRappelee(id, siennes.first().nom, quoi.joinToString(" · "), id in rappelees)
     }.sortedBy { it.nom.lowercase() }
 
+/**
+ * Fiches à marquer d'un gâteau : les [rappelees], sauf si toutes celles
+ * [avecDate] le sont ; un gâteau partout ne distinguerait personne. Sa propre
+ * fiche, [moi], ne compte pas : elle n'est rappelée que sur demande.
+ */
+// [impl->req~gateau-des-rappeles~1]
+fun aMarquer(rappelees: Set<String>, avecDate: Set<String>, moi: String?): Set<String> =
+    if (rappelees.containsAll(avecDate - setOfNotNull(moi))) emptySet() else rappelees
+
 /** Favoris, catégories de proches et groupes dont les dates se rappellent d'office. */
 @Composable
 fun ChoixPersonnes(reglage: ReglageRappels, groupes: List<String>, regler: (ReglageRappels) -> Unit) {
+    Bloc { LigneCase("Favoris", reglage.favoris) { regler(reglage.copy(favoris = it)) } }
+    TitreBloc("Relations")
     Bloc {
-        LigneCase("Favoris", reglage.favoris) { regler(reglage.copy(favoris = it)) }
         CategorieFfi.entries.forEach { categorie ->
-            LigneCase("Proches : ${libelle(categorie).lowercase()}", categorie in reglage.categories) { voulue ->
+            LigneCase(libelle(categorie), categorie in reglage.categories) { voulue ->
                 regler(reglage.copy(categories = if (voulue) reglage.categories + categorie else reglage.categories - categorie))
             }
         }

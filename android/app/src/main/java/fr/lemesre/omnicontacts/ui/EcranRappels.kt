@@ -251,7 +251,10 @@ fun LigneRappel(app: OmniContactsApp, fiche: FicheFfi, recharger: suspend () -> 
         RappelFfi.entries.map { choix ->
             libelle(choix) to {
                 portee.launch {
-                    essayer(contexte) { app.coeur.reglerRappel(fiche.id, choix) }
+                    essayer(contexte) { 
+                        app.coeur.reglerRappel(fiche.id, choix)
+                        app.relireMarquees()
+                    }
                     recharger()
                 }
             }

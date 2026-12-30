@@ -68,3 +68,4 @@ la développe (modèle : templates/fr/decision-record.md, relevés archivés ici
 | D-2027-01-14 | 2026-12-30 | Le choix des groupes d'un contact propose des groupes courants, créés seulement une fois cochés et validés | [exigences groupes](../../spec/02-exigences/groupes.md) |
 | D-2027-01-15 | 2026-12-30 | Un appui long ouvre le réglage de l'élément touché, là où il en existe un ; le menu y mène toujours | [exigences liste](../../spec/02-exigences/liste.md) |
 | D-2027-01-16 | 2026-12-30 | Les personnes rappelées se choisissent par favoris, catégorie de lien et groupe, puis une par une | [exigences rappels](../../spec/02-exigences/rappels.md) |
+| D-2027-01-17 | 2026-12-30 | Un gâteau marque le portrait des personnes rappelées, sauf si toutes le sont ou aucune | [exigences rappels](../../spec/02-exigences/rappels.md) |

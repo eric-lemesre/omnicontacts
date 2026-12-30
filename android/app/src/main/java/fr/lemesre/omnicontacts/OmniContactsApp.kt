@@ -30,12 +30,15 @@ import fr.lemesre.omnicontacts.sauvegarde.TravailSauvegarde
 import fr.lemesre.omnicontacts.sources.ConfigurationsSources
 import fr.lemesre.omnicontacts.stockage.ComptesLus
 import fr.lemesre.omnicontacts.ui.Ecran
+import fr.lemesre.omnicontacts.ui.FILTRE_VIDE
 import fr.lemesre.omnicontacts.ui.ReglageAVenir
 import fr.lemesre.omnicontacts.ui.ReglageBalayage
 import fr.lemesre.omnicontacts.ui.ReglageNoms
+import fr.lemesre.omnicontacts.ui.aMarquer
 import fr.lemesre.omnicontacts.ui.horsInterface
 import fr.lemesre.omnicontacts.widget.Widgets
 import java.io.File
+import java.time.LocalDate
 import java.util.concurrent.locks.ReentrantLock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
@@ -97,6 +100,27 @@ class OmniContactsApp : Application() {
     fun reglerRappels(voulu: ReglageRappels) {
         voulu.enregistrer(affichage)
         Rappels.executer(this)
+    }
+
+    /** Fiches à marquer d'un gâteau : celles dont une date se rappelle, si ce n'est pas le cas de toutes. */
+    // [impl->req~gateau-des-rappeles~1]
+    var marquees: Set<String> by mutableStateOf(emptySet())
+        private set
+
+    /** À appeler hors du fil de l'interface, quand un rappel a pu changer. */
+    fun relireMarquees() {
+        val reglage = rappels
+        marquees = if (!reglage.actif) {
+            emptySet()
+        } else {
+            val jour = LocalDate.now().toEpochDay()
+            val avecDate = coeur.aVenir(FILTRE_VIDE, jour).filter { reglage.toutesDates || it.date.code == "naissance" }
+            aMarquer(
+                coeur.datesRappelees(jour, reglage.regle).map { it.ficheId }.toSet(),
+                avecDate.map { it.ficheId }.toSet(),
+                coeur.moi()?.id,
+            )
+        }
     }
 
     fun reglerNoms(voulu: ReglageNoms) {

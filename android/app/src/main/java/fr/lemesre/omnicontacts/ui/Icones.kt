@@ -52,6 +52,17 @@ object Icones {
     val Synchroniser by lazy {
         icone("synchroniser", "M19.5 10 A8 8 0 0 0 5 8 M5 4 V8 H9 M4.5 14 A8 8 0 0 0 19 16 M19 20 V16 H15")
     }
+    /** Gâteau à une bougie, plein pour rester lisible en tout petit. */
+    val Gateau by lazy {
+        icone(
+            "gateau",
+            "M12 2.5 C13.8 4.6 13.8 6.6 12 6.6 C10.2 6.6 10.2 4.6 12 2.5 Z M11.2 7.8 H12.8 V11 H11.2 Z " +
+                "M6 11 H18 A2.5 2.5 0 0 1 20.5 13.5 V14.5 C18.6 16.6 16.9 16.6 15 14.9 C13 16.6 11 16.6 9 14.9 " +
+                "C7.1 16.6 5.4 16.6 3.5 14.5 V13.5 A2.5 2.5 0 0 1 6 11 Z " +
+                "M3.5 17.3 C5.4 18.5 7.3 18.3 9 17.2 C11 18.5 13 18.5 15 17.2 C16.7 18.3 18.6 18.5 20.5 17.3 V21 H3.5 Z",
+            plein = true,
+        )
+    }
     val Calendrier by lazy { icone("calendrier", "M4 6 H20 V20 H4 Z M4 10.5 H20 M8 3.5 V7 M16 3.5 V7") }
     val Relation by lazy {
         icone(

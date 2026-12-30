@@ -70,6 +70,31 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Gâteau des personnes rappelées
+
+`req~gateau-des-rappeles~1`
+**Statut : approuvée**
+
+Là où une partie seulement des personnes qui ont une date sont rappelées, le
+système DOIT marquer leur portrait d'un gâteau dans les listes et sur la fiche.
+
+Rationale:
+D-2027-01-17. On voit d'un coup d'œil qui sera rappelé ; sur tout le monde, le
+gâteau ne dirait rien.
+
+Critères d'acceptation :
+
+- Étant donné la seule catégorie « Famille » rappelée, alors une nièce porte le
+  gâteau et un dentiste non.
+- Étant donné tout le monde rappelé, ou personne, ou les rappels éteints, alors
+  aucun portrait ne le porte.
+
+Covers:
+
+- feat~rappels-des-dates~1
+
+Needs: impl, utest, mtest
+
 ## Ajouter ou enlever une personne
 
 `req~exception-de-rappel~1`

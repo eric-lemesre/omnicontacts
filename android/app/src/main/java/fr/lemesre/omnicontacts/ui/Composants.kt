@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -60,6 +61,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -254,6 +256,26 @@ fun Portrait(id: String, nom: String, taille: Dp, modifier: Modifier = Modifier)
     }
 }
 
+/** Fond du gâteau, lisible sur une photo comme sur une teinte. */
+private val FOND_GATEAU = Color(0xFFC2185B)
+
+/** Portrait qui porte un gâteau à son bord quand la date de cette personne se rappelle, et pas celles de toutes. */
+// [impl->req~gateau-des-rappeles~1]
+@Composable
+fun PortraitMarque(id: String, nom: String, taille: Dp, modifier: Modifier = Modifier) {
+    val marque = id in LocalApplication.current?.marquees.orEmpty()
+    Box {
+        Portrait(id, nom, taille, modifier)
+        if (marque) {
+            Box(
+                Modifier.align(Alignment.BottomEnd).offset(4.dp, 2.dp).size(taille * 0.3f + 6.dp).clip(CircleShape).background(FOND_GATEAU)
+                    .semantics { contentDescription = "Date rappelée" },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icones.Gateau, contentDescription = null, Modifier.size(taille * 0.2f + 5.dp), tint = Color.White) }
+        }
+    }
+}
+
 /** Titre gris au-dessus d'un bloc. */
 @Composable
 fun TitreBloc(texte: String, onAppuiLong: (() -> Unit)? = null) {
@@ -360,7 +382,7 @@ fun LigneContact(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             coche?.let { Checkbox(it, onCheckedChange = null, Modifier.padding(end = 16.dp)) }
-            Portrait(id, nom, 36.dp)
+            PortraitMarque(id, nom, 36.dp)
             Column(Modifier.padding(start = 16.dp)) {
                 Text(nom.ifBlank { "(sans nom)" }, fontSize = 18.sp)
                 precision?.let { Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }

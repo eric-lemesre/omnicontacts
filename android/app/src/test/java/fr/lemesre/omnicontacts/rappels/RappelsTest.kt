@@ -2,11 +2,12 @@
 // [utest->req~rappels-d-anniversaire~1]
 package fr.lemesre.omnicontacts.rappels
 
+import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.DateAVenirFfi
 import fr.lemesre.omnicontacts.coeur.DateFfi
-import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.PorteeRappelsFfi
 import fr.lemesre.omnicontacts.coeur.RappelFfi
+import fr.lemesre.omnicontacts.ui.aMarquer
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -102,6 +103,16 @@ class RappelsTest {
 
         assertEquals(ReglageRappels(), proches)
         assertEquals(ReglageRappels(favoris = false, categories = emptySet()), ajoutes)
+    }
+
+    // [utest->req~gateau-des-rappeles~1]
+    @Test
+    fun `le gateau ne marque ni tout le monde ni personne`() {
+        val avecDate = setOf("a", "b", "moi")
+
+        assertEquals(setOf("a"), aMarquer(setOf("a"), avecDate, "moi"))
+        assertEquals(emptySet<String>(), aMarquer(setOf("a", "b"), avecDate, "moi"))
+        assertEquals(emptySet<String>(), aMarquer(emptySet(), avecDate, "moi"))
     }
 
     // [utest->req~personnes-rappelees-au-choix~1]

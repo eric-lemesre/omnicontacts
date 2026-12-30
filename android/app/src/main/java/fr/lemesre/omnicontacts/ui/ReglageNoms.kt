@@ -63,7 +63,7 @@ fun EcranNoms(app: OmniContactsApp, retour: () -> Unit) {
                 }
             }
             Aide("Un surnom, une société ou un nom dont le carnet ne sépare pas le prénom reste tel quel.")
-            TitreBloc("Proches à montrer sous votre profil")
+            TitreBloc("Relations à montrer sous votre profil")
             // [impl->req~section-proches~2]
             Bloc {
                 var montrees by remember { mutableStateOf(app.categories) }
