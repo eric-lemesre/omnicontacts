@@ -102,7 +102,7 @@ fun EcranMoyensPreferes(app: OmniContactsApp, id: String, retour: () -> Unit) {
     ) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             message?.let { Text(it, Modifier.padding(horizontal = MARGE_CONTENU), color = MaterialTheme.colorScheme.error) }
             val lue = fiche ?: return@Column
@@ -165,7 +165,7 @@ private fun LigneMoyen(fiche: FicheFfi, canal: CanalFfi, action: String?, onClic
         Row(
             Modifier.weight(1f).heightIn(min = 56.dp)
                 .then(if (action == null) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = action, onClick = onClick))
-                .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 16.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PastilleCanal(canal, 32.dp)

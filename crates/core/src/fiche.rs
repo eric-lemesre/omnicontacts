@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::champ::{Champ, Provenance, Valeur, libelle_personnalise};
+use crate::champ::{Champ, Origine, Provenance, Valeur, libelle_personnalise};
 use crate::identifiants::{FicheId, PhotoId, SourceId};
 use crate::normalisation::cle;
 use crate::temps::Horodatage;
@@ -310,6 +310,23 @@ impl Fiche {
     /// Liens de la fiche vers ses sources.
     pub fn liens(&self) -> impl Iterator<Item = &Lien> {
         self.liens.values()
+    }
+
+    /// Sources dont la copie porte cette valeur, à l'écriture près ; celle dont
+    /// elle provient en est toujours, même si sa copie a changé depuis.
+    // [impl->req~origines-en-icones~2]
+    pub fn porteuses(&self, champ: Champ, valeur: &Valeur) -> impl Iterator<Item = SourceId> {
+        let cherchee = cle(champ, &valeur.texte);
+        self.liens
+            .values()
+            .filter(move |lien| {
+                valeur.provenance.origine == Origine::Source(lien.source)
+                    || lien
+                        .base
+                        .get(&champ)
+                        .is_some_and(|textes| textes.iter().any(|t| cle(champ, t) == cherchee))
+            })
+            .map(|lien| lien.source)
     }
 
     /// Lie la fiche à une source ; remplace le lien existant vers cette

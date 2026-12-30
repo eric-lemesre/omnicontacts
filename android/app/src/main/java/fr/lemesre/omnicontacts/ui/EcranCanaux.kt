@@ -260,7 +260,7 @@ private const val BOUTONS_A_COTE = 3
 private fun LigneCoordonnee(canaux: List<CanalFfi>, type: String?, onOuvrir: (CanalFfi) -> Unit, onDetails: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(onClickLabel = "Notes et réglages", onClick = onDetails)
-            .padding(start = MARGE_CONTENU, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            .padding(start = MARGE_CONTENU, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -304,7 +304,7 @@ private fun EcranCoordonnee(
                     canaux.forEachIndexed { rang, canal ->
                         if (rang > 0) Filet(debut = 68.dp)
                         Row(
-                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             PastilleCanal(canal, 32.dp)

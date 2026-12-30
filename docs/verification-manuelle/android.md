@@ -291,7 +291,20 @@ comptes la partagent ; son nom complet ne paraît qu'une fois ; chaque valeur
 porte l'icône de sa source et sa date.
 
 Covers:
-- req~origines-en-icones~1
+- req~origines-en-icones~2
+
+## Les textes se suivent sans vide superflu
+
+`mtest~textes-sans-vide-sur-l-appareil~1`
+
+**Geste** — parcourir la liste, une fiche, les sources et un réglage ;
+recommencer avec la plus grande taille de texte du téléphone.
+
+**Critère** — les lignes sont serrées, rien n'est coupé ni superposé, et
+chaque ligne se touche sans peine.
+
+Covers:
+- req~textes-sans-vide~1
 
 ## La section « Proches » rassemble les fiches liées à la fiche « moi »
 

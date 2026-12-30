@@ -259,7 +259,7 @@ fun TitreBloc(texte: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontSize = 15.sp,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 18.dp, top = 16.dp, bottom = 6.dp).semantics { heading() },
+        modifier = Modifier.padding(start = 18.dp, top = 12.dp, bottom = 4.dp).semantics { heading() },
     )
 }
 
@@ -347,7 +347,7 @@ fun LigneContact(
     }
     Column(modifier.fillMaxWidth().then(toucher)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(start = 18.dp, end = MARGE_CONTENU, top = 8.dp, bottom = 8.dp),
+            Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 18.dp, end = MARGE_CONTENU, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             coche?.let { Checkbox(it, onCheckedChange = null, Modifier.padding(end = 16.dp)) }
@@ -364,7 +364,7 @@ fun LigneContact(
 /** Bouton arrondi centré, pour ouvrir le détail d'une fiche. */
 @Composable
 fun BoutonPilule(texte: String, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(top = 20.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
         Text(
             texte,
             fontSize = 17.sp,

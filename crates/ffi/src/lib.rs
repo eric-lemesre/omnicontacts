@@ -2577,6 +2577,31 @@ mod tests {
         Ok((coeur, source, fiche))
     }
 
+    // [utest->req~origines-en-icones~2]
+    #[test]
+    fn une_valeur_nomme_toutes_les_sources_qui_la_portent() -> Essai {
+        let base = Base::new();
+        let (coeur, _, fiche) = source_d_un_contact(&base)?;
+        let autre = coeur.ajouter_source_import("Second compte".to_owned())?;
+        coeur.importer(
+            autre,
+            vec![contact_local("s1", "Camille Exemple", "+33 6 39 98 00 01")],
+        )?;
+
+        let telephones: Vec<BTreeSet<String>> = coeur
+            .fiche(fiche)?
+            .champs
+            .into_iter()
+            .filter(|c| c.champ == ChampFfi::Telephone)
+            .flat_map(|c| c.valeurs)
+            .map(|v| v.sources.into_iter().collect())
+            .collect();
+
+        let attendues = ["Second compte", "Stockage local"].map(str::to_owned);
+        assert_eq!(telephones, [BTreeSet::from(attendues)]);
+        Ok(())
+    }
+
     #[test]
     fn un_retrait_de_source_est_enregistre() -> Essai {
         let base = Base::new();

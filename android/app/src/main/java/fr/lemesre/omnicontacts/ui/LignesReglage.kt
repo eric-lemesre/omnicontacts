@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun LigneReglage(titre: String, precision: String? = null, role: Role = Role.Button, onClick: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clickable(role = role, onClick = onClick).heightIn(min = 60.dp)
-            .padding(horizontal = MARGE_CONTENU, vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable(role = role, onClick = onClick).heightIn(min = 50.dp)
+            .padding(horizontal = MARGE_CONTENU, vertical = 7.dp),
         verticalArrangement = Arrangement.Center,
     ) {
         Text(titre, fontSize = 18.sp)
@@ -49,7 +49,7 @@ fun LigneChoix(titre: String, valeur: String?, entrees: List<Pair<String, () -> 
     Box {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.DropdownList, onClickLabel = "Choisir") { ouvert = true }
-                .heightIn(min = 60.dp).padding(horizontal = MARGE_CONTENU, vertical = 10.dp),
+                .heightIn(min = 50.dp).padding(horizontal = MARGE_CONTENU, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {

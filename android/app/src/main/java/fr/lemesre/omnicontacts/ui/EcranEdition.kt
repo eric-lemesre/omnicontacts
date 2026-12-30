@@ -169,7 +169,7 @@ private fun Formulaire(app: OmniContactsApp, id: String?, saisie: Saisie, change
     val renseignes = remember(id) { RARES.filter(saisie::renseigne) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             Portrait(id.orEmpty(), saisie.lignes(ChampFfi.NOM_AFFICHE).firstOrNull()?.parties?.firstOrNull().orEmpty(), 100.dp)

@@ -13,6 +13,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /** Marge de part et d'autre des blocs. */
@@ -64,12 +65,16 @@ private val CLAIR = lightColorScheme(
     error = Color(0xFFC62828),
 )
 
+/** Hauteur d'une ligne, proportionnée au texte : une hauteur fixe laissait du vide autour des petits. */
+// [impl->req~textes-sans-vide~1]
+val HAUTEUR_LIGNE = 1.2.em
+
 /** Texte courant sans l'interlettrage de Material, pour des noms plus compacts. */
-private val TEXTES = Typography().run {
+val TEXTES = Typography().run {
     copy(
-        bodyLarge = bodyLarge.copy(letterSpacing = 0.sp),
-        bodyMedium = bodyMedium.copy(letterSpacing = 0.sp),
-        bodySmall = bodySmall.copy(letterSpacing = 0.sp),
+        bodyLarge = bodyLarge.copy(letterSpacing = 0.sp, lineHeight = HAUTEUR_LIGNE),
+        bodyMedium = bodyMedium.copy(letterSpacing = 0.sp, lineHeight = HAUTEUR_LIGNE),
+        bodySmall = bodySmall.copy(letterSpacing = 0.sp, lineHeight = HAUTEUR_LIGNE),
     )
 }
 

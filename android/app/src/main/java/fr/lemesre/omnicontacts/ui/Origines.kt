@@ -1,7 +1,7 @@
 // Origine d'une valeur, montrée par l'icône de son service. Les logos ne sont
 // pas copiés dans OmniContacts : l'icône est celle que le téléphone donne au
 // compte ; un symbole la remplace pour un carnet, la SIM ou le téléphone.
-// [impl->req~origines-en-icones~1]
+// [impl->req~origines-en-icones~2]
 package fr.lemesre.omnicontacts.ui
 
 import android.accounts.AccountManager
@@ -42,6 +42,7 @@ import androidx.core.graphics.drawable.toBitmap
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.canaux.Numeros.lisible
 import fr.lemesre.omnicontacts.coeur.ChampFfi
+import fr.lemesre.omnicontacts.coeur.ChampValeursFfi
 import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.SourceFfi
 import fr.lemesre.omnicontacts.synchro.LignesContacts
@@ -140,8 +141,8 @@ fun PastilleOrigine(nom: String, origines: Map<String, Origine>, taille: Dp = 28
 @Composable
 fun EcranOrigines(app: OmniContactsApp, fiche: FicheFfi, onFermer: () -> Unit) {
     val origines = lireOrigines(app)
-    val champs = fiche.champs.filter { it.champ != ChampFfi.RELATION && it.valeurs.isNotEmpty() }
-    val noms = (fiche.sources + champs.flatMap { champ -> champ.valeurs.map { it.origine } }).distinct()
+    val lignes = lignesOrigine(fiche.champs)
+    val noms = (fiche.sources + lignes.flatMap { it.sources }).distinct()
     PleinEcran(onFermer) {
         Cadre(titre = "Origine des valeurs", retour = onFermer, panneau = false) {
             Blocs {
@@ -149,7 +150,7 @@ fun EcranOrigines(app: OmniContactsApp, fiche: FicheFfi, onFermer: () -> Unit) {
                     noms.forEachIndexed { rang, nom ->
                         if (rang > 0) Filet(debut = 68.dp)
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = MARGE_CONTENU, vertical = 12.dp),
+                            Modifier.fillMaxWidth().padding(horizontal = MARGE_CONTENU, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -159,27 +160,45 @@ fun EcranOrigines(app: OmniContactsApp, fiche: FicheFfi, onFermer: () -> Unit) {
                     }
                 }
                 if (fiche.sources.isEmpty()) Aide("Cette fiche n'est liée à aucune source.")
-                if (champs.isNotEmpty()) {
+                if (lignes.isNotEmpty()) {
                     Bloc {
-                        champs.flatMap { champ -> champ.valeurs.map { champ.champ to it } }.forEachIndexed { rang, (champ, valeur) ->
+                        lignes.forEachIndexed { rang, ligne ->
                             if (rang > 0) Filet()
                             Row(
-                                Modifier.fillMaxWidth().padding(horizontal = MARGE_CONTENU, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                Modifier.fillMaxWidth().padding(horizontal = MARGE_CONTENU, vertical = 7.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(nomCourt(champ), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text(valeurLisible(champ, valeur.texte), fontSize = 18.sp)
-                                    Text(dateLisible(valeur.dateMillis), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        "${ligne.nature} · ${dateLisible(ligne.dateMillis)}",
+                                        fontSize = 14.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(ligne.texte, fontSize = 18.sp)
                                 }
-                                PastilleOrigine(valeur.origine, origines)
+                                ligne.sources.forEach { PastilleOrigine(it, origines) }
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Une valeur, et toutes les sources qui la portent. */
+data class LigneOrigine(val nature: String, val texte: String, val sources: List<String>, val dateMillis: Long)
+
+/** Valeurs de la fiche ; le nom structuré ne se montre que s'il dit autre chose que le nom affiché. */
+fun lignesOrigine(champs: List<ChampValeursFfi>): List<LigneOrigine> {
+    val affiches = champs.filter { it.champ == ChampFfi.NOM_AFFICHE }.flatMap { it.valeurs }.map { it.texte.trim().lowercase() }
+    return champs.filter { it.champ != ChampFfi.RELATION }.flatMap { champ ->
+        champ.valeurs.map { valeur ->
+            // Une valeur saisie ici, ou d'une source retirée, garde aussi son origine.
+            val sources = (valeur.sources + valeur.origine).distinct()
+            LigneOrigine(nomCourt(champ.champ), valeurLisible(champ.champ, valeur.texte), sources, valeur.dateMillis)
+        }.filter { champ.champ != ChampFfi.NOM_STRUCTURE || it.texte.lowercase() !in affiches }
     }
 }
 

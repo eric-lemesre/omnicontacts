@@ -187,26 +187,58 @@ Needs: impl, utest, mtest
 
 ## Origine montrée par une icône
 
-`req~origines-en-icones~1`
+`req~origines-en-icones~2`
 
 **Statut : approuvée**
 
 Quand il montre d'où vient une valeur, le système DOIT présenter l'icône du
-service dont elle vient, et ne donner le nom complet de chaque source qu'une
-fois.
+service de toutes les sources qui la portent, et ne donner le nom complet de
+chaque source qu'une fois.
 
 Rationale:
-D-2027-01-08. Le nom d'un compte, répété sous chaque valeur, noyait celle-ci.
+D-2027-01-08, D-2027-01-09. Le nom d'un compte, répété sous chaque valeur,
+noyait celle-ci ; et n'en montrer qu'un laissait croire que les autres comptes
+n'avaient pas la valeur.
 
 Critères d'acceptation :
 
 - Étant donné une fiche venue de deux sources, quand l'utilisateur ouvre
   l'origine des valeurs, alors chaque source est nommée une fois avec son
   icône, et chaque valeur porte l'icône de la sienne et sa date.
+- Étant donné une valeur présente dans deux sources, alors elle porte leurs
+  deux icônes.
+- Étant donné un nom affiché et un nom structuré qui se lisent de même, alors
+  une seule ligne les montre.
 - Étant donné deux comptes d'un même service, alors un numéro départage leurs
   icônes.
 - Étant donné un lecteur d'écran, quand il lit une icône, alors il dit le nom
   de la source.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
+## Textes sans vide autour
+
+`req~textes-sans-vide~1`
+
+**Statut : approuvée**
+
+Le système DOIT donner à chaque ligne de texte une hauteur proportionnée à sa
+taille, sans que ce que l'on touche descende sous 48 points de haut.
+
+Rationale:
+D-2027-01-10. Une hauteur de ligne fixe laissait du vide au-dessus et
+au-dessous des petits textes : l'écran montrait moins de contacts.
+
+Critères d'acceptation :
+
+- Étant donné la liste, une fiche ou un réglage, quand il s'affiche, alors les
+  lignes se suivent sans vide superflu et rien n'est coupé.
+- Étant donné la plus grande taille de texte du téléphone, alors aucun texte
+  n'est tronqué ni superposé.
 
 Covers:
 

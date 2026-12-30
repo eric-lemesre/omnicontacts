@@ -130,6 +130,9 @@ pub struct ValeurFfi {
     pub origine: String,
     /// Date de sa dernière modification, en millisecondes depuis 1970.
     pub date_millis: i64,
+    /// Noms de toutes les sources qui portent cette valeur ; vide hors d'une fiche.
+    #[uniffi(default = [])]
+    pub sources: Vec<String>,
 }
 
 /// Valeur retenue pour un partage.
@@ -894,6 +897,7 @@ fn valeur(valeur: &Valeur, sources: &Sources) -> ValeurFfi {
         types: valeur.types.clone(),
         origine,
         date_millis: valeur.provenance.date.millis(),
+        sources: Vec::new(),
     }
 }
 
@@ -925,7 +929,17 @@ pub(crate) fn fiche(
             .filter(|(champ, _)| !matches!(champ, Champ::Relation | Champ::Groupes | Champ::Dates))
             .map(|(champ, valeurs)| ChampValeursFfi {
                 champ: champ.into(),
-                valeurs: valeurs.iter().map(|v| valeur(v, sources)).collect(),
+                valeurs: valeurs
+                    .iter()
+                    .map(|v| ValeurFfi {
+                        sources: fiche
+                            .porteuses(champ, v)
+                            .filter_map(|id| sources.source(id))
+                            .map(|s| s.nom.clone())
+                            .collect(),
+                        ..valeur(v, sources)
+                    })
+                    .collect(),
             })
             .collect(),
         sources: fiche
@@ -1138,6 +1152,7 @@ pub(crate) fn decision(
                 types: Vec::new(),
                 origine: origine.to_owned(),
                 date_millis: decision.creee_le.millis(),
+                sources: Vec::new(),
             })
             .collect()
     };

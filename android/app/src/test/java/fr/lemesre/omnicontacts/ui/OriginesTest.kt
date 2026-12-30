@@ -1,7 +1,9 @@
-// [utest->req~origines-en-icones~1]
+// [utest->req~origines-en-icones~2]
 package fr.lemesre.omnicontacts.ui
 
 import fr.lemesre.omnicontacts.coeur.ChampFfi
+import fr.lemesre.omnicontacts.coeur.ChampValeursFfi
+import fr.lemesre.omnicontacts.coeur.ValeurFfi
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -23,5 +25,18 @@ class OriginesTest {
         ).map { (champ, texte) -> valeurLisible(champ, texte) }
 
         assertEquals(listOf("Dr Alice Martin", "17 mai 1980", "17 mai", "au printemps"), lus)
+    }
+
+    @Test
+    fun `une valeur montre toutes ses sources et un nom identique ne se lit qu une fois`() {
+        val nom = listOf("Google", "Murena")
+        fun champ(champ: ChampFfi, texte: String) =
+            ChampValeursFfi(champ, listOf(ValeurFfi(texte, emptyList(), "Google", 0L, nom)))
+
+        val identiques = lignesOrigine(listOf(champ(ChampFfi.NOM_AFFICHE, "Alice Martin"), champ(ChampFfi.NOM_STRUCTURE, "Martin;Alice;;;")))
+        val differents = lignesOrigine(listOf(champ(ChampFfi.NOM_AFFICHE, "Lili"), champ(ChampFfi.NOM_STRUCTURE, "Martin;Alice;;;")))
+
+        assertEquals(listOf("Alice Martin" to nom), identiques.map { it.texte to it.sources })
+        assertEquals(listOf("Lili", "Alice Martin"), differents.map { it.texte })
     }
 }

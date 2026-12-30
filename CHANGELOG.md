@@ -5,6 +5,17 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Modifié
+
+- Les textes se suivent sans vide autour : la liste et les fiches en montrent
+  davantage (`req~textes-sans-vide~1`).
+
+### Corrigé
+
+- L'origine des valeurs ne citait qu'une source par valeur ; elle montre
+  toutes celles qui la portent, et le nom une seule fois
+  (`req~origines-en-icones~2`).
+
 ## [0.32.0] - 2026-12-30
 
 ### Ajouté

@@ -276,7 +276,7 @@ private fun EcranGestion(
 @Composable
 private fun LigneRelation(libelle: String, nom: String, portrait: @Composable () -> Unit, actions: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         portrait()
