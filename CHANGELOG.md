@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.31.0] - 2026-12-30
+
 ### Ajouté
 
 - Les contacts des comptes du téléphone (Murena, Google, DAVx⁵…) arrivent
