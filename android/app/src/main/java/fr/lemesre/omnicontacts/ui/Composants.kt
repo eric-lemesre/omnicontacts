@@ -191,11 +191,11 @@ fun BoutonIcone(icone: ImageVector, libelle: String, modifier: Modifier = Modifi
 
 /** Menu « Plus » : libellé et action de chaque entrée. */
 @Composable
-fun MenuPlus(entrees: List<Pair<String, () -> Unit>>, derniereAPart: Boolean = false) {
+fun MenuPlus(entrees: List<Pair<String, () -> Unit>>, aPart: Int = 0) {
     var ouvert by remember { mutableStateOf(false) }
     Box {
         BoutonIcone(Icones.Plus, "Plus d'options") { ouvert = true }
-        EntreesMenu(ouvert, entrees, derniereAPart) { ouvert = false }
+        EntreesMenu(ouvert, entrees, aPart) { ouvert = false }
     }
 }
 
@@ -215,12 +215,12 @@ private fun Pointille() {
     }
 }
 
-/** Menu déroulant ; [derniereAPart] : un trait pointillé précède la dernière entrée. */
+/** Menu déroulant ; un trait pointillé sépare les [aPart] dernières entrées. */
 @Composable
-fun EntreesMenu(ouvert: Boolean, entrees: List<Pair<String, () -> Unit>>, derniereAPart: Boolean = false, onFermer: () -> Unit) {
+fun EntreesMenu(ouvert: Boolean, entrees: List<Pair<String, () -> Unit>>, aPart: Int = 0, onFermer: () -> Unit) {
     DropdownMenu(expanded = ouvert, onDismissRequest = onFermer, shape = RoundedCornerShape(24.dp)) {
         entrees.forEachIndexed { rang, (libelle, action) ->
-            if (derniereAPart && rang == entrees.lastIndex) Pointille()
+            if (aPart > 0 && rang == entrees.size - aPart) Pointille()
             DropdownMenuItem(
                 text = { Text(libelle, fontSize = 17.sp, fontWeight = FontWeight.Normal, modifier = Modifier.padding(horizontal = 12.dp)) },
                 onClick = {

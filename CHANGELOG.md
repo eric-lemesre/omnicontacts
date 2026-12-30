@@ -17,6 +17,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   tout le monde (`req~gateau-des-rappeles~1`).
 - Les noms s'affichent comme saisis, en noms propres, en majuscules ou en
   minuscules, au choix dans « Affichage » (`req~casse-des-noms~1`).
+- « Mon code QR », dans le menu de l'accueil, montre sa propre carte
+  (`req~code-qr-d-un-contact~1`).
 - La liste se trie sur plusieurs champs, écrits entre virgules dans l'ordre
   voulu : prénom, nom, groupe, relation, société (`req~tri-sur-plusieurs-champs~1`).
 

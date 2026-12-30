@@ -523,7 +523,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (5) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:131
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:154
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranParametres.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ParametresTest.kt:11
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ParametresTest.kt:20
@@ -613,8 +613,9 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
-- Couvertures réelles (7) :
+- Couvertures réelles (8) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranCodeQr.kt:3
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:93
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/CodeQrTest.kt:1
   - `utest` — crates/core/src/vcard/tests.rs:395
   - `utest` — crates/ffi/src/lib.rs:2581

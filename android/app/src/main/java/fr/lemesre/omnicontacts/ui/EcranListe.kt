@@ -69,7 +69,9 @@ import androidx.compose.ui.unit.sp
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.canaux.Numeros.avecDrapeau
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
+import fr.lemesre.omnicontacts.coeur.FicheFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
+import fr.lemesre.omnicontacts.partage.Partage
 import kotlinx.coroutines.launch
 
 /** Nombre de contacts à partir duquel l'index des initiales s'affiche. */
@@ -85,6 +87,21 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
     // Fiches cochées ; null hors de la sélection.
     var coches by rememberSaveable { mutableStateOf<List<String>?>(null) }
     BackHandler(enabled = coches != null) { coches = null }
+    val contexte = LocalContext.current
+    val portee = rememberCoroutineScope()
+    // Ma fiche, le temps de choisir ce que mon code QR en dit.
+    // [impl->req~code-qr-d-un-contact~1]
+    var maFiche by remember { mutableStateOf<FicheFfi?>(null) }
+    maFiche?.let { mienne ->
+        DialoguePartage(Partage.elements(mienne, true), "Afficher", onAnnuler = { maFiche = null }) { retenus ->
+            maFiche = null
+            portee.launch {
+                var carte: String? = null
+                essayer(contexte) { carte = app.coeur.carteAPartager(mienne.id, retenus.mapNotNull { it.valeur }, retenus.mapNotNull { it.date }) }
+                carte?.let { ouvrir(Ecran.CodeQr(Partage.nom(mienne), it)) }
+            }
+        }
+    }
     LaunchedEffect(app.synchronisations, choisis) {
         contenu = horsInterface {
             val moi = app.coeur.moi()
@@ -124,6 +141,12 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
             MenuPlus(
                 listOf<Pair<String, () -> Unit>>(
                     "Choisir des contacts" to { coches = emptyList() },
+                    "Mon code QR" to {
+                        portee.launch {
+                            maFiche = horsInterface { app.coeur.moi()?.let { app.coeur.fiche(it.id) } }
+                            if (maFiche == null) Toast.makeText(contexte, "Ouvrez d'abord votre fiche, puis « Plus », « C'est moi »", Toast.LENGTH_LONG).show()
+                        }
+                    },
                     "Groupes" to { ouvrir(Ecran.Groupes) },
                     "Dates à venir" to { ouvrir(Ecran.AVenir) },
                     "Qui recontacter ?" to { ouvrir(Ecran.Recontacter) },
@@ -131,7 +154,7 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
                     // [impl->req~parametres-reunis~1]
                     "Paramètres" to { ouvrir(Ecran.Parametres) },
                 ),
-                derniereAPart = true,
+                aPart = 2,
             )
         },
     ) {

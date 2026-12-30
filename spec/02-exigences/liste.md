@@ -46,8 +46,8 @@ des contacts de Samsung.
 Critères d'acceptation :
 
 - Étant donné le menu de l'accueil, alors il propose choisir des contacts,
-  groupes, dates à venir, qui recontacter et corbeille, puis, séparé d'un trait,
-  paramètres.
+  mon code QR, groupes, dates à venir et qui recontacter, puis, séparés d'un
+  trait, corbeille et paramètres.
 - Étant donné « drap » cherché dans les paramètres, alors l'option du drapeau se
   montre sous « Affichage », et la toucher ouvre cet écran.
 

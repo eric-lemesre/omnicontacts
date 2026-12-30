@@ -316,7 +316,7 @@ Covers:
 **Geste** — ouvrir le menu de l'accueil, « Paramètres » ; ouvrir chaque ligne
 et revenir ; chercher « drap », « avance » et « doublon ».
 
-**Critère** — six entrées au menu, la dernière à part ; chaque ligne ouvre son écran ; la recherche
+**Critère** — sept entrées au menu, les deux dernières à part ; chaque ligne ouvre son écran ; la recherche
 se réduit à chaque lettre et mène au bon écran, et reste au retour.
 
 Covers:
@@ -916,7 +916,8 @@ Covers:
 
 **Geste** — sur une fiche fictive à deux numéros et un anniversaire, « Partager »,
 « Code QR » ; décocher un numéro ; scanner le code avec l'appareil photo d'un
-autre téléphone, en thème clair puis sombre.
+autre téléphone, en thème clair puis sombre. Recommencer par « Mon code QR »,
+dans le menu de l'accueil.
 
 **Critère** — l'autre téléphone propose d'ajouter le contact, avec son nom, le
 numéro gardé et la date, sans le numéro décoché ; l'écran revient à sa clarté
