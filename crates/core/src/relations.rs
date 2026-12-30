@@ -29,6 +29,33 @@ pub struct RelationSansFiche {
     pub nom: String,
 }
 
+/// Famille de liens, pour les choisir et les montrer ensemble.
+// [impl->req~categories-de-liens~1]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Categorie {
+    /// Parents et alliés.
+    Famille,
+    /// Amis et voisins.
+    Amis,
+    /// Soignants.
+    Sante,
+    /// Relations de travail.
+    Travail,
+    /// Tout autre lien.
+    Autres,
+}
+
+impl Categorie {
+    /// Catégories, dans l'ordre de présentation.
+    pub const TOUTES: [Self; 5] = [
+        Self::Famille,
+        Self::Amis,
+        Self::Sante,
+        Self::Travail,
+        Self::Autres,
+    ];
+}
+
 /// Type d'une relation : l'un des types prédéfinis, ou un libellé choisi par
 /// l'utilisateur.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -53,8 +80,8 @@ pub enum TypeRelation {
 
 impl TypeRelation {
     /// Libellés usuels sans type prédéfini, proposés avant même d'avoir
-    /// servi.
-    pub const USUELS: [&'static str; 14] = [
+    /// servi ; les spécialités de santé sont à part ([`SOIGNANTS`]).
+    pub const USUELS: [&'static str; 17] = [
         "Grand-parent",
         "Petit-enfant",
         "Oncle",
@@ -69,6 +96,9 @@ impl TypeRelation {
         "Marraine",
         "Filleul",
         "Voisin",
+        "Responsable",
+        "Collaborateur",
+        "Client",
     ];
 
     /// Types prédéfinis, dans l'ordre de présentation.
@@ -128,6 +158,36 @@ impl TypeRelation {
             .unwrap_or_else(|| Self::Personnalise(texte.to_owned()))
     }
 
+    /// Catégorie du type ; celle de son inverse déduit est la même, et un
+    /// libellé inconnu va aux autres liens.
+    // [impl->req~categories-de-liens~1]
+    #[must_use]
+    pub fn categorie(&self) -> Categorie {
+        match self {
+            Self::Conjoint | Self::Enfant | Self::Parent | Self::FrereSoeur => {
+                return Categorie::Famille;
+            }
+            Self::Ami => return Categorie::Amis,
+            Self::Collegue => return Categorie::Travail,
+            Self::Medecin => return Categorie::Sante,
+            Self::Personnalise(_) => {}
+        }
+        let jeton = self.jeton();
+        let code = plier(jeton.strip_suffix(SUFFIXE_INVERSE).unwrap_or(jeton));
+        let est = |libelles: &[&str]| libelles.iter().any(|l| plier(l) == code);
+        if est(&FAMILLE) || est(&COUPLE) {
+            Categorie::Famille
+        } else if est(&["Voisin", "Voisine"]) {
+            Categorie::Amis
+        } else if est(&SOIGNANTS) || est(&["Patient"]) {
+            Categorie::Sante
+        } else if est(&TRAVAIL) {
+            Categorie::Travail
+        } else {
+            Categorie::Autres
+        }
+    }
+
     /// Inverse fixé d'un type prédéfini ; aucun pour médecin et les types
     /// personnalisés, dont l'inverse se déclare.
     // [impl->req~reciproques-automatiques~2]
@@ -155,6 +215,9 @@ impl TypeRelation {
         let code = plier(self.jeton());
         if SYMETRIQUES.contains(&code.as_str()) {
             return self.clone();
+        }
+        if SOIGNANTS.iter().any(|s| plier(s) == code) {
+            return Self::Personnalise("Patient".to_owned());
         }
         let connu = INVERSES_NATURELS.iter().find_map(|(a, b)| {
             if plier(a) == code {
@@ -187,6 +250,76 @@ impl TypeRelation {
 
 /// Fin du libellé de l'inverse d'un type que rien d'autre ne nomme.
 const SUFFIXE_INVERSE: &str = " de";
+
+/// Soignants proposés, outre « Médecin » ; chacun a pour inverse « Patient ».
+pub const SOIGNANTS: [&str; 30] = [
+    "Médecin traitant",
+    "Allergologue",
+    "Cardiologue",
+    "Chirurgien",
+    "Dentiste",
+    "Dermatologue",
+    "Diététicien",
+    "Endocrinologue",
+    "Gastro-entérologue",
+    "Gynécologue",
+    "Infirmier",
+    "Kinésithérapeute",
+    "Néphrologue",
+    "Neurologue",
+    "Oncologue",
+    "Ophtalmologue",
+    "ORL",
+    "Orthodontiste",
+    "Orthophoniste",
+    "Ostéopathe",
+    "Pédiatre",
+    "Pharmacien",
+    "Pneumologue",
+    "Podologue",
+    "Psychiatre",
+    "Psychologue",
+    "Radiologue",
+    "Rhumatologue",
+    "Sage-femme",
+    "Urologue",
+];
+
+/// Liens de parenté sans type prédéfini.
+const FAMILLE: [&str; 19] = [
+    "Grand-parent",
+    "Petit-enfant",
+    "Oncle",
+    "Tante",
+    "Oncle ou tante",
+    "Neveu",
+    "Nièce",
+    "Neveu ou nièce",
+    "Cousin",
+    "Cousine",
+    "Beau-frère",
+    "Belle-sœur",
+    "Beau-frère ou belle-sœur",
+    "Parrain",
+    "Marraine",
+    "Filleul",
+    "Famille",
+    "Relative",
+    "Ex-conjoint",
+];
+
+/// Liens de travail sans type prédéfini, codes de Google compris.
+const TRAVAIL: [&str; 9] = [
+    "Manager",
+    "Responsable",
+    "Collaborateur",
+    "Assistant",
+    "Associé",
+    "Employeur",
+    "Employé",
+    "Client",
+    "Fournisseur",
+];
 
 /// Codes et libellés, pliés, des partenaires de vie.
 const COUPLE: [&str; 3] = ["domesticpartner", "partner", "partenaire"];
@@ -520,9 +653,31 @@ impl Referentiel {
         vues.split_off(reliees)
     }
 
+    /// Fiches liées à la fiche « moi », sous la catégorie de leur lien, dans
+    /// l'ordre des catégories ; qui a deux liens de catégories différentes
+    /// figure sous les deux.
+    // [impl->req~section-proches~2]
+    #[must_use]
+    pub fn proches_par_categorie(&self) -> Vec<(Categorie, Vec<FicheId>)> {
+        let Some(moi) = self.moi else {
+            return Vec::new();
+        };
+        let mut par_categorie: BTreeMap<Categorie, Vec<FicheId>> = BTreeMap::new();
+        for relation in self.relations_montrees(moi, &self.liens_recus()) {
+            if self.fiches.contains_key(&relation.fiche) {
+                let fiches = par_categorie
+                    .entry(relation.type_relation.categorie())
+                    .or_default();
+                if !fiches.contains(&relation.fiche) {
+                    fiches.push(relation.fiche);
+                }
+            }
+        }
+        par_categorie.into_iter().collect()
+    }
+
     /// Fiches liées à la fiche « moi », dans l'ordre de ses relations,
-    /// réciproques comprises, sans doublon : la section « Proches ».
-    // [impl->req~section-proches~1]
+    /// réciproques comprises, sans doublon.
     #[must_use]
     pub fn proches(&self) -> Vec<FicheId> {
         let Some(moi) = self.moi else {

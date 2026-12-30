@@ -51,6 +51,7 @@ import fr.lemesre.omnicontacts.coeur.RelationSaisieFfi
 import fr.lemesre.omnicontacts.coeur.RelationSansFicheFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import fr.lemesre.omnicontacts.coeur.SaisieFicheFfi
+import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.TypeRelationFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import kotlinx.coroutines.launch
@@ -304,6 +305,8 @@ fun EcranRelation(
     var types by remember { mutableStateOf(emptyList<TypeRelationFfi>()) }
     var fiches by remember { mutableStateOf(emptyList<ResumeFicheFfi>()) }
     var type by rememberSaveable { mutableStateOf(initiale?.code) }
+    // [impl->req~categories-de-liens~1]
+    var categorie by rememberSaveable { mutableStateOf(CategorieFfi.FAMILLE) }
     var autre by rememberSaveable { mutableStateOf("") }
     var inverse by rememberSaveable { mutableStateOf("") }
     var lieeId by rememberSaveable { mutableStateOf(initiale?.ficheId) }
@@ -319,6 +322,7 @@ fun EcranRelation(
             autre = initiale.libelle
             inverse = initiale.inverse.orEmpty()
         }
+        if (!touchee) types.firstOrNull { it.code == type }?.let { categorie = it.categorie }
         fiches = horsInterface { app.coeur.fiches() }.filter { it.id != porteuse }
     }
     val autreChoisi = type == AUTRE
@@ -339,9 +343,15 @@ fun EcranRelation(
         },
     ) {
         Bloc {
+            ListeDeroulante("Catégorie", CategorieFfi.entries, categorie, ::libelle) {
+                if (it != categorie && type != AUTRE) type = null
+                categorie = it
+                touchee = true
+            }
+            Filet()
             ListeDeroulante(
                 "Lien",
-                types.map { it.code } + AUTRE,
+                types.filter { it.categorie == categorie }.map { it.code } + AUTRE,
                 type.takeIf { types.isNotEmpty() },
                 { code -> types.firstOrNull { it.code == code }?.libelle ?: "Autre…" },
             ) {

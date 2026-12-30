@@ -454,6 +454,7 @@ mod reciproques_deduites {
     fn tout_type_a_son_inverse_et_l_inverse_d_un_type_inconnu_se_lit() -> Resultat {
         for (declare, deduit) in [
             ("Médecin", "Patient"),
+            ("Dentiste", "Patient"),
             ("Manager", "Collaborateur"),
             ("Assistant", "Manager"),
             ("Relative", "Relative"),
@@ -473,6 +474,25 @@ mod reciproques_deduites {
             assert_eq!(types, [deduit], "{declare}");
         }
         Ok(())
+    }
+
+    // [utest->req~categories-de-liens~1]
+    #[test]
+    fn un_lien_et_son_inverse_ont_la_meme_categorie() {
+        let types = TypeRelation::PREDEFINIS
+            .into_iter()
+            .chain(TypeRelation::USUELS.map(TypeRelation::depuis_texte))
+            .chain(SOIGNANTS.map(TypeRelation::depuis_texte));
+
+        for type_relation in types {
+            let categorie = type_relation.categorie();
+            assert_ne!(categorie, Categorie::Autres, "{type_relation:?}");
+            assert_eq!(
+                type_relation.inverse_naturel().categorie(),
+                categorie,
+                "{type_relation:?}"
+            );
+        }
     }
 
     // [utest->req~reciproques-deduites~1]

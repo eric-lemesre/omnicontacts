@@ -14,6 +14,7 @@ import androidx.core.content.edit
 import fr.lemesre.omnicontacts.OmniContactsApp
 import fr.lemesre.omnicontacts.canaux.FormeNumero
 import fr.lemesre.omnicontacts.canaux.Numeros
+import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.OrdreNomFfi
 import kotlinx.coroutines.launch
 
@@ -62,6 +63,17 @@ fun EcranNoms(app: OmniContactsApp, retour: () -> Unit) {
                 }
             }
             Aide("Un surnom, une société ou un nom dont le carnet ne sépare pas le prénom reste tel quel.")
+            TitreBloc("Proches à montrer sous votre profil")
+            // [impl->req~section-proches~2]
+            Bloc {
+                var montrees by remember { mutableStateOf(app.categories) }
+                CategorieFfi.entries.forEach { categorie ->
+                    LigneCase(libelle(categorie), categorie in montrees) { voulue ->
+                        montrees = if (voulue) montrees + categorie else montrees - categorie
+                        app.categories = montrees
+                    }
+                }
+            }
             TitreBloc("Numéros de téléphone")
             // [impl->req~format-des-numeros~1]
             Bloc {

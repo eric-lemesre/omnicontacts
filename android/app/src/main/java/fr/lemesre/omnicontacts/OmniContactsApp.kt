@@ -15,6 +15,7 @@ import androidx.core.content.edit
 import androidx.core.content.pm.PackageInfoCompat
 import fr.lemesre.omnicontacts.canaux.Numeros
 import fr.lemesre.omnicontacts.canaux.ReglageNumeros
+import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.Coeur
 import fr.lemesre.omnicontacts.coeur.ErreurFfi
 import fr.lemesre.omnicontacts.compte.Compte
@@ -74,8 +75,17 @@ class OmniContactsApp : Application() {
         get() = affichage.getString(SIGNES, null)?.toBoolean() ?: true
         set(voulu) = affichage.edit { putString(SIGNES, "$voulu") }
 
+    /** Catégories de proches montrées sous le profil ; toutes à l'origine. */
+    // [impl->req~section-proches~2]
+    var categories: Set<CategorieFfi>
+        get() {
+            val masquees = affichage.getString(MASQUEES, null).orEmpty().split(',')
+            return CategorieFfi.entries.filter { it.name !in masquees }.toSet()
+        }
+        set(voulues) = affichage.edit { putString(MASQUEES, (CategorieFfi.entries - voulues).joinToString(",") { it.name }) }
+
     /** Sections de la liste que l'utilisateur a repliées. */
-    // [impl->req~sections-repliables~1]
+    // [impl->req~sections-repliables~2]
     var sectionsRepliees: Set<String>
         get() = affichage.getString(REPLIEES, null).orEmpty().split(',').filter { it.isNotEmpty() }.toSet()
         set(voulues) = affichage.edit { putString(REPLIEES, voulues.joinToString(",")) }
@@ -212,6 +222,7 @@ class OmniContactsApp : Application() {
 
     private companion object {
         const val SIGNES = "signes"
+        const val MASQUEES = "categories_masquees"
         const val REPLIEES = "sections_repliees"
         const val DERNIERE_FICHE = "derniere_fiche"
     }

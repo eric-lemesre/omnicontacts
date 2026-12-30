@@ -3,13 +3,36 @@
 **Statut : ACTIVE** — domaine acté le 2026-12-29 (D-2026-12-24) au lot 8 :
 retrouver une personne et agir pour elle sans ouvrir sa fiche.
 
-## Sections repliables
+## Titre de l'accueil
 
-`req~sections-repliables~1`
+`req~titre-de-l-accueil~1`
 **Statut : approuvée**
 
-Quand l'utilisateur touche le titre de la section « Favoris » ou « Proches »,
-le système DOIT la replier ou la déplier, et la retrouver dans cet état à
+Quand la liste des contacts est en haut, le système DOIT la titrer
+« Omni-Contacts » ; dès que le titre se replie, il DOIT se lire « Contacts ».
+
+Rationale:
+D-2027-01-13. Le nom de l'application a sa place en grand ; replié, le mot le
+plus court laisse la place aux actions.
+
+Critères d'acceptation :
+
+- Étant donné la liste en haut, alors on lit « Omni-Contacts » ; quand elle
+  défile, alors on lit « Contacts ».
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest
+
+## Sections repliables
+
+`req~sections-repliables~2`
+**Statut : approuvée**
+
+Quand l'utilisateur touche le titre de la section « Favoris » ou d'une catégorie
+de proches, le système DOIT la replier ou la déplier, et la retrouver dans cet état à
 chaque ouverture jusqu'au prochain geste.
 
 Rationale:
@@ -18,7 +41,7 @@ ses contacts restent tous à leur initiale.
 
 Critères d'acceptation :
 
-- Étant donné la section « Proches » dépliée, quand l'utilisateur touche son
+- Étant donné la section « Famille » dépliée, quand l'utilisateur touche son
   titre, alors ses contacts se cachent et le titre dit leur nombre.
 - Étant donné une section repliée, quand l'application est fermée puis
   rouverte, alors la section est encore repliée.
@@ -46,7 +69,7 @@ référentiel : aucune source ne le reçoit.
 Critères d'acceptation :
 
 - Étant donné une fiche favorite, quand la liste s'affiche, alors la fiche
-  figure sous « Favoris », avant « Proches », et reste à son initiale.
+  figure sous « Favoris », avant les proches, et reste à son initiale.
 - Étant donné une fiche favorite supprimée, quand elle est restaurée depuis la
   corbeille, alors elle est de nouveau favorite.
 - Étant donné deux fiches réunies dont une favorite, alors la fiche réunie est

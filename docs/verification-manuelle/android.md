@@ -266,18 +266,29 @@ libellé inverse, une seule fois ; retrait et abandon sont confirmés.
 Covers:
 - req~saisie-homogene~1
 
+## Le titre de l'accueil change en se repliant
+
+`mtest~titre-de-l-accueil-sur-l-appareil~1`
+
+**Geste** — ouvrir l'application, puis faire défiler la liste.
+
+**Critère** — « Omni-Contacts » en grand, puis « Contacts » une fois replié.
+
+Covers:
+- req~titre-de-l-accueil~1
+
 ## Une section de la liste se replie et le reste
 
 `mtest~sections-repliables-sur-l-appareil~1`
 
-**Geste** — toucher le titre « Proches », fermer l'application, la rouvrir,
+**Geste** — toucher le titre « Famille », fermer l'application, la rouvrir,
 toucher de nouveau le titre.
 
 **Critère** — repliée, la section ne montre que son titre et son nombre de
 contacts ; elle l'est encore à la réouverture ; le second toucher la déplie.
 
 Covers:
-- req~sections-repliables~1
+- req~sections-repliables~2
 
 ## L'origine des valeurs se lit à une icône
 
@@ -323,19 +334,20 @@ Covers:
 
 ## La section « Proches » rassemble les fiches liées à la fiche « moi »
 
-`mtest~section-proches-sur-l-appareil~1`
+`mtest~section-proches-sur-l-appareil~2`
 
-**Geste** — ouvrir sa propre fiche, « Plus » puis « C'est moi » ; y ajouter deux
-relations (un conjoint, un ami) vers deux autres fiches ; revenir à la
-liste ; puis « Plus », « Ce n'est pas moi ».
+**Geste** — ouvrir sa propre fiche, « Plus » puis « C'est moi » ; y ajouter un
+lien de la catégorie « Famille » et un dentiste, de la catégorie « Santé » ;
+revenir à la liste ; décocher « Santé » dans « Affichage » ; enfin « Plus »,
+« Ce n'est pas moi ».
 
-**Critère** — la liste s'ouvre sur une section « Proches » qui contient les
-deux fiches liées, au-dessus de tous les contacts ; la fiche liée comme
-conjoint porte en retour la relation « Conjoint » vers sa propre fiche ;
-sans fiche « moi », la section disparaît.
+**Critère** — sous le profil, une section par catégorie, avec la bonne fiche ;
+la fiche du dentiste porte en retour « Patient » ; « Santé » décochée
+disparaît ; sans fiche « moi », les sections disparaissent.
 
 Covers:
-- req~section-proches~1
+- req~categories-de-liens~1
+- req~section-proches~2
 
 ## Les dates à venir se lisent dans l'ordre, filtrables par groupe
 

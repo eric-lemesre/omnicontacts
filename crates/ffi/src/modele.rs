@@ -19,7 +19,7 @@ use omnicontacts_core::canaux::Contexte;
 use omnicontacts_core::dates::{DateDeFiche, TypeDate};
 use omnicontacts_core::groupes::{Combinaison, Filtre};
 use omnicontacts_core::import::{ContactLu, RelationLue, ValeurLue};
-use omnicontacts_core::relations::{LiensRecus, Relation, TypeRelation};
+use omnicontacts_core::relations::{Categorie, LiensRecus, Relation, SOIGNANTS, TypeRelation};
 use omnicontacts_core::{Champ, Fiche, Origine, Valeur, signes};
 
 /// Contenu d'une copie de la base, montré avant de la restaurer.
@@ -489,6 +489,44 @@ pub struct TypeRelationFfi {
     pub inverse: Option<String>,
     /// Vrai pour un type prédéfini.
     pub predefini: bool,
+    /// Catégorie sous laquelle il se choisit et se montre.
+    pub categorie: CategorieFfi,
+}
+
+/// Catégorie d'un lien.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CategorieFfi {
+    /// Parents et alliés.
+    Famille,
+    /// Amis et voisins.
+    Amis,
+    /// Soignants.
+    Sante,
+    /// Relations de travail.
+    Travail,
+    /// Tout autre lien.
+    Autres,
+}
+
+impl From<Categorie> for CategorieFfi {
+    fn from(categorie: Categorie) -> Self {
+        match categorie {
+            Categorie::Famille => Self::Famille,
+            Categorie::Amis => Self::Amis,
+            Categorie::Sante => Self::Sante,
+            Categorie::Travail => Self::Travail,
+            Categorie::Autres => Self::Autres,
+        }
+    }
+}
+
+/// Proches d'une même catégorie.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ProchesFfi {
+    /// Catégorie de leur lien avec la fiche « moi ».
+    pub categorie: CategorieFfi,
+    /// Leurs fiches.
+    pub fiches: Vec<ResumeFicheFfi>,
 }
 
 /// Résumé d'une fiche, pour une liste.
@@ -1075,6 +1113,7 @@ pub(crate) fn types_relation(referentiel: &Referentiel) -> Vec<TypeRelationFfi> 
     let predefinis = TypeRelation::PREDEFINIS.into_iter();
     let autres = TypeRelation::USUELS
         .into_iter()
+        .chain(SOIGNANTS)
         .chain(personnalises.iter().map(String::as_str))
         .map(TypeRelation::depuis_texte)
         .filter(|t| matches!(t, TypeRelation::Personnalise(_)));
@@ -1087,6 +1126,7 @@ pub(crate) fn types_relation(referentiel: &Referentiel) -> Vec<TypeRelationFfi> 
             libelle: libelle_relation(&t),
             inverse: inverses.inverse(&t).map(|i| libelle_relation(&i)),
             predefini: !matches!(t, TypeRelation::Personnalise(_)),
+            categorie: t.categorie().into(),
         })
         .collect()
 }

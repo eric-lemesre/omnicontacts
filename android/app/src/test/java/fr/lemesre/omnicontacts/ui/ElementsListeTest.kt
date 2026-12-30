@@ -1,13 +1,17 @@
 // [utest->req~presentation-des-contacts~1]
 package fr.lemesre.omnicontacts.ui
 
+import fr.lemesre.omnicontacts.coeur.CategorieFfi
 import fr.lemesre.omnicontacts.coeur.OrdreNomFfi
+import fr.lemesre.omnicontacts.coeur.ProchesFfi
 import fr.lemesre.omnicontacts.coeur.ResumeFicheFfi
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ElementsListeTest {
     private fun fiche(nom: String, tri: String = nom) = ResumeFicheFfi(id = nom, nom = nom, cleTri = tri, telephone = null, email = null)
+
+    private fun famille(vararg fiches: ResumeFicheFfi) = ProchesFfi(CategorieFfi.FAMILLE, fiches.toList())
 
     @Test
     fun `un nom accentue se range sous sa lettre sans accent`() {
@@ -45,10 +49,10 @@ class ElementsListeTest {
     @Test
     fun `le profil les favoris et les proches precedent et les cles restent uniques`() {
         val (moi, alice, bruno) = listOf("Moi", "Alice", "Bruno").map { fiche(it) }
-        val elements = elementsListe(moi, listOf(bruno, alice), listOf(alice), listOf(alice, bruno, moi))
+        val elements = elementsListe(moi, listOf(bruno, alice), listOf(famille(alice)), listOf(alice, bruno, moi))
 
         val titres = elements.filterIsInstance<ElementListe.Titre>().map { it.texte }
-        assertEquals(listOf("Mon profil", "Favoris", "Proches", "A", "B"), titres)
+        assertEquals(listOf("Mon profil", "Favoris", "Famille", "A", "B"), titres)
         assertEquals(elements.size, elements.map { it.cle }.toSet().size)
     }
 
@@ -79,14 +83,21 @@ class ElementsListeTest {
         assertEquals(listOf(true to false, false to true, true to true), bords)
     }
 
-    // [utest->req~sections-repliables~1]
+    // [utest->req~sections-repliables~2]
     @Test
     fun `une section repliee garde son titre et ses contacts restent a leur initiale`() {
         val (alice, bruno) = listOf("Alice", "Bruno").map { fiche(it) }
-        val elements = replier(elementsListe(null, listOf(bruno), listOf(alice), listOf(alice, bruno)), setOf("Proches"))
+        val elements = replier(elementsListe(null, listOf(bruno), listOf(famille(alice)), listOf(alice, bruno)), setOf("Famille"))
 
         val titres = elements.filterIsInstance<ElementListe.Titre>().map { Triple(it.texte, it.nombre, it.repliee) }
-        assertEquals(listOf(Triple("Favoris", 1, false), Triple("Proches", 1, true), Triple("A", 1, null), Triple("B", 1, null)), titres)
+        assertEquals(listOf(Triple("Favoris", 1, false), Triple("Famille", 1, true), Triple("A", 1, null), Triple("B", 1, null)), titres)
         assertEquals(listOf("Favoris", "A", "B"), elements.filterIsInstance<ElementListe.Contact>().map { it.section })
+    }
+
+    // [utest->req~titre-de-l-accueil~1]
+    @Test
+    fun `l accueil porte le nom de l application en grand et contacts une fois replie`() {
+        assertEquals(listOf("Omni-Contacts", "Contacts"), listOf(true, false).map { titreAccueil(null, deplie = it) })
+        assertEquals(listOf("Choisir des contacts", "1 choisi", "2 choisis"), listOf(0, 1, 2).map { titreAccueil(it, deplie = false) })
     }
 }

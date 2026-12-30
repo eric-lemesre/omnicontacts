@@ -9,9 +9,14 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 - Les numéros s'affichent tous sous la même forme, « +33 6… » avec le drapeau
   du pays ou « 06… », au choix dans « Affichage » (`req~format-des-numeros~1`).
+- Les liens se choisissent par catégorie, avec trente spécialités de santé
+  (`req~categories-de-liens~1`) ; l'accueil montre une section par catégorie,
+  au choix dans « Affichage » (`req~section-proches~2`).
 
 ### Modifié
 
+- L'accueil se titre « Omni-Contacts » en grand, « Contacts » une fois replié
+  (`req~titre-de-l-accueil~1`).
 - Les textes se suivent sans vide autour : la liste et les fiches en montrent
   davantage (`req~textes-sans-vide~1`).
 

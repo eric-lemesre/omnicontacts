@@ -47,8 +47,8 @@ pub use modele::{
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use modele::{
-    DemandesFfi, FournisseurFfi, PhotoFfi, PorteeRappelsFfi, RappelFfi, RechercheFfi,
-    RegleRappelsFfi, RelanceFfi,
+    CategorieFfi, DemandesFfi, FournisseurFfi, PhotoFfi, PorteeRappelsFfi, ProchesFfi, RappelFfi,
+    RechercheFfi, RegleRappelsFfi, RelanceFfi,
 };
 pub use qr::{CodeQrFfi, code_qr};
 pub use saisie::{
@@ -640,12 +640,34 @@ impl Coeur {
             .map(|f| modele::resume(f, etat.noms)))
     }
 
-    /// Fiches liées à la fiche « moi » : la section « Proches ».
+    /// Fiches liées à la fiche « moi », rangées par catégorie de lien.
     ///
     /// # Errors
     ///
     /// [`ErreurFfi::Interne`] si l'état est inutilisable.
-    // [impl->req~section-proches~1]
+    // [impl->req~section-proches~2]
+    pub fn proches_par_categorie(&self) -> Result<Vec<ProchesFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .proches_par_categorie()
+            .into_iter()
+            .map(|(categorie, fiches)| ProchesFfi {
+                categorie: categorie.into(),
+                fiches: fiches
+                    .into_iter()
+                    .filter_map(|id| etat.referentiel.fiche(id))
+                    .map(|f| modele::resume(f, etat.noms))
+                    .collect(),
+            })
+            .collect())
+    }
+
+    /// Fiches liées à la fiche « moi », toutes catégories réunies.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
     pub fn proches(&self) -> Result<Vec<ResumeFicheFfi>, ErreurFfi> {
         let etat = self.verrou()?;
         Ok(etat
@@ -1849,6 +1871,42 @@ mod tests {
             [
                 ("naissance".to_owned(), true),
                 ("mariage".to_owned(), false)
+            ]
+        );
+        Ok(())
+    }
+
+    // [utest->req~section-proches~2]
+    // [utest->req~categories-de-liens~1]
+    #[test]
+    fn les_proches_se_rangent_par_categorie_de_lien() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let moi = fiche_nommee(&coeur, "Alix")?;
+        coeur.designer_moi(Some(moi.clone()))?;
+        for (nom, lien) in [
+            ("Basile", "Dentiste"),
+            ("Camille", "Nièce"),
+            ("Dominique", "conjoint"),
+            ("Eden", "Témoin"),
+        ] {
+            let autre = fiche_nommee(&coeur, nom)?;
+            coeur.lier(moi.clone(), lien.to_owned(), autre)?;
+        }
+
+        let ranges: Vec<(CategorieFfi, Vec<String>)> = coeur
+            .proches_par_categorie()?
+            .into_iter()
+            .map(|p| (p.categorie, p.fiches.into_iter().map(|f| f.nom).collect()))
+            .collect();
+
+        let noms = |n: &[&str]| n.iter().map(|&n| n.to_owned()).collect::<Vec<_>>();
+        assert_eq!(
+            ranges,
+            [
+                (CategorieFfi::Famille, noms(&["Camille", "Dominique"])),
+                (CategorieFfi::Sante, noms(&["Basile"])),
+                (CategorieFfi::Autres, noms(&["Eden"])),
             ]
         );
         Ok(())
