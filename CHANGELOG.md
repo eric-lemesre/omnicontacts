@@ -11,7 +11,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   groupe, moyen de contact, titres d'une fiche, source
   (`req~appui-long-regle~1`).
 - Les anniversaires rappelés se choisissent par favoris, catégorie de lien ou
-  groupe, puis personne par personne (`req~personnes-rappelees-au-choix~1`).
+  groupe, puis personne par personne, dans une liste qui se filtre et se
+  cherche (`req~personnes-rappelees-au-choix~1`).
 - Un petit gâteau marque le portrait des personnes rappelées, si ce n'est pas
   tout le monde (`req~gateau-des-rappeles~1`).
 

@@ -62,6 +62,9 @@ Critères d'acceptation :
   « Travail › Clients » est rappelée, et le reste si le groupe est renommé.
 - Étant donné une personne que le réglage retient, quand on la décoche, alors
   elle n'est plus rappelée, et recochée elle suit de nouveau le réglage.
+- Étant donné la liste à cocher, alors elle suit le tri de la liste des
+  contacts, se réduit aux personnes cochées ou non cochées, et à chaque lettre
+  de la recherche (D-2027-01-20).
 - Étant donné un réglage d'une version antérieure, alors les mêmes personnes
   sont rappelées.
 

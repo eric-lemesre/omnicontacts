@@ -7,7 +7,10 @@ import fr.lemesre.omnicontacts.coeur.DateAVenirFfi
 import fr.lemesre.omnicontacts.coeur.DateFfi
 import fr.lemesre.omnicontacts.coeur.PorteeRappelsFfi
 import fr.lemesre.omnicontacts.coeur.RappelFfi
+import fr.lemesre.omnicontacts.ui.PersonneRappelee
+import fr.lemesre.omnicontacts.ui.Voir
 import fr.lemesre.omnicontacts.ui.aMarquer
+import fr.lemesre.omnicontacts.ui.filtrer
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -103,6 +106,19 @@ class RappelsTest {
 
         assertEquals(ReglageRappels(), proches)
         assertEquals(ReglageRappels(favoris = false, categories = emptySet()), ajoutes)
+    }
+
+    // [utest->req~personnes-rappelees-au-choix~1]
+    @Test
+    fun `la liste a cocher se filtre et se cherche a chaque lettre`() {
+        val personnes = listOf("Zoé Martin" to true, "Alix Durand" to false, "Zacharie Petit" to false)
+            .map { (nom, rappelee) -> PersonneRappelee(nom, nom, "", rappelee) }
+        fun noms(voir: Voir, recherche: String) = filtrer(personnes, voir, recherche).map { it.nom }
+
+        assertEquals(listOf("Zoé Martin", "Alix Durand", "Zacharie Petit"), noms(Voir.TOUTES, ""))
+        assertEquals(listOf("Zoé Martin"), noms(Voir.COCHEES, ""))
+        assertEquals(listOf("Zacharie Petit"), noms(Voir.NON_COCHEES, "z"))
+        assertEquals(listOf("Zoé Martin"), noms(Voir.TOUTES, "mar zoe"))
     }
 
     // [utest->req~gateau-des-rappeles~1]

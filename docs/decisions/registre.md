@@ -71,3 +71,4 @@ la développe (modèle : templates/fr/decision-record.md, relevés archivés ici
 | D-2027-01-17 | 2026-12-30 | Un gâteau marque le portrait des personnes rappelées, sauf si toutes le sont ou aucune | [exigences rappels](../../spec/02-exigences/rappels.md) |
 | D-2027-01-18 | 2026-12-30 | La fiche « moi » n'est jamais rappelée : le propriétaire du téléphone n'oublie pas son anniversaire | [exigences rappels](../../spec/02-exigences/rappels.md) |
 | D-2027-01-19 | 2026-12-30 | OmniContacts pourra écrire dans les comptes du téléphone (Google, Murena…), compte par compte, éteint à l'origine ; le partage se règle par contact depuis l'écran des origines | [OQ-009](../../spec/open-questions.md) |
+| D-2027-01-20 | 2026-12-30 | La liste des personnes rappelées suit le tri des contacts, se filtre (cochées, non cochées) et se cherche à chaque lettre | [exigences rappels](../../spec/02-exigences/rappels.md) |

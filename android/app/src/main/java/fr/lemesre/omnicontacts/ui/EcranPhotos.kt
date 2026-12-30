@@ -268,7 +268,7 @@ fun EcranCadrage(app: OmniContactsApp, id: String, fichier: String, provenance: 
 }
 
 /** Mots d'un texte, sans casse ni accents. */
-private fun mots(texte: String): Set<String> =
+fun mots(texte: String): Set<String> =
     Normalizer.normalize(texte.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
         .split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet()
 
