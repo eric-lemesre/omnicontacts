@@ -403,6 +403,15 @@ pub struct CleFfi {
     pub texte: String,
 }
 
+/// Personne nommée dans la photothèque Immich de l'utilisateur.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PersonneFfi {
+    /// Identifiant chez Immich.
+    pub id: String,
+    /// Nom donné par l'utilisateur.
+    pub nom: String,
+}
+
 /// Ce qu'un annuaire de clés a donné pour une fiche.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct RechercheClesFfi {

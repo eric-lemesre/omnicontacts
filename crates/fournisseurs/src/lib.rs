@@ -8,6 +8,7 @@
 
 mod cles;
 mod identite;
+pub mod immich;
 pub mod openpgp;
 mod transport;
 

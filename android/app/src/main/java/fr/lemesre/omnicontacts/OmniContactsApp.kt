@@ -23,6 +23,7 @@ import fr.lemesre.omnicontacts.photos.Cadrage
 import fr.lemesre.omnicontacts.photos.Images
 import fr.lemesre.omnicontacts.photos.PhotosTelephone
 import fr.lemesre.omnicontacts.photos.Recuperation
+import fr.lemesre.omnicontacts.photos.ReglageImmich
 import fr.lemesre.omnicontacts.photos.Serie
 import fr.lemesre.omnicontacts.photos.servicesActifs
 import fr.lemesre.omnicontacts.rappels.Rappels
@@ -216,6 +217,7 @@ class OmniContactsApp : Application() {
 
     /** Photos demandées aux services en ligne. */
     val recuperation: Recuperation by lazy { Recuperation(affichage, portee) { coeur } }
+    val immich: ReglageImmich by lazy { ReglageImmich(getSharedPreferences("immich", MODE_PRIVATE)) }
     val serie: Serie by lazy { Serie(affichage) }
 
     /** Une photo vient de changer : les portraits se relisent, puis Android et les sources la reçoivent. */

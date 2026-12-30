@@ -197,3 +197,27 @@ Covers:
 - feat~photos-maitrisees~1
 
 Needs: impl, utest, mtest
+
+## Visages nommés d'Immich
+
+`req~visages-d-immich~1`
+**Statut : approuvée**
+
+Le système DOIT, une fois reliée la photothèque Immich de l'utilisateur, en lire
+à sa demande les personnes nommées, proposer leur visage aux contacts sans photo
+de même nom, et laisser choisir le contact pour les autres.
+
+Critères d'acceptation :
+
+- Étant donné une installation neuve, alors aucun serveur n'est interrogé.
+- Étant donné la clé d'accès, alors elle est chiffrée sur le téléphone et
+  s'efface à la demande.
+- Étant donné un prénom seul ou un homonyme, alors rien n'est rapproché d'office.
+- Étant donné un visage proposé, alors il n'est retenu qu'après revue.
+- Étant donné une adresse en clair hors du réseau local, alors elle est refusée.
+
+Covers:
+
+- feat~photos-maitrisees~1
+
+Needs: impl, utest, mtest

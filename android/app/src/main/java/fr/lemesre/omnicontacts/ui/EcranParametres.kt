@@ -72,6 +72,10 @@ val PARAMETRES: List<Parametre> = listOf(
         listOf(Option("Contacts sans photo", "portrait image linkedin facebook google immich synology partager")),
     ),
     Parametre(
+        "Comptes et données", "Immich", "Visages nommés de votre photothèque", Ecran.Immich,
+        listOf(Option("Serveur et clé Immich", "photo portrait phototheque visage")),
+    ),
+    Parametre(
         "Comptes et données", "Photos en ligne", "Services publics : Gravatar, GitHub…", Ecran.RecherchePhotos(null),
         listOf(Option("Choisir les services", "portrait image gravatar")),
     ),

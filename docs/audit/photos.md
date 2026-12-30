@@ -20,6 +20,7 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | `req~photo-manuelle~2` | écart | réalisée, vérification sur l'appareil à exécuter : galerie, prise de vue, image partagée (`Images.kt`, `EcranPhotos.kt`) ; `mtest~photo-ajoutee-a-la-main~1` |
 | `req~liens-vers-les-services-de-photos~1` | écart | réalisée, vérification sur l'appareil à exécuter : `LiensPhotos.kt`, `EcranPhotos.kt` ; `mtest~liens-de-photos-sur-l-appareil~1` |
 | `req~photos-manquantes-en-serie~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Serie.kt`, `EcranPhotosManquantes.kt` ; `mtest~photos-manquantes-sur-l-appareil~1` |
+| `req~visages-d-immich~1` | écart | réalisée, vérification sur un vrai serveur à exécuter : `immich.rs`, `ReglageImmich.kt`, `EcranImmich.kt` ; `mtest~immich-sur-l-appareil~1` |
 
 ## Écarts ouverts
 

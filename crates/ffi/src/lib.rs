@@ -38,6 +38,7 @@ use omnicontacts_core::stockage::Stockage;
 use omnicontacts_core::vcard::{Carte, Version};
 use omnicontacts_core::{Champ, DecisionId, Fiche, FicheId, Horodatage, SourceId};
 
+use omnicontacts_fournisseurs::immich::{ErreurImmich, Immich};
 use omnicontacts_fournisseurs::{
     Annuaire, DemandeCle, ErreurFournisseur, Fournisseur, Identite, Reseau, openpgp,
 };
@@ -50,9 +51,9 @@ pub use modele::{
     StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
 };
 pub use modele::{
-    CasseNomFfi, CategorieFfi, CleFfi, DemandesFfi, FournisseurFfi, GroupeLuFfi, PhotoFfi,
-    PorteeRappelsFfi, ProchesFfi, RappelFfi, RechercheClesFfi, RechercheFfi, RegleRappelsFfi,
-    RelanceFfi, RepereTriFfi,
+    CasseNomFfi, CategorieFfi, CleFfi, DemandesFfi, FournisseurFfi, GroupeLuFfi, PersonneFfi,
+    PhotoFfi, PorteeRappelsFfi, ProchesFfi, RappelFfi, RechercheClesFfi, RechercheFfi,
+    RegleRappelsFfi, RelanceFfi, RepereTriFfi,
 };
 use modele::{Presentation, ReglageNoms};
 pub use qr::{CodeQrFfi, code_qr};
@@ -2114,6 +2115,47 @@ pub fn fournisseurs_photos() -> Vec<FournisseurFfi> {
 
 fn fournisseur(code: &str) -> Result<Fournisseur, ErreurFfi> {
     Fournisseur::depuis_code(code).ok_or_else(|| ErreurFfi::Introuvable(format!("service {code}")))
+}
+
+/// Personnes nommées dans la photothèque Immich de l'utilisateur.
+///
+/// # Errors
+///
+/// [`ErreurFfi::Autorisation`] si la clé est refusée ; [`ErreurFfi::Refuse`]
+/// si l'adresse ne convient pas ou si le serveur ne répond pas.
+// [impl->req~visages-d-immich~1]
+#[uniffi::export]
+pub fn personnes_immich(adresse: &str, cle: &str) -> Result<Vec<PersonneFfi>, ErreurFfi> {
+    let personnes = Immich::nouveau(adresse, cle)
+        .and_then(|i| i.personnes())
+        .map_err(erreur_immich)?;
+    Ok(personnes
+        .into_iter()
+        .map(|p| PersonneFfi {
+            id: p.id,
+            nom: p.nom,
+        })
+        .collect())
+}
+
+/// Visage d'une personne de la photothèque, dans son format d'origine.
+///
+/// # Errors
+///
+/// Comme [`personnes_immich`].
+// [impl->req~visages-d-immich~1]
+#[uniffi::export]
+pub fn visage_immich(adresse: &str, cle: &str, personne: &str) -> Result<Vec<u8>, ErreurFfi> {
+    Immich::nouveau(adresse, cle)
+        .and_then(|i| i.visage(personne))
+        .map_err(erreur_immich)
+}
+
+fn erreur_immich(erreur: ErreurImmich) -> ErreurFfi {
+    match erreur {
+        ErreurImmich::Cle => ErreurFfi::Autorisation(erreur.to_string()),
+        _ => ErreurFfi::refuse(erreur),
+    }
 }
 
 /// Annuaires de clés, dans l'ordre de présentation.

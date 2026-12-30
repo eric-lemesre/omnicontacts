@@ -19,6 +19,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   minuscules, au choix dans « Affichage » (`req~casse-des-noms~1`).
 - Dans une fiche, les relations se rangent par catégorie, dépliée, repliée ou
   masquée au choix (`req~relations-de-la-fiche-au-choix~1`).
+- Les visages nommés d'une photothèque Immich se proposent aux contacts sans
+  photo (`req~visages-d-immich~1`).
 - Les clés publiques OpenPGP des contacts se collent, s'ouvrent ou se cherchent,
   et une clé marque leur portrait (`req~cles-publiques-openpgp~1`,
   `req~recherche-de-cles~1`, `req~icone-de-cle~1`).

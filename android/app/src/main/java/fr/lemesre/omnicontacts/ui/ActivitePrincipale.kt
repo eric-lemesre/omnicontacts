@@ -64,6 +64,7 @@ sealed interface Ecran : Serializable {
     /** Recherche de photos en ligne, pour une fiche ou, sans identifiant, pour plusieurs. */
     data class RecherchePhotos(val id: String?) : Ecran
     data object ServicesPhotos : Ecran
+    data object Immich : Ecran
     data class Cles(val id: String) : Ecran
     data object AnnuairesCles : Ecran
 
@@ -309,6 +310,7 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         Ecran.PhotosManquantes -> EcranPhotosManquantes(app, ouvrir, retour)
         is Ecran.Cles -> EcranCles(app, ecran.id, ouvrir, retour)
         Ecran.AnnuairesCles -> EcranAnnuairesCles(app, retour)
+        Ecran.Immich -> EcranImmich(app, ouvrir, retour)
         Ecran.ServicesPhotos -> EcranServicesPhotos(app, retour)
         Ecran.RevuePhotos -> EcranRevuePhotos(app, retour)
         Ecran.Noms -> EcranNoms(app, retour)

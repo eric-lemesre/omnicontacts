@@ -348,6 +348,20 @@ montre plus ; le contact existe toujours.
 Covers:
 - req~membres-d-un-groupe~1
 
+## Les visages d'Immich se proposent
+
+`mtest~immich-sur-l-appareil~1`
+
+**Geste** — dans « Paramètres », « Immich », saisir l'adresse du serveur et une
+clé limitée à `person.read` ; chercher les visages ; revoir ; choisir le contact
+d'une autre personne ; cesser d'utiliser Immich.
+
+**Critère** — les contacts sans photo de même nom sont listés ; aucun visage
+n'est retenu sans revue ; l'adresse et la clé sont redemandées ensuite.
+
+Covers:
+- req~visages-d-immich~1
+
 ## Une clé publique se cherche et se vérifie
 
 `mtest~cles-publiques-sur-l-appareil~1`
