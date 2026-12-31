@@ -270,3 +270,28 @@ Covers:
 - feat~rappels-des-dates~1
 
 Needs: impl, utest, mtest
+
+## Personne décédée
+
+`req~personne-decedee~1`
+**Statut : approuvée**
+
+Quand l'utilisateur note qu'une personne est décédée, le système DOIT cesser de
+rappeler ses dates et de proposer de la recontacter, garder sa fiche et le dire.
+
+Rationale:
+D-2026-12-20, D-2027-02-09. Un rappel d'anniversaire après un deuil blesse ; effacer la
+fiche ferait perdre des souvenirs et des liens de famille.
+
+Critères d'acceptation :
+
+- Étant donné une personne décédée, même ajoutée une à une aux rappels, alors
+  aucune de ses dates n'est rappelée ni listée à venir.
+- Étant donné une erreur, quand l'utilisateur revient dessus, alors les rappels
+  reprennent comme avant.
+
+Covers:
+
+- feat~rappels-des-dates~1
+
+Needs: impl, utest, mtest

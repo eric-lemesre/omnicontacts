@@ -9,8 +9,6 @@ par une décision.
 
 - Verrouillage par empreinte et captures d'écran interdites ; la copie
   présente dans les contacts Android n'est pas protégée.
-- Archiver une fiche sans la supprimer ni la retirer de ses sources.
-- Marquer une personne comme décédée : plus de rappel, fiche gardée.
 - Thème, noir pur, taille du texte.
 - Envoyer les appels d'un contact à la messagerie : à essayer sur l'appareil.
 - Recherche au clavier numérique (T9).

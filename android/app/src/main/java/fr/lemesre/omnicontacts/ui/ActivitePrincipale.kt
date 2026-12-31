@@ -82,6 +82,7 @@ sealed interface Ecran : Serializable {
     data object Recontacter : Ecran
     data object Sauvegarde : Ecran
     data object Corbeille : Ecran
+    data object Archives : Ecran
     data object AjoutCarnet : Ecran
     data object GroupesSuivis : Ecran
     data object FichierContacts : Ecran
@@ -338,6 +339,7 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         Ecran.Recontacter -> EcranRecontacter(app, ouvrir, retour)
         Ecran.Sauvegarde -> EcranSauvegarde(app, retour)
         Ecran.Corbeille -> EcranCorbeille(app, retour)
+        Ecran.Archives -> EcranArchives(app, ouvrir, retour)
         Ecran.Parametres -> EcranParametres(ouvrir, retour)
         Ecran.Sources -> EcranSources(app, ouvrir, retour)
         Ecran.AjoutCarnet -> EcranAjoutCarnet(app, retour)

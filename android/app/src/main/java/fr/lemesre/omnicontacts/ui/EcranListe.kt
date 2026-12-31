@@ -106,11 +106,14 @@ fun EcranListe(app: OmniContactsApp, ouvrir: (Ecran) -> Unit) {
         contenu = horsInterface {
             val moi = app.coeur.moi()
             val tri = app.tri()
+            // [impl->req~archives~1]
+            val archives = app.coeur.archives().map { it.id }.toSet()
             val elements = if (choisis.isEmpty()) {
                 val proches = if (tri.parRelation) emptyList() else app.coeur.prochesParCategorie().filter { it.categorie in app.categories }
-                elementsListe(moi, app.coeur.favoris(), proches, app.coeur.fiches(), tri)
+                elementsListe(moi, app.coeur.favoris(), proches, app.coeur.fiches().filter { it.id !in archives }, tri)
             } else {
-                elementsListe(null, emptyList(), emptyList(), app.coeur.fichesFiltrees(FILTRE_VIDE.copy(groupes = choisis)), tri.parmi(choisis))
+                val rangees = app.coeur.fichesFiltrees(FILTRE_VIDE.copy(groupes = choisis)).filter { it.id !in archives }
+                elementsListe(null, emptyList(), emptyList(), rangees, tri.parmi(choisis))
             }
             ContenuListe(elements, app.coeur.nombreDecisions(), app.coeur.groupes(), moi?.id)
         }

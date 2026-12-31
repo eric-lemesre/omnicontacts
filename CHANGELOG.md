@@ -9,6 +9,10 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 - « Sources » signale les contacts qu'un compte n'a jamais envoyés à son serveur,
   et dit ce qui gère chaque compte (`req~contacts-jamais-envoyes~1`).
+- Un contact s'archive : il quitte la liste et les rappels sans être supprimé
+  (`req~archives~1`).
+- Une personne se note décédée : sa fiche reste, ses dates ne se rappellent plus
+  (`req~personne-decedee~1`).
 
 ## [0.35.1] - 2026-12-31
 

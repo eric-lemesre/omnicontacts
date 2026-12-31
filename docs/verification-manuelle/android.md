@@ -1006,6 +1006,24 @@ disparaît si elle est vide.
 Covers:
 - req~favoris~1
 
+## Un contact s'archive, une personne se note décédée
+
+`mtest~archives-et-deces~1`
+
+**Préalable** — le contact d'essai porte un anniversaire proche.
+
+**Geste** — sur sa fiche, « Plus », « Archiver » ; regarder la liste, la recherche,
+« Dates à venir » et « Paramètres », « Archives » ; le remettre dans la liste. Puis
+« Cette personne est décédée », mêmes écrans, et revenir en arrière.
+
+**Critère** — archivé, il quitte la liste et les dates mais se trouve par la
+recherche et dans « Archives » ; décédé, il reste dans la liste sans date à venir et
+sa fiche le dit ; chaque retour rétablit tout.
+
+Covers:
+- req~archives~1
+- req~personne-decedee~1
+
 ## Balayer un contact appelle ou écrit
 
 `mtest~balayer-un-contact~1`

@@ -16,9 +16,21 @@ pub struct Suivi {
     pub rappel: Rappel,
     /// Rythme voulu et dernier échange.
     pub cadence: Cadence,
+    /// Rangée hors de la liste, sans être supprimée.
+    pub archivee: bool,
+    /// Personne décédée.
+    pub decedee: bool,
 }
 
 impl Suivi {
+    /// Vrai si la fiche ne se rappelle plus à l'utilisateur.
+    // [impl->req~archives~1]
+    // [impl->req~personne-decedee~1]
+    #[must_use]
+    pub const fn au_repos(&self) -> bool {
+        self.archivee || self.decedee
+    }
+
     /// Suivi de deux fiches réunies.
     #[must_use]
     pub(crate) fn reuni(self, autre: Self) -> Self {
@@ -30,6 +42,9 @@ impl Suivi {
                 self.rappel
             },
             cadence: self.cadence.reuni(autre.cadence),
+            // Réunie à une fiche de la liste, elle y reste visible.
+            archivee: self.archivee && autre.archivee,
+            decedee: self.decedee || autre.decedee,
         }
     }
 }
@@ -73,6 +88,26 @@ impl Referentiel {
     // [impl->req~favoris~1]
     pub fn marquer_favori(&mut self, fiche: FicheId, favori: bool) -> Result<(), FicheInconnue> {
         self.suivre(fiche, |s| s.favori = favori)
+    }
+
+    /// Range une fiche hors de la liste, ou l'y remet.
+    ///
+    /// # Errors
+    ///
+    /// [`FicheInconnue`].
+    // [impl->req~archives~1]
+    pub fn archiver(&mut self, fiche: FicheId, archivee: bool) -> Result<(), FicheInconnue> {
+        self.suivre(fiche, |s| s.archivee = archivee)
+    }
+
+    /// Note qu'une personne est décédée, ou revient sur une erreur.
+    ///
+    /// # Errors
+    ///
+    /// [`FicheInconnue`].
+    // [impl->req~personne-decedee~1]
+    pub fn marquer_decedee(&mut self, fiche: FicheId, decedee: bool) -> Result<(), FicheInconnue> {
+        self.suivre(fiche, |s| s.decedee = decedee)
     }
 
     /// Fiches favorites.
@@ -153,6 +188,53 @@ mod tests {
 
         assert_eq!(stockage.charger()?.suivi(reunie).rappel, Rappel::Jamais);
         Ok(())
+    }
+
+    // [utest->req~archives~1]
+    // [utest->req~personne-decedee~1]
+    #[test]
+    fn une_fiche_au_repos_ne_se_rappelle_plus_puis_revient() -> Resultat {
+        type Marquer = fn(&mut Referentiel, FicheId, bool) -> Result<(), FicheInconnue>;
+        for marquer in [
+            Referentiel::archiver as Marquer,
+            Referentiel::marquer_decedee,
+        ] {
+            let mut referentiel = Referentiel::new();
+            let mut fiche = Fiche::nouvelle();
+            let jour = Horodatage::depuis_millis(0);
+            fiche.modifier(crate::champ::Champ::Anniversaire, &["--04-12"], jour)?;
+            let alix = referentiel.ajouter(fiche);
+            referentiel.regler_rythme(alix, Some(30))?;
+            let vues = |r: &Referentiel| {
+                let dates = r.a_venir(jour, &crate::groupes::Filtre::default());
+                (dates.len(), r.relances(0).len())
+            };
+            let avant = vues(&referentiel);
+
+            marquer(&mut referentiel, alix, true)?;
+            let mut stockage = crate::stockage::Stockage::en_memoire()?;
+            stockage.enregistrer(&referentiel)?;
+            let mut relu = stockage.charger()?;
+            let pendant = vues(&relu);
+            marquer(&mut relu, alix, false)?;
+
+            assert_eq!((avant, pendant, vues(&relu)), ((1, 1), (0, 0), (1, 1)));
+        }
+        Ok(())
+    }
+
+    // [utest->req~archives~1]
+    #[test]
+    fn une_archive_reunie_a_une_fiche_visible_revient_dans_la_liste() {
+        let archive = Suivi {
+            archivee: true,
+            decedee: true,
+            ..Suivi::default()
+        };
+
+        let reuni = archive.reuni(Suivi::default());
+
+        assert_eq!((reuni.archivee, reuni.decedee), (false, true));
     }
 
     #[test]

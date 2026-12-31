@@ -211,6 +211,8 @@ class SaisieFicheTest {
             relationsSansFiche = emptyList(),
             estMoi = false,
             favori = false,
+            archivee = false,
+            decedee = false,
             rappel = RappelFfi.SUIVRE,
             groupes = listOf("Amis"),
             dates = emptyList(),

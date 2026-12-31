@@ -167,6 +167,33 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Archives
+
+`req~archives~1`
+**Statut : approuvée**
+
+Quand l'utilisateur archive une fiche, le système DOIT la retirer de la liste, des
+dates à venir, des rappels et des relances, sans la supprimer ni rien changer dans
+ses sources, jusqu'à ce qu'il la remette.
+
+Rationale:
+D-2026-12-20, D-2027-02-09. On veut parfois ne plus voir un contact sans perdre ses
+coordonnées, ni son nom quand il appelle.
+
+Critères d'acceptation :
+
+- Étant donné une fiche archivée, alors elle ne figure ni à son initiale, ni parmi
+  les favoris ou les proches ; la recherche et « Archives » la trouvent.
+- Étant donné une archive réunie à une fiche de la liste, alors la fiche réunie est
+  dans la liste.
+- Étant donné un export au format complet, alors l'archive le reste à l'import.
+
+Covers:
+
+- feat~agir-depuis-la-liste~1
+
+Needs: impl, utest, mtest
+
 ## Balayer un contact
 
 `req~balayage~1`

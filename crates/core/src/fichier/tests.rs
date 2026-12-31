@@ -47,6 +47,7 @@ fn carnet() -> Result<(Referentiel, FicheId, FicheId), Box<dyn std::error::Error
     referentiel.classer_canaux(alice, Contexte::Pro, vec!["discord:alice;m".to_owned()])?;
     referentiel.annoter_canal(alice, "discord:alice;m", "le soir, pas avant 18 h")?;
     referentiel.marquer_favori(alice, true)?;
+    referentiel.archiver(alice, true)?;
     referentiel.regler_rythme(alice, Some(30))?;
     let photo = referentiel.proposer_photo(alice, JPEG.to_vec(), "Galerie", date())?;
     referentiel.retenir_photo(alice, Some(photo))?;

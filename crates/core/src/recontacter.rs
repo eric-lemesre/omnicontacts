@@ -124,6 +124,7 @@ impl Referentiel {
             .suivis
             .iter()
             .filter(|(fiche, _)| self.fiches.contains_key(fiche) && self.moi() != Some(**fiche))
+            .filter(|(_, s)| !s.au_repos())
             .filter_map(|(fiche, s)| {
                 Some(Relance {
                     fiche: *fiche,

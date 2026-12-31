@@ -95,6 +95,7 @@ val PARAMETRES: List<Parametre> = listOf(
         "Comptes et données", "Sauvegarde", "Copie chiffrée et restauration", Ecran.Sauvegarde,
         listOf(Option("Sauvegarde automatique", "dossier mot de passe exporter"), Option("Restaurer une sauvegarde", "restauration importer récupérer")),
     ),
+    Parametre("Comptes et données", "Archives", "Contacts gardés hors de la liste", Ecran.Archives, listOf(Option("Contacts archivés", "cachés masqués rangés"))),
     Parametre("Comptes et données", "Corbeille", "Contacts supprimés", Ecran.Corbeille, listOf(Option("Vider la corbeille", "restaurer supprimés effacer"))),
 )
 

@@ -184,6 +184,10 @@ pub struct FicheFfi {
     pub est_moi: bool,
     /// Vrai si la fiche est favorite.
     pub favori: bool,
+    /// Vrai si la fiche est rangée hors de la liste.
+    pub archivee: bool,
+    /// Vrai si la personne est décédée.
+    pub decedee: bool,
     /// Exception aux rappels.
     pub rappel: RappelFfi,
     /// Jours voulus entre deux échanges, si la personne est suivie.
@@ -1377,7 +1381,9 @@ pub(crate) fn fiche(
             })
             .collect(),
         est_moi: referentiel.moi() == Some(fiche.id()),
-        favori: referentiel.suivi(fiche.id()).favori,
+        favori: suivi.favori,
+        archivee: suivi.archivee,
+        decedee: suivi.decedee,
         rappel: suivi.rappel.into(),
         rythme: suivi.cadence.rythme,
         dernier_echange: suivi.cadence.dernier,

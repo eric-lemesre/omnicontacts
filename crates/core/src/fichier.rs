@@ -68,15 +68,19 @@ impl Annexes {
                 ("PRO", cles) => annexes.pro = cles.to_vec(),
                 ("PERSO", cles) => annexes.perso = cles.to_vec(),
                 ("SUIVI", [favori, rappel, rythme, dernier, reporte_au]) => {
-                    annexes.suivi = Some(Suivi {
-                        favori: favori == "1",
-                        rappel: Rappel::depuis_code(rappel).unwrap_or_default(),
-                        cadence: Cadence {
-                            rythme: rythme.parse().ok().filter(|r| *r > 0),
-                            dernier: dernier.parse().ok(),
-                            reporte_au: reporte_au.parse().ok(),
-                        },
-                    });
+                    let suivi = annexes.suivi.get_or_insert_default();
+                    suivi.favori = favori == "1";
+                    suivi.rappel = Rappel::depuis_code(rappel).unwrap_or_default();
+                    suivi.cadence = Cadence {
+                        rythme: rythme.parse().ok().filter(|r| *r > 0),
+                        dernier: dernier.parse().ok(),
+                        reporte_au: reporte_au.parse().ok(),
+                    };
+                }
+                ("REPOS", [archivee, decedee]) => {
+                    let suivi = annexes.suivi.get_or_insert_default();
+                    suivi.archivee = archivee == "1";
+                    suivi.decedee = decedee == "1";
                 }
                 _ => {}
             }
@@ -180,6 +184,10 @@ impl Referentiel {
                     &nombre(suivi.cadence.reporte_au),
                 ],
             );
+        }
+        if suivi.au_repos() {
+            let oui = |vrai: bool| if vrai { "1" } else { "0" };
+            carte.ajouter_propre("REPOS", &[oui(suivi.archivee), oui(suivi.decedee)]);
         }
     }
 
@@ -314,7 +322,11 @@ impl Referentiel {
             }
         }
         if let Some(suivi) = annexes.suivi {
-            let reuni = self.suivi(fiche).reuni(suivi);
+            let reuni = if neuve {
+                suivi
+            } else {
+                self.suivi(fiche).reuni(suivi)
+            };
             if reuni != Suivi::default() {
                 self.suivis.insert(fiche, reuni);
             }

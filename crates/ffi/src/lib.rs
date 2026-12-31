@@ -773,6 +773,7 @@ impl Coeur {
                 categorie: categorie.into(),
                 fiches: fiches
                     .into_iter()
+                    .filter(|id| !etat.referentiel.suivi(*id).archivee)
                     .filter_map(|id| etat.referentiel.fiche(id))
                     .map(|f| modele::resume(f, etat.noms))
                     .collect(),
@@ -791,6 +792,7 @@ impl Coeur {
             .referentiel
             .proches()
             .into_iter()
+            .filter(|id| !etat.referentiel.suivi(*id).archivee)
             .filter_map(|id| etat.referentiel.fiche(id))
             .map(|f| modele::resume(f, etat.noms))
             .collect())
@@ -807,6 +809,7 @@ impl Coeur {
         Ok(etat
             .referentiel
             .favoris()
+            .filter(|id| !etat.referentiel.suivi(*id).archivee)
             .filter_map(|id| etat.referentiel.fiche(id))
             .map(|f| modele::resume(f, etat.noms))
             .collect())
@@ -823,6 +826,53 @@ impl Coeur {
         let mut etat = self.verrou()?;
         etat.referentiel
             .marquer_favori(identifiant(&id, "fiche")?, favori)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
+    /// Range une fiche hors de la liste, ou l'y remet. Ses sources n'en
+    /// savent rien.
+    ///
+    /// # Errors
+    ///
+    /// Celles de [`Self::marquer_favori`].
+    // [impl->req~archives~1]
+    pub fn archiver(&self, id: String, archivee: bool) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .archiver(identifiant(&id, "fiche")?, archivee)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
+    /// Fiches archivées, dans l'ordre de la liste.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~archives~1]
+    pub fn archives(&self) -> Result<Vec<ResumeFicheFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        let mut fiches: Vec<ResumeFicheFfi> = etat
+            .referentiel
+            .fiches()
+            .filter(|f| etat.referentiel.suivi(f.id()).archivee)
+            .map(|f| modele::resume(f, etat.noms))
+            .collect();
+        fiches.sort_by_key(|f| f.cle_tri.to_lowercase());
+        Ok(fiches)
+    }
+
+    /// Note qu'une personne est décédée, ou revient sur une erreur.
+    ///
+    /// # Errors
+    ///
+    /// Celles de [`Self::marquer_favori`].
+    // [impl->req~personne-decedee~1]
+    pub fn marquer_decedee(&self, id: String, decedee: bool) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .marquer_decedee(identifiant(&id, "fiche")?, decedee)
             .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
         etat.enregistrer()
     }
