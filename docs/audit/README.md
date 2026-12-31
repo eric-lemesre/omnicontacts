@@ -9,7 +9,7 @@ dans la fiche de chaque domaine ; ce tableau de bord ne fait que les compter.
 | --- | --- | --- | --- | --- |
 | [android](android.md) | 21 | 0 | 21 | 0 |
 | [canaux](canaux.md) | 14 | 5 | 9 | 0 |
-| [dates](dates.md) | 4 | 3 | 1 | 0 |
+| [dates](dates.md) | 5 | 3 | 2 | 0 |
 | [file-decisions](file-decisions.md) | 8 | 6 | 2 | 0 |
 | [groupes](groupes.md) | 10 | 5 | 5 | 0 |
 | [liste](liste.md) | 12 | 0 | 12 | 0 |
@@ -19,4 +19,4 @@ dans la fiche de chaque domaine ; ce tableau de bord ne fait que les compter.
 | [relations](relations.md) | 11 | 6 | 5 | 0 |
 | [sauvegarde](sauvegarde.md) | 8 | 2 | 6 | 0 |
 | [synchronisation](synchronisation.md) | 27 | 17 | 10 | 0 |
-| **total** | **142** | **53** | **89** | **0** |
+| **total** | **143** | **53** | **90** | **0** |

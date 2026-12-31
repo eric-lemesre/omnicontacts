@@ -54,6 +54,30 @@ Covers:
 
 Needs: impl, mtest
 
+## Statistiques des anniversaires
+
+`req~statistiques-des-anniversaires~1`
+**Statut : approuvée**
+
+Quand l'utilisateur ouvre les statistiques, le système DOIT compter les anniversaires
+des contacts par mois, par jour de la semaine, par âge et par signe.
+
+Rationale:
+D-2026-12-20, D-2027-02-10. Comme BirthDayDroid ; le compte se fait sur le téléphone.
+
+Critères d'acceptation :
+
+- Étant donné une naissance dont l'année est connue, alors l'âge compté est celui du
+  jour, et non celui du prochain anniversaire ; sans année, elle n'a pas d'âge.
+- Étant donné les signes masqués, alors le compte par signe l'est aussi.
+- Étant donné une personne décédée ou archivée, alors elle n'est pas comptée.
+
+Covers:
+
+- feat~dates-a-retenir~1
+
+Needs: impl, utest, mtest
+
 ## Synchronisation des dates
 
 `req~synchronisation-dates~1`

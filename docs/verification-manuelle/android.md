@@ -696,6 +696,20 @@ connue ; le filtre ne garde que la fiche du groupe.
 Covers:
 - req~vue-a-venir~1
 
+## Les anniversaires se comptent
+
+`mtest~statistiques-des-anniversaires~1`
+
+**Geste** — ouvrir « À venir », menu, « Statistiques » ; faire défiler jusqu'en bas.
+Masquer les signes dans les paramètres, puis revenir.
+
+**Critère** — quatre décomptes : mois, jour, âge, signe ; chaque barre suit son
+nombre ; le total des mois est celui des anniversaires connus ; signes masqués, leur
+décompte disparaît.
+
+Covers:
+- req~statistiques-des-anniversaires~1
+
 ## Les dates sont reportées dans l'agenda choisi
 
 `mtest~dates-dans-l-agenda-sur-l-appareil~1`

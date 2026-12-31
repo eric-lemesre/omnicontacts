@@ -122,7 +122,7 @@ fun EcranAVenir(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Uni
             TriAVenir.entries.filter { it != reglage.tri }.map { tri -> "Trier par ${tri.libelle.lowercase()}" to { regler(reglage.copy(tri = tri)) } } +
                 ((if (reglage.masquerEnlevees) "Montrer les personnes enlevées" else "Masquer les personnes enlevées") to {
                     regler(reglage.copy(masquerEnlevees = !reglage.masquerEnlevees))
-                }),
+                }) + ("Statistiques" to { ouvrir(Ecran.Statistiques) }),
         )
     }) {
         val (aujourdhui, dates) = lues?.let { (jour, liste) -> jour to remember(liste, reglage) { ranger(liste, reglage) } } ?: return@Cadre

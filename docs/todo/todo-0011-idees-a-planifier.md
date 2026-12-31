@@ -14,8 +14,6 @@ par une décision.
 - Recherche au clavier numérique (T9).
 - Notes datées et événements de vie : données sensibles sur des tiers.
 - Lire une carte de visite en photo : reconnaissance locale à trouver.
-- Statistiques des anniversaires, comme BirthDayDroid : par mois, âge, signe
-  et jour de la semaine.
 - Annuler les modifications des 30 derniers jours : délicat avec plusieurs
   sources.
 

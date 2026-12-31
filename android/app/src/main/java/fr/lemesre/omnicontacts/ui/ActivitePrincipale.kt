@@ -89,6 +89,7 @@ sealed interface Ecran : Serializable {
     data class Retrait(val id: String, val nom: String) : Ecran
     data object Groupes : Ecran
     data object AVenir : Ecran
+    data object Statistiques : Ecran
     data object Decisions : Ecran
     data class Decision(val id: String) : Ecran
 }
@@ -348,6 +349,7 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         is Ecran.Retrait -> EcranRetrait(app, ecran.id, ecran.nom, retour)
         Ecran.Groupes -> EcranGroupes(app, ouvrir, retour)
         Ecran.AVenir -> EcranAVenir(app, ouvrir, retour)
+        Ecran.Statistiques -> EcranStatistiques(app, retour)
         Ecran.Decisions -> EcranDecisions(app, ouvrir, retour)
         is Ecran.Decision -> EcranDecision(app, ecran.id, retour)
     }

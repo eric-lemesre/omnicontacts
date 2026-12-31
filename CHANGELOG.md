@@ -13,6 +13,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   (`req~archives~1`).
 - Une personne se note décédée : sa fiche reste, ses dates ne se rappellent plus
   (`req~personne-decedee~1`).
+- « À venir » donne les statistiques des anniversaires : mois, jour, âge et signe
+  (`req~statistiques-des-anniversaires~1`).
 
 ## [0.35.1] - 2026-12-31
 
