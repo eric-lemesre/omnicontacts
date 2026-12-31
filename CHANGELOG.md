@@ -5,6 +5,15 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.35.1] - 2026-12-31
+
+### Corrigé
+
+- Un contact qui n'a qu'un numéro s'exporte sous ce numéro, et ne revient plus
+  avec un nom blanc (`req~contact-sans-nom~1`).
+- Une source importée d'un fichier le dit clairement dans « Sources »
+  (`req~import-d-un-fichier-vcard~1`).
+
 ## [0.35.0] - 2026-12-30
 
 ### Ajouté

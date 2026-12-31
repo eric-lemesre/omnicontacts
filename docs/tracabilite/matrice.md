@@ -84,16 +84,17 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
-- Couvertures réelles (9) :
+- Couvertures réelles (10) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/synchro/LignesContacts.kt:44
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/SaisieFiche.kt:156
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/synchro/LignesContactsTest.kt:95
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:171
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:186
+  - `utest` — crates/core/src/fichier/tests.rs:116
   - `utest` — crates/core/src/import/tests.rs:432
   - `utest` — crates/core/src/import/tests.rs:468
-  - `impl` — crates/core/src/noms.rs:121
-  - `impl` — crates/core/src/noms.rs:147
+  - `impl` — crates/core/src/noms.rs:122
+  - `impl` — crates/core/src/noms.rs:157
 
 #### `req~saisie-homogene~1`
 
@@ -188,7 +189,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/synchro/AdressesTest.kt:1
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:229
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/SaisieFicheTest.kt:247
-  - `impl` — crates/core/src/vcard/ecriture.rs:610
+  - `impl` — crates/core/src/vcard/ecriture.rs:614
   - `utest` — crates/core/src/vcard/tests.rs:411
 
 #### `req~adresse-sur-une-carte~1`
@@ -207,7 +208,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ElementsListeTest.kt:23
   - `impl` — crates/core/src/noms.rs:99
-  - `utest` — crates/core/src/noms.rs:332
+  - `utest` — crates/core/src/noms.rs:342
   - `impl` — crates/ffi/src/lib.rs:431
   - `utest` — crates/ffi/src/lib.rs:3426
 
@@ -219,10 +220,10 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:138
   - `impl` — crates/core/src/noms.rs:23
   - `impl` — crates/core/src/noms.rs:46
-  - `utest` — crates/core/src/noms.rs:282
-  - `utest` — crates/core/src/noms.rs:297
-  - `utest` — crates/core/src/noms.rs:306
+  - `utest` — crates/core/src/noms.rs:292
+  - `utest` — crates/core/src/noms.rs:307
   - `utest` — crates/core/src/noms.rs:316
+  - `utest` — crates/core/src/noms.rs:326
   - `impl` — crates/ffi/src/lib.rs:432
 
 #### `req~applications-dans-leur-tache~1`
@@ -706,8 +707,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ReglageNoms.kt:141
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/Tri.kt:3
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/TriTest.kt:1
-  - `impl` — crates/core/src/noms.rs:186
-  - `utest` — crates/core/src/noms.rs:259
+  - `impl` — crates/core/src/noms.rs:196
+  - `utest` — crates/core/src/noms.rs:269
   - `impl` — crates/ffi/src/lib.rs:474
   - `utest` — crates/ffi/src/lib.rs:3398
 

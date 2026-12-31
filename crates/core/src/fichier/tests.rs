@@ -113,6 +113,35 @@ fn un_carnet_exporte_puis_importe_ailleurs_est_entier() -> Essai {
     Ok(())
 }
 
+// [utest->req~contact-sans-nom~1]
+#[test]
+fn un_contact_sans_nom_le_reste_apres_l_export_et_l_import() -> Essai {
+    let mut referentiel = Referentiel::new();
+    for (champ, texte) in [
+        (Champ::Telephone, "+33639980000"),
+        (Champ::Email, "sans@example.org"),
+        (Champ::Note, "ni nom, ni adresse"),
+    ] {
+        let mut fiche = Fiche::nouvelle();
+        fiche.modifier(champ, &[texte], date())?;
+        referentiel.ajouter(fiche);
+    }
+
+    for version in [Version::V3, Version::V4] {
+        let fichier = tout(&referentiel, version);
+        assert!(fichier.contains("FN:+33639980000"), "{fichier}");
+        let mut ailleurs = Referentiel::new();
+        ailleurs.importer_fichier("carnet.vcf", &fichier, date())?;
+
+        assert_eq!(ailleurs.fiches().count(), 3);
+        for fiche in ailleurs.fiches() {
+            assert!(fiche.valeurs(Champ::NomAffiche).is_empty());
+            assert!(fiche.valeurs(Champ::NomStructure).is_empty());
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn son_propre_export_relu_ne_change_ni_ne_double_rien() -> Essai {
     let (mut referentiel, ..) = carnet()?;
