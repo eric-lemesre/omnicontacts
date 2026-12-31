@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.36.0] - 2026-12-31
+
 ### Ajouté
 
 - « Sources » signale les contacts qu'un compte n'a jamais envoyés à son serveur,
