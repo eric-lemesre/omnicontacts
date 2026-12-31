@@ -76,7 +76,7 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                         carnet != null -> carnet
                         compte != null -> etatEcriture(source)
                         source.id == app.configurations.sourceSim -> "Lue sur ce téléphone, sans jamais y écrire"
-                        else -> "(sans paramètres de connexion)"
+                        else -> "Importée à la demande, rien à régler"
                     }
                     Row(
                         Modifier.padding(start = MARGE_CONTENU, end = 8.dp, top = 8.dp, bottom = 8.dp),

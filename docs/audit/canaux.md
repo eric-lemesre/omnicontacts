@@ -27,7 +27,7 @@ Exigences du lot 4 (D-2026-11-13), jugées sur le code de `crates/core`,
 | `req~cles-publiques-openpgp~1` | écart | réalisée, vérification sur l'appareil à exécuter : `openpgp.rs`, `crates/core/src/cles.rs` ; `mtest~cles-publiques-sur-l-appareil~1` |
 | `req~recherche-de-cles~1` | écart | réalisée, vérification sur l'appareil à exécuter : `crates/fournisseurs/src/cles.rs`, `EcranCles.kt` ; `mtest~cles-publiques-sur-l-appareil~1` |
 | `req~icone-de-cle~1` | écart | réalisée, vérification sur l'appareil à exécuter : `PortraitMarque`, `fiches_avec_cle` ; `mtest~cles-publiques-sur-l-appareil~1` |
-| `req~cles-expirees~1` | écart | réalisée, vérification sur l'appareil à exécuter : `attester` (`openpgp.rs`), `EtatCleFfi`, `BlocCle` ; `mtest~cles-echangees-sur-l-appareil~1` |
+| `req~cles-expirees~1` | écart | réalisée, vérification sur l'appareil à exécuter : `attester` (`openpgp.rs`), `EtatCleFfi`, `BlocCle` ; `mtest~cles-echangees-sur-l-appareil~1` ; icône et date vues sur l'appareil le 2026-12-31 ; reste le passage à une clé valide |
 | `req~cles-dans-les-comptes~1` | écart | réalisée, vérification sur l'appareil à exécuter : `cles::accorder`, `reprendre_cles` ; `mtest~cles-echangees-sur-l-appareil~1` |
 
 ## Écarts ouverts
