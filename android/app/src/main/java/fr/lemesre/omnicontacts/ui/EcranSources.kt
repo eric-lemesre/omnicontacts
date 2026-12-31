@@ -4,6 +4,7 @@
 // [impl->req~source-sim-lecture-seule~1]
 package fr.lemesre.omnicontacts.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -27,7 +28,26 @@ import fr.lemesre.omnicontacts.coeur.SourceFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import fr.lemesre.omnicontacts.stockage.CompteTelephone
 import fr.lemesre.omnicontacts.stockage.ComptesTelephone
+import fr.lemesre.omnicontacts.stockage.EnvoiCompte
+import fr.lemesre.omnicontacts.stockage.LectureImpossible
+import fr.lemesre.omnicontacts.stockage.StockageLocal
 import kotlinx.coroutines.launch
+
+/** Ce que chaque compte du téléphone n'a pas envoyé ; le stockage local n'envoie rien par nature. */
+// [impl->req~contacts-jamais-envoyes~1]
+private fun envois(app: OmniContactsApp, contexte: Context, sources: List<SourceFfi>): Map<String, EnvoiCompte> = buildMap {
+    val stockage = StockageLocal(contexte)
+    for (source in sources) {
+        val compte = app.configurations.compteDe(source.id)?.takeUnless { it.local } ?: continue
+        try {
+            put(source.id, stockage.envoi(compte))
+        } catch (_: LectureImpossible) {
+            // Sans réponse, rien à en dire.
+        } catch (_: SecurityException) {
+            return@buildMap
+        }
+    }
+}
 
 @Composable
 fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Unit) {
@@ -35,6 +55,7 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
     var aRegler by remember { mutableStateOf<SourceFfi?>(null) }
     var aReconnecter by remember { mutableStateOf<SourceFfi?>(null) }
 
+    var envois by remember { mutableStateOf(emptyMap<String, EnvoiCompte>()) }
     var ecartes by remember { mutableStateOf(emptyList<CompteTelephone>()) }
     val contexte = LocalContext.current
     val portee = rememberCoroutineScope()
@@ -48,6 +69,7 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                 emptyList()
             }
         }
+        envois = horsInterface { envois(app, contexte.applicationContext, sources) }
     }
 
     fun reprendre(compte: CompteTelephone) {
@@ -85,7 +107,7 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                         PastilleOrigine(source.nom, origines, 32.dp, nommee = true)
                         Column(Modifier.weight(1f).padding(start = 16.dp)) {
                             Text(source.nom, fontSize = 18.sp)
-                            listOfNotNull(origine, carnet?.let { resume(source) }).forEach {
+                            listOfNotNull(compte?.gestion, origine, carnet?.let { resume(source) }).forEach {
                                 Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -93,6 +115,7 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                         BoutonRetirer("Retirer ${source.nom}") { ouvrir(Ecran.Retrait(source.id, source.nom)) }
                     }
                     app.echecs[source.nom]?.let { Refus("Dernier échec : $it") }
+                    envois[source.id]?.let { envoi -> envoi.alerte?.let { if (envoi.aucunEnvoye) Refus(it) else Aide(it) } }
                     if (app.configurations.utilisateur(source.id) != null) {
                         Filet()
                         LigneAction("Changer les identifiants", icone = null) { aReconnecter = source }

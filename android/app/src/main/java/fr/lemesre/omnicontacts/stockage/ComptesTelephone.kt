@@ -28,6 +28,15 @@ data class CompteTelephone(val type: String, val nom: String) {
             else -> "$service ($nom)"
         }
 
+    /** Ce qui gère le compte sur le téléphone : deux d'un même service s'y distinguent. */
+    // [impl->req~contacts-jamais-envoyes~1]
+    val gestion: String?
+        get() = when {
+            type.startsWith("foundation.e.") -> "Compte géré par /e/OS"
+            type == "com.google" -> "Compte Google d'Android"
+            else -> null
+        }
+
     private companion object {
         /** Service reconnu à une partie du type de compte, du plus précis au plus général. */
         val SERVICES = listOf(

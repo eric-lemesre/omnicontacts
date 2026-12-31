@@ -5,6 +5,11 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- « Sources » signale les contacts qu'un compte n'a jamais envoyés à son serveur,
+  et dit ce qui gère chaque compte (`req~contacts-jamais-envoyes~1`).
+
 ## [0.35.1] - 2026-12-31
 
 ### Corrigé

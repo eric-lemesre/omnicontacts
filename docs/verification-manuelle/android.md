@@ -523,6 +523,23 @@ Covers:
 - req~export-vcard-complet~1
 - req~import-d-un-fichier-vcard~1
 
+## Un compte qui n'envoie rien se signale
+
+`mtest~contacts-jamais-envoyes-sur-l-appareil~1`
+
+**Préalable** — un téléphone sous /e/OS avec un compte Google d'Android et le même
+compte géré par /e/OS.
+
+**Geste** — ouvrir « Sources », puis « Régler » le compte Google d'Android, sans
+rien enregistrer.
+
+**Critère** — le compte bloqué annonce combien de contacts n'existent que sur ce
+téléphone, l'autre non ; l'écran d'écriture avertit ; ce qui gère chaque compte est
+écrit.
+
+Covers:
+- req~contacts-jamais-envoyes~1
+
 ## Les groupes d'un service se suivent
 
 `mtest~groupes-suivis-sur-l-appareil~1`

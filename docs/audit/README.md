@@ -18,5 +18,5 @@ dans la fiche de chaque domaine ; ce tableau de bord ne fait que les compter.
 | [referentiel](referentiel.md) | 5 | 5 | 0 | 0 |
 | [relations](relations.md) | 11 | 6 | 5 | 0 |
 | [sauvegarde](sauvegarde.md) | 8 | 2 | 6 | 0 |
-| [synchronisation](synchronisation.md) | 26 | 17 | 9 | 0 |
-| **total** | **139** | **53** | **86** | **0** |
+| [synchronisation](synchronisation.md) | 27 | 17 | 10 | 0 |
+| **total** | **140** | **53** | **87** | **0** |

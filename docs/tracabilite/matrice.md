@@ -1500,7 +1500,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/stockage/StockageLocal.kt:28
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/synchro/AdaptateurSynchro.kt:140
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/ActivitePrincipale.kt:221
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranSources.kt:102
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranSources.kt:125
   - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/stockage/ComptesTelephoneTest.kt:1
   - `utest` — crates/core/src/import/tests.rs:299
   - `utest` — crates/core/src/import/tests.rs:333
@@ -1510,6 +1510,18 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/import/tests.rs:414
   - `impl` — crates/core/src/synchronisation.rs:629
   - `impl` — crates/core/src/vcard/mod.rs:160
+
+#### `req~contacts-jamais-envoyes~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (6) :
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/stockage/ComptesTelephone.kt:32
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/stockage/EnvoiCompte.kt:3
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/stockage/StockageLocal.kt:65
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranEcriture.kt:159
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranSources.kt:37
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/stockage/EnvoiCompteTest.kt:1
 
 #### `req~ecriture-vers-les-comptes~1`
 
@@ -1799,7 +1811,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-139/140 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.3 %) — 1 à couvrir.
+140/141 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.3 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 
