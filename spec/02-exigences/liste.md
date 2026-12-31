@@ -167,6 +167,33 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Recherche par chiffres
+
+`req~recherche-par-chiffres~1`
+**Statut : approuvée**
+
+Quand l'utilisateur cherche au moins deux chiffres, le système DOIT trouver les contacts
+dont un numéro commence par eux, et ceux dont le nom se compose ainsi sur les touches
+d'un téléphone.
+
+Rationale:
+D-2026-12-20, D-2027-02-12. La recherche ne lisait que les noms : un numéro inconnu ne
+se retrouvait pas.
+
+Critères d'acceptation :
+
+- Étant donné un numéro enregistré en +33, quand on cherche ses premiers chiffres
+  en 06, alors il se trouve, et inversement.
+- Étant donné quatre chiffres ou plus, alors ils se cherchent aussi au milieu et à la
+  fin des numéros.
+- Étant donné « 354 », alors « Élise » se trouve, par son prénom comme par son nom.
+
+Covers:
+
+- feat~agir-depuis-la-liste~1
+
+Needs: impl, utest, mtest
+
 ## Archives
 
 `req~archives~1`

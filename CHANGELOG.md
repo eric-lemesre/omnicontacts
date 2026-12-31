@@ -18,6 +18,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - L'application se verrouille par l'empreinte, le visage ou le code du téléphone, et
   peut refuser les captures d'écran ; les deux sont éteints au départ
   (`req~verrouillage~1`, `req~captures-interdites~1`).
+- La recherche trouve un numéro, même incomplet, et un nom composé en chiffres
+  (`req~recherche-par-chiffres~1`).
 
 ## [0.35.1] - 2026-12-31
 

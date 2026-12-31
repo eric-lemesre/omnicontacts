@@ -322,7 +322,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — crates/core/src/canaux.rs:442
   - `utest` — crates/core/src/canaux/tests.rs:245
   - `utest` — crates/core/src/canaux/tests.rs:261
-  - `impl` — crates/core/src/groupes.rs:366
+  - `impl` — crates/core/src/groupes.rs:374
 
 #### `req~identifiants-de-plateformes~1`
 
@@ -566,7 +566,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (5) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranGroupes.kt:4
   - `impl` — crates/core/src/groupes.rs:9
-  - `impl` — crates/core/src/groupes.rs:226
+  - `impl` — crates/core/src/groupes.rs:234
   - `utest` — crates/core/src/groupes/tests.rs:59
   - `impl` — crates/ffi/src/lib.rs:1693
 
@@ -577,9 +577,9 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (9) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranGroupes.kt:5
   - `impl` — crates/core/src/groupes.rs:10
-  - `impl` — crates/core/src/groupes.rs:198
-  - `impl` — crates/core/src/groupes.rs:270
-  - `impl` — crates/core/src/groupes.rs:328
+  - `impl` — crates/core/src/groupes.rs:206
+  - `impl` — crates/core/src/groupes.rs:278
+  - `impl` — crates/core/src/groupes.rs:336
   - `utest` — crates/core/src/groupes/tests.rs:89
   - `utest` — crates/core/src/groupes/tests.rs:107
   - `impl` — crates/ffi/src/lib.rs:1676
@@ -602,8 +602,8 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Couvertures réelles (9) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranGroupes.kt:6
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranListe.kt:6
-  - `impl` — crates/core/src/groupes.rs:136
-  - `impl` — crates/core/src/groupes.rs:365
+  - `impl` — crates/core/src/groupes.rs:137
+  - `impl` — crates/core/src/groupes.rs:373
   - `utest` — crates/core/src/groupes/tests.rs:166
   - `utest` — crates/core/src/groupes/tests.rs:178
   - `utest` — crates/core/src/groupes/tests.rs:191
@@ -627,7 +627,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest
 - Couvertures réelles (5) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranGroupes.kt:7
-  - `impl` — crates/core/src/groupes.rs:269
+  - `impl` — crates/core/src/groupes.rs:277
   - `utest` — crates/core/src/groupes/tests.rs:230
   - `utest` — crates/core/src/synchronisation/tests.rs:1197
   - `impl` — crates/ffi/src/lib.rs:1710
@@ -656,7 +656,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranGroupes.kt:274
   - `impl` — crates/core/src/groupes/reprise.rs:3
   - `utest` — crates/core/src/groupes/tests.rs:270
-  - `utest` — crates/core/src/groupes/tests.rs:294
+  - `utest` — crates/core/src/groupes/tests.rs:317
   - `impl` — crates/ffi/src/lib.rs:1577
   - `impl` — crates/ffi/src/lib.rs:1653
 
@@ -754,6 +754,16 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/suivi.rs:163
   - `impl` — crates/ffi/src/lib.rs:806
   - `impl` — crates/ffi/src/lib.rs:824
+
+#### `req~recherche-par-chiffres~1`
+
+- Niveau normatif : DOIT
+- Needs: impl, utest, mtest
+- Couvertures réelles (4) :
+  - `impl` — crates/core/src/chiffres.rs:3
+  - `utest` — crates/core/src/chiffres.rs:80
+  - `impl` — crates/core/src/groupes.rs:375
+  - `utest` — crates/core/src/groupes/tests.rs:294
 
 #### `req~archives~1`
 
@@ -1154,7 +1164,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, utest
 - Couvertures réelles (2) :
   - `impl` — crates/core/src/lib.rs:8
-  - `utest` — crates/core/src/lib.rs:54
+  - `utest` — crates/core/src/lib.rs:55
 
 ### spec/02-exigences/relations.md
 
@@ -1864,7 +1874,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 ### Bilan (couvertures réelles)
 
-145/146 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.3 %) — 1 à couvrir.
+146/147 exigence(s) testable(s) couverte(s) par au moins une trace réelle (99.3 %) — 1 à couvrir.
 
 ## 2. L'inverse — outillage sans exigence
 

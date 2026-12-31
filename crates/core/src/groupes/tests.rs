@@ -291,6 +291,29 @@ mod reprise {
         Ok(())
     }
 
+    // [utest->req~recherche-par-chiffres~1]
+    #[test]
+    fn des_chiffres_trouvent_un_numero_ou_un_nom_dans_le_groupe_choisi() -> Resultat {
+        let (mut referentiel, ids) =
+            referentiel(&[("Alix", &["Club"]), ("Camille", &["Club"]), ("Alix", &[])])?;
+        let camille = *ids.get(1).ok_or("fiche")?;
+        let mut fiche = referentiel.fiche(camille).cloned().ok_or("fiche")?;
+        // Commence comme « Alix » se compose : 2549.
+        fiche.modifier(Champ::Telephone, &["+2549980000"], date(1))?;
+        referentiel.ajouter(fiche);
+        let chercher = |recherche: &str| {
+            let filtre = Filtre {
+                recherche: recherche.to_owned(),
+                ..filtre(&["Club"])
+            };
+            retenues(&referentiel, &filtre)
+        };
+
+        assert_eq!(chercher("2549"), ["Alix", "Camille"]);
+        assert_eq!(chercher("25499"), ["Camille"]);
+        Ok(())
+    }
+
     // [utest->req~reprise-des-groupes~1]
     #[test]
     fn un_numero_partage_ou_des_homonymes_ne_rangent_personne_au_hasard() -> Resultat {

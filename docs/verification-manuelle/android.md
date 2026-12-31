@@ -1037,6 +1037,18 @@ disparaît si elle est vide.
 Covers:
 - req~favoris~1
 
+## Des chiffres trouvent un contact
+
+`mtest~recherche-par-chiffres~1`
+
+**Geste** — dans la recherche, taper le début du numéro du contact d'essai, en 06 puis
+en +33 ; ses quatre derniers chiffres ; son prénom sur les touches d'un téléphone.
+
+**Critère** — le contact figure parmi les résultats à chaque fois, sans attente visible.
+
+Covers:
+- req~recherche-par-chiffres~1
+
 ## Un contact s'archive, une personne se note décédée
 
 `mtest~archives-et-deces~1`

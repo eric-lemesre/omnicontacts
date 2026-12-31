@@ -9,7 +9,6 @@ par une décision.
 
 - Thème, noir pur, taille du texte.
 - Envoyer les appels d'un contact à la messagerie : à essayer sur l'appareil.
-- Recherche au clavier numérique (T9).
 - Notes datées et événements de vie : données sensibles sur des tiers.
 - Lire une carte de visite en photo : reconnaissance locale à trouver.
 - Annuler les modifications des 30 derniers jours : délicat avec plusieurs
