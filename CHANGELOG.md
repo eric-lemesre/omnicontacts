@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.36.1] - 2026-12-31
+
 ### Sécurité
 
 - L'application verrouillée demande de nouveau la vérification quand on l'a fermée par
