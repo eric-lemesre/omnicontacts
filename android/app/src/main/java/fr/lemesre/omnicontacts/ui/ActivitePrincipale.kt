@@ -36,7 +36,6 @@ import fr.lemesre.omnicontacts.partage.Partage
 import fr.lemesre.omnicontacts.partage.Raccourci
 import fr.lemesre.omnicontacts.photos.Images
 import fr.lemesre.omnicontacts.protection.Protection
-import fr.lemesre.omnicontacts.protection.verrouillerAuRetour
 import fr.lemesre.omnicontacts.rappels.Rappels
 import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
@@ -126,9 +125,6 @@ class ActivitePrincipale : ComponentActivity() {
     /** Écran demandé par un raccourci ou une notification alors que l'application était déjà ouverte. */
     private var demande by mutableStateOf<Ecran?>(null)
 
-    /** Heure à laquelle l'application a quitté l'écran, depuis le démarrage du téléphone. */
-    private var sortie: Long? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -208,14 +204,14 @@ class ActivitePrincipale : ComponentActivity() {
      */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) sortie = SystemClock.elapsedRealtime()
+        if (!isChangingConfigurations) (application as OmniContactsApp).absence.partir(SystemClock.elapsedRealtime())
         (application as OmniContactsApp).actualiserWidgets()
     }
 
     override fun onStart() {
         super.onStart()
         val app = application as OmniContactsApp
-        if (verrouillerAuRetour(app.protection.verrou, sortie, SystemClock.elapsedRealtime())) app.verrouillee = true
+        if (app.absence.revenir(app.protection.verrou, SystemClock.elapsedRealtime())) app.verrouillee = true
         lifecycleScope.launch(Dispatchers.IO) {
             Partage.purger(applicationContext, AGE_PARTAGE)
             Images.purger(applicationContext, AGE_PARTAGE)

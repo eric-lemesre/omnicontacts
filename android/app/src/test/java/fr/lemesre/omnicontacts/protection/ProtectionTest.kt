@@ -16,6 +16,13 @@ class ProtectionTest {
         assertEquals(listOf(false, false), listOf(verrouillerAuRetour(true, null, 1_000_000), verrouillerAuRetour(false, 0, 1_000_000)))
     }
 
+    // [utest->req~verrouillage~1]
+    @Test
+    fun `un départ ne compte qu'une fois`() {
+        val absence = Absence().apply { partir(0) }
+        assertEquals(listOf(true, false), List(2) { absence.revenir(true, ABSENCE_TOLEREE) })
+    }
+
     // [utest->req~captures-interdites~1]
     @Test
     fun `tout est eteint au depart`() {
