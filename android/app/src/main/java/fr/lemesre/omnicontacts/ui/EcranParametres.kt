@@ -21,8 +21,9 @@ data class Trouve(val titre: String, val precision: String, val ecran: Ecran)
 /** Tous les réglages. Une option ajoutée à un écran s'ajoute aussi ici, pour qu'on la trouve. */
 val PARAMETRES: List<Parametre> = listOf(
     Parametre(
-        "Présentation", "Affichage", "Noms, numéros, relations de l'accueil", Ecran.Noms,
+        "Présentation", "Affichage", "Thème, noms, numéros, relations de l'accueil", Ecran.Noms,
         listOf(
+            Option("Thème", "clair sombre nuit noir couleur"),
             Option("Afficher les noms", "ordre prénom"),
             Option("Écrire les noms en", "casse majuscules minuscules propre"),
             Option("Trier les contacts par", "tri ordre alphabétique nom prénom groupe relation société"),

@@ -4,6 +4,7 @@
 package fr.lemesre.omnicontacts
 
 import android.app.Application
+import android.app.UiModeManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
@@ -42,6 +43,7 @@ import fr.lemesre.omnicontacts.ui.FILTRE_VIDE
 import fr.lemesre.omnicontacts.ui.ReglageAVenir
 import fr.lemesre.omnicontacts.ui.ReglageBalayage
 import fr.lemesre.omnicontacts.ui.ReglageNoms
+import fr.lemesre.omnicontacts.ui.ThemeVoulu
 import fr.lemesre.omnicontacts.ui.Tri
 import fr.lemesre.omnicontacts.ui.Volet
 import fr.lemesre.omnicontacts.ui.aMarquer
@@ -87,6 +89,18 @@ class OmniContactsApp : Application() {
 
     /** Vrai tant que la personne reste à vérifier : au démarrage, puis après une absence. */
     var verrouillee by mutableStateOf(false)
+
+    /** Thème clair ou sombre. */
+    // [impl->req~theme-au-choix~1]
+    var theme: ThemeVoulu
+        get() = ThemeVoulu.lire(affichage)
+        set(voulu) {
+            voulu.enregistrer(affichage)
+            appliquerTheme()
+        }
+
+    /** À appeler au démarrage : une restauration a pu changer le choix. */
+    private fun appliquerTheme() = getSystemService(UiModeManager::class.java).setApplicationNightMode(theme.mode)
 
     /** Gestes de la liste. */
     val balayage: ReglageBalayage get() = ReglageBalayage.lire(affichage)
@@ -299,6 +313,7 @@ class OmniContactsApp : Application() {
     override fun onCreate() {
         super.onCreate()
         lireNumeros()
+        appliquerTheme()
         verrouillee = protection.verrou
         Compte.assurer(this)
         if (sauvegardes.etat() != null) TravailSauvegarde.planifier(this)

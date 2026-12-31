@@ -1006,6 +1006,20 @@ Covers:
 - req~compte-systeme-dedie~1
 - req~restauration-complete~1
 
+## Le thème se choisit
+
+`mtest~theme-au-choix~1`
+
+**Geste** — « Paramètres », « Affichage », « Thème » : choisir l'inverse de celui du
+téléphone, ouvrir une fiche et sa modification, fermer l'application, la rouvrir ;
+revenir à « Comme le téléphone », puis changer le thème du téléphone.
+
+**Critère** — tous les écrans changent aussitôt, barres du système comprises ; le choix
+tient à la réouverture ; « Comme le téléphone » suit le téléphone.
+
+Covers:
+- req~theme-au-choix~1
+
 ## L'application se verrouille et refuse les captures
 
 `mtest~protection-de-l-application~1`
