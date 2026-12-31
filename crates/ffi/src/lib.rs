@@ -63,6 +63,7 @@ pub use modele::{
     PhotoFfi, PorteeRappelsFfi, ProchesFfi, RappelFfi, RechercheClesFfi, RechercheFfi,
     RegleRappelsFfi, RelanceFfi, RepereTriFfi,
 };
+pub use modele::{ChampModifieFfi, ModificationFfi};
 use modele::{Presentation, ReglageNoms};
 pub use qr::{CodeQrFfi, code_qr};
 pub use saisie::{
@@ -352,6 +353,73 @@ impl Coeur {
         etat.referentiel
             .sortir_de_la_corbeille(identifiant(&id, "fiche")?)
             .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
+    /// Modifications des trente derniers jours, la plus récente d'abord ;
+    /// celles d'une seule fiche si `id` est donné. Une fiche à la corbeille n'y
+    /// figure pas.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si l'identifiant est mal formé ;
+    /// [`ErreurFfi::Stockage`] si la lecture échoue.
+    // [impl->req~modifications-recentes~1]
+    pub fn modifications(&self, id: Option<String>) -> Result<Vec<ModificationFfi>, ErreurFfi> {
+        let voulue = id
+            .map(|id| identifiant::<FicheId>(&id, "fiche"))
+            .transpose()?;
+        let etat = self.verrou()?;
+        Ok(etat
+            .stockage
+            .modifications(Horodatage::maintenant())
+            .map_err(|e| ErreurFfi::Stockage(e.to_string()))?
+            .iter()
+            .filter(|m| voulue.is_none_or(|id| id == m.fiche))
+            .filter_map(|m| {
+                let fiche = etat.referentiel.fiche(m.fiche)?;
+                Some(ModificationFfi::new(
+                    m,
+                    modele::resume(fiche, etat.noms).nom,
+                ))
+            })
+            .collect())
+    }
+
+    /// Rend aux champs d'une modification leurs valeurs d'avant, avec leurs
+    /// types. C'est une modification comme une autre : elle part vers les
+    /// sources, et se défait à son tour. Les autres champs ne changent pas.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si la modification ou la fiche n'existe
+    /// plus ; [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~annuler-une-modification~1]
+    pub fn annuler_modification(&self, numero: i64) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        let maintenant = Horodatage::maintenant();
+        let modification = etat
+            .stockage
+            .modifications(maintenant)
+            .map_err(|e| ErreurFfi::Stockage(e.to_string()))?
+            .into_iter()
+            .find(|m| m.numero == numero)
+            .ok_or_else(|| ErreurFfi::Introuvable(format!("modification {numero}")))?;
+        let mut essai = etat.referentiel.clone();
+        let fiche = essai
+            .fiche_mut(modification.fiche)
+            .ok_or_else(|| ErreurFfi::Introuvable(format!("fiche {}", modification.fiche)))?;
+        for (champ, changement) in &modification.champs {
+            let avant: Vec<(&str, &[String])> = changement
+                .avant
+                .iter()
+                .map(|v| (v.texte.as_str(), v.types.as_slice()))
+                .collect();
+            fiche
+                .modifier_avec_types(*champ, &avant, maintenant)
+                .map_err(ErreurFfi::refuse)?;
+        }
+        etat.referentiel = essai;
         etat.enregistrer()
     }
 
@@ -2836,6 +2904,49 @@ mod tests {
             }
             (!self.refuse).then_some(uid)
         }
+    }
+
+    // [utest->req~annuler-une-modification~1]
+    #[test]
+    fn une_modification_annulee_rend_l_avant_et_garde_le_reste() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let id = coeur.creer_fiche()?;
+        let modifier =
+            |champ, texte: &str| coeur.modifier_fiche(id.clone(), champ, vec![texte.to_owned()]);
+        modifier(ChampFfi::NomAffiche, "Essai")?;
+        modifier(ChampFfi::Telephone, "0639980000")?;
+        modifier(ChampFfi::Telephone, "0639980001")?;
+        modifier(ChampFfi::Note, "vue au salon")?;
+
+        let numeros = |id| -> Result<Vec<i64>, ErreurFfi> {
+            Ok(coeur.modifications(id)?.iter().map(|m| m.numero).collect())
+        };
+        let du_numero = *numeros(Some(id.clone()))?.get(1).ok_or("numéro")?;
+        coeur.annuler_modification(du_numero)?;
+
+        let fiche = coeur.verrou()?.referentiel.fiches().next().cloned();
+        let fiche = fiche.ok_or("fiche")?;
+        assert_eq!(fiche.textes(Champ::Telephone), ["0639980000"]);
+        assert_eq!(fiche.textes(Champ::Note), ["vue au salon"]);
+        // L'annulation se défait à son tour.
+        coeur.annuler_modification(*numeros(None)?.first().ok_or("annulation")?)?;
+        let fiche = coeur.verrou()?.referentiel.fiches().next().cloned();
+        assert_eq!(
+            fiche.ok_or("fiche")?.textes(Champ::Telephone),
+            ["0639980001"]
+        );
+        Ok(())
+    }
+
+    // [utest->req~annuler-une-modification~1]
+    #[test]
+    fn une_modification_inconnue_se_refuse() -> Essai {
+        let base = Base::new();
+        let coeur = Coeur::ouvrir(base.chemin())?;
+        let refus = coeur.annuler_modification(7);
+        assert!(matches!(refus, Err(ErreurFfi::Introuvable(_))));
+        Ok(())
     }
 
     // [utest->req~ecriture-vers-les-comptes~1]

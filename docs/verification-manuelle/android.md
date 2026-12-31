@@ -1081,6 +1081,22 @@ en +33 ; ses quatre derniers chiffres ; son prénom sur les touches d'un télép
 Covers:
 - req~recherche-par-chiffres~1
 
+## Une modification récente s'annule
+
+`mtest~modifications-recentes~1`
+
+**Geste** — sur le contact d'essai, changer le numéro et enregistrer, puis ajouter une
+note et enregistrer. « Plus », « Modifications récentes » : ouvrir celle du numéro,
+l'annuler. Ouvrir aussi l'écran depuis « Paramètres ».
+
+**Critère** — chaque modification dit sa date, l'avant et l'après ; l'ancien numéro
+revient, la note reste ; l'annulation figure en tête de la liste ; un compte qui
+reçoit ce contact reçoit l'ancien numéro.
+
+Covers:
+- req~modifications-recentes~1
+- req~annuler-une-modification~1
+
 ## Un contact s'archive, une personne se note décédée
 
 `mtest~archives-et-deces~1`

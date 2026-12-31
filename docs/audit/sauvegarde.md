@@ -18,3 +18,5 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | `req~import-d-un-fichier-vcard~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Referentiel::importer_fichier`, `lire_fichier`, `apercu_vcard` ; tests `fichier::tests` ; `mtest~fichier-de-contacts-sur-l-appareil~1` ; essayé le 2026-12-31 avec un contact fictif, retrait de la source compris ; reste l'export depuis l'appareil |
 | `req~verrouillage~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Protection.kt`, `EcranProtection.kt`, `ActivitePrincipale` ; `mtest~protection-de-l-application~1` |
 | `req~captures-interdites~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Protection.kt`, `EcranProtection.kt`, `ActivitePrincipale` ; `mtest~protection-de-l-application~1` |
+| `req~modifications-recentes~1` | écart | réalisée, vérification sur l'appareil à exécuter : `stockage/historique.rs`, `EcranModifications` ; `mtest~modifications-recentes~1` |
+| `req~annuler-une-modification~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Coeur::annuler_modification`, `EcranModifications` ; `mtest~modifications-recentes~1` |

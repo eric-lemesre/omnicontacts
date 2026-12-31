@@ -10,6 +10,8 @@
 //! analyse de vCard) ; elle touche les tables toujours dans le même ordre —
 //! enfants avant parents pour vider, parents avant enfants pour remplir.
 
+mod historique;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -36,11 +38,13 @@ use crate::suivi::Suivi;
 use crate::temps::Horodatage;
 use crate::vcard::Version;
 
+pub use historique::{Changement, Modification, ValeurPassee};
+
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 14;
+const VERSION_SCHEMA: i64 = 15;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 14] = [
+const MIGRATIONS: [(i64, &str); 15] = [
     (1, SCHEMA_1),
     (2, SCHEMA_2),
     (3, SCHEMA_3),
@@ -55,6 +59,7 @@ const MIGRATIONS: [(i64, &str); 14] = [
     (12, SCHEMA_12),
     (13, SCHEMA_13),
     (14, SCHEMA_14),
+    (15, historique::SCHEMA_15),
 ];
 
 /// Schéma d'origine.
@@ -418,9 +423,21 @@ impl Stockage {
     // [impl->req~provenance-par-champ~1]
     // [impl->req~conservation-proprietes-inconnues~1]
     pub fn enregistrer(&mut self, referentiel: &Referentiel) -> Resultat<()> {
+        self.enregistrer_le(referentiel, Horodatage::maintenant())
+    }
+
+    /// Comme [`Stockage::enregistrer`], à la date donnée : celle que porteront
+    /// les modifications notées au passage.
+    ///
+    /// # Errors
+    ///
+    /// Les mêmes.
+    // [impl->req~modifications-recentes~1]
+    pub fn enregistrer_le(&mut self, referentiel: &Referentiel, le: Horodatage) -> Resultat<()> {
         let transaction = self
             .connexion
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let avant = historique::valeurs_enregistrees(&transaction)?;
         vider(&transaction)?;
         ecrire_sources(&transaction, referentiel)?;
         ecrire_fiches(&transaction, referentiel)?;
@@ -428,8 +445,19 @@ impl Stockage {
         ecrire_cles(&transaction, referentiel)?;
         ecrire_decisions(&transaction, referentiel)?;
         ecrire_copies(&transaction, referentiel)?;
+        historique::noter(&transaction, avant, referentiel, le)?;
         transaction.commit()?;
         Ok(())
+    }
+
+    /// Modifications des trente derniers jours, la plus récente d'abord.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurStockage`] si la lecture échoue ou si une valeur ne se décode
+    /// pas.
+    pub fn modifications(&self, maintenant: Horodatage) -> Resultat<Vec<Modification>> {
+        historique::lire(&self.connexion, maintenant)
     }
 
     /// Charge le référentiel enregistré ; un référentiel vide si rien ne

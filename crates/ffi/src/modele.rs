@@ -23,6 +23,7 @@ use omnicontacts_core::envoi::{Changement, EcritureContact, Geste};
 use omnicontacts_core::groupes::{Combinaison, Filtre};
 use omnicontacts_core::import::{ContactLu, RelationLue, ValeurLue};
 use omnicontacts_core::relations::{Categorie, LiensRecus, Relation, SOIGNANTS, TypeRelation};
+use omnicontacts_core::stockage::{Modification, ValeurPassee};
 use omnicontacts_core::{Champ, Fiche, Origine, Valeur, signes};
 
 /// Contenu d'une copie de la base, montré avant de la restaurer.
@@ -1696,6 +1697,54 @@ pub struct FicheSupprimeeFfi {
     pub supprimee_le: i64,
     /// Date d'effacement définitif, en millisecondes.
     pub expire_le: i64,
+}
+
+/// Changement d'un champ, avec ses valeurs d'avant et d'après.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ChampModifieFfi {
+    /// Champ changé.
+    pub champ: ChampFfi,
+    /// Valeurs d'avant ; vide, le champ l'était.
+    pub avant: Vec<String>,
+    /// Valeurs d'après ; vide, le champ l'est devenu.
+    pub apres: Vec<String>,
+}
+
+/// Ce qu'un enregistrement a changé dans une fiche.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct ModificationFfi {
+    /// Numéro de la modification.
+    pub numero: i64,
+    /// Identifiant de la fiche.
+    pub fiche: String,
+    /// Nom de la fiche aujourd'hui, selon l'ordre réglé.
+    pub nom: String,
+    /// Date, en millisecondes.
+    pub le: i64,
+    /// Champs changés.
+    pub champs: Vec<ChampModifieFfi>,
+}
+
+impl ModificationFfi {
+    /// Modification telle que l'application la montre.
+    pub fn new(modification: &Modification, nom: String) -> Self {
+        let textes = |valeurs: &[ValeurPassee]| valeurs.iter().map(|v| v.texte.clone()).collect();
+        Self {
+            numero: modification.numero,
+            fiche: modification.fiche.to_string(),
+            nom,
+            le: modification.le.millis(),
+            champs: modification
+                .champs
+                .iter()
+                .map(|(champ, c)| ChampModifieFfi {
+                    champ: (*champ).into(),
+                    avant: textes(&c.avant),
+                    apres: textes(&c.apres),
+                })
+                .collect(),
+        }
+    }
 }
 
 /// Compte rendu d'un import.

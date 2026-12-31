@@ -5,6 +5,12 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Les modifications des trente derniers jours se voient et s'annulent, contact par
+  contact ou toutes ensemble (`req~modifications-recentes~1`,
+  `req~annuler-une-modification~1`).
+
 ## [0.36.1] - 2026-12-31
 
 ### Sécurité
