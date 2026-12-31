@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::canaux::{Contexte, TypeCanal};
 use crate::champ::Champ;
 use crate::identifiants::{FicheId, SourceId};
+use crate::notes::NoteDatee;
 use crate::rappels::Rappel;
 use crate::recontacter::Cadence;
 use crate::referentiel::Referentiel;
@@ -52,6 +53,7 @@ struct Annexes {
     pro: Vec<String>,
     perso: Vec<String>,
     suivi: Option<Suivi>,
+    journal: Vec<NoteDatee>,
     photo: Option<Vec<u8>>,
 }
 
@@ -76,6 +78,14 @@ impl Annexes {
                         dernier: dernier.parse().ok(),
                         reporte_au: reporte_au.parse().ok(),
                     };
+                }
+                ("JOURNAL", [jour, texte]) => {
+                    annexes
+                        .journal
+                        .extend(jour.parse().ok().map(|jour| NoteDatee {
+                            jour,
+                            texte: texte.clone(),
+                        }));
                 }
                 ("REPOS", [archivee, decedee]) => {
                     let suivi = annexes.suivi.get_or_insert_default();
@@ -188,6 +198,9 @@ impl Referentiel {
         if suivi.au_repos() {
             let oui = |vrai: bool| if vrai { "1" } else { "0" };
             carte.ajouter_propre("REPOS", &[oui(suivi.archivee), oui(suivi.decedee)]);
+        }
+        for note in self.notes_datees(id) {
+            carte.ajouter_propre("JOURNAL", &[&note.jour.to_string(), &note.texte]);
         }
     }
 
@@ -331,6 +344,7 @@ impl Referentiel {
                 self.suivis.insert(fiche, reuni);
             }
         }
+        self.reunir_notes(fiche, annexes.journal);
         // Une image refusée (format, taille) reste dans la copie du fichier.
         if let Some(photo) = annexes.photo
             && let Ok(photo) = self.proposer_photo(fiche, photo, provenance, date)

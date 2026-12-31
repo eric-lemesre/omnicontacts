@@ -1699,6 +1699,15 @@ pub struct FicheSupprimeeFfi {
     pub expire_le: i64,
 }
 
+/// Note datée d'une fiche.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct NoteDateeFfi {
+    /// Jour, compté depuis le 1er janvier 1970.
+    pub jour: i64,
+    /// Texte.
+    pub texte: String,
+}
+
 /// Changement d'un champ, avec ses valeurs d'avant et d'après.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ChampModifieFfi {

@@ -58,6 +58,7 @@ import fr.lemesre.omnicontacts.partage.FormePartage
 import fr.lemesre.omnicontacts.partage.Partage
 import fr.lemesre.omnicontacts.partage.Raccourci
 import fr.lemesre.omnicontacts.sonnerie.choixSonnerie
+import fr.lemesre.omnicontacts.sonnerie.reglageRepondeur
 import fr.lemesre.omnicontacts.synchro.Adresses
 import fr.lemesre.omnicontacts.synchro.LignesContacts
 import kotlinx.coroutines.launch
@@ -100,6 +101,7 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
     val portee = rememberCoroutineScope()
     val contexte = LocalContext.current
     val sonnerie = choixSonnerie(app, id)
+    val repondeur = reglageRepondeur(app, id)
 
     suspend fun charger() {
         try {
@@ -184,6 +186,8 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
                             "Modifications récentes" to { ouvrir(Ecran.Modifications(id)) },
                             "Clés de chiffrement" to { ouvrir(Ecran.Cles(id)) },
                             "Sonnerie" to sonnerie,
+                            // [impl->req~appels-au-repondeur~1]
+                            (repondeur.action to repondeur.basculer).takeUnless { lue.estMoi },
                             "Ajouter à l'écran d'accueil" to { raccourci = true },
                             (if (lue.estMoi) "Ce n'est pas moi" else "C'est moi") to {
                                 agir {
@@ -229,7 +233,7 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.semantics { heading() },
                         )
-                        val marques = listOfNotNull("Mon profil".takeIf { lue.estMoi }, "Favori".takeIf { lue.favori }, "Archives".takeIf { lue.archivee }, "Personne décédée".takeIf { lue.decedee })
+                        val marques = listOfNotNull("Mon profil".takeIf { lue.estMoi }, "Favori".takeIf { lue.favori }, "Archives".takeIf { lue.archivee }, "Personne décédée".takeIf { lue.decedee }, "Appels au répondeur".takeIf { repondeur.actif })
                         if (marques.isNotEmpty()) Text(marques.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     PortraitMarque(
@@ -254,6 +258,7 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
             SectionInformations(lue) { message = it }
             SectionGroupes(app, lue, ouvrir, recharger = { charger() })
             SectionDates(app, lue, ouvrir, recharger = { charger() })
+            SectionNotesDatees(app, id)
             if (!lue.estMoi) SectionLien(app, lue, recharger = { charger() })
             BoutonPilule("Sources et origine des valeurs") { origines = true }
         }

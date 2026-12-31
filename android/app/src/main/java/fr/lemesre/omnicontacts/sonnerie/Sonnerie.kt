@@ -45,7 +45,7 @@ fun aMontrer(enregistree: String?, duTelephone: String): String? = when (enregis
 private val DU_TELEPHONE: Uri get() = Settings.System.DEFAULT_RINGTONE_URI
 
 /** Contact d'Android auquel la fiche est jointe ; null si elle n'y est pas encore. */
-private fun contact(resolveur: ContentResolver, fiche: String): Uri? = resolveur.query(
+internal fun contact(resolveur: ContentResolver, fiche: String): Uri? = resolveur.query(
     RawContacts.CONTENT_URI,
     arrayOf(RawContacts.CONTACT_ID),
     "${RawContacts.ACCOUNT_TYPE} = ? AND ${RawContacts.SOURCE_ID} = ? AND ${RawContacts.DELETED} = 0",
@@ -118,5 +118,5 @@ fun choixSonnerie(app: OmniContactsApp, fiche: String): () -> Unit {
     }
 }
 
-private const val ABSENTE = "Ce contact n'est pas encore dans ceux du téléphone ; réessayez après une synchronisation"
-private const val ACCES = "L'accès aux contacts du téléphone est nécessaire"
+internal const val ABSENTE = "Ce contact n'est pas encore dans ceux du téléphone ; réessayez après une synchronisation"
+internal const val ACCES = "L'accès aux contacts du téléphone est nécessaire"

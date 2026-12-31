@@ -1334,6 +1334,33 @@ Covers:
 - req~lancement-recuperation~1
 - req~revue-des-photos-recuperees~1
 
+## Les appels d'un contact vont au répondeur
+
+`mtest~appels-au-repondeur~1`
+
+**Geste** — sur le contact d'essai, dont le numéro est celui d'un second téléphone,
+« Plus », « Envoyer ses appels au répondeur » ; appeler depuis ce second téléphone.
+Revenir en arrière, rappeler.
+
+**Critère** — la fiche dit « Appels au répondeur » ; le premier appel ne sonne pas et
+va au répondeur ; le second sonne.
+
+Covers:
+- req~appels-au-repondeur~1
+
+## Une fiche porte des notes datées
+
+`mtest~notes-datees~1`
+
+**Geste** — sur le contact d'essai, ajouter deux notes, dont une d'un jour passé ;
+modifier l'une, supprimer l'autre. Partager la fiche en texte et en fichier.
+
+**Critère** — la plus récente vient d'abord ; les notes tiennent à la réouverture ;
+aucune ne figure dans ce qui est partagé, ni dans les comptes du contact.
+
+Covers:
+- req~notes-datees~1
+
 ## Un contact a sa sonnerie
 
 `mtest~sonnerie-d-un-contact~1`

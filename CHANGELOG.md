@@ -10,6 +10,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Les modifications des trente derniers jours se voient et s'annulent, contact par
   contact ou toutes ensemble (`req~modifications-recentes~1`,
   `req~annuler-une-modification~1`).
+- Les appels d'un contact s'envoient au répondeur (`req~appels-au-repondeur~1`).
+- Une fiche porte des notes datées, qu'aucun compte ne reçoit (`req~notes-datees~1`).
 
 ## [0.36.1] - 2026-12-31
 

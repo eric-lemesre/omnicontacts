@@ -366,3 +366,54 @@ Covers:
 - feat~agir-depuis-la-liste~1
 
 Needs: impl, utest, mtest
+
+## Appels au répondeur
+
+`req~appels-au-repondeur~1`
+**Statut : approuvée**
+
+Le système DOIT permettre d'envoyer au répondeur, sans que le téléphone sonne, les
+appels d'une personne, depuis sa fiche, le dire sur la fiche, et revenir en arrière.
+
+Rationale:
+D-2027-02-16. Android garde ce choix avec le contact et l'applique de lui-même ; il a
+les mêmes limites que la sonnerie (`req~sonnerie-d-un-contact~1`).
+
+Critères d'acceptation :
+
+- Étant donné ce choix fait, alors la fiche porte « Appels au répondeur » et le menu
+  propose de laisser sonner.
+- Étant donné une fiche absente des contacts du téléphone, alors un message le dit et
+  rien ne change.
+
+Covers:
+
+- feat~agir-depuis-la-liste~1
+
+Needs: impl, utest, mtest
+
+## Notes datées
+
+`req~notes-datees~1`
+**Statut : approuvée**
+
+Le système DOIT permettre de garder sur une fiche des notes datées, les montrer de la
+plus récente à la plus ancienne, et ne les envoyer à aucun compte.
+
+Rationale:
+D-2027-02-17. Elles parlent souvent d'autres personnes : elles restent dans
+l'application, ses sauvegardes chiffrées et l'export complet que l'utilisateur demande.
+
+Critères d'acceptation :
+
+- Étant donné trois notes, alors la plus récente vient d'abord ; une note vidée disparaît.
+- Étant donné une fiche partagée, imprimée en code QR ou envoyée à un compte, alors ses
+  notes datées n'y sont pas.
+- Étant donné deux fiches réunies, ou une fiche revenue de la corbeille, alors les notes
+  sont toutes là.
+
+Covers:
+
+- feat~agir-depuis-la-liste~1
+
+Needs: impl, utest, mtest

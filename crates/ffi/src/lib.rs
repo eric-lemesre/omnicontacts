@@ -32,6 +32,7 @@ use omnicontacts_core::cles::{ClePublique, ErreurClePublique, TAILLE_MAX};
 use omnicontacts_core::dates::{AVenir, Date, DateDeFiche, TypeDate};
 use omnicontacts_core::envoi::Geste;
 use omnicontacts_core::groupes::{ContactRange, GroupeLu};
+use omnicontacts_core::notes::NoteDatee;
 use omnicontacts_core::rappels::Regle;
 use omnicontacts_core::referentiel::Referentiel;
 use omnicontacts_core::reglages::{Direction, Partage, Reglages};
@@ -63,7 +64,7 @@ pub use modele::{
     PhotoFfi, PorteeRappelsFfi, ProchesFfi, RappelFfi, RechercheClesFfi, RechercheFfi,
     RegleRappelsFfi, RelanceFfi, RepereTriFfi,
 };
-pub use modele::{ChampModifieFfi, ModificationFfi};
+pub use modele::{ChampModifieFfi, ModificationFfi, NoteDateeFfi};
 use modele::{Presentation, ReglageNoms};
 pub use qr::{CodeQrFfi, code_qr};
 pub use saisie::{
@@ -353,6 +354,50 @@ impl Coeur {
         etat.referentiel
             .sortir_de_la_corbeille(identifiant(&id, "fiche")?)
             .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
+    /// Notes datées d'une fiche, la plus récente d'abord.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si l'identifiant est mal formé.
+    // [impl->req~notes-datees~1]
+    pub fn notes_datees(&self, id: String) -> Result<Vec<NoteDateeFfi>, ErreurFfi> {
+        let id: FicheId = identifiant(&id, "fiche")?;
+        Ok(self
+            .verrou()?
+            .referentiel
+            .notes_datees(id)
+            .iter()
+            .map(|n| NoteDateeFfi {
+                jour: n.jour,
+                texte: n.texte.clone(),
+            })
+            .collect())
+    }
+
+    /// Remplace les notes datées d'une fiche ; une note vide disparaît.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la fiche est inconnue ou une note trop
+    /// longue ; [`ErreurFfi::Stockage`] si l'enregistrement échoue.
+    // [impl->req~notes-datees~1]
+    pub fn definir_notes_datees(
+        &self,
+        id: String,
+        notes: Vec<NoteDateeFfi>,
+    ) -> Result<(), ErreurFfi> {
+        let id: FicheId = identifiant(&id, "fiche")?;
+        let notes = notes.into_iter().map(|n| NoteDatee {
+            jour: n.jour,
+            texte: n.texte,
+        });
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .definir_notes_datees(id, notes.collect())
+            .map_err(ErreurFfi::refuse)?;
         etat.enregistrer()
     }
 
