@@ -5,6 +5,11 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Sécurité
+
+- L'application verrouillée demande de nouveau la vérification quand on l'a fermée par
+  « Retour » ; elle se rouvrait sans rien demander (`req~verrouillage~1`).
+
 ## [0.36.0] - 2026-12-31
 
 ### Ajouté

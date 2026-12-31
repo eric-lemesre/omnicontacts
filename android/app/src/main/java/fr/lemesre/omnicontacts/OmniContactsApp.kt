@@ -28,6 +28,7 @@ import fr.lemesre.omnicontacts.photos.Recuperation
 import fr.lemesre.omnicontacts.photos.ReglageImmich
 import fr.lemesre.omnicontacts.photos.Serie
 import fr.lemesre.omnicontacts.photos.servicesActifs
+import fr.lemesre.omnicontacts.protection.Absence
 import fr.lemesre.omnicontacts.protection.ReglageProtection
 import fr.lemesre.omnicontacts.rappels.Rappels
 import fr.lemesre.omnicontacts.rappels.ReglageRappels
@@ -89,6 +90,7 @@ class OmniContactsApp : Application() {
 
     /** Vrai tant que la personne reste à vérifier : au démarrage, puis après une absence. */
     var verrouillee by mutableStateOf(false)
+    val absence = Absence()
 
     /** Thème clair ou sombre. */
     // [impl->req~theme-au-choix~1]

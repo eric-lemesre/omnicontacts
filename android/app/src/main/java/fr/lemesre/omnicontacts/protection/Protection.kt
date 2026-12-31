@@ -39,6 +39,21 @@ data class ReglageProtection(val verrou: Boolean = false, val sansCapture: Boole
 /** Vrai si l'application, quittée à [sortie] et revenue à [retour], se verrouille ; heures depuis le démarrage du téléphone. */
 fun verrouillerAuRetour(verrou: Boolean, sortie: Long?, retour: Long): Boolean = verrou && sortie != null && retour - sortie >= ABSENCE_TOLEREE
 
+/**
+ * Dernière sortie de l'application. Elle se garde avec l'application, non avec un
+ * écran : « Retour » détruit l'écran et laisse l'application en mémoire.
+ */
+class Absence {
+    private var sortie: Long? = null
+
+    fun partir(maintenant: Long) {
+        sortie = maintenant
+    }
+
+    /** Vrai si la personne est à vérifier ; ce départ ne compte ensuite plus. */
+    fun revenir(verrou: Boolean, maintenant: Long): Boolean = verrouillerAuRetour(verrou, sortie, maintenant).also { sortie = null }
+}
+
 object Protection {
     /** Vrai si le téléphone a une empreinte, un visage ou un code. Sans eux, verrouiller enfermerait dehors. */
     fun possible(contexte: Context): Boolean =

@@ -1043,7 +1043,8 @@ Covers:
 
 **Geste** — « Paramètres », « Protection » : activer le verrouillage, renoncer, puis
 réussir. Commencer une saisie, quitter plus d'une minute, revenir ; renoncer, toucher
-« Déverrouiller ». Quitter dix secondes, revenir. Interdire les captures, en tenter
+« Déverrouiller ». Quitter dix secondes, revenir. Fermer par « Retour » depuis la
+liste, attendre plus d'une minute, rouvrir : la vérification est demandée. Interdire les captures, en tenter
 une, regarder les applications récentes. Tout éteindre.
 
 **Critère** — renoncer n'active rien ; au retour, aucun contact n'est visible avant la
