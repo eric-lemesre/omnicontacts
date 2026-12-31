@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Seules la carte en cours de partage et la photo en cours de prise sont
+     accessibles, jamais le référentiel. -->
+<paths>
+    <cache-path name="partage" path="partage/" />
+    <cache-path name="photos" path="photos/" />
+</paths>

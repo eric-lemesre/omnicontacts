@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "fr.lemesre.unicontacts"
+    namespace = "fr.lemesre.omnicontacts"
     // Compose exige la 37.1 au moins (AAR) ; targetSdk, le comportement à
     // l'exécution, ne bouge pas.
     compileSdk {
@@ -15,12 +15,12 @@ android {
     }
 
     defaultConfig {
-        // Identifiant provisoire tant que OQ-007 (nom) n'est pas tranchée.
-        applicationId = "fr.lemesre.unicontacts"
+        // Identité de l'application (ADR-0020) ; l'espace de noms du code garde celui du dépôt.
+        applicationId = "fr.lemesre.omnicontacts"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 40
+        versionName = "0.35.1"
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
         }

@@ -381,7 +381,8 @@ pub fn fetes_du_prenom(prenom: &str) -> Vec<Date> {
 }
 
 impl Referentiel {
-    /// Dates d'une fiche : la naissance, puis les autres dans leur ordre.
+    /// Dates d'une fiche : la naissance, puis les autres dans leur ordre. Une
+    /// date reçue en double, comme `ANNIVERSARY` et `X-ABDATE`, ne compte qu'une fois.
     #[must_use]
     pub fn dates(&self, fiche: FicheId) -> Vec<DateDeFiche> {
         let Some(f) = self.fiches.get(&fiche) else {
@@ -399,7 +400,13 @@ impl Referentiel {
             .valeurs(Champ::Dates)
             .iter()
             .filter_map(|v| DateDeFiche::depuis_texte(&v.texte));
-        naissance.chain(autres).collect()
+        let mut dates = Vec::new();
+        for date in naissance.chain(autres) {
+            if !dates.contains(&date) {
+                dates.push(date);
+            }
+        }
+        dates
     }
 
     /// Ajoute une date à une fiche ; une naissance remplace la précédente.

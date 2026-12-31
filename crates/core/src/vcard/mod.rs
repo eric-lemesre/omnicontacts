@@ -9,16 +9,21 @@
 
 mod dates;
 mod ecriture;
+mod fichier;
 mod lecture;
 mod relations;
 
 use std::collections::BTreeMap;
 
+pub(crate) use ecriture::decoder;
+pub use fichier::lire_fichier;
+pub(crate) use fichier::{Copie, PROPRES};
 pub use lecture::lire;
 pub use relations::{Annuaire, Memoire};
 
-use crate::champ::{Champ, Provenance, Valeur};
+use crate::champ::{Champ, PREFIXE_LIBELLE, Provenance, Valeur};
 use crate::identifiants::SourceId;
+use crate::relations::RelationSansFiche;
 use crate::temps::Horodatage;
 
 /// Version d'une vCard.
@@ -143,6 +148,22 @@ pub struct Carte {
 }
 
 impl Carte {
+    /// Relations que la carte écrit par un nom sans fiche connue, chacune
+    /// avec son écriture, clé de la mémoire.
+    #[must_use]
+    pub fn relations_sans_fiche(&self, memoire: &Memoire) -> Vec<(String, RelationSansFiche)> {
+        relations::sans_fiche(self, memoire)
+    }
+
+    /// Ajoute une relation connue par le seul nom de la personne liée, sous
+    /// un libellé Apple (`_$!<Father>!$_`) ou en clair.
+    // [impl->req~comptes-du-telephone~2]
+    pub(crate) fn ajouter_relation(&mut self, libelle: &str, nom: &str) {
+        let mut groupe = relations::dernier_groupe(self.proprietes.iter());
+        let ajoutees = relations::par_nom(libelle.trim(), nom.trim(), &mut groupe);
+        self.proprietes.extend(ajoutees);
+    }
+
     /// UID de la carte, s'il est déclaré.
     #[must_use]
     pub fn uid(&self) -> Option<String> {
@@ -204,13 +225,18 @@ impl Carte {
             }
             if champ.est_multivalue() || !vus.contains(&champ) {
                 vus.push(champ);
+                let mut types = propriete.types();
+                let compagnon = libelle_de(self, champ, propriete).map(|(indice, libelle)| {
+                    types.push(format!("{PREFIXE_LIBELLE}{libelle}"));
+                    indice
+                });
                 interpretees.insert(
                     indice,
                     Interpretee {
                         champ,
                         textes,
-                        types: propriete.types(),
-                        compagnon: None,
+                        types,
+                        compagnon,
                         rendu: None,
                     },
                 );
@@ -247,7 +273,15 @@ impl Carte {
                 );
             }
         }
+        let faux = crate::noms::faux_noms(|champ| {
+            let siennes = valeurs.get(&champ).into_iter().flatten();
+            siennes.map(|v| v.texte.as_str()).collect()
+        });
         valeurs
+            .into_iter()
+            .filter(|(champ, _)| !faux.contains(champ))
+            .map(|(champ, valeurs)| (champ, crate::fiche::sans_doublon(champ, valeurs)))
+            .collect()
     }
 
     /// Mémoire des relations que la carte porte et que l'annuaire ou la
@@ -263,7 +297,17 @@ impl Carte {
     /// Propriétés non interprétées : celles que le cœur conserve telles
     /// quelles pour la source.
     pub fn conservees(&self) -> impl Iterator<Item = &Propriete> {
-        let interpretees = self.interpreter(&Annuaire::new(), &Memoire::new());
+        self.non_interpretees(&Annuaire::new(), &Memoire::new())
+    }
+
+    /// Comme [`Carte::conservees`], les relations lues selon l'annuaire de la
+    /// source et la mémoire de la copie.
+    pub(crate) fn non_interpretees(
+        &self,
+        annuaire: &Annuaire,
+        memoire: &Memoire,
+    ) -> impl Iterator<Item = &Propriete> + use<'_> {
+        let interpretees = self.interpreter(annuaire, memoire);
         let compagnons: Vec<usize> = interpretees.values().filter_map(|i| i.compagnon).collect();
         self.proprietes
             .iter()
@@ -273,6 +317,31 @@ impl Carte {
             })
             .map(|(_, propriete)| propriete)
     }
+}
+
+/// Libellé personnalisé d'une valeur (`X-ABLabel` du même groupe, convention
+/// d'Apple que suit Google) et indice de la propriété qui le porte. Un
+/// libellé interne d'Apple (`_$!<Home>!$_`) n'est pas personnalisé : il reste
+/// conservé tel quel.
+// [impl->req~type-personnalise~1]
+fn libelle_de(carte: &Carte, champ: Champ, propriete: &Propriete) -> Option<(usize, String)> {
+    if !champ.porte_des_types() {
+        return None;
+    }
+    let groupe = propriete.groupe.as_deref()?;
+    carte
+        .proprietes
+        .iter()
+        .enumerate()
+        .find(|(_, p)| {
+            p.nom == "X-ABLABEL"
+                && p.groupe
+                    .as_deref()
+                    .is_some_and(|g| g.eq_ignore_ascii_case(groupe))
+        })
+        .map(|(indice, p)| (indice, ecriture::decoder(Champ::Note, &p.valeur)))
+        .map(|(indice, libelle)| (indice, libelle.trim().to_owned()))
+        .filter(|(_, libelle)| !libelle.is_empty() && !libelle.starts_with("_$!<"))
 }
 
 /// Propriété interprétée d'une carte.

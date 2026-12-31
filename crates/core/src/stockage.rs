@@ -10,29 +10,51 @@
 //! analyse de vCard) ; elle touche les tables toujours dans le même ordre —
 //! enfants avant parents pour vider, parents avant enfants pour remplir.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
+use rusqlite::{
+    Connection, OpenFlags, OptionalExtension, Transaction, TransactionBehavior, params,
+};
 
 use crate::canaux::{Canal, TypeCanal};
 use crate::champ::{Champ, Origine, Provenance, Valeur};
+use crate::cles::ClePublique;
+use crate::corbeille::{FicheSupprimee, Reliure};
 use crate::decisions::{
     Action, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut, Versions,
 };
 use crate::fiche::{Fiche, Lien};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
+use crate::photos::Photo;
+use crate::rappels::Rappel;
+use crate::recontacter::Cadence;
 use crate::referentiel::Referentiel;
-use crate::reglages::{Autorite, Conflits, Direction, Reglages, Source, Suppressions};
+use crate::reglages::{Autorite, Conflits, Direction, Partage, Reglages, Source, Suppressions};
 use crate::relations::TypeRelation;
+use crate::suivi::Suivi;
 use crate::temps::Horodatage;
 use crate::vcard::Version;
 
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 4;
+const VERSION_SCHEMA: i64 = 13;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 4] = [(1, SCHEMA_1), (2, SCHEMA_2), (3, SCHEMA_3), (4, SCHEMA_4)];
+const MIGRATIONS: [(i64, &str); 13] = [
+    (1, SCHEMA_1),
+    (2, SCHEMA_2),
+    (3, SCHEMA_3),
+    (4, SCHEMA_4),
+    (5, SCHEMA_5),
+    (6, SCHEMA_6),
+    (7, SCHEMA_7),
+    (8, SCHEMA_8),
+    (9, SCHEMA_9),
+    (10, SCHEMA_10),
+    (11, SCHEMA_11),
+    (12, SCHEMA_12),
+    (13, SCHEMA_13),
+];
 
 /// Schéma d'origine.
 const SCHEMA_1: &str = "
@@ -165,6 +187,109 @@ CREATE TABLE classements (
 ) STRICT;
 ";
 
+/// Version 5 : corbeille (lot 7) — une fiche supprimée reste dans les mêmes
+/// tables, datée, avec les relations d'autres fiches qui la désignaient.
+const SCHEMA_5: &str = "
+ALTER TABLE fiches ADD COLUMN supprimee_le INTEGER;
+ALTER TABLE fiches ADD COLUMN etait_moi INTEGER NOT NULL DEFAULT 0 CHECK (etait_moi IN (0, 1));
+CREATE TABLE relations_perdues (
+    fiche_id TEXT    NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
+    rang     INTEGER NOT NULL,
+    porteuse TEXT    NOT NULL,
+    texte    TEXT    NOT NULL,
+    types    TEXT    NOT NULL,
+    origine  TEXT,
+    date     INTEGER NOT NULL,
+    PRIMARY KEY (fiche_id, rang)
+) STRICT;
+CREATE TABLE reliures_perdues (
+    fiche_id  TEXT NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
+    porteuse  TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    rendu     TEXT NOT NULL,
+    texte     TEXT NOT NULL,
+    PRIMARY KEY (fiche_id, porteuse, source_id, rendu)
+) STRICT;
+";
+
+/// Version 6 : suivi des fiches (lot 8) — favori.
+const SCHEMA_6: &str = "
+CREATE TABLE suivis (
+    fiche_id TEXT    PRIMARY KEY REFERENCES fiches (id) ON DELETE CASCADE,
+    favori   INTEGER NOT NULL CHECK (favori IN (0, 1))
+) STRICT;
+";
+
+/// Version 7 : exception aux rappels (lot 9).
+const SCHEMA_7: &str = "
+ALTER TABLE suivis ADD COLUMN rappel TEXT NOT NULL DEFAULT 'suivre'
+    CHECK (rappel IN ('suivre', 'toujours', 'jamais'));
+";
+
+/// Version 8 : rythme des échanges (lot 9) ; jours comptés depuis 1970.
+const SCHEMA_8: &str = "
+ALTER TABLE suivis ADD COLUMN rythme INTEGER CHECK (rythme > 0);
+ALTER TABLE suivis ADD COLUMN dernier_echange INTEGER;
+ALTER TABLE suivis ADD COLUMN reporte_au INTEGER;
+";
+
+/// Version 9 : photos candidates (lot 6). Les images sont à part : seules les
+/// nouvelles s'écrivent, quand le reste se réécrit à chaque enregistrement.
+const SCHEMA_9: &str = "
+CREATE TABLE images (
+    id     TEXT PRIMARY KEY,
+    octets BLOB NOT NULL
+) STRICT;
+CREATE TABLE photos (
+    fiche_id   TEXT    NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
+    rang       INTEGER NOT NULL,
+    image_id   TEXT    NOT NULL REFERENCES images (id),
+    provenance TEXT    NOT NULL,
+    date       INTEGER NOT NULL,
+    retenue    INTEGER NOT NULL CHECK (retenue IN (0, 1)),
+    PRIMARY KEY (fiche_id, rang)
+) STRICT;
+ALTER TABLE liens ADD COLUMN photo TEXT;
+";
+
+/// Version 11 : ce que chaque source reçoit d'une fiche (ADR-0027) ; `*` vaut
+/// toute la fiche, sinon la liste des champs ; nul, le défaut de la source.
+const SCHEMA_11: &str = "
+ALTER TABLE sources ADD COLUMN partage TEXT NOT NULL DEFAULT '*';
+ALTER TABLE liens ADD COLUMN partage TEXT;
+";
+
+/// Version 12 : rangements reçus de chaque service dont les groupes se suivent
+/// (ADR-0029).
+const SCHEMA_12: &str = "
+CREATE TABLE groupes_recus (
+    service  TEXT NOT NULL,
+    chemin   TEXT NOT NULL,
+    fiche_id TEXT NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
+    PRIMARY KEY (service, chemin, fiche_id)
+) STRICT;
+";
+
+/// Version 13 : traces des clés publiques communes à une fiche et à sa copie,
+/// séparées par des virgules (ADR-0032).
+const SCHEMA_13: &str = "
+ALTER TABLE liens ADD COLUMN cles TEXT NOT NULL DEFAULT '';
+";
+
+/// Version 10 : clés publiques des contacts (ADR-0025).
+const SCHEMA_10: &str = "
+CREATE TABLE cles_publiques (
+    fiche_id   TEXT    NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
+    rang       INTEGER NOT NULL,
+    empreinte  TEXT    NOT NULL,
+    octets     BLOB    NOT NULL,
+    provenance TEXT    NOT NULL,
+    date       INTEGER NOT NULL,
+    verifiee   INTEGER NOT NULL CHECK (verifiee IN (0, 1)),
+    PRIMARY KEY (fiche_id, rang)
+) STRICT;
+";
+
 /// Erreur de stockage.
 #[derive(Debug, thiserror::Error)]
 pub enum ErreurStockage {
@@ -174,6 +299,9 @@ pub enum ErreurStockage {
     /// La base a été écrite par une version plus récente du schéma.
     #[error("schéma de version {0} inconnu de cette version (au plus {VERSION_SCHEMA})")]
     SchemaInconnu(i64),
+    /// Le fichier n'est pas une base du référentiel.
+    #[error("ce fichier n'est pas une base du référentiel")]
+    BaseEtrangere,
     /// Une valeur relue ne se décode pas : base altérée.
     #[error("valeur illisible dans la colonne {colonne} : « {valeur} »")]
     ValeurIllisible {
@@ -210,6 +338,43 @@ impl Stockage {
     /// [`ErreurStockage::Sqlite`] si SQLite ne l'ouvre pas.
     pub fn en_memoire() -> Resultat<Self> {
         Self::preparer(Connection::open_in_memory()?)
+    }
+
+    /// Écrit une copie de la base, cohérente et d'un seul tenant, dans un
+    /// fichier qui n'existe pas encore.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurStockage::Sqlite`] si le fichier existe déjà ou ne s'écrit
+    /// pas.
+    // [impl->req~sauvegarde-chiffree~1]
+    pub fn copier_vers(&self, chemin: &Path) -> Resultat<()> {
+        self.connexion
+            .execute("VACUUM INTO ?1", [chemin.to_string_lossy()])?;
+        Ok(())
+    }
+
+    /// Référentiel que porte une copie de la base. La copie est contrôlée,
+    /// puis mise au schéma courant ; un fichier absent ou étranger est
+    /// refusé, jamais créé ni adopté.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurStockage`] si le fichier n'est pas une base du référentiel,
+    /// s'il est altéré ou d'un schéma plus récent.
+    // [impl->req~restauration-complete~1]
+    pub fn lire_copie(chemin: &Path) -> Resultat<Referentiel> {
+        let connexion = Connection::open_with_flags(chemin, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+        let version: i64 = connexion.pragma_query_value(None, "user_version", |l| l.get(0))?;
+        if version < 1 {
+            return Err(ErreurStockage::BaseEtrangere);
+        }
+        let controle: String =
+            connexion.pragma_query_value(None, "integrity_check", |l| l.get(0))?;
+        if controle != "ok" {
+            return Err(ErreurStockage::BaseEtrangere);
+        }
+        Self::preparer(connexion)?.charger()
     }
 
     fn preparer(mut connexion: Connection) -> Resultat<Self> {
@@ -252,6 +417,8 @@ impl Stockage {
         vider(&transaction)?;
         ecrire_sources(&transaction, referentiel)?;
         ecrire_fiches(&transaction, referentiel)?;
+        ecrire_photos(&transaction, referentiel)?;
+        ecrire_cles(&transaction, referentiel)?;
         ecrire_decisions(&transaction, referentiel)?;
         ecrire_copies(&transaction, referentiel)?;
         transaction.commit()?;
@@ -271,6 +438,9 @@ impl Stockage {
         lire_fiches(&self.connexion, &mut referentiel)?;
         lire_decisions(&self.connexion, &mut referentiel)?;
         lire_copies(&self.connexion, &mut referentiel)?;
+        lire_photos(&self.connexion, &mut referentiel)?;
+        lire_cles(&self.connexion, &mut referentiel)?;
+        lire_corbeille(&self.connexion, &mut referentiel)?;
         Ok(referentiel)
     }
 }
@@ -279,9 +449,15 @@ impl Stockage {
 
 fn vider(transaction: &Transaction<'_>) -> Resultat<()> {
     transaction.execute_batch(
-        "DELETE FROM classements;
+        "DELETE FROM photos;
+         DELETE FROM cles_publiques;
+         DELETE FROM suivis;
+         DELETE FROM reliures_perdues;
+         DELETE FROM relations_perdues;
+         DELETE FROM classements;
          DELETE FROM notes_canaux;
          DELETE FROM canaux;
+         DELETE FROM groupes_recus;
          DELETE FROM groupes;
          DELETE FROM inverses;
          DELETE FROM moi;
@@ -302,8 +478,8 @@ fn vider(transaction: &Transaction<'_>) -> Resultat<()> {
 
 fn ecrire_sources(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
     let mut source = transaction.prepare_cached(
-        "INSERT INTO sources (id, nom, version, direction, autorite, suppressions, conflits)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        "INSERT INTO sources (id, nom, version, direction, autorite, suppressions, conflits, partage)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
     )?;
     for s in referentiel.sources().toutes() {
         let r = s.reglages;
@@ -315,6 +491,7 @@ fn ecrire_sources(transaction: &Transaction<'_>, referentiel: &Referentiel) -> R
             code_autorite(r.autorite),
             code_suppressions(r.suppressions),
             code_conflits(r.conflits),
+            code_partage(&s.partage),
         ])?;
     }
     let mut designation = transaction
@@ -326,14 +503,15 @@ fn ecrire_sources(transaction: &Transaction<'_>, referentiel: &Referentiel) -> R
 }
 
 fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
-    let mut fiche = transaction.prepare_cached("INSERT INTO fiches (id) VALUES (?1)")?;
+    let mut fiche = transaction
+        .prepare_cached("INSERT INTO fiches (id, supprimee_le, etait_moi) VALUES (?1, ?2, ?3)")?;
     let mut valeur = transaction.prepare_cached(
         "INSERT INTO valeurs (fiche_id, champ, rang, texte, types, origine, date)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
     )?;
     let mut lien = transaction.prepare_cached(
-        "INSERT INTO liens (fiche_id, source_id, uid, etag, carte, a_restaurer)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO liens (fiche_id, source_id, uid, etag, carte, a_restaurer, photo, partage, cles)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
     )?;
     let mut base = transaction.prepare_cached(
         "INSERT INTO bases (fiche_id, source_id, champ, rang, texte) VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -341,9 +519,26 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
     let mut memoire = transaction.prepare_cached(
         "INSERT INTO memoires (fiche_id, source_id, rendu, texte) VALUES (?1, ?2, ?3, ?4)",
     )?;
-    for f in referentiel.fiches() {
+    // Une copie reprise par une fiche présente n'appartient plus à celle de
+    // la corbeille.
+    let presentes: BTreeSet<(SourceId, &str)> = referentiel
+        .fiches()
+        .flat_map(Fiche::liens)
+        .map(|l| (l.source, l.uid.as_str()))
+        .collect();
+    let toutes = referentiel.fiches().map(|f| (f, None)).chain(
+        referentiel
+            .corbeille
+            .values()
+            .map(|jetee| (&jetee.fiche, Some(jetee))),
+    );
+    for (f, jetee) in toutes {
         let id = f.id().to_string();
-        fiche.execute(params![id])?;
+        fiche.execute(params![
+            id,
+            jetee.map(|j| j.le.millis()),
+            jetee.is_some_and(|j| j.moi)
+        ])?;
         for (champ, valeurs) in f.champs() {
             for (rang, v) in valeurs.iter().enumerate() {
                 let origine = match v.provenance.origine {
@@ -355,15 +550,32 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
                     champ.propriete_vcard(),
                     rang_sql(rang),
                     v.texte,
-                    v.types.join(","),
+                    types_en_texte(&v.types),
                     origine,
                     v.provenance.date.millis(),
                 ])?;
             }
         }
         for l in f.liens() {
+            if jetee.is_some() && presentes.contains(&(l.source, l.uid.as_str())) {
+                continue;
+            }
             let source = l.source.to_string();
-            lien.execute(params![id, source, l.uid, l.etag, l.carte, l.a_restaurer])?;
+            lien.execute(params![
+                id,
+                source,
+                l.uid,
+                l.etag,
+                l.carte,
+                l.a_restaurer,
+                l.photo.map(|p| p.to_string()),
+                l.partage.as_ref().map(code_partage),
+                l.cles
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+                    .join(","),
+            ])?;
             for (champ, textes) in &l.base {
                 for (rang, texte) in textes.iter().enumerate() {
                     base.execute(params![
@@ -395,7 +607,152 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
     for chemin in &referentiel.groupes {
         groupe.execute(params![chemin])?;
     }
-    ecrire_canaux(transaction, referentiel)
+    let mut recu = transaction.prepare_cached(
+        "INSERT INTO groupes_recus (service, chemin, fiche_id) VALUES (?1, ?2, ?3)",
+    )?;
+    for (service, rangements) in &referentiel.groupes_recus {
+        // Une fiche supprimée depuis n'y a plus de rangement à suivre.
+        for (chemin, fiche) in rangements {
+            if referentiel.fiches.contains_key(fiche) {
+                recu.execute(params![service, chemin, fiche.to_string()])?;
+            }
+        }
+    }
+    ecrire_canaux(transaction, referentiel)?;
+    ecrire_suivis(transaction, referentiel)?;
+    ecrire_relations_perdues(transaction, referentiel)
+}
+
+fn ecrire_suivis(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
+    let mut suivi = transaction.prepare_cached(
+        "INSERT INTO suivis (fiche_id, favori, rappel, rythme, dernier_echange, reporte_au)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+    )?;
+    let jetes = referentiel
+        .corbeille
+        .iter()
+        .filter_map(|(id, jetee)| Some((id, jetee.suivi.as_ref()?)));
+    for (fiche, s) in referentiel.suivis.iter().chain(jetes) {
+        suivi.execute(params![
+            fiche.to_string(),
+            s.favori,
+            s.rappel.code(),
+            s.cadence.rythme,
+            s.cadence.dernier,
+            s.cadence.reporte_au
+        ])?;
+    }
+    Ok(())
+}
+
+fn ecrire_photos(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
+    let mut presentes = BTreeSet::new();
+    {
+        let mut requete = transaction.prepare_cached("SELECT id FROM images")?;
+        for id in requete.query_map([], |l| l.get::<_, String>(0))? {
+            presentes.insert(id?);
+        }
+    }
+    let mut image =
+        transaction.prepare_cached("INSERT INTO images (id, octets) VALUES (?1, ?2)")?;
+    let mut photo = transaction.prepare_cached(
+        "INSERT INTO photos (fiche_id, rang, image_id, provenance, date, retenue)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+    )?;
+    let jetes = referentiel
+        .corbeille
+        .iter()
+        .filter_map(|(id, jetee)| Some((id, jetee.album.as_ref()?)));
+    for (fiche, album) in referentiel.albums.iter().chain(jetes) {
+        let retenue = album.retenue().map(|p| p.id);
+        for (rang, p) in album.candidates().iter().enumerate() {
+            let id = p.id.to_string();
+            if !presentes.contains(&id) {
+                image.execute(params![id, &*p.octets])?;
+            }
+            photo.execute(params![
+                fiche.to_string(),
+                rang_sql(rang),
+                id,
+                p.provenance,
+                p.date.millis(),
+                retenue == Some(p.id)
+            ])?;
+        }
+    }
+    transaction.execute(
+        "DELETE FROM images WHERE id NOT IN (SELECT image_id FROM photos)",
+        [],
+    )?;
+    Ok(())
+}
+
+fn ecrire_cles(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
+    let mut requete = transaction.prepare_cached(
+        "INSERT INTO cles_publiques
+             (fiche_id, rang, empreinte, octets, provenance, date, verifiee)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+    )?;
+    let jetees = referentiel
+        .corbeille
+        .iter()
+        .filter_map(|(id, jetee)| Some((id, jetee.cles.as_ref()?)));
+    for (fiche, cles) in referentiel.cles.iter().chain(jetees) {
+        for (rang, cle) in cles.iter().enumerate() {
+            requete.execute(params![
+                fiche.to_string(),
+                rang_sql(rang),
+                cle.empreinte,
+                &*cle.octets,
+                cle.provenance,
+                cle.date.millis(),
+                cle.verifiee
+            ])?;
+        }
+    }
+    Ok(())
+}
+
+fn ecrire_relations_perdues(
+    transaction: &Transaction<'_>,
+    referentiel: &Referentiel,
+) -> Resultat<()> {
+    let mut perdue = transaction.prepare_cached(
+        "INSERT INTO relations_perdues (fiche_id, rang, porteuse, texte, types, origine, date)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+    )?;
+    // Deux porteuses réunies peuvent donner deux fois le même rattachement.
+    let mut reliure = transaction.prepare_cached(
+        "INSERT OR IGNORE INTO reliures_perdues (fiche_id, porteuse, source_id, rendu, texte)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+    )?;
+    for (id, jetee) in &referentiel.corbeille {
+        for r in &jetee.reliures {
+            reliure.execute(params![
+                id.to_string(),
+                r.porteuse.to_string(),
+                r.source.to_string(),
+                r.rendu,
+                r.texte
+            ])?;
+        }
+        for (rang, (porteuse, v)) in jetee.entrantes.iter().enumerate() {
+            let origine = match v.provenance.origine {
+                Origine::Referentiel => None,
+                Origine::Source(source) => Some(source.to_string()),
+            };
+            perdue.execute(params![
+                id.to_string(),
+                rang_sql(rang),
+                porteuse.to_string(),
+                v.texte,
+                types_en_texte(&v.types),
+                origine,
+                v.provenance.date.millis(),
+            ])?;
+        }
+    }
+    Ok(())
 }
 
 fn ecrire_canaux(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
@@ -407,7 +764,11 @@ fn ecrire_canaux(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
     let mut classement = transaction.prepare_cached(
         "INSERT INTO classements (fiche_id, contexte, rang, canal) VALUES (?1, ?2, ?3, ?4)",
     )?;
-    for (fiche, propres) in &referentiel.canaux {
+    let jetes = referentiel
+        .corbeille
+        .iter()
+        .filter_map(|(id, jetee)| Some((id, jetee.canaux.as_ref()?)));
+    for (fiche, propres) in referentiel.canaux.iter().chain(jetes) {
         let id = fiche.to_string();
         for (rang, c) in propres.declares.iter().enumerate() {
             canal.execute(params![
@@ -495,7 +856,8 @@ fn ecrire_copies(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
 
 fn lire_sources(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
     let mut requete = connexion.prepare(
-        "SELECT id, nom, version, direction, autorite, suppressions, conflits FROM sources",
+        "SELECT id, nom, version, direction, autorite, suppressions, conflits, partage
+         FROM sources",
     )?;
     let lignes = requete.query_map([], |l| {
         Ok((
@@ -506,10 +868,11 @@ fn lire_sources(connexion: &Connection, referentiel: &mut Referentiel) -> Result
             l.get::<_, String>(4)?,
             l.get::<_, String>(5)?,
             l.get::<_, String>(6)?,
+            l.get::<_, String>(7)?,
         ))
     })?;
     for ligne in lignes {
-        let (id, nom, version, direction, autorite, suppressions, conflits) = ligne?;
+        let (id, nom, version, direction, autorite, suppressions, conflits, partage) = ligne?;
         let source = Source {
             id: identifiant(&id, "sources.id")?,
             nom,
@@ -521,6 +884,7 @@ fn lire_sources(connexion: &Connection, referentiel: &mut Referentiel) -> Result
                 suppressions: decoder(&suppressions, "sources.suppressions", suppressions_de)?,
                 conflits: decoder(&conflits, "sources.conflits", conflits_de)?,
             },
+            partage: decoder(&partage, "sources.partage", partage_de)?,
         };
         referentiel.sources.restaurer(source);
     }
@@ -566,8 +930,7 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
             origine,
             date: Horodatage::depuis_millis(date),
         };
-        let valeur =
-            Valeur::new(texte, provenance).avec_types(types.split(',').filter(|t| !t.is_empty()));
+        let valeur = Valeur::new(texte, provenance).avec_types(types_depuis_texte(&types));
         valeurs
             .entry(identifiant(&fiche, "valeurs.fiche_id")?)
             .or_default()
@@ -624,8 +987,10 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
     }
 
     let mut liens: BTreeMap<FicheId, Vec<Lien>> = BTreeMap::new();
-    let mut requete = connexion
-        .prepare("SELECT fiche_id, source_id, uid, etag, carte, a_restaurer FROM liens")?;
+    let mut requete = connexion.prepare(
+        "SELECT fiche_id, source_id, uid, etag, carte, a_restaurer, photo, partage, cles
+         FROM liens",
+    )?;
     let lignes = requete.query_map([], |l| {
         Ok((
             l.get::<_, String>(0)?,
@@ -634,10 +999,13 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
             l.get::<_, Option<String>>(3)?,
             l.get::<_, Option<String>>(4)?,
             l.get::<_, bool>(5)?,
+            l.get::<_, Option<String>>(6)?,
+            l.get::<_, Option<String>>(7)?,
+            l.get::<_, String>(8)?,
         ))
     })?;
     for ligne in lignes {
-        let (fiche, source, uid, etag, carte, a_restaurer) = ligne?;
+        let (fiche, source, uid, etag, carte, a_restaurer, photo, partage, cles) = ligne?;
         let (fiche, source) = (
             identifiant(&fiche, "liens.fiche_id")?,
             identifiant(&source, "liens.source_id")?,
@@ -646,6 +1014,15 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
         lien.etag = etag;
         lien.carte = carte;
         lien.a_restaurer = a_restaurer;
+        lien.partage = partage
+            .map(|p| decoder(&p, "liens.partage", partage_de))
+            .transpose()?;
+        lien.photo = photo.map(|p| identifiant(&p, "liens.photo")).transpose()?;
+        lien.cles = cles
+            .split(',')
+            .filter(|c| !c.is_empty())
+            .map(str::to_owned)
+            .collect();
         lien.base = bases.remove(&(fiche, source)).unwrap_or_default();
         lien.memoire = memoires.remove(&(fiche, source)).unwrap_or_default();
         liens.entry(fiche).or_default().push(lien);
@@ -681,7 +1058,109 @@ fn lire_fiches(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
     for chemin in requete.query_map([], |l| l.get::<_, String>(0))? {
         referentiel.groupes.insert(chemin?);
     }
+    let mut requete = connexion.prepare("SELECT service, chemin, fiche_id FROM groupes_recus")?;
+    let rangements = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, String>(1)?,
+            l.get::<_, String>(2)?,
+        ))
+    })?;
+    for rangement in rangements {
+        let (service, chemin, fiche) = rangement?;
+        let fiche = identifiant(&fiche, "groupes_recus.fiche_id")?;
+        let recus = referentiel.groupes_recus.entry(service).or_default();
+        recus.insert((chemin, fiche));
+    }
+    lire_suivis(connexion, referentiel)?;
     lire_canaux(connexion, referentiel)
+}
+
+fn lire_photos(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
+    let mut requete = connexion.prepare(
+        "SELECT fiche_id, image_id, octets, provenance, date, retenue
+         FROM photos JOIN images ON images.id = image_id ORDER BY fiche_id, rang",
+    )?;
+    let lignes = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, String>(1)?,
+            l.get::<_, Vec<u8>>(2)?,
+            l.get::<_, String>(3)?,
+            l.get::<_, i64>(4)?,
+            l.get::<_, bool>(5)?,
+        ))
+    })?;
+    for ligne in lignes {
+        let (fiche, id, octets, provenance, date, retenue) = ligne?;
+        let photo = Photo {
+            id: identifiant(&id, "photos.image_id")?,
+            octets: octets.into(),
+            provenance,
+            date: Horodatage::depuis_millis(date),
+        };
+        referentiel
+            .albums
+            .entry(identifiant(&fiche, "photos.fiche_id")?)
+            .or_default()
+            .ranger(photo, retenue);
+    }
+    Ok(())
+}
+
+fn lire_cles(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
+    let mut requete = connexion.prepare(
+        "SELECT fiche_id, empreinte, octets, provenance, date, verifiee
+         FROM cles_publiques ORDER BY fiche_id, rang",
+    )?;
+    let lignes = requete.query_map([], |l| {
+        let cle = ClePublique {
+            empreinte: l.get(1)?,
+            octets: l.get::<_, Vec<u8>>(2)?.into(),
+            provenance: l.get(3)?,
+            date: Horodatage::depuis_millis(l.get(4)?),
+            verifiee: l.get(5)?,
+        };
+        Ok((l.get::<_, String>(0)?, cle))
+    })?;
+    for ligne in lignes {
+        let (fiche, cle) = ligne?;
+        let fiche = identifiant(&fiche, "cles_publiques.fiche_id")?;
+        referentiel.cles.entry(fiche).or_default().push(cle);
+    }
+    Ok(())
+}
+
+fn lire_suivis(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
+    let mut requete = connexion.prepare(
+        "SELECT fiche_id, favori, rappel, rythme, dernier_echange, reporte_au FROM suivis",
+    )?;
+    let lignes = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, bool>(1)?,
+            l.get::<_, String>(2)?,
+            Cadence {
+                rythme: l.get(3)?,
+                dernier: l.get(4)?,
+                reporte_au: l.get(5)?,
+            },
+        ))
+    })?;
+    for ligne in lignes {
+        let (fiche, favori, rappel, cadence) = ligne?;
+        // La base n'admet que les trois codes.
+        let rappel = Rappel::depuis_code(&rappel).unwrap_or_default();
+        referentiel.suivis.insert(
+            identifiant(&fiche, "suivis.fiche_id")?,
+            Suivi {
+                favori,
+                rappel,
+                cadence,
+            },
+        );
+    }
+    Ok(())
 }
 
 fn lire_canaux(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
@@ -821,6 +1300,96 @@ fn lire_decisions(connexion: &Connection, referentiel: &mut Referentiel) -> Resu
     Ok(())
 }
 
+/// Met à part les fiches supprimées, lues d'abord avec les autres.
+fn lire_corbeille(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
+    let mut requete = connexion
+        .prepare("SELECT id, supprimee_le, etait_moi FROM fiches WHERE supprimee_le IS NOT NULL")?;
+    let lignes = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, i64>(1)?,
+            l.get::<_, bool>(2)?,
+        ))
+    })?;
+    for ligne in lignes {
+        let (id, le, moi) = ligne?;
+        let id: FicheId = identifiant(&id, "fiches.id")?;
+        if let Some(fiche) = referentiel.fiches.remove(&id) {
+            let jetee = FicheSupprimee {
+                fiche,
+                canaux: referentiel.canaux.remove(&id),
+                suivi: referentiel.suivis.remove(&id),
+                album: referentiel.albums.remove(&id),
+                cles: referentiel.cles.remove(&id),
+                moi,
+                entrantes: Vec::new(),
+                reliures: Vec::new(),
+                le: Horodatage::depuis_millis(le),
+            };
+            referentiel.corbeille.insert(id, jetee);
+        }
+    }
+    let mut requete = connexion.prepare(
+        "SELECT fiche_id, porteuse, texte, types, origine, date
+         FROM relations_perdues ORDER BY fiche_id, rang",
+    )?;
+    let lignes = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, String>(1)?,
+            l.get::<_, String>(2)?,
+            l.get::<_, String>(3)?,
+            l.get::<_, Option<String>>(4)?,
+            l.get::<_, i64>(5)?,
+        ))
+    })?;
+    for ligne in lignes {
+        let (fiche, porteuse, texte, types, origine, date) = ligne?;
+        let origine = match origine {
+            None => Origine::Referentiel,
+            Some(source) => Origine::Source(identifiant(&source, "relations_perdues.origine")?),
+        };
+        let provenance = Provenance {
+            origine,
+            date: Horodatage::depuis_millis(date),
+        };
+        let valeur = Valeur::new(texte, provenance).avec_types(types_depuis_texte(&types));
+        let fiche: FicheId = identifiant(&fiche, "relations_perdues.fiche_id")?;
+        if let Some(jetee) = referentiel.corbeille.get_mut(&fiche) {
+            jetee.entrantes.push((
+                identifiant(&porteuse, "relations_perdues.porteuse")?,
+                valeur,
+            ));
+        }
+    }
+    let mut requete = connexion.prepare(
+        "SELECT fiche_id, porteuse, source_id, rendu, texte FROM reliures_perdues
+         ORDER BY fiche_id, porteuse, source_id, rendu",
+    )?;
+    let lignes = requete.query_map([], |l| {
+        Ok((
+            l.get::<_, String>(0)?,
+            l.get::<_, String>(1)?,
+            l.get::<_, String>(2)?,
+            l.get::<_, String>(3)?,
+            l.get::<_, String>(4)?,
+        ))
+    })?;
+    for ligne in lignes {
+        let (fiche, porteuse, source, rendu, texte) = ligne?;
+        let fiche: FicheId = identifiant(&fiche, "reliures_perdues.fiche_id")?;
+        if let Some(jetee) = referentiel.corbeille.get_mut(&fiche) {
+            jetee.reliures.push(Reliure {
+                porteuse: identifiant(&porteuse, "reliures_perdues.porteuse")?,
+                source: identifiant(&source, "reliures_perdues.source_id")?,
+                rendu,
+                texte,
+            });
+        }
+    }
+    Ok(())
+}
+
 fn lire_copies(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
     for (table, ensemble) in [
         ("a_supprimer", &mut referentiel.a_supprimer),
@@ -925,6 +1494,29 @@ fn conflits_de(t: &str) -> Option<Conflits> {
         .find(|c| code_conflits(*c) == t)
 }
 
+fn code_partage(partage: &Partage) -> String {
+    match partage {
+        Partage::Tout => "*".to_owned(),
+        Partage::Champs(champs) => champs
+            .iter()
+            .map(|c| c.propriete_vcard())
+            .collect::<Vec<_>>()
+            .join(","),
+    }
+}
+
+fn partage_de(texte: &str) -> Option<Partage> {
+    if texte == "*" {
+        return Some(Partage::Tout);
+    }
+    texte
+        .split(',')
+        .filter(|nom| !nom.is_empty())
+        .map(Champ::depuis_propriete_vcard)
+        .collect::<Option<_>>()
+        .map(Partage::Champs)
+}
+
 const fn code_statut(s: Statut) -> &'static str {
     match s {
         Statut::EnAttente => "en_attente",
@@ -966,6 +1558,24 @@ fn resolution_de(code: &str, saisie: Vec<String>) -> Resultat<Resolution> {
         "distinguer" => Resolution::Doublon(IssueDoublon::Distinguer),
         _ => return Err(illisible("decisions.resolution", code)),
     })
+}
+
+/// Types d'une valeur en un texte ; la virgule qui les sépare s'échappe dans
+/// un libellé personnalisé.
+fn types_en_texte(types: &[String]) -> String {
+    let echappes: Vec<String> = types
+        .iter()
+        .map(|t| t.replace('%', "%25").replace(',', "%2C"))
+        .collect();
+    echappes.join(",")
+}
+
+/// Types relus de leur texte.
+fn types_depuis_texte(texte: &str) -> impl Iterator<Item = String> {
+    texte
+        .split(',')
+        .filter(|t| !t.is_empty())
+        .map(|t| t.replace("%2C", ",").replace("%25", "%"))
 }
 
 #[cfg(test)]

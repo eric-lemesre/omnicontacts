@@ -8,17 +8,20 @@
 //! décision en attente ne suspend ni les autres champs, ni les autres
 //! fiches.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::champ::{Champ, Valeur};
+use crate::champ::{Champ, Origine, Valeur};
+use crate::cles;
 use crate::decisions::{Nature, Versions};
-use crate::doublons::{self, Certitude};
+use crate::doublons::{self, Certitude, Doublon};
 use crate::fiche::{ErreurFiche, Fiche, Lien};
-use crate::fusion::{Fusion, fusionner};
+use crate::fusion::{Fusion, fusionner, fusionner_types};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
-use crate::normalisation::cle;
+use crate::normalisation::{cle, cle_d_unicite};
+use crate::photos::Album;
 use crate::referentiel::Referentiel;
-use crate::reglages::{Gagnant, Source, Suppressions};
+use crate::reglages::{Gagnant, Partage, Source, Suppressions};
 use crate::temps::Horodatage;
 use crate::vcard::{Annuaire, Carte, Memoire, lire};
 
@@ -60,6 +63,9 @@ pub struct Rapport {
     /// Copies illisibles, laissées en l'état : identifiant et motif. Elles
     /// ne valent pas suppression.
     pub illisibles: Vec<(String, String)>,
+    /// Clés publiques que la source porte et que leur fiche n'a pas, à lire par
+    /// l'appelant : le cœur n'en connaît pas le format.
+    pub cles: Vec<(FicheId, Vec<u8>)>,
     /// Lien de chaque copie écrite tel qu'il était avant l'écriture, pour
     /// l'annuler si la source la refuse.
     avant_ecriture: BTreeMap<String, (FicheId, Lien)>,
@@ -86,6 +92,25 @@ struct Contexte {
     date: Horodatage,
     /// Désignation des fiches dans la source, pour les relations.
     annuaire: Annuaire,
+    /// Pour une source d'import, les copies qu'elle porte aujourd'hui : une
+    /// fiche liée à une autre peut se rattacher à une copie nouvelle.
+    presentes: Option<BTreeSet<String>>,
+}
+
+impl Contexte {
+    /// Vrai si la copie de ce lien a quitté une source d'import.
+    fn a_quitte(&self, lien: &Lien) -> bool {
+        !lien.a_restaurer
+            && self
+                .presentes
+                .as_ref()
+                .is_some_and(|p| !p.contains(&lien.uid))
+    }
+
+    /// Ce que la source reçoit de la fiche de ce lien.
+    fn partage<'a>(&'a self, lien: &'a Lien) -> &'a Partage {
+        lien.partage.as_ref().unwrap_or(&self.source.partage)
+    }
 }
 
 impl Referentiel {
@@ -110,6 +135,31 @@ impl Referentiel {
         date: Horodatage,
     ) -> Result<Rapport, ErreurSynchronisation> {
         let contexte = self.contexte(source, date)?;
+        self.synchroniser_en(contexte, copies)
+    }
+
+    /// Lit la source sans rien préparer pour elle, même si ses réglages
+    /// permettent d'y écrire : ce que la fiche a de neuf reste à envoyer.
+    pub(crate) fn relire(
+        &mut self,
+        source: SourceId,
+        copies: &[CopieDistante],
+        date: Horodatage,
+    ) -> Result<Rapport, ErreurSynchronisation> {
+        let mut contexte = self.contexte(source, date)?;
+        contexte.ecrit = false;
+        self.synchroniser_en(contexte, copies)
+    }
+
+    fn synchroniser_en(
+        &mut self,
+        mut contexte: Contexte,
+        copies: &[CopieDistante],
+    ) -> Result<Rapport, ErreurSynchronisation> {
+        let source = contexte.source.id;
+        if contexte.source.reglages.suppressions == Suppressions::Ignorer {
+            contexte.presentes = Some(copies.iter().map(|c| c.uid.clone()).collect());
+        }
         let mut rapport = Rapport::default();
 
         let programmees: Vec<String> = self
@@ -166,7 +216,22 @@ impl Referentiel {
         }
 
         for (uid, fiche) in liees {
-            if !vues.contains(&uid) {
+            // Une fiche à créer a pu se rattacher, pendant l'import, à son
+            // doublon déjà présent : son ancienne copie n'a rien à écrire.
+            let encore_liee = self
+                .fiche(fiche)
+                .and_then(|f| f.lien(source))
+                .is_some_and(|l| l.uid == uid);
+            // Une fiche affectée à la source y a peut-être déjà sa copie : la
+            // créer avant la décision laisserait un doublon sur le serveur.
+            let en_doute =
+                self.fiche(fiche)
+                    .and_then(|f| f.lien(source))
+                    .is_some_and(Lien::est_a_creer) && self.ouvertes().any(|d| {
+                    d.source == source
+                        && matches!(d.nature, Nature::DoublonProbable { autre } if autre == fiche)
+                });
+            if encore_liee && !en_doute && !vues.contains(&uid) {
                 self.traiter_disparition(fiche, &contexte, &mut rapport);
             }
         }
@@ -186,22 +251,44 @@ impl Referentiel {
         }
     }
 
+    /// Retient l'identifiant que la source a donné à une copie qu'elle vient
+    /// de créer.
+    // [impl->req~ecriture-vers-les-comptes~1]
+    pub fn renommer_copie(&mut self, source: SourceId, ancien: &str, nouveau: &str) {
+        if let Some(lien) = self
+            .toutes_mut()
+            .filter_map(|f| f.lien_mut(source))
+            .find(|l| l.uid == ancien)
+        {
+            nouveau.clone_into(&mut lien.uid);
+        }
+    }
+
     /// Annule une écriture que la source a refusée ou n'a pu recevoir : le
     /// lien de la copie redevient ce qu'il était avant la synchronisation.
     /// Le référentiel garde ses valeurs ; la synchronisation suivante
     /// retrouvera l'écart et le fusionnera de nouveau, sans rien perdre.
+    /// Sans effet si la source a été retirée entre-temps.
     pub fn annuler_ecriture(&mut self, rapport: &Rapport, uid: &str) {
         if let Some((fiche, lien)) = rapport.avant_ecriture.get(uid)
-            && let Some(fiche) = self.fiches.get_mut(fiche)
+            && self.sources.source(lien.source).is_some()
+            && let Some(fiche) = self.toutes_mut().find(|f| f.id() == *fiche)
         {
             fiche.lier(lien.clone());
         }
     }
 
     /// Reprogramme une suppression que la source n'a pu recevoir : elle
-    /// repartira à la synchronisation suivante.
+    /// repartira à la synchronisation suivante. Sans effet si la source a été
+    /// retirée ou la fiche restaurée entre-temps.
     pub fn reprogrammer_suppression(&mut self, source: SourceId, uid: &str) {
-        self.a_supprimer.insert((source, uid.to_owned()));
+        let vivante = self
+            .fiches
+            .values()
+            .any(|f| f.lien(source).is_some_and(|l| l.uid == uid));
+        if self.sources.source(source).is_some() && !vivante {
+            self.a_supprimer.insert((source, uid.to_owned()));
+        }
     }
 
     fn contexte(
@@ -224,12 +311,13 @@ impl Referentiel {
                 .collect(),
             date,
             annuaire: self.annuaire(source),
+            presentes: None,
         })
     }
 
     /// Annuaire des fiches pour une source : nom affiché de chacune, et UID
     /// de sa copie dans la source.
-    fn annuaire(&self, source: SourceId) -> Annuaire {
+    pub(crate) fn annuaire(&self, source: SourceId) -> Annuaire {
         let mut annuaire = Annuaire::new();
         for fiche in self.fiches.values() {
             annuaire.ajouter(
@@ -263,14 +351,48 @@ impl Referentiel {
             return Ok(());
         };
         let recues = carte.valeurs_avec(source, contexte.date, &contexte.annuaire, &lien.memoire);
-        let mut a_ecrire = lien.a_restaurer;
+        // [impl->req~partage-par-contact~1]
+        let partage = contexte.partage(&lien);
+        let ecrit = contexte.ecrit && !partage.est_vide();
+        // [impl->req~photo-poussee-redimensionnee~1]
+        let photo = self
+            .albums
+            .get(&id)
+            .and_then(Album::retenue)
+            .filter(|p| *partage == Partage::Tout && lien.photo != Some(p.id));
+        let cles = cles::accorder(
+            self.cles.get(&id).map_or(&[], Vec::as_slice),
+            if contexte.lit {
+                carte.cles()
+            } else {
+                Vec::new()
+            },
+            &lien.cles,
+            ecrit && *partage == Partage::Tout,
+        );
+        let mut a_ecrire = lien.a_restaurer
+            || photo.is_some()
+            || !(cles.a_ajouter.is_empty() && cles.a_retirer.is_empty());
+        // Dernière carte connue de la source, relue au premier besoin.
+        let mut connues = None;
         let mut base = BTreeMap::new();
         let mut divergences = Vec::new();
+        let mut en_attente = Vec::new();
         let mut accords = Vec::new();
         for champ in Champ::TOUS {
-            let recu = recues.get(&champ).map_or(&[][..], Vec::as_slice);
-            let (referentiel, hors_source) = portees(champ, fiche.valeurs(champ), recu, contexte);
+            let portees_par_elle = recues.get(&champ).map_or(&[][..], Vec::as_slice);
             let precedente = lien.base.get(&champ).map_or(&[][..], Vec::as_slice);
+            let accord = accorder(
+                champ,
+                fiche.valeurs(champ),
+                portees_par_elle,
+                precedente,
+                source,
+            );
+            let (recu, precedente) = accord
+                .as_ref()
+                .map_or((portees_par_elle, precedente), |(r, p)| (&**r, &**p));
+            let (referentiel, hors_source) = portees(champ, fiche.valeurs(champ), recu, contexte);
             let gagnant = contexte
                 .gagnants
                 .get(&champ)
@@ -281,9 +403,10 @@ impl Referentiel {
             } else {
                 recouvrir(champ, &referentiel, recu)
             };
+            let envoye = ecrit && partage.contient(champ);
             let mut nouvelle_base = fusion.base;
             if fusion.ecrire_source {
-                if contexte.ecrit {
+                if envoye {
                     a_ecrire = true;
                 } else {
                     // Rien n'est écrit vers la source : la base retient ce
@@ -292,7 +415,16 @@ impl Referentiel {
                     nouvelle_base = textes(recu);
                 }
             }
+            if accord.is_some() && !fusion.ecrire_source {
+                // Seule la répartition des mots diffère : la source garde la
+                // sienne, même si un autre champ s'y écrit.
+                nouvelle_base = textes(portees_par_elle);
+                en_attente.push((champ, portees_par_elle.to_vec()));
+            }
             if fusion.divergence {
+                if envoye {
+                    en_attente.push((champ, [recu, &hors_source].concat()));
+                }
                 divergences.push((
                     champ,
                     Versions {
@@ -304,23 +436,51 @@ impl Referentiel {
             } else {
                 accords.push(champ);
             }
+            if !envoye {
+                // Un champ que la source ne reçoit pas s'y écrit tel qu'elle
+                // le porte.
+                en_attente.push((champ, recu.to_vec()));
+            }
             let mut valeurs = fusion.referentiel;
+            if !fusion.divergence && champ.porte_des_types() {
+                let connues = connues.get_or_insert_with(|| {
+                    // Sans base, la copie n'a jamais été synchronisée : sa
+                    // carte vient d'être reçue et ne prouve aucun changement.
+                    let carte = lien.carte.as_deref().filter(|_| !lien.base.is_empty());
+                    valeurs_de(carte, contexte, &lien.memoire)
+                });
+                let connues = connues.get(&champ).map_or(&[][..], Vec::as_slice);
+                let types_a_ecrire =
+                    fusionner_types(champ, &mut valeurs, recu, connues, gagnant, contexte.lit);
+                a_ecrire |= envoye && types_a_ecrire;
+            }
             valeurs.extend(hors_source);
             fiche.definir(champ, valeurs)?;
             if !nouvelle_base.is_empty() {
                 base.insert(champ, nouvelle_base);
             }
         }
-        let contenu = if a_ecrire && contexte.ecrit {
+        let mut photo_ecrite = None;
+        let contenu = if a_ecrire && ecrit {
+            // Un champ qui attend une décision s'écrit tel que la source le
+            // porte : la carte part entière, et la valeur du référentiel
+            // recouvrirait sinon celle que l'utilisateur peut encore choisir.
+            let mut a_rendre = Cow::Borrowed(&*fiche);
+            for (champ, valeurs) in en_attente {
+                a_rendre.to_mut().definir(champ, valeurs)?;
+            }
             let contenu = Carte::reecrire_avec(
                 Some(carte),
                 contexte.source.version,
                 &copie.uid,
-                fiche,
+                &a_rendre,
                 &contexte.annuaire,
                 &lien.memoire,
             )
+            .avec_photo(photo.map(|p| &*p.octets))
+            .avec_cles(&cles.a_ajouter, &cles.a_retirer)
             .ecrire();
+            photo_ecrite = photo.map(|p| p.id);
             rapport.ecritures.push(Ecriture::Carte {
                 uid: copie.uid.clone(),
                 contenu: contenu.clone(),
@@ -339,7 +499,12 @@ impl Referentiel {
             lien.carte = Some(contenu);
             lien.etag.clone_from(&copie.etag);
             lien.a_restaurer = false;
+            lien.photo = photo_ecrite.or(lien.photo);
+            lien.cles = cles.base;
         }
+        rapport
+            .cles
+            .extend(cles.a_lire.into_iter().map(|c| (id, c)));
         for (champ, versions) in divergences {
             let decision = self.soumettre(
                 Nature::Divergence { champ },
@@ -378,15 +543,35 @@ impl Referentiel {
         lien.memoire = carte.memoire(&contexte.annuaire, &Memoire::new());
         lien.etag.clone_from(&copie.etag);
         lien.carte = Some(copie.contenu.clone());
-        let doublon = doublons::detecter(
-            &importee,
-            self.fiches.values().filter(|f| f.lien(source).is_none()),
-        );
+        let doublon = self
+            .deja_importee(&importee, contexte)
+            .or_else(|| self.designee(&copie.uid, source))
+            .map(|fiche| Doublon {
+                fiche,
+                certitude: Certitude::Certain,
+            })
+            .or_else(|| {
+                doublons::detecter(
+                    &importee,
+                    self.fiches.values().filter(|f| {
+                        f.lien(source)
+                            .is_none_or(|l| l.est_a_creer() || contexte.a_quitte(l))
+                    }),
+                )
+            });
         match doublon {
             Some(doublon) if doublon.certitude == Certitude::Certain => {
                 // Rattachée sans base : la fusion réunit ce que chacune porte,
                 // et soumet ce qui diverge.
                 if let Some(existante) = self.fiches.get_mut(&doublon.fiche) {
+                    // Le même contact sous un identifiant neuf garde sa base :
+                    // seul ce qui a changé depuis se fusionne.
+                    if let Some(ancien) = existante.lien(source).filter(|l| contexte.a_quitte(l)) {
+                        lien = Lien {
+                            uid: lien.uid,
+                            ..ancien.clone()
+                        };
+                    }
                     existante.lier(lien);
                 }
                 self.fusionner_copie(doublon.fiche, copie, carte, contexte, rapport)?;
@@ -403,6 +588,9 @@ impl Referentiel {
                     base: Vec::new(),
                 };
                 let id = self.ajouter(importee);
+                rapport
+                    .cles
+                    .extend(carte.cles().into_iter().map(|c| (id, c)));
                 let decision = self.soumettre(
                     Nature::DoublonProbable {
                         autre: doublon.fiche,
@@ -417,10 +605,46 @@ impl Referentiel {
             None => {
                 lien.base = valeurs_en_textes(&importee);
                 importee.lier(lien);
-                self.ajouter(importee);
+                let id = self.ajouter(importee);
+                rapport
+                    .cles
+                    .extend(carte.cles().into_iter().map(|c| (id, c)));
             }
         }
         Ok(())
+    }
+
+    /// Fiche que l'identifiant de la copie désigne : l'application l'avait
+    /// écrite dans un fichier.
+    // [impl->req~import-d-un-fichier-vcard~1]
+    fn designee(&self, uid: &str, source: SourceId) -> Option<FicheId> {
+        let id = uid.strip_prefix("urn:uuid:").unwrap_or(uid).parse().ok()?;
+        let fiche = self.fiche(id)?;
+        fiche.lien(source).is_none().then_some(id)
+    }
+
+    /// Fiche dont la copie a quitté la source et portait exactement ce
+    /// contenu : le même contact, à qui la source a donné un identifiant
+    /// neuf (compte retiré puis rajouté, resynchronisation complète).
+    // [impl->req~comptes-du-telephone~2]
+    fn deja_importee(&self, importee: &Fiche, contexte: &Contexte) -> Option<FicheId> {
+        contexte.presentes.as_ref()?;
+        let contenu = valeurs_en_textes(importee);
+        // Une relation se lit selon les fiches connues ce jour-là.
+        let hors_relations = |(champ, _): &(&Champ, &Vec<String>)| **champ != Champ::Relation;
+        self.fiches
+            .values()
+            .find(|f| {
+                f.lien(contexte.source.id).is_some_and(|l| {
+                    contexte.a_quitte(l)
+                        && !l.base.is_empty()
+                        && l.base
+                            .iter()
+                            .filter(hors_relations)
+                            .eq(contenu.iter().filter(hors_relations))
+                })
+            })
+            .map(Fiche::id)
     }
 
     /// Traite une fiche liée dont la copie a disparu de la source.
@@ -438,20 +662,44 @@ impl Referentiel {
         // réécrite, à partir de la dernière connue pour garder ses
         // propriétés non interprétées.
         if lien.a_restaurer || !contexte.lit {
-            if contexte.ecrit {
+            let partage = contexte.partage(&lien);
+            if contexte.ecrit && !partage.est_vide() {
+                let entiere = *partage == Partage::Tout;
+                let photo = self
+                    .albums
+                    .get(&id)
+                    .and_then(Album::retenue)
+                    .filter(|_| entiere);
+                let mut a_rendre = Cow::Borrowed(&*fiche);
+                for champ in Champ::TOUS {
+                    if !partage.contient(champ) {
+                        a_rendre.to_mut().vider(champ);
+                    }
+                }
+                let siennes = self.cles.get(&id).filter(|_| entiere);
+                let cles = cles::accorder(
+                    siennes.map_or(&[], Vec::as_slice),
+                    Vec::new(),
+                    &BTreeSet::new(),
+                    entiere,
+                );
                 let precedente = lien
                     .carte
                     .as_deref()
+                    // Elle peut porter ce qui n'est pas partagé.
+                    .filter(|_| entiere)
                     .and_then(|texte| lire(texte).ok())
                     .and_then(|cartes| cartes.into_iter().next());
                 let contenu = Carte::reecrire_avec(
                     precedente.as_ref(),
                     contexte.source.version,
                     &lien.uid,
-                    fiche,
+                    &a_rendre,
                     &contexte.annuaire,
                     &lien.memoire,
                 )
+                .avec_photo(photo.map(|p| &*p.octets))
+                .avec_cles(&cles.a_ajouter, &[])
                 .ecrire();
                 rapport.ecritures.push(Ecriture::Carte {
                     uid: lien.uid.clone(),
@@ -460,7 +708,7 @@ impl Referentiel {
                 rapport
                     .avant_ecriture
                     .insert(lien.uid.clone(), (id, lien.clone()));
-                let mut base = valeurs_en_textes(fiche);
+                let mut base = valeurs_en_textes(&a_rendre);
                 let memoire = memoire_de(&contenu, &contexte.annuaire, &lien.memoire);
                 retenir_portees(&mut base, &memoire);
                 if let Some(lien) = fiche.lien_mut(source) {
@@ -469,6 +717,8 @@ impl Referentiel {
                     lien.base = base;
                     lien.etag = None;
                     lien.a_restaurer = false;
+                    lien.photo = photo.map(|p| p.id).or(lien.photo);
+                    lien.cles = cles.base;
                 }
             }
             return;
@@ -488,7 +738,7 @@ impl Referentiel {
                     self.soumettre(Nature::Suppression, id, source, versions, contexte.date);
                 rapport.decisions.push(decision);
             }
-            Suppressions::Propager => self.propager_suppression(id, source),
+            Suppressions::Propager => self.propager_suppression(id, source, contexte.date),
             Suppressions::Ignorer => {
                 fiche.detacher(source);
             }
@@ -529,6 +779,76 @@ fn portees(
                 .annuaire
                 .peut_porter(&v.texte, contexte.source.version)
     })
+}
+
+/// Adresses reçues et base, dites comme la fiche les tient d'une autre source
+/// quand ce sont les mêmes mots ; rien si toutes s'y lisent déjà ainsi.
+///
+/// Une adresse saisie dans l'application n'est pas alignée : sa répartition
+/// est voulue, et part vers la source.
+// [impl->req~adresse-unique-par-fiche~1]
+fn accorder(
+    champ: Champ,
+    tenues: &[Valeur],
+    recu: &[Valeur],
+    base: &[String],
+    source: SourceId,
+) -> Option<(Vec<Valeur>, Vec<String>)> {
+    if champ != Champ::Adresse {
+        return None;
+    }
+    let d_ailleurs = |texte: &str| {
+        let mots = cle_d_unicite(champ, texte);
+        tenues
+            .iter()
+            .filter(|v| matches!(v.provenance.origine, Origine::Source(s) if s != source))
+            .find(|v| cle_d_unicite(champ, &v.texte) == mots)
+            .filter(|v| cle(champ, &v.texte) != cle(champ, texte))
+            .map(|v| v.texte.clone())
+    };
+    let recu_accorde: Vec<Option<String>> = recu.iter().map(|v| d_ailleurs(&v.texte)).collect();
+    let base_accordee: Vec<Option<String>> = base.iter().map(|t| d_ailleurs(t)).collect();
+    if recu_accorde
+        .iter()
+        .chain(&base_accordee)
+        .all(Option::is_none)
+    {
+        return None;
+    }
+    let recu = recu
+        .iter()
+        .zip(recu_accorde)
+        .map(|(v, texte)| Valeur {
+            texte: texte.unwrap_or_else(|| v.texte.clone()),
+            ..v.clone()
+        })
+        .collect();
+    let base = base
+        .iter()
+        .zip(base_accordee)
+        .map(|(t, texte)| texte.unwrap_or_else(|| t.clone()))
+        .collect();
+    Some((recu, base))
+}
+
+/// Valeurs d'une carte connue de la source ; aucune si elle manque.
+fn valeurs_de(
+    carte: Option<&str>,
+    contexte: &Contexte,
+    memoire: &Memoire,
+) -> BTreeMap<Champ, Vec<Valeur>> {
+    carte
+        .and_then(|texte| lire(texte).ok())
+        .and_then(|cartes| cartes.into_iter().next())
+        .map(|carte| {
+            carte.valeurs_avec(
+                contexte.source.id,
+                contexte.date,
+                &contexte.annuaire,
+                memoire,
+            )
+        })
+        .unwrap_or_default()
 }
 
 /// Mémoire des relations d'une carte écrite ou reçue.

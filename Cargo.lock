@@ -469,6 +469,53 @@ dependencies = [
 ]
 
 [[package]]
+name = "omnicontacts-carddav"
+version = "0.35.1"
+dependencies = [
+ "omnicontacts-core",
+ "quick-xml",
+ "ring",
+ "serde_json",
+ "thiserror",
+ "ureq",
+]
+
+[[package]]
+name = "omnicontacts-core"
+version = "0.35.1"
+dependencies = [
+ "base64",
+ "rusqlite",
+ "thiserror",
+ "unicode-normalization",
+ "uuid",
+]
+
+[[package]]
+name = "omnicontacts-ffi"
+version = "0.35.1"
+dependencies = [
+ "omnicontacts-carddav",
+ "omnicontacts-core",
+ "omnicontacts-fournisseurs",
+ "qrcodegen",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "omnicontacts-fournisseurs"
+version = "0.35.1"
+dependencies = [
+ "base64",
+ "ring",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "ureq",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -506,6 +553,12 @@ checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
 dependencies = [
  "unicode-ident",
 ]
+
+[[package]]
+name = "qrcodegen"
+version = "1.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4339fc7a1021c9c1621d87f5e3505f2805c8c105420ba2f2a4df86814590c142"
 
 [[package]]
 name = "quick-xml"
@@ -905,38 +958,6 @@ name = "unicode-width"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
-
-[[package]]
-name = "unicontacts-carddav"
-version = "0.1.0"
-dependencies = [
- "quick-xml",
- "ring",
- "serde_json",
- "thiserror",
- "unicontacts-core",
- "ureq",
-]
-
-[[package]]
-name = "unicontacts-core"
-version = "0.1.0"
-dependencies = [
- "rusqlite",
- "thiserror",
- "unicode-normalization",
- "uuid",
-]
-
-[[package]]
-name = "unicontacts-ffi"
-version = "0.1.0"
-dependencies = [
- "thiserror",
- "unicontacts-carddav",
- "unicontacts-core",
- "uniffi",
-]
 
 [[package]]
 name = "uniffi"

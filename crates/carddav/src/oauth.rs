@@ -1,6 +1,7 @@
 //! Autorisation OAuth 2.0 d'un compte Google pour son interface CardDAV
 //! (ADR-0017) : client natif public, flux « code d'autorisation » avec
-//! PKCE `S256` (RFC 7636), sans secret client ni services Play.
+//! PKCE `S256` (RFC 7636), sans services Play. Le retour se fait sur une
+//! adresse locale (ADR-0028).
 
 use std::fmt;
 use std::time::Duration;
@@ -16,8 +17,23 @@ const DELAI: Duration = Duration::from_secs(60);
 /// Taille maximale d'une réponse du serveur d'autorisation.
 const TAILLE_MAX: u64 = 64 * 1024;
 
-/// Seule portée demandée : les contacts, par CardDAV.
-pub const PORTEE_CARDDAV: &str = "https://www.googleapis.com/auth/carddav";
+/// Ce que l'application demande à l'utilisateur d'accorder, et rien de plus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Portee {
+    /// Synchroniser les contacts par CardDAV.
+    Contacts,
+    /// Lire les contacts et leurs libellés, sans rien pouvoir modifier.
+    Libelles,
+}
+
+impl Portee {
+    const fn adresse(self) -> &'static str {
+        match self {
+            Self::Contacts => "https://www.googleapis.com/auth/carddav",
+            Self::Libelles => "https://www.googleapis.com/auth/contacts.readonly",
+        }
+    }
+}
 
 /// Adresses du serveur d'autorisation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,7 +85,10 @@ impl fmt::Debug for Jeton {
 pub struct ClientOAuth {
     /// Identifiant du client, créé par l'utilisateur dans la console Google.
     pub identifiant: String,
-    /// Adresse de retour, captée par l'application.
+    /// Secret que la console remet avec un client de bureau. Il ne protège
+    /// rien dans une application installée, mais le serveur peut l'exiger.
+    pub secret: Option<Jeton>,
+    /// Adresse de retour, écoutée par l'application.
     pub retour: String,
     /// Adresses du serveur d'autorisation.
     pub points: Points,
@@ -135,14 +154,15 @@ impl ClientOAuth {
     ///
     /// [`ErreurOAuth::Alea`] si l'aléa du système fait défaut.
     // [impl->req~source-google~1]
-    pub fn demander(&self, indice: Option<&str>) -> Result<Demande, ErreurOAuth> {
+    // [impl->req~groupes-suivis~1]
+    pub fn demander(&self, portee: Portee, indice: Option<&str>) -> Result<Demande, ErreurOAuth> {
         let verificateur = aleatoire(32)?;
         let etat = aleatoire(16)?;
         let mut parametres = vec![
             ("client_id", self.identifiant.as_str()),
             ("redirect_uri", self.retour.as_str()),
             ("response_type", "code"),
-            ("scope", PORTEE_CARDDAV),
+            ("scope", portee.adresse()),
             ("access_type", "offline"),
             ("prompt", "consent"),
             ("code_challenge_method", "S256"),
@@ -194,6 +214,8 @@ impl ClientOAuth {
     }
 
     fn poster(&self, parametres: &[(&str, &str)]) -> Result<Jetons, ErreurOAuth> {
+        let secret = self.secret.as_ref().map(|s| ("client_secret", s.valeur()));
+        let parametres: Vec<_> = parametres.iter().copied().chain(secret).collect();
         let agent: Agent = Agent::config_builder()
             .http_status_as_error(false)
             .timeout_global(Some(DELAI))
@@ -204,7 +226,7 @@ impl ClientOAuth {
             .uri(&self.points.echange)
             .header("Content-Type", "application/x-www-form-urlencoded")
             .header("Accept", "application/json")
-            .body(formulaire(parametres))
+            .body(formulaire(&parametres))
             .map_err(|e| ErreurOAuth::Transport(e.to_string()))?;
         let mut reponse = agent
             .run(requete)

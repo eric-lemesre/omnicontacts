@@ -1,17 +1,18 @@
 //! Tests d'intégration du connecteur contre un vrai serveur CardDAV,
 //! Radicale (ADR-0008). Lancés par `sh tools/radicale.sh test`, qui démarre
-//! le serveur et donne son URL dans `UNICONTACTS_RADICALE` ; ignorés par un
+//! le serveur et donne son URL dans `OMNICONTACTS_RADICALE` ; ignorés par un
 //! simple `cargo test`.
 
 use std::time::Duration;
 
-use unicontacts_carddav::{
-    Carnet, ClientCardDav, Compte, ErreurCardDav, MotDePasse, Precondition, Ressource, synchroniser,
+use omnicontacts_carddav::{
+    Carnet, ClientCardDav, Compte, ErreurCardDav, MotDePasse, Precondition, Ressource, decouvrir,
+    synchroniser,
 };
-use unicontacts_core::decisions::Nature;
-use unicontacts_core::referentiel::Referentiel;
-use unicontacts_core::vcard::Version;
-use unicontacts_core::{Champ, Fiche, FicheId, Horodatage, SourceId};
+use omnicontacts_core::decisions::Nature;
+use omnicontacts_core::referentiel::Referentiel;
+use omnicontacts_core::vcard::Version;
+use omnicontacts_core::{Champ, Fiche, FicheId, Horodatage, SourceId};
 use ureq::Agent;
 use ureq::http::Request;
 
@@ -28,8 +29,8 @@ struct Serveur {
 
 impl Serveur {
     fn nouveau() -> Result<Self, Box<dyn std::error::Error>> {
-        let base = std::env::var("UNICONTACTS_RADICALE")
-            .map_err(|_| "UNICONTACTS_RADICALE absent : lancer « sh tools/radicale.sh test »")?;
+        let base = std::env::var("OMNICONTACTS_RADICALE")
+            .map_err(|_| "OMNICONTACTS_RADICALE absent : lancer « sh tools/radicale.sh test »")?;
         let agent: Agent = Agent::config_builder()
             .http_status_as_error(false)
             .allow_non_standard_methods(true)
@@ -351,7 +352,7 @@ fn une_carte_retiree_du_serveur_devient_une_decision_sans_rien_detruire() -> Ess
 fn une_fiche_supprimee_dans_l_application_est_supprimee_du_serveur() -> Essai {
     let serveur = Serveur::nouveau()?;
     let (mut referentiel, source, fiche) = fiche_modifiee(&serveur)?;
-    referentiel.supprimer_fiche(fiche, &[source])?;
+    referentiel.supprimer_fiche(fiche, &[source], Horodatage::depuis_millis(9))?;
 
     let bilan = synchroniser(&mut referentiel, source, &serveur.client()?, date(3))?;
 
@@ -395,6 +396,22 @@ fn un_carnet_lu_par_propfind_puis_multiget_donne_des_fiches_liees_a_leur_uid_et_
     assert!(
         attendus.0.is_some() && attendus.1.is_some(),
         "ETag absents : {attendus:?}"
+    );
+    Ok(())
+}
+
+// [itest->req~decouverte-du-carnet~1]
+#[test]
+#[ignore = "requiert Radicale : sh tools/radicale.sh test"]
+fn le_serveur_et_les_identifiants_menent_au_carnet() -> Essai {
+    let serveur = Serveur::nouveau()?;
+    let base = std::env::var("OMNICONTACTS_RADICALE")?;
+
+    let trouves = decouvrir(&base, UTILISATEUR, &MotDePasse::new("x"))?;
+
+    assert!(
+        trouves.iter().any(|c| c.url == serveur.carnet),
+        "{trouves:?}"
     );
     Ok(())
 }

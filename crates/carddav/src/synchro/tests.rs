@@ -6,8 +6,8 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use unicontacts_core::vcard::Version;
-use unicontacts_core::{Champ, Fiche};
+use omnicontacts_core::vcard::Version;
+use omnicontacts_core::{Champ, Fiche};
 
 use super::*;
 use crate::Ressource;
@@ -130,7 +130,7 @@ fn fiche_de(
     referentiel: &Referentiel,
     source: SourceId,
     uid: &str,
-) -> Result<unicontacts_core::FicheId, String> {
+) -> Result<omnicontacts_core::FicheId, String> {
     referentiel
         .fiches()
         .find(|f| f.lien(source).is_some_and(|l| l.uid == uid))
@@ -276,7 +276,7 @@ fn une_suppression_programmee_supprime_la_carte_du_carnet() -> Essai {
     let (mut referentiel, source) = referentiel();
     synchroniser(&mut referentiel, source, &carnet, date(1))?;
     let fiche = fiche_de(&referentiel, source, "a")?;
-    referentiel.supprimer_fiche(fiche, &[source])?;
+    referentiel.supprimer_fiche(fiche, &[source], Horodatage::depuis_millis(9))?;
 
     let bilan = synchroniser(&mut referentiel, source, &carnet, date(2))?;
 
@@ -293,7 +293,7 @@ fn une_suppression_qui_n_a_pu_partir_est_reprogrammee() -> Essai {
     let (mut referentiel, source) = referentiel();
     synchroniser(&mut referentiel, source, &carnet, date(1))?;
     let fiche = fiche_de(&referentiel, source, "a")?;
-    referentiel.supprimer_fiche(fiche, &[source])?;
+    referentiel.supprimer_fiche(fiche, &[source], Horodatage::depuis_millis(9))?;
     *carnet.coupe.borrow_mut() = true;
 
     synchroniser(&mut referentiel, source, &carnet, date(2))?;

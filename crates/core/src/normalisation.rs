@@ -5,6 +5,9 @@
 //! clé ne sert qu'à comparer ; la valeur affichée et écrite reste celle
 //! qu'a saisie l'utilisateur ou que porte la source.
 
+use unicode_normalization::UnicodeNormalization;
+use unicode_normalization::char::is_combining_mark;
+
 use crate::champ::Champ;
 
 /// Indicatif téléphonique appliqué aux numéros nationaux (`0…`), faute de
@@ -28,6 +31,38 @@ pub fn cle(champ: Champ, texte: &str) -> String {
     }
 }
 
+/// Clé sous laquelle une fiche ne garde qu'une valeur : celle de [`cle`],
+/// sauf pour une adresse, que ses mots désignent quelle que soit la composante
+/// où chaque source les range.
+///
+/// [`cle`] garde, elle, la répartition : la corriger est une modification.
+// [impl->req~adresse-unique-par-fiche~1]
+pub(crate) fn cle_d_unicite(champ: Champ, texte: &str) -> String {
+    if champ != Champ::Adresse {
+        return cle(champ, texte);
+    }
+    let sans_echappement = texte
+        .replace("\\n", " ")
+        .replace("\\N", " ")
+        .replace('\\', "");
+    let mut mots = mots_plies(&sans_echappement);
+    mots.sort_unstable();
+    mots.join(" ")
+}
+
+/// Mots d'un nom, pour le comparer : sans casse, accents ni ponctuation.
+pub(crate) fn mots_plies(texte: &str) -> Vec<String> {
+    texte
+        .nfd()
+        .filter(|c| !is_combining_mark(*c))
+        .flat_map(char::to_lowercase)
+        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+        .collect::<String>()
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect()
+}
+
 /// Numéro au format international : chiffres seuls, précédés de `+`.
 fn telephone(texte: &str) -> String {
     let sans_schema = texte.trim();
@@ -35,12 +70,21 @@ fn telephone(texte: &str) -> String {
         .strip_prefix("tel:")
         .or_else(|| sans_schema.strip_prefix("TEL:"))
         .unwrap_or(sans_schema);
-    // Une URI tel: peut porter des paramètres (`;ext=…`) : ils ne font pas
-    // partie du numéro.
-    let numero = sans_schema.split(';').next().unwrap_or_default();
+    // Une URI tel: peut porter des paramètres : seul le poste (`;ext=…`)
+    // distingue deux numéros.
+    let mut parties = sans_schema.split(';');
+    let numero = parties.next().unwrap_or_default();
+    let poste = parties
+        .filter_map(|p| p.trim().split_once('='))
+        .find(|(nom, _)| nom.eq_ignore_ascii_case("ext"))
+        .map_or_else(String::new, |(_, poste)| format!(";ext={}", poste.trim()));
     let international = numero.trim_start().starts_with('+');
     let chiffres: String = numero.chars().filter(char::is_ascii_digit).collect();
-    if international {
+    if chiffres.is_empty() {
+        // Sans chiffre, deux textes différents ne sont pas le même numéro.
+        return sans_schema.to_lowercase();
+    }
+    let cle = if international {
         format!("+{chiffres}")
     } else if let Some(reste) = chiffres.strip_prefix("00") {
         format!("+{reste}")
@@ -48,7 +92,8 @@ fn telephone(texte: &str) -> String {
         format!("+{INDICATIF_PAR_DEFAUT}{reste}")
     } else {
         chiffres
-    }
+    };
+    cle + &poste
 }
 
 fn email(texte: &str) -> String {
@@ -135,10 +180,20 @@ mod tests {
         }
 
         #[test]
-        fn une_uri_tel_perd_son_schema_et_ses_parametres() {
-            assert_eq!(
-                cle(Champ::Telephone, "tel:+33-6-39-98-00-00;ext=12"),
-                "+33639980000"
+        fn une_uri_tel_perd_son_schema_et_ses_parametres_sauf_le_poste() {
+            for (texte, attendue) in [
+                ("tel:+33-6-39-98-00-00;phone-context=fr", "+33639980000"),
+                ("tel:+33-6-39-98-00-00;ext=12", "+33639980000;ext=12"),
+            ] {
+                assert_eq!(cle(Champ::Telephone, texte), attendue);
+            }
+        }
+
+        #[test]
+        fn deux_textes_sans_chiffre_restent_distincts() {
+            assert_ne!(
+                cle(Champ::Telephone, "accueil"),
+                cle(Champ::Telephone, "gardien")
             );
         }
 

@@ -461,7 +461,7 @@ mod suppression_locale {
     fn choisir_une_source_en_lecture_seule_est_refuse_sans_rien_supprimer() -> Resultat {
         let (mut referentiel, fiche, sim, _) = fiche_a_deux_sources()?;
 
-        let refus = referentiel.supprimer_fiche(fiche, &[sim]);
+        let refus = referentiel.supprimer_fiche(fiche, &[sim], Horodatage::depuis_millis(9));
 
         assert_eq!(
             (refus, referentiel.fiche(fiche).is_some()),
@@ -474,7 +474,7 @@ mod suppression_locale {
     fn la_copie_d_une_source_non_choisie_n_est_plus_importee() -> Resultat {
         let (mut referentiel, fiche, sim, nextcloud) = fiche_a_deux_sources()?;
 
-        referentiel.supprimer_fiche(fiche, &[nextcloud])?;
+        referentiel.supprimer_fiche(fiche, &[nextcloud], Horodatage::depuis_millis(9))?;
 
         assert!(referentiel.ignorees.contains(&(sim, "sim-1".to_owned())));
         Ok(())

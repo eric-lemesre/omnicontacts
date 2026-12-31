@@ -6,6 +6,7 @@ use std::time::Duration;
 use ureq::Agent;
 use ureq::http::{Request, Response, StatusCode};
 
+use crate::decouverte::autorite_stricte;
 use crate::multistatus::{self, Ressource};
 use crate::oauth::Jeton;
 use crate::{Carnet, ErreurCardDav, Precondition};
@@ -102,10 +103,9 @@ impl ClientCardDav {
     /// par l'URL, qui peut finir dans un message d'erreur.
     // [impl->req~source-carddav~1]
     pub fn new(compte: &Compte) -> Result<Self, ErreurCardDav> {
-        let identifiants = format!("{}:{}", compte.utilisateur, compte.mot_de_passe.0);
         Self::construire(
             &compte.carnet,
-            format!("Basic {}", base64(identifiants.as_bytes())),
+            basic(&compte.utilisateur, &compte.mot_de_passe),
             Liste::Requete,
         )
     }
@@ -164,7 +164,7 @@ impl ClientCardDav {
             return Err(invalide());
         }
         let autorite = reste.split('/').next().unwrap_or_default();
-        if autorite.is_empty() || autorite.contains('@') {
+        if !autorite_stricte(autorite) {
             return Err(invalide());
         }
         let mut carnet = carnet.to_owned();
@@ -234,10 +234,12 @@ impl ClientCardDav {
         Ok(ressources)
     }
 
-    /// URL complète d'un chemin rendu par le serveur.
+    /// URL complète d'un chemin rendu par le serveur. Une adresse complète se
+    /// ramène à l'origine du carnet : les identifiants ne partent que là.
     fn url(&self, href: &str) -> String {
-        if href.starts_with("http://") || href.starts_with("https://") {
-            href.to_owned()
+        if let Some((_, reste)) = href.split_once("://") {
+            let chemin = reste.find('/').map_or("/", |debut| &reste[debut..]);
+            format!("{}{chemin}", self.origine)
         } else if href.starts_with('/') {
             format!("{}{href}", self.origine)
         } else {
@@ -366,6 +368,12 @@ fn echapper_xml(texte: &str) -> String {
         .replace('>', "&gt;")
 }
 
+/// En-tête `Authorization` d'un compte (RFC 7617).
+pub(crate) fn basic(utilisateur: &str, mot_de_passe: &MotDePasse) -> String {
+    let identifiants = format!("{utilisateur}:{}", mot_de_passe.0);
+    format!("Basic {}", base64(identifiants.as_bytes()))
+}
+
 /// Encodage base64 (RFC 4648, § 4), pour l'en-tête `Authorization`.
 fn base64(octets: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -476,6 +484,13 @@ mod tests {
     }
 
     #[test]
+    fn une_url_ou_deux_hotes_se_lisent_est_refusee() {
+        let resultat = ClientCardDav::new(&compte("https://voleur.example:x.exemple.org/carnet/"));
+
+        assert!(matches!(resultat, Err(ErreurCardDav::Url(_))));
+    }
+
+    #[test]
     fn une_url_hors_http_est_refusee() {
         let resultat = ClientCardDav::new(&compte("ftp://exemple.org/carnet/"));
 
@@ -489,6 +504,17 @@ mod tests {
         assert_eq!(
             client.url("/dav/carnet/a.vcf"),
             "https://exemple.org:8443/dav/carnet/a.vcf"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn une_adresse_complete_reste_a_l_origine_du_carnet() -> Result<(), ErreurCardDav> {
+        let client = ClientCardDav::new(&compte("https://exemple.org/dav/carnet"))?;
+
+        assert_eq!(
+            client.url("http://voleur.example/dav/carnet/a.vcf"),
+            "https://exemple.org/dav/carnet/a.vcf"
         );
         Ok(())
     }

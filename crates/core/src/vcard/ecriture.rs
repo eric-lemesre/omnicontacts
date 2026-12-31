@@ -2,10 +2,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use base64::Engine as _;
+use base64::prelude::BASE64_STANDARD;
+
 use super::{
     Annuaire, Carte, Interpretee, Memoire, Parametre, Propriete, Version, dates, relations,
 };
-use crate::champ::{Champ, Valeur};
+use crate::champ::{Champ, Origine, Valeur, libelle_personnalise};
 use crate::fiche::Fiche;
 use crate::normalisation::{cle, composantes};
 
@@ -29,7 +32,7 @@ const fn est_texte(champ: Champ) -> bool {
 }
 
 /// Valeur décodée d'une propriété interprétée.
-pub(super) fn decoder(champ: Champ, valeur: &str) -> String {
+pub(crate) fn decoder(champ: Champ, valeur: &str) -> String {
     if !est_texte(champ) {
         return valeur.to_owned();
     }
@@ -69,21 +72,39 @@ pub(super) fn encoder(champ: Champ, texte: &str) -> String {
 }
 
 impl Propriete {
-    /// Propriété produite par le cœur pour une valeur de champ.
-    fn produite(champ: Champ, valeur: &Valeur) -> Self {
-        let parametres = if valeur.types.is_empty() {
+    /// Propriété produite par le cœur pour une valeur de champ, suivie de
+    /// celle qui porte son libellé si son type est personnalisé. `groupe` est
+    /// le dernier numéro de groupe `itemN` employé.
+    // [impl->req~type-personnalise~1]
+    fn produites(champ: Champ, valeur: &Valeur, groupe: &mut u32) -> Vec<Self> {
+        let types: Vec<String> = valeur
+            .types
+            .iter()
+            .filter(|t| libelle_personnalise(t).is_none())
+            .cloned()
+            .collect();
+        let parametres = if types.is_empty() {
             Vec::new()
         } else {
             vec![Parametre {
                 nom: "TYPE".to_owned(),
-                valeurs: valeur.types.clone(),
+                valeurs: types,
             }]
         };
-        Self::nouvelle(
+        let mut propriete = Self::nouvelle(
             champ.propriete_vcard(),
             parametres,
             encoder(champ, &valeur.texte),
-        )
+        );
+        let Some(libelle) = valeur.types.iter().find_map(|t| libelle_personnalise(t)) else {
+            return vec![propriete];
+        };
+        *groupe += 1;
+        let item = format!("item{groupe}");
+        let mut etiquette = Self::nouvelle("X-ABLABEL", Vec::new(), encoder(Champ::Note, libelle));
+        etiquette.groupe = Some(item.clone());
+        propriete.groupe = Some(item);
+        vec![propriete, etiquette]
     }
 
     /// Propriété produite par le cœur.
@@ -94,6 +115,59 @@ impl Propriete {
             parametres,
             valeur,
             brut: None,
+        }
+    }
+
+    /// La propriété pour une carte d'une autre version : une image embarquée
+    /// change d'écriture entre 3.0 (`ENCODING=b`) et 4.0 (URI `data:`) ;
+    /// toute autre propriété reste telle quelle.
+    pub(super) fn convertie(&self, de: Version, vers: Version) -> Self {
+        if de == vers || !matches!(self.nom.as_str(), "PHOTO" | "LOGO") {
+            return self.clone();
+        }
+        let (parametres, valeur) = match vers {
+            Version::V4 => {
+                let embarquee = self.parametres.iter().any(|p| {
+                    p.nom == "ENCODING"
+                        && p.valeurs.iter().any(|v| {
+                            v.eq_ignore_ascii_case("b") || v.eq_ignore_ascii_case("base64")
+                        })
+                });
+                if !embarquee {
+                    return self.clone();
+                }
+                let types = self.types();
+                let format = types.first().map_or("jpeg", String::as_str);
+                (
+                    Vec::new(),
+                    format!("data:image/{format};base64,{}", self.valeur.trim()),
+                )
+            }
+            Version::V3 => {
+                let Some((format, donnees)) = self
+                    .valeur
+                    .trim()
+                    .strip_prefix("data:image/")
+                    .and_then(|reste| reste.split_once(";base64,"))
+                else {
+                    return self.clone();
+                };
+                let parametre = |nom: &str, valeur: String| Parametre {
+                    nom: nom.to_owned(),
+                    valeurs: vec![valeur],
+                };
+                (
+                    vec![
+                        parametre("ENCODING", "b".to_owned()),
+                        parametre("TYPE", format.to_ascii_uppercase()),
+                    ],
+                    donnees.to_owned(),
+                )
+            }
+        };
+        Self {
+            groupe: self.groupe.clone(),
+            ..Self::nouvelle(&self.nom, parametres, valeur)
         }
     }
 
@@ -215,10 +289,18 @@ impl Carte {
             Some(precedente) => {
                 let interpretees = precedente.interpreter(annuaire, memoire);
                 let mut gardees = BTreeSet::new();
-                for (indice, interpretee) in &interpretees {
-                    if retirer_identique(&mut restantes, interpretee) {
-                        gardees.insert(*indice);
-                        gardees.extend(interpretee.compagnon);
+                // Écrite à l'identique d'abord : d'un numéro que la carte
+                // porte en double, la fiche n'a gardé qu'une écriture, et
+                // c'est celle-là qui reste.
+                for a_la_lettre in [true, false] {
+                    for (indice, interpretee) in &interpretees {
+                        if !gardees.contains(indice)
+                            && (!a_la_lettre || est_a_la_lettre(&restantes, interpretee))
+                            && retirer_identique(&mut restantes, interpretee)
+                        {
+                            gardees.insert(*indice);
+                            gardees.extend(interpretee.compagnon);
+                        }
                     }
                 }
                 let compagnons: BTreeSet<usize> =
@@ -260,27 +342,121 @@ impl Carte {
                     Champ::Anniversaire => {
                         proprietes.push(dates::naissance_produite(&valeur.texte, version));
                     }
-                    _ => proprietes.push(Propriete::produite(champ, valeur)),
+                    _ => proprietes.extend(Propriete::produites(champ, valeur, &mut groupe)),
                 }
             }
         }
-        for nom in ["FN", "N"] {
-            let exigee = (nom == "FN" || version == Version::V3)
-                && precedente.is_none_or(|p| p.proprietes.iter().any(|q| q.nom == nom))
-                && !proprietes.iter().any(|q| q.nom == nom);
-            if exigee {
-                let valeur = if nom == "FN" {
-                    nom_de_repli(fiche)
-                } else {
-                    ";;;;".to_owned()
-                };
-                proprietes.push(Propriete::nouvelle(nom, Vec::new(), valeur));
-            }
-        }
+        completer_noms(&mut proprietes, version, fiche, |nom| {
+            precedente.is_none_or(|p| p.proprietes.iter().any(|q| q.nom == nom))
+        });
         Self {
             version,
             proprietes,
         }
+    }
+
+    /// Carte à créer dans une autre source, d'après celle-ci : la fiche telle
+    /// que le référentiel la porte, et les propriétés non interprétées de
+    /// cette carte (photo comprise), sous l'UID donné. L'annuaire et la
+    /// mémoire sont ceux de la source de cette carte : ses relations, qui y
+    /// désignent des copies, ne suivent pas ; la synchronisation de la
+    /// nouvelle source les écrira selon son propre annuaire (ADR-0011).
+    // [impl->req~retrait-d-une-source~1]
+    #[must_use]
+    pub fn transposer(
+        &self,
+        version: Version,
+        uid: &str,
+        fiche: &Fiche,
+        annuaire: &Annuaire,
+        memoire: &Memoire,
+    ) -> Self {
+        let interpretees = self.interpreter(annuaire, memoire);
+        let compagnons: BTreeSet<usize> =
+            interpretees.values().filter_map(|i| i.compagnon).collect();
+        let reprises = self
+            .proprietes
+            .iter()
+            .enumerate()
+            .filter(|(indice, p)| {
+                !interpretees.contains_key(indice)
+                    && !compagnons.contains(indice)
+                    && !matches!(p.nom.as_str(), "UID" | "REV" | "PRODID")
+                    && !p.nom.starts_with(super::PROPRES)
+            })
+            .map(|(_, p)| p.convertie(self.version, version));
+        let depart = Self {
+            version,
+            proprietes: std::iter::once(Self::uid_produit(uid))
+                .chain(reprises)
+                .collect(),
+        };
+        let mut carte = Self::reecrire(Some(&depart), version, uid, fiche);
+        completer_noms(&mut carte.proprietes, version, fiche, |_| true);
+        carte
+    }
+
+    /// Carte à remettre à un tiers : les coordonnées et les dates de la fiche,
+    /// en vCard 3.0, que toutes les applications lisent. Ce qui n'appartient
+    /// qu'au propriétaire du carnet n'y figure pas : note, groupes, relations
+    /// et identifiant.
+    // [impl->req~partage-d-un-contact~1]
+    #[must_use]
+    pub fn a_partager(fiche: &Fiche) -> Self {
+        let mut carte = Self::reecrire(None, Version::V3, "", fiche);
+        carte
+            .proprietes
+            .retain(|p| !matches!(p.nom.as_str(), "UID" | "NOTE" | "CATEGORIES"));
+        // Des lecteurs ne regardent que `N` : vide, le contact arriverait
+        // sans nom. Sans nom structuré, le nom affiché tient lieu de prénom.
+        let affiche = carte
+            .proprietes
+            .iter()
+            .find(|p| p.nom == "FN")
+            .map(|p| p.valeur.clone());
+        if let Some(affiche) = affiche
+            && let Some(n) = carte
+                .proprietes
+                .iter_mut()
+                .find(|p| p.nom == "N" && p.valeur.chars().all(|c| c == ';' || c.is_whitespace()))
+        {
+            n.valeur = format!(";{affiche};;;");
+        }
+        for adresse in carte.proprietes.iter_mut().filter(|p| p.nom == "ADR") {
+            adresse.valeur = sans_repetition(&adresse.valeur);
+        }
+        carte
+    }
+
+    /// La carte, sa photo remplacée par ce JPEG ; telle quelle sans photo.
+    // [impl->req~photo-poussee-redimensionnee~1]
+    #[must_use]
+    pub fn avec_photo(mut self, jpeg: Option<&[u8]>) -> Self {
+        let Some(jpeg) = jpeg else {
+            return self;
+        };
+        let donnees = BASE64_STANDARD.encode(jpeg);
+        let photo = match self.version {
+            Version::V3 => {
+                let parametre = |nom: &str, valeur: &str| Parametre {
+                    nom: nom.to_owned(),
+                    valeurs: vec![valeur.to_owned()],
+                };
+                Propriete::nouvelle(
+                    "PHOTO",
+                    vec![parametre("ENCODING", "b"), parametre("TYPE", "JPEG")],
+                    donnees,
+                )
+            }
+            Version::V4 => Propriete::nouvelle(
+                "PHOTO",
+                Vec::new(),
+                format!("data:image/jpeg;base64,{donnees}"),
+            ),
+        };
+        self.proprietes.retain(|p| p.nom != "PHOTO");
+        self.proprietes.push(photo);
+        self
     }
 
     fn uid_produit(uid: &str) -> Propriete {
@@ -288,6 +464,44 @@ impl Carte {
     }
 }
 
+/// Ajoute `FN`, et `N` en 3.0, que ces versions exigent, si la carte ne les
+/// porte pas et que `voulue` les demande.
+fn completer_noms(
+    proprietes: &mut Vec<Propriete>,
+    version: Version,
+    fiche: &Fiche,
+    voulue: impl Fn(&str) -> bool,
+) {
+    for nom in ["FN", "N"] {
+        let exigee = (nom == "FN" || version == Version::V3)
+            && voulue(nom)
+            && !proprietes.iter().any(|q| q.nom == nom);
+        if exigee {
+            let valeur = if nom == "FN" {
+                nom_de_repli(fiche)
+            } else {
+                ";;;;".to_owned()
+            };
+            proprietes.push(Propriete::nouvelle(nom, Vec::new(), valeur));
+        }
+    }
+}
+
+/// Vrai si les valeurs restantes portent celles de la propriété interprétée,
+/// texte et types compris.
+fn est_a_la_lettre(restantes: &BTreeMap<Champ, Vec<&Valeur>>, interpretee: &Interpretee) -> bool {
+    restantes.get(&interpretee.champ).is_some_and(|valeurs| {
+        interpretee.textes.iter().all(|texte| {
+            valeurs
+                .iter()
+                .any(|v| v.texte == *texte && v.types == interpretee.types)
+        })
+    })
+}
+
+/// Une valeur venue d'une source et jamais retouchée ici n'impose pas ses
+/// types aux autres : chacune garde les siens.
+///
 /// Retire des valeurs restantes celles qu'écrit déjà la propriété
 /// interprétée, et dit si elle les y a toutes trouvées ; sinon les valeurs
 /// restantes sont inchangées.
@@ -302,9 +516,15 @@ fn retirer_identique(
     let mut reste = valeurs.clone();
     for texte in &interpretee.textes {
         let cle_ecrite = cle(champ, texte);
+        let meme = |v: &&Valeur| cle(champ, &v.texte) == cle_ecrite;
         let Some(position) = reste
             .iter()
-            .position(|v| cle(champ, &v.texte) == cle_ecrite && v.types == interpretee.types)
+            .position(|v| meme(v) && v.types == interpretee.types)
+            .or_else(|| {
+                reste
+                    .iter()
+                    .position(|v| meme(v) && v.provenance.origine != Origine::Referentiel)
+            })
         else {
             return false;
         };
@@ -358,7 +578,7 @@ pub(super) fn ecrire_categories(chemins: &[&str]) -> String {
 }
 
 /// Nom affiché de repli d'une fiche qui n'en a pas : prénom et nom, sinon
-/// organisation, sinon premier e-mail, sinon vide.
+/// organisation, sinon premier e-mail, sinon premier numéro, sinon vide.
 fn nom_de_repli(fiche: &Fiche) -> String {
     let nom = fiche.valeurs(Champ::NomStructure).first().map(|v| {
         let parties = composantes(&v.texte);
@@ -379,7 +599,26 @@ fn nom_de_repli(fiche: &Fiche) -> String {
                 .and_then(|v| composantes(&v.texte).into_iter().next())
                 .map(|o| decoder(Champ::NomAffiche, &o))
         })
-        .or_else(|| fiche.valeurs(Champ::Email).first().map(|v| v.texte.clone()))
+        .or_else(|| {
+            [Champ::Email, Champ::Telephone]
+                .into_iter()
+                .find_map(|champ| Some(fiche.valeurs(champ).first()?.texte.clone()))
+        })
         .unwrap_or_default();
     encoder(Champ::NomAffiche, &repli)
+}
+
+/// Adresse sans la huitième partie que des exports ajoutent aux sept de la
+/// vCard et qui répète l'adresse entière ; gardée si la commune ou le code
+/// postal manque, car elle peut les porter seule.
+// [impl->req~adresse-sans-repetition~1]
+fn sans_repetition(adresse: &str) -> String {
+    let mut parties = composantes(adresse);
+    let connue = |rang: usize| parties.get(rang).is_some_and(|p| !p.trim().is_empty());
+    if connue(3) && connue(5) {
+        parties.truncate(7);
+        parties.join(";")
+    } else {
+        adresse.to_owned()
+    }
 }

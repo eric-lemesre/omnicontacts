@@ -8,14 +8,18 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::canaux::CanauxDeFiche;
 use crate::champ::{Champ, Provenance, Valeur};
+use crate::cles::ClePublique;
+use crate::corbeille::FicheSupprimee;
 use crate::decisions::{
     Action, Decision, IssueDoublon, IssueSuppression, Nature, Resolution, Statut, Versions,
 };
 use crate::fiche::{ErreurFiche, Fiche};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
 use crate::normalisation::cle;
+use crate::photos::Album;
 use crate::reglages::Sources;
 use crate::relations::Inverses;
+use crate::suivi::Suivi;
 use crate::temps::Horodatage;
 
 /// Erreur de traitement d'une décision.
@@ -67,8 +71,19 @@ pub struct Referentiel {
     pub(crate) inverses: Inverses,
     /// Groupes créés dans l'application, par leur chemin (ADR-0012).
     pub(crate) groupes: BTreeSet<String>,
+    /// Rangements reçus de chaque service suivi, à sa dernière relecture.
+    // [impl->req~groupes-suivis~1]
+    pub(crate) groupes_recus: BTreeMap<String, BTreeSet<(String, FicheId)>>,
     /// Canaux déclarés, notes et classements, par fiche (ADR-0014).
     pub(crate) canaux: BTreeMap<FicheId, CanauxDeFiche>,
+    /// Suivi des fiches : favori.
+    pub(crate) suivis: BTreeMap<FicheId, Suivi>,
+    /// Photos candidates des fiches.
+    pub(crate) albums: BTreeMap<FicheId, Album>,
+    /// Clés publiques des fiches.
+    pub(crate) cles: BTreeMap<FicheId, Vec<ClePublique>>,
+    /// Fiches supprimées, gardées trente jours.
+    pub(crate) corbeille: BTreeMap<FicheId, FicheSupprimee>,
 }
 
 impl Referentiel {
@@ -170,7 +185,7 @@ impl Referentiel {
     }
 
     /// Clôt toutes les décisions ouvertes d'une fiche qui disparaît.
-    fn clore_decisions_de(&mut self, fiche: FicheId) {
+    pub(crate) fn clore_decisions_de(&mut self, fiche: FicheId) {
         for decision in self
             .decisions
             .iter_mut()
@@ -241,7 +256,9 @@ impl Referentiel {
         }
         match &resolution {
             Resolution::Divergence(action) => self.appliquer_divergence(&decision, action, date)?,
-            Resolution::Suppression(issue) => self.appliquer_suppression(&decision, *issue)?,
+            Resolution::Suppression(issue) => {
+                self.appliquer_suppression(&decision, *issue, date)?
+            }
             Resolution::Doublon(issue) => self.appliquer_doublon(&decision, *issue)?,
         }
         if let Some(resolue) = self.decisions.iter_mut().find(|d| d.id == id) {
@@ -332,6 +349,7 @@ impl Referentiel {
         &mut self,
         decision: &Decision,
         issue: IssueSuppression,
+        date: Horodatage,
     ) -> Result<(), ErreurDecision> {
         let fiche = self
             .fiches
@@ -347,7 +365,7 @@ impl Referentiel {
                 }
             }
             IssueSuppression::Propager => {
-                self.propager_suppression(decision.fiche, decision.source)
+                self.propager_suppression(decision.fiche, decision.source, date);
             }
         }
         Ok(())
@@ -356,15 +374,24 @@ impl Referentiel {
     /// Supprime une fiche disparue d'une source : du référentiel, et des
     /// autres sources où elle est liée et que leurs réglages autorisent en
     /// écriture, à leur prochaine synchronisation.
-    pub(crate) fn propager_suppression(&mut self, id: FicheId, depuis: SourceId) {
+    pub(crate) fn propager_suppression(&mut self, id: FicheId, depuis: SourceId, date: Horodatage) {
         let Some(fiche) = self.fiches.remove(&id) else {
             return;
         };
         for lien in fiche.liens() {
-            if lien.source != depuis && self.sources.ecrit_vers(lien.source) {
-                self.a_supprimer.insert((lien.source, lien.uid.clone()));
+            if lien.source == depuis {
+                continue;
+            }
+            let copie = (lien.source, lien.uid.clone());
+            if self.sources.ecrit_copie(lien) {
+                self.a_supprimer.insert(copie);
+            } else {
+                // La copie reste dans une source en lecture seule : sans
+                // cela, sa relecture recréerait la fiche.
+                self.ignorees.insert(copie);
             }
         }
+        self.jeter(fiche, date);
         self.clore_decisions_de(id);
         self.oublier_fiche(id);
     }
@@ -393,7 +420,12 @@ impl Referentiel {
         };
         reunir(existante, &importee)?;
         for lien in importee.liens() {
-            if existante.lien(lien.source).is_some() {
+            // Un lien encore à créer n'a pas de copie : celle de la fiche
+            // importée en tient lieu.
+            if existante
+                .lien(lien.source)
+                .is_some_and(|l| !l.est_a_creer())
+            {
                 // La source a déjà sa copie de la fiche existante : l'autre
                 // copie n'est plus importée, sans être supprimée.
                 self.ignorees.insert((lien.source, lien.uid.clone()));
@@ -428,12 +460,12 @@ impl Referentiel {
             .ok_or(ErreurSuppression::FicheInconnue(fiche))?;
         Ok(fiche
             .liens()
+            .filter(|l| self.sources.ecrit_copie(l))
             .map(|l| l.source)
-            .filter(|s| self.sources.ecrit_vers(*s))
             .collect())
     }
 
-    /// Supprime une fiche dans l'application, et de chacune des sources
+    /// Met une fiche à la corbeille, et la supprime de chacune des sources
     /// choisies à leur prochaine synchronisation. Les copies des sources non
     /// choisies y restent, sans plus être importées.
     ///
@@ -447,6 +479,7 @@ impl Referentiel {
         &mut self,
         id: FicheId,
         choisies: &[SourceId],
+        date: Horodatage,
     ) -> Result<(), ErreurSuppression> {
         let possibles = self.sources_de_suppression(id)?;
         if let Some(refusee) = choisies.iter().find(|s| !possibles.contains(s)) {
@@ -463,6 +496,7 @@ impl Referentiel {
                 self.ignorees.insert(copie);
             }
         }
+        self.jeter(fiche, date);
         self.clore_decisions_de(id);
         self.oublier_fiche(id);
         Ok(())

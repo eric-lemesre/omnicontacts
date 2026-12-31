@@ -1,8 +1,9 @@
 //! Sources configurées, leurs réglages et l'autorité qui fait foi par champ.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::champ::Champ;
+use crate::fiche::Lien;
 use crate::identifiants::SourceId;
 use crate::vcard::Version;
 
@@ -65,6 +66,52 @@ pub struct Reglages {
     pub conflits: Conflits,
 }
 
+/// Ce qu'une source reçoit d'une fiche, quand elle est écrite.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+// [impl->req~partage-par-contact~1]
+pub enum Partage {
+    /// Toute la fiche, photo comprise.
+    #[default]
+    Tout,
+    /// Ces seuls champs, sans la photo ; aucun : la fiche n'y est pas écrite.
+    Champs(BTreeSet<Champ>),
+}
+
+impl Partage {
+    /// Champs que les contacts du téléphone savent porter sans perte : tous
+    /// sauf les relations, qu'ils ne connaissent que par un nom (ADR-0027).
+    #[must_use]
+    pub fn des_comptes() -> Self {
+        Self::Champs(
+            Champ::TOUS
+                .into_iter()
+                .filter(|champ| *champ != Champ::Relation)
+                .collect(),
+        )
+    }
+
+    /// Rien n'est partagé.
+    #[must_use]
+    pub const fn rien() -> Self {
+        Self::Champs(BTreeSet::new())
+    }
+
+    /// Vrai si le champ est partagé.
+    #[must_use]
+    pub fn contient(&self, champ: Champ) -> bool {
+        match self {
+            Self::Tout => true,
+            Self::Champs(champs) => champs.contains(&champ),
+        }
+    }
+
+    /// Vrai si rien n'est partagé.
+    #[must_use]
+    pub fn est_vide(&self) -> bool {
+        matches!(self, Self::Champs(champs) if champs.is_empty())
+    }
+}
+
 /// Source configurée.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Source {
@@ -76,6 +123,8 @@ pub struct Source {
     pub version: Version,
     /// Réglages de la source.
     pub reglages: Reglages,
+    /// Partage des fiches qui n'ont pas le leur.
+    pub partage: Partage,
 }
 
 /// Qui fait foi pour un champ.
@@ -138,8 +187,16 @@ impl Sources {
             nom: nom.into(),
             version,
             reglages: Reglages::default(),
+            partage: Partage::default(),
         });
         id
+    }
+
+    /// Retire une source, et les désignations d'autorité qui la nomment.
+    // [impl->req~retrait-d-une-source~1]
+    pub(crate) fn retirer(&mut self, id: SourceId) {
+        self.sources.remove(&id);
+        self.par_champ.retain(|_, source| *source != id);
     }
 
     /// Replace une source relue depuis le stockage, telle quelle.
@@ -193,6 +250,33 @@ impl Sources {
             .get_mut(&id)
             .ok_or(ErreurReglage::SourceInconnue(id))?;
         source.reglages = reglages;
+        Ok(())
+    }
+
+    /// Change d'un seul geste les réglages d'une source et les champs pour
+    /// lesquels elle fait foi : les champs absents de la liste cessent de lui
+    /// être désignés, ceux des autres sources ne bougent pas.
+    ///
+    /// # Errors
+    ///
+    /// Celles de [`Self::regler`] et de [`Self::designer_pour_champ`] ; rien
+    /// n'est alors changé.
+    // [impl->req~reglages-par-source~1]
+    // [impl->req~autorite-par-champ~1]
+    // [impl->req~source-de-reference-unique~2]
+    pub fn regler_avec_champs(
+        &mut self,
+        id: SourceId,
+        reglages: Reglages,
+        champs: &[Champ],
+    ) -> Result<(), ErreurReglage> {
+        let mut essai = self.clone();
+        essai.regler(id, reglages)?;
+        essai.par_champ.retain(|_, source| *source != id);
+        for champ in champs {
+            essai.designer_pour_champ(*champ, id)?;
+        }
+        *self = essai;
         Ok(())
     }
 
@@ -272,6 +356,47 @@ impl Sources {
     pub fn ecrit_vers(&self, source: SourceId) -> bool {
         self.source(source)
             .is_some_and(|s| s.reglages.direction != Direction::LectureSeule)
+    }
+
+    /// Change le partage par défaut d'une source.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurReglage::SourceInconnue`].
+    // [impl->req~partage-par-contact~1]
+    pub fn partager(&mut self, id: SourceId, partage: Partage) -> Result<(), ErreurReglage> {
+        let source = self
+            .sources
+            .get_mut(&id)
+            .ok_or(ErreurReglage::SourceInconnue(id))?;
+        source.partage = partage;
+        Ok(())
+    }
+
+    /// Partage qui vaut pour la copie d'une fiche : le sien, à défaut celui
+    /// de la source.
+    #[must_use]
+    pub fn partage_de<'a>(&'a self, lien: &'a Lien) -> Option<&'a Partage> {
+        lien.partage
+            .as_ref()
+            .or_else(|| self.source(lien.source).map(|s| &s.partage))
+    }
+
+    /// Partage à donner à une fiche que l'utilisateur ajoute lui-même à une
+    /// source : le défaut de la source, ou, s'il est vide, tout ce que
+    /// savent porter les comptes du téléphone.
+    pub(crate) fn partage_d_ajout(&self, id: SourceId) -> Option<Partage> {
+        self.source(id)
+            .is_some_and(|s| s.partage.est_vide())
+            .then(Partage::des_comptes)
+    }
+
+    /// Vrai si le cœur peut écrire cette copie : la source est écrite, et
+    /// quelque chose de la fiche y est partagé.
+    // [impl->req~partage-par-contact~1]
+    #[must_use]
+    pub fn ecrit_copie(&self, lien: &Lien) -> bool {
+        self.ecrit_vers(lien.source) && self.partage_de(lien).is_some_and(|p| !p.est_vide())
     }
 
     /// Vrai si le cœur tient compte de ce que la source contient.
@@ -406,6 +531,37 @@ mod tests {
 
     mod autorite_par_champ {
         use super::*;
+
+        // [utest->req~autorite-par-champ~1]
+        #[test]
+        fn regler_les_champs_remplace_ceux_de_la_source_seule() -> Result<(), ErreurReglage> {
+            let (mut sources, nextcloud, google) = configuration()?;
+            sources.designer_pour_champ(Champ::Adresse, nextcloud)?;
+
+            sources.regler_avec_champs(google, Reglages::default(), &[Champ::Email])?;
+
+            assert_eq!(
+                sources.designations().collect::<Vec<_>>(),
+                [(Champ::Email, google), (Champ::Adresse, nextcloud)]
+            );
+            Ok(())
+        }
+
+        // [utest->req~source-de-reference-unique~2]
+        #[test]
+        fn un_champ_deja_pris_refuse_tout_le_reglage() -> Result<(), ErreurReglage> {
+            let (mut sources, nextcloud, _) = configuration()?;
+            let avant = sources.clone();
+
+            let refus = sources.regler_avec_champs(
+                nextcloud,
+                Reglages::default(),
+                &[Champ::Adresse, Champ::Telephone],
+            );
+
+            assert_eq!((refus.is_err(), sources), (true, avant));
+            Ok(())
+        }
 
         /// Nextcloud référence générale, Google désignée pour les téléphones.
         fn configuration() -> Result<(Sources, SourceId, SourceId), ErreurReglage> {

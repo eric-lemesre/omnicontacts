@@ -72,6 +72,21 @@ Proposé ──▶ Accepté ──▶ Déprécié
 | [ADR-0015](0015-importer-le-stockage-local-comme-une-source-en-lecture-seule.md) | Importer le stockage local comme une source en lecture seule | Accepté |
 | [ADR-0016](0016-lire-la-sim-comme-une-source-en-lecture-seule.md) | Lire la SIM par SimPhonebookContract, comme une source en lecture seule | Accepté |
 | [ADR-0017](0017-synchroniser-google-par-carddav-sous-oauth.md) | Synchroniser Google par CardDAV sous OAuth, client natif à PKCE | Accepté |
+| [ADR-0018](0018-lire-la-sim-par-le-fournisseur-historique-quand-le-contrat-la-refuse.md) | Lire la SIM par le fournisseur historique quand le contrat refuse son annuaire | Accepté |
+| [ADR-0019](0019-chiffrer-les-sauvegardes-par-un-mot-de-passe.md) | Chiffrer les sauvegardes par un mot de passe, dans un dossier choisi | Accepté |
+| [ADR-0020](0020-identifier-l-application-par-omnicontacts.md) | Identifier l'application par fr.lemesre.omnicontacts | Accepté |
+| [ADR-0021](0021-garder-les-photos-en-carres-jpeg-dans-la-base.md) | Garder les photos en carrés JPEG de 512 points dans la base | Accepté |
+| [ADR-0022](0022-calculer-les-codes-qr-avec-qrcodegen.md) | Calculer les codes QR avec qrcodegen | Accepté |
+| [ADR-0023](0023-demander-les-photos-a-six-services-sans-compte.md) | Demander les photos à six services sans compte | Accepté |
+| [ADR-0024](0024-lire-les-comptes-du-telephone-comme-des-sources.md) | Lire les comptes du téléphone comme des sources | Accepté |
+| [ADR-0025](0025-garder-les-cles-openpgp-a-part-des-coordonnees.md) | Garder les clés OpenPGP à part des coordonnées | Accepté |
+| [ADR-0026](0026-lire-les-visages-nommes-d-immich-par-une-cle-limitee.md) | Lire les visages nommés d'Immich par une clé limitée | Accepté |
+| [ADR-0027](0027-ecrire-dans-les-comptes-du-telephone-ligne-par-ligne.md) | Écrire dans les comptes du téléphone, ligne par ligne | Accepté |
+| [ADR-0028](0028-recevoir-le-retour-de-google-sur-une-adresse-locale.md) | Recevoir le retour de Google sur une adresse locale | Accepté |
+| [ADR-0029](0029-suivre-les-groupes-en-les-lisant-chez-le-service.md) | Suivre les groupes en les lisant chez le service | Accepté |
+| [ADR-0030](0030-exporter-et-importer-tous-les-contacts-en-vcard.md) | Exporter et importer tous les contacts en vCard | Accepté |
+| [ADR-0031](0031-signer-la-version-installable-par-une-cle-hors-du-depot.md) | Signer la version installable par une clé hors du dépôt | Accepté |
+| [ADR-0032](0032-echanger-les-cles-publiques-avec-les-carnets-carddav.md) | Échanger les clés publiques avec les carnets CardDAV | Accepté |
 
 Les décisions fondatrices du gabarit alm-forge restent consultables dans son
 dépôt d'origine.

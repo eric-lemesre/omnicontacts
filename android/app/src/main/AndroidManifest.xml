@@ -8,43 +8,88 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
-    <uses-permission android:name="android.permission.READ_CALENDAR" />
-    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_SYNC_SETTINGS" />
     <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS" />
 
+    <!-- Demandée à l'activation des rappels seulement. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Garder la sauvegarde et les rappels planifiés après un redémarrage. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Messageries dont la fiche montre l'icône et ouvre la conversation. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="org.thoughtcrime.securesms" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.telegram.messenger.web" />
+        <package android:name="io.element.android.x" />
+        <package android:name="im.vector.app" />
+        <!-- Réseaux où un contact a un compte : icône et ouverture du profil. -->
+        <package android:name="ch.threema.app" />
+        <package android:name="com.discord" />
+        <package android:name="com.facebook.katana" />
+        <package android:name="com.facebook.orca" />
+        <package android:name="com.github.android" />
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.instagram.barcelona" />
+        <package android:name="com.linkedin.android" />
+        <package android:name="com.snapchat.android" />
+        <package android:name="com.twitter.android" />
+        <package android:name="com.zhiliaoapp.musically" />
+        <package android:name="org.joinmastodon.android" />
+        <package android:name="xyz.blueskyweb.app" />
+        <!-- Photothèques qu'une fiche propose d'ouvrir. -->
+        <package android:name="app.alextran.immich" />
+        <package android:name="com.synology.projectkailash" />
+        <!-- Icône des comptes du téléphone. -->
+        <intent>
+            <action android:name="android.accounts.AccountAuthenticator" />
+        </intent>
+    </queries>
+
     <application
-        android:name=".UnicontactsApp"
+        android:name=".OmniContactsApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/extraction"
         android:icon="@drawable/icone"
         android:label="@string/app_name"
-        android:supportsRtl="true">
+        android:supportsRtl="true"
+        android:theme="@style/Theme.OmniContacts">
 
+        <!-- Nom court sous l'icône, où « OmniContacts » serait coupé. -->
         <activity
             android:name=".ui.ActivitePrincipale"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/nom_sous_l_icone">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
-
-        <!-- Retour de l'autorisation Google (ADR-0017) : exporté pour que le
-             navigateur l'ouvre ; il n'agit que si l'état reçu est celui de
-             la demande en attente. -->
-        <activity
-            android:name=".sources.RetourGoogle"
-            android:exported="true"
-            android:launchMode="singleTask">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
+            <!-- Image partagée par une autre application : photo d'un contact. -->
+            <intent-filter android:label="@string/photo_d_un_contact">
+                <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <!-- Le schéma seul : sans hôte, Android ignore le chemin. -->
-                <data android:scheme="fr.lemesre.unicontacts" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- Profil partagé par un réseau : compte d'un contact. -->
+            <intent-filter android:label="@string/compte_d_un_contact">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- Appel ou SMS demandé par un raccourci ou une notification. -->
+        <activity
+            android:name=".partage.Relais"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
 
         <!-- Exporté sans permission, comme tout authentificateur : seul le
              gestionnaire de comptes du système s'y lie, et il ne porte aucun
@@ -75,5 +120,56 @@
                 android:name="android.provider.CONTACTS_STRUCTURE"
                 android:resource="@xml/contacts" />
         </service>
+
+        <service
+            android:name=".sauvegarde.TravailSauvegarde"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Alarme du rappel quotidien, et ce qui l'efface ou la décale. -->
+        <receiver
+            android:name=".rappels.RecepteurRappels"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".widget.WidgetProches"
+            android:exported="false"
+            android:label="@string/widget_proches">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_proches" />
+        </receiver>
+        <receiver
+            android:name=".widget.WidgetDates"
+            android:exported="false"
+            android:label="@string/widget_dates">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dates" />
+        </receiver>
+
+        <!-- Prête la carte partagée à la seule application choisie. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.partage"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/partage" />
+        </provider>
     </application>
 </manifest>

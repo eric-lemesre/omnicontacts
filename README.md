@@ -1,4 +1,4 @@
-# Unicontacts
+# OmniContacts
 
 Application Android de gestion unifiée des contacts, avec un cœur métier écrit
 en Rust.
@@ -35,15 +35,29 @@ local et en CI.
 
 ## État
 
-**Spécification arbitrée, réalisation à venir** — aucun code métier pour
-l'instant ; prochain chantier : le lot 1, cœur Rust
-([feuille de route](docs/todo/README.md)).
+**Application Android utilisable**, en version 0 : le format de la base et les
+écrans changent encore. Le [journal](CHANGELOG.md) dit ce que chaque version
+apporte, la [feuille de route](docs/todo/README.md) ce qui reste.
+
+## Construire et installer
+
+| Commande | Effet |
+| --- | --- |
+| `sh tools/android.sh cle` | crée, une seule fois, la clé de signature, hors du dépôt |
+| `sh tools/android.sh livraison` | construit et signe l'application dans `build/livraison` |
+
+La clé se garde en lieu sûr, avec son mot de passe : perdue, plus aucune mise à
+jour ne s'installe. L'APK s'installe par-dessus une version de débogage du même
+poste sans effacer les données
+([ADR-0031](docs/adr/0031-signer-la-version-installable-par-une-cle-hors-du-depot.md)).
 
 ## Structure
 
 | Chemin | Contenu |
 | --- | --- |
-| `crates/core/` | `unicontacts-core` : modèle, stockage, fusion, décisions |
+| `crates/core/` | `omnicontacts-core` : modèle, stockage, fusion, décisions |
+| `crates/` | aussi `carddav`, `fournisseurs` (services en ligne) et `ffi` (pont Kotlin) |
+| `android/` | Application Android (Kotlin, Compose) |
 | `spec/` | Besoins, exigences, questions ouvertes |
 | `docs/` | Méthode, ADR, registre des décisions, audit, revues |
 | `tools/` | Portes qualité (scripts POSIX) — point d'entrée `ci.sh` |

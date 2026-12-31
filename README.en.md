@@ -1,4 +1,4 @@
-# Unicontacts
+# OmniContacts
 
 Unified contact management for Android, with a business core written in Rust.
 

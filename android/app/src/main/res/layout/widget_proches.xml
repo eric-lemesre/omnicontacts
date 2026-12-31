@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Proches et favoris : une grille de portraits. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fond"
+    android:clipToOutline="true"
+    android:padding="8dp"
+    android:theme="@android:style/Theme.DeviceDefault.DayNight">
+
+    <GridView
+        android:id="@+id/widget_contenu"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:columnWidth="72dp"
+        android:numColumns="auto_fit"
+        android:stretchMode="columnWidth" />
+
+    <TextView
+        android:id="@+id/widget_vide"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:text="@string/widget_proches_vide"
+        android:textColor="?android:attr/textColorSecondary" />
+</FrameLayout>

@@ -20,7 +20,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::champ::{Champ, Valeur};
+use crate::champ::{Champ, Origine, Valeur};
 use crate::normalisation::cle;
 use crate::reglages::Gagnant;
 
@@ -90,6 +90,67 @@ pub fn fusionner(
             divergence: true,
         },
     }
+}
+
+/// Fusionne les types (domicile, mobile…) des valeurs que les deux côtés
+/// portent, et dit si la source doit recevoir ceux du référentiel.
+///
+/// `base` porte les valeurs de la dernière carte connue de la source, vide à
+/// son premier rattachement ; `lit` dit si le référentiel suit cette source.
+///
+/// - Une valeur sans type n'en impose jamais : elle prend celui de la source.
+/// - Un type changé d'un seul côté s'applique à l'autre.
+/// - Changé des deux côtés, ou sans base pour en juger, celui de la source
+///   l'emporte, sauf si les réglages désignent le référentiel : un type
+///   s'écrase sans bruit, le serveur ne doit pas en faire les frais.
+/// - Deux sources qui rangent une même valeur sous des types différents
+///   gardent chacune le leur.
+/// - Une valeur présente en double d'un côté est laissée telle quelle : rien
+///   ne dit laquelle a changé.
+// [impl->req~type-d-une-valeur-propage~1]
+#[must_use]
+pub fn fusionner_types(
+    champ: Champ,
+    referentiel: &mut [Valeur],
+    source: &[Valeur],
+    base: &[Valeur],
+    gagnant: Gagnant,
+    lit: bool,
+) -> bool {
+    let mut ecrire_source = false;
+    for valeur in referentiel {
+        let cle_valeur = cle(champ, &valeur.texte);
+        let seule = |valeurs: &[Valeur]| -> Option<Valeur> {
+            let mut memes = valeurs
+                .iter()
+                .filter(|v| cle(champ, &v.texte) == cle_valeur);
+            memes.next().filter(|_| memes.next().is_none()).cloned()
+        };
+        let Some(recue) = seule(source) else {
+            continue;
+        };
+        if valeur.types == recue.types {
+            continue;
+        }
+        let connue = seule(base);
+        let inchangee = |v: &Valeur| connue.as_ref().is_some_and(|c| c.types == v.types);
+        let saisie = valeur.provenance.origine == Origine::Referentiel;
+        let suit = valeur.provenance.origine == recue.provenance.origine
+            || (lit
+                && (valeur.types.is_empty()
+                    || inchangee(valeur)
+                    || (saisie && !inchangee(&recue) && gagnant != Gagnant::Referentiel)));
+        if suit {
+            valeur.types = recue.types;
+            valeur.provenance = recue.provenance;
+        } else if saisie
+            && !valeur.types.is_empty()
+            && (inchangee(&recue) || (lit && gagnant == Gagnant::Referentiel))
+        {
+            ecrire_source = true;
+        }
+    }
+    ecrire_source
 }
 
 /// Les deux côtés portent les mêmes valeurs.

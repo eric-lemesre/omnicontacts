@@ -1,4 +1,4 @@
-# Besoins — unicontacts
+# Besoins — OmniContacts
 
 Porteur : Eric Lemesre, qui arbitre les questions ouvertes
 (`spec/open-questions.md`).
@@ -102,7 +102,6 @@ Needs: req
 ## Des photos choisies, jamais récupérées à mon insu
 
 `feat~photos-maitrisees~1`
-Status: draft
 
 Je veux compléter les photos de mes contacts depuis des services en ligne que
 j'active un par un, seulement quand je le demande, et choisir moi-même la
@@ -114,6 +113,19 @@ et 9) : interroger un service tiers révèle l'identité de mes contacts.
 
 Needs: req
 
+## Écrire à quelqu'un en secret
+
+`feat~cles-des-contacts~1`
+
+Je veux garder la clé publique de chiffrement de mes contacts, la trouver
+sans effort quand elle est publiée, et voir d'un coup d'œil qui en a une.
+
+Rationale:
+D-2027-02-02. Une clé trouvée n'est pas une clé sûre : seule la personne peut
+confirmer que c'est la sienne.
+
+Needs: req
+
 ## Ne pas oublier les dates qui comptent
 
 `feat~dates-a-retenir~1`
@@ -122,8 +134,34 @@ Je veux noter les anniversaires, fêtes, anniversaires de mariage et dates
 personnalisées de mes contacts, et voir celles qui approchent.
 
 Rationale:
-Spécification v0.1, § 10 ; les rappels sont confiés à l'agenda
-(OQ-004).
+Spécification v0.1, § 10 ; aucune date n'est reportée dans l'agenda du
+téléphone (OQ-004, addendum du 2026-12-02).
+
+Needs: req
+
+## Être prévenu des anniversaires que je choisis
+
+`feat~rappels-des-dates~1`
+
+Je veux être prévenu des anniversaires par une notification, que j'active
+pour toute l'application dans les paramètres, et ajouter ou enlever des
+personnes une par une.
+
+Rationale:
+OQ-004, addendum du 2026-12-29 : l'application notifie elle-même et n'écrit
+toujours rien dans l'agenda.
+
+Needs: req
+
+## Entretenir le lien avec mes proches
+
+`feat~liens-entretenus~1`
+
+Je veux savoir qui je n'ai pas contacté depuis longtemps, au rythme que je
+fixe pour chaque personne, et voir mes proches sans ouvrir l'application.
+
+Rationale:
+D-2026-12-20 ; la donnée est intime et reste sur le téléphone.
 
 Needs: req
 
@@ -138,5 +176,29 @@ une communication perso.
 Rationale:
 Spécification v0.1, § 11 ; la préférence est propre à chaque contact, sans
 contexte global (OQ-005).
+
+Needs: req
+
+## Ne jamais perdre mes contacts
+
+`feat~donnees-protegees~1`
+
+Je veux que mes fiches, relations et préférences soient sauvegardées
+automatiquement et chiffrées, et pouvoir rattraper une suppression.
+
+Rationale:
+D-2026-12-20 ; les fiches locales n'existent nulle part ailleurs.
+
+Needs: req
+
+## Agir sans ouvrir la fiche
+
+`feat~agir-depuis-la-liste~1`
+
+Je veux appeler, écrire ou partager depuis la liste, pour une personne ou
+plusieurs, et ne partager que les champs choisis.
+
+Rationale:
+D-2026-12-20.
 
 Needs: req

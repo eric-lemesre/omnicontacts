@@ -9,12 +9,18 @@
 // [impl->req~appartenance-multiple~1]
 // [impl->req~groupes-hierarchiques~1]
 
+mod reprise;
+mod service;
+
 use std::collections::BTreeSet;
 
 use crate::champ::{Champ, Provenance, Valeur};
 use crate::identifiants::FicheId;
 use crate::referentiel::Referentiel;
 use crate::temps::Horodatage;
+
+pub use reprise::{ContactRange, GroupeLu};
+pub use service::BilanGroupes;
 
 /// Séparateur des noms d'un chemin de groupe.
 pub const SEPARATEUR: char = '/';
@@ -295,7 +301,7 @@ impl Referentiel {
             .into_iter()
             .map(|c| renomme(&c).unwrap_or(c))
             .collect();
-        for fiche in self.fiches.values_mut() {
+        for fiche in self.toutes_mut() {
             let valeurs = fiche.valeurs(Champ::Groupes);
             if !valeurs.iter().any(|v| renomme(&v.texte).is_some()) {
                 continue;
@@ -344,7 +350,7 @@ impl Referentiel {
     pub fn supprimer_groupe(&mut self, groupe: &str) {
         let groupe = chemin(groupe);
         self.groupes.retain(|c| !est_dans(c, &groupe));
-        for fiche in self.fiches.values_mut() {
+        for fiche in self.toutes_mut() {
             let valeurs: Vec<Valeur> = fiche
                 .valeurs(Champ::Groupes)
                 .iter()

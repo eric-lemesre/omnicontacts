@@ -68,3 +68,5 @@ tools/statuts.sh
 tools/todo.sh
 tools/bootstrap.d/50-rust.sh
 tools/rust.sh
+tools/gabarit.sh
+tools/gabarit-test.sh

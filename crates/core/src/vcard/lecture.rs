@@ -90,6 +90,16 @@ fn deplier(texte: &str) -> Vec<LigneLogique> {
     lignes
 }
 
+/// Propriété d'une ligne déjà dépliée.
+pub(super) fn decouper_ligne(ligne: &str) -> Option<Propriete> {
+    decouper(&LigneLogique {
+        numero: 0,
+        contenu: ligne.to_owned(),
+        brut: ligne.to_owned(),
+    })
+    .ok()
+}
+
 /// Découpe une ligne logique en propriété : `[groupe.]nom *(;paramètre):valeur`.
 fn decouper(ligne: &LigneLogique) -> Result<Propriete, ErreurVcard> {
     let invalide = || ErreurVcard::LigneInvalide {

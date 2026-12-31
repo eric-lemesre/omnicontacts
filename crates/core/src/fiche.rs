@@ -1,9 +1,11 @@
 //! Fiche maître et ses liens vers les sources.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use crate::champ::{Champ, Provenance, Valeur};
-use crate::identifiants::{FicheId, SourceId};
+use crate::champ::{Champ, Origine, Provenance, Valeur, libelle_personnalise};
+use crate::identifiants::{FicheId, PhotoId, SourceId};
+use crate::normalisation::{cle, cle_d_unicite, composantes};
+use crate::reglages::Partage;
 use crate::temps::Horodatage;
 
 /// Erreur de modification d'une fiche.
@@ -37,10 +39,18 @@ pub struct Lien {
     /// Mémoire des relations de la copie : chaque écriture de relation lue
     /// ou écrite dans la source, et la relation qu'elle désigne (ADR-0011).
     pub memoire: BTreeMap<String, String>,
+    /// Dernière photo retenue écrite vers la source.
+    pub photo: Option<PhotoId>,
+    /// Traces des clés publiques que la fiche et la copie avaient en commun à la
+    /// dernière synchronisation.
+    pub cles: BTreeSet<String>,
     /// Vrai si la fiche doit être réécrite sur la source à la prochaine
     /// synchronisation, après une suppression que l'utilisateur a choisi de
     /// défaire.
     pub a_restaurer: bool,
+    /// Ce que la source reçoit de cette fiche ; `None` : le partage par
+    /// défaut de la source.
+    pub partage: Option<Partage>,
 }
 
 impl Lien {
@@ -54,8 +64,18 @@ impl Lien {
             base: BTreeMap::new(),
             carte: None,
             memoire: BTreeMap::new(),
+            photo: None,
+            cles: BTreeSet::new(),
             a_restaurer: false,
+            partage: None,
         }
+    }
+
+    /// Vrai si la copie n'a encore jamais existé dans la source : la
+    /// prochaine synchronisation doit l'y créer.
+    #[must_use]
+    pub fn est_a_creer(&self) -> bool {
+        self.a_restaurer && self.base.is_empty()
     }
 }
 
@@ -68,6 +88,64 @@ pub struct Fiche {
     id: FicheId,
     valeurs: BTreeMap<Champ, Vec<Valeur>>,
     liens: BTreeMap<SourceId, Lien>,
+}
+
+/// Valeurs d'un champ, un numéro, une adresse électronique ou postale n'y
+/// figurant qu'une fois : `06…` et `+336…` sont le même numéro.
+///
+/// L'écriture gardée est la plus complète — avec un type, puis au format
+/// international, ou le plus de composantes pour une adresse postale —, à
+/// défaut la première ; elle prend la place de celle-ci et
+/// reçoit les types de l'autre.
+// [impl->req~numero-unique-par-fiche~1]
+// [impl->req~adresse-unique-par-fiche~1]
+pub(crate) fn sans_doublon(champ: Champ, valeurs: Vec<Valeur>) -> Vec<Valeur> {
+    if !matches!(champ, Champ::Telephone | Champ::Email | Champ::Adresse) || valeurs.len() < 2 {
+        return valeurs;
+    }
+    let completude = |v: &Valeur| {
+        let remplies = match champ {
+            Champ::Adresse => composantes(&v.texte)
+                .iter()
+                .filter(|c| !c.trim().is_empty())
+                .count(),
+            _ => 0,
+        };
+        let international = v.texte.trim_start().starts_with('+');
+        (remplies, !v.types.is_empty(), international)
+    };
+    let mut uniques: Vec<(String, Valeur)> = Vec::with_capacity(valeurs.len());
+    for valeur in valeurs {
+        let cle_valeur = cle_d_unicite(champ, &valeur.texte);
+        match uniques.iter_mut().find(|(connue, _)| *connue == cle_valeur) {
+            Some((_, gardee)) => {
+                let autre = if completude(&valeur) > completude(gardee) {
+                    std::mem::replace(gardee, valeur)
+                } else {
+                    valeur
+                };
+                reunir_types(gardee, autre.types);
+            }
+            None => uniques.push((cle_valeur, valeur)),
+        }
+    }
+    uniques.into_iter().map(|(_, valeur)| valeur).collect()
+}
+
+/// Ajoute à une valeur les types d'une autre écriture de la même. Une valeur
+/// ne porte qu'un libellé personnalisé : le sien l'emporte.
+fn reunir_types(gardee: &mut Valeur, autres: Vec<String>) {
+    let a_un_libelle = gardee
+        .types
+        .iter()
+        .any(|t| libelle_personnalise(t).is_some());
+    gardee.types.extend(
+        autres
+            .into_iter()
+            .filter(|t| !(a_un_libelle && libelle_personnalise(t).is_some())),
+    );
+    gardee.types.sort();
+    gardee.types.dedup();
 }
 
 impl Fiche {
@@ -87,7 +165,11 @@ impl Fiche {
     ) -> Self {
         Self {
             id,
-            valeurs,
+            // Une base antérieure peut porter des doublons.
+            valeurs: valeurs
+                .into_iter()
+                .map(|(champ, valeurs)| (champ, sans_doublon(champ, valeurs)))
+                .collect(),
             liens: liens.into_iter().map(|l| (l.source, l)).collect(),
         }
     }
@@ -114,6 +196,18 @@ impl Fiche {
             .collect()
     }
 
+    /// La même fiche, réduite aux valeurs que `garde` désigne.
+    // [impl->req~choix-des-champs-partages~1]
+    #[must_use]
+    pub fn reduite(&self, garde: impl Fn(Champ, &str) -> bool) -> Self {
+        let mut reste = self.clone();
+        for (champ, valeurs) in &mut reste.valeurs {
+            valeurs.retain(|v| garde(*champ, &v.texte));
+        }
+        reste.valeurs.retain(|_, valeurs| !valeurs.is_empty());
+        reste
+    }
+
     /// Champs renseignés et leurs valeurs.
     pub fn champs(&self) -> impl Iterator<Item = (Champ, &[Valeur])> {
         self.valeurs.iter().map(|(c, v)| (*c, v.as_slice()))
@@ -136,7 +230,7 @@ impl Fiche {
         if valeurs.is_empty() {
             self.valeurs.remove(&champ);
         } else {
-            self.valeurs.insert(champ, valeurs);
+            self.valeurs.insert(champ, sans_doublon(champ, valeurs));
         }
         Ok(())
     }
@@ -147,7 +241,7 @@ impl Fiche {
         if valeurs.is_empty() {
             self.valeurs.remove(&champ);
         } else {
-            self.valeurs.insert(champ, valeurs);
+            self.valeurs.insert(champ, sans_doublon(champ, valeurs));
         }
     }
 
@@ -159,6 +253,35 @@ impl Fiche {
     /// Vide un champ.
     pub(crate) fn vider(&mut self, champ: Champ) {
         self.valeurs.remove(&champ);
+    }
+
+    /// Comme [`Fiche::modifier`], chaque valeur donnée avec ses types : une
+    /// valeur garde sa provenance si ni son texte ni ses types ne changent.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFiche::ValeurUniqueAttendue`], comme [`Fiche::definir`].
+    // [impl->req~provenance-par-champ~1]
+    // [impl->req~type-d-une-valeur-propage~1]
+    pub fn modifier_avec_types(
+        &mut self,
+        champ: Champ,
+        saisies: &[(&str, &[String])],
+        date: Horodatage,
+    ) -> Result<(), ErreurFiche> {
+        let anciennes = self.valeurs(champ);
+        let valeurs = saisies
+            .iter()
+            .map(|(texte, types)| {
+                let saisie = Valeur::new(*texte, Provenance::referentiel(date)).avec_types(*types);
+                anciennes
+                    .iter()
+                    .find(|v| v.texte == saisie.texte && v.types == saisie.types)
+                    .cloned()
+                    .unwrap_or(saisie)
+            })
+            .collect();
+        self.definir(champ, valeurs)
     }
 
     /// Modifie un champ dans l'application : chaque valeur nouvelle prend
@@ -200,9 +323,31 @@ impl Fiche {
         self.liens.get_mut(&source)
     }
 
+    /// Liens de la fiche, modifiables.
+    pub(crate) fn liens_mut(&mut self) -> impl Iterator<Item = &mut Lien> {
+        self.liens.values_mut()
+    }
+
     /// Liens de la fiche vers ses sources.
     pub fn liens(&self) -> impl Iterator<Item = &Lien> {
         self.liens.values()
+    }
+
+    /// Sources dont la copie porte cette valeur, à l'écriture près ; celle dont
+    /// elle provient en est toujours, même si sa copie a changé depuis.
+    // [impl->req~origines-en-icones~2]
+    pub fn porteuses(&self, champ: Champ, valeur: &Valeur) -> impl Iterator<Item = SourceId> {
+        let cherchee = cle(champ, &valeur.texte);
+        self.liens
+            .values()
+            .filter(move |lien| {
+                valeur.provenance.origine == Origine::Source(lien.source)
+                    || lien
+                        .base
+                        .get(&champ)
+                        .is_some_and(|textes| textes.iter().any(|t| cle(champ, t) == cherchee))
+            })
+            .map(|lien| lien.source)
     }
 
     /// Lie la fiche à une source ; remplace le lien existant vers cette

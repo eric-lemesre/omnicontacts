@@ -1,4 +1,4 @@
-//! Cœur métier d'unicontacts.
+//! Cœur métier d'OmniContacts.
 //!
 //! Modèle de données, lecture et écriture vCard, fusion à trois voies, file
 //! de décisions, détection des doublons et stockage. Le crate ne dépend
@@ -9,26 +9,37 @@
 
 pub mod canaux;
 pub mod champ;
+pub mod cles;
+pub mod corbeille;
 pub mod dates;
 pub mod decisions;
 pub mod doublons;
+pub mod envoi;
 pub mod fiche;
+pub mod fichier;
 pub mod fusion;
 pub mod groupes;
 pub mod identifiants;
 pub mod import;
+pub mod noms;
 pub mod normalisation;
+pub mod photos;
+pub mod rappels;
+pub mod recontacter;
 pub mod referentiel;
 pub mod reglages;
 pub mod relations;
+pub mod retrait;
+pub mod signes;
 pub mod stockage;
+pub mod suivi;
 pub mod synchronisation;
 pub mod temps;
 pub mod vcard;
 
 pub use champ::{Champ, Origine, Provenance, Valeur};
 pub use fiche::{ErreurFiche, Fiche, Lien};
-pub use identifiants::{DecisionId, FicheId, IdentifiantInvalide, SourceId};
+pub use identifiants::{DecisionId, FicheId, IdentifiantInvalide, PhotoId, SourceId};
 pub use temps::Horodatage;
 
 /// Version de la spécification réalisée.

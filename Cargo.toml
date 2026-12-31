@@ -1,13 +1,13 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/carddav", "crates/ffi"]
+members = ["crates/core", "crates/carddav", "crates/fournisseurs", "crates/ffi"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.35.1"
 edition = "2024"
 rust-version = "1.100"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/eric-lemesre/unicontacts"
+repository = "https://github.com/eric-lemesre/omnicontacts"
 publish = false
 
 # Le cœur tourne sur un téléphone : aucune panique hors tests, aucune

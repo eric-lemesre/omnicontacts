@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use super::*;
 use crate::canaux::{Contexte, TypeCanal};
 use crate::synchronisation::CopieDistante;
@@ -91,6 +93,8 @@ fn referentiel_complet() -> Result<Referentiel, Box<dyn std::error::Error>> {
                 &[
                     "FN:C. Exemple",
                     "TEL;TYPE=cell,voice:+33639980000",
+                    "item1.URL:https://example.org",
+                    "item1.X-ABLabel:Blog\\, 50%2C",
                     "X-PROPRIETAIRE:garde",
                 ],
             ),
@@ -117,6 +121,16 @@ fn referentiel_complet() -> Result<Referentiel, Box<dyn std::error::Error>> {
     referentiel.declarer_canal(a, TypeCanal::Signal, "+33639980000")?;
     referentiel.annoter_canal(a, "appel:+33639980000", "après 18 h")?;
     referentiel.classer_canaux(a, Contexte::Perso, vec!["signal:+33639980000".to_owned()])?;
+    referentiel.ajouter_cle_publique(
+        a,
+        ClePublique {
+            empreinte: "41A3".to_owned(),
+            octets: Arc::from([6_u8, 4].as_slice()),
+            provenance: "GitHub".to_owned(),
+            date: Horodatage::depuis_millis(7),
+            verifiee: true,
+        },
+    )?;
     let ouvertes: Vec<_> = referentiel.ouvertes().map(|d| (d.id, d.nature)).collect();
     for (id, nature) in ouvertes {
         match nature {
@@ -135,7 +149,7 @@ fn referentiel_complet() -> Result<Referentiel, Box<dyn std::error::Error>> {
             _ => referentiel.reporter(id)?,
         }
     }
-    referentiel.supprimer_fiche(c, &[nextcloud])?;
+    referentiel.supprimer_fiche(c, &[nextcloud], Horodatage::depuis_millis(9))?;
     referentiel.synchroniser(
         google,
         // Homonyme de la fiche « d » de Nextcloud, sans autre donnée
@@ -188,7 +202,7 @@ mod aller_retour {
             .next()
             .map(Fiche::id)
             .ok_or("aucune fiche")?;
-        referentiel.supprimer_fiche(premiere, &[])?;
+        referentiel.supprimer_fiche(premiere, &[], Horodatage::depuis_millis(9))?;
 
         stockage.enregistrer(&referentiel)?;
 
@@ -215,7 +229,7 @@ mod fichier {
         fn new() -> Self {
             Self(
                 std::env::temp_dir()
-                    .join(format!("unicontacts-essai-{}.sqlite", FicheId::nouveau())),
+                    .join(format!("omnicontacts-essai-{}.sqlite", FicheId::nouveau())),
             )
         }
     }
@@ -256,6 +270,50 @@ mod fichier {
         );
         Ok(())
     }
+
+    // [utest->req~sauvegarde-chiffree~1]
+    // [utest->req~restauration-complete~1]
+    #[test]
+    fn une_copie_porte_le_referentiel_entier() -> Essai {
+        let (base, copie) = (BaseTemporaire::new(), BaseTemporaire::new());
+        let referentiel = referentiel_complet()?;
+        let mut stockage = Stockage::ouvrir(&base.0)?;
+        stockage.enregistrer(&referentiel)?;
+
+        stockage.copier_vers(&copie.0)?;
+
+        assert_eq!(Stockage::lire_copie(&copie.0)?, referentiel);
+        Ok(())
+    }
+
+    // [utest->req~restauration-complete~1]
+    #[test]
+    fn un_fichier_absent_ou_etranger_n_est_ni_lu_ni_cree() -> Essai {
+        let (absent, etranger) = (BaseTemporaire::new(), BaseTemporaire::new());
+        Connection::open(&etranger.0)?.execute_batch("CREATE TABLE autre (a TEXT)")?;
+
+        assert!(Stockage::lire_copie(&absent.0).is_err());
+        assert!(!absent.0.exists());
+        assert!(matches!(
+            Stockage::lire_copie(&etranger.0),
+            Err(ErreurStockage::BaseEtrangere)
+        ));
+        Ok(())
+    }
+
+    // [utest->req~restauration-complete~1]
+    #[test]
+    fn une_copie_tronquee_est_refusee() -> Essai {
+        let (base, copie) = (BaseTemporaire::new(), BaseTemporaire::new());
+        let mut stockage = Stockage::ouvrir(&base.0)?;
+        stockage.enregistrer(&referentiel_complet()?)?;
+        stockage.copier_vers(&copie.0)?;
+        let octets = std::fs::read(&copie.0)?;
+        std::fs::write(&copie.0, octets.get(..octets.len() / 2).unwrap_or_default())?;
+
+        assert!(Stockage::lire_copie(&copie.0).is_err());
+        Ok(())
+    }
 }
 
 #[test]
@@ -279,7 +337,7 @@ fn le_jeu_d_essai_exerce_relations_memoire_moi_et_inverses() -> Essai {
             referentiel.moi().is_some(),
             referentiel.inverses().couples().count()
         ),
-        (1, 3, true, 1)
+        (1, 2, true, 1)
     );
     Ok(())
 }
@@ -320,6 +378,28 @@ fn une_base_du_schema_1_passe_au_schema_courant_sans_perte() -> Essai {
     Ok(())
 }
 
+// [utest->req~groupes-suivis~1]
+#[test]
+fn les_rangements_recus_d_un_service_survivent_a_la_reouverture() -> Essai {
+    let mut referentiel = Referentiel::new();
+    let fiche = Fiche::nouvelle();
+    let (gardee, disparue) = (fiche.id(), Fiche::nouvelle().id());
+    referentiel.ajouter(fiche);
+    let recus = [("Chorale", gardee), ("Chorale", disparue)];
+    referentiel.groupes_recus.insert(
+        "google".to_owned(),
+        recus.iter().map(|(g, f)| ((*g).to_owned(), *f)).collect(),
+    );
+    let mut stockage = Stockage::en_memoire()?;
+
+    stockage.enregistrer(&referentiel)?;
+
+    let relus = stockage.charger()?.groupes_recus;
+    let attendus = std::collections::BTreeSet::from([("Chorale".to_owned(), gardee)]);
+    assert_eq!(relus.get("google"), Some(&attendus));
+    Ok(())
+}
+
 #[test]
 fn une_base_neuve_porte_la_version_du_schema() -> Essai {
     let stockage = Stockage::en_memoire()?;
@@ -352,5 +432,33 @@ fn une_valeur_alteree_est_signalee_et_non_devinee() -> Essai {
         ),
         "{refus:?}"
     );
+    Ok(())
+}
+
+// [utest->req~corbeille-de-trente-jours~1]
+#[test]
+fn la_corbeille_garde_relations_et_fiche_moi_a_la_reouverture() -> Essai {
+    let mut referentiel = Referentiel::new();
+    let (alix, camille) = (
+        referentiel.ajouter(Fiche::nouvelle()),
+        referentiel.ajouter(Fiche::nouvelle()),
+    );
+    for (id, nom) in [(alix, "Alix"), (camille, "Camille")] {
+        if let Some(fiche) = referentiel.fiche_mut(id) {
+            fiche.modifier(Champ::NomAffiche, &[nom], date(1))?;
+        }
+    }
+    referentiel.lier(alix, TypeRelation::Conjoint, camille, date(2))?;
+    referentiel.designer_moi(Some(alix))?;
+    if let Some(fiche) = referentiel.fiche_mut(alix) {
+        fiche.modifier(Champ::Telephone, &["+33639980000"], date(1))?;
+    }
+    referentiel.declarer_canal(alix, TypeCanal::Signal, "+33639980000")?;
+    referentiel.supprimer_fiche(alix, &[], date(3))?;
+    let mut stockage = Stockage::en_memoire()?;
+
+    stockage.enregistrer(&referentiel)?;
+
+    assert_eq!(stockage.charger()?, referentiel);
     Ok(())
 }

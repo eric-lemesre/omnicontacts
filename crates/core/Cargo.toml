@@ -1,6 +1,6 @@
 [package]
-name = "unicontacts-core"
-description = "Cœur métier d'unicontacts : modèle de données, stockage, fusion, décisions"
+name = "omnicontacts-core"
+description = "Cœur métier d'OmniContacts : modèle de données, stockage, fusion, décisions"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,6 +9,7 @@ repository.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64 = "0.23.1"
 rusqlite = { version = "0.42.0", features = ["bundled"] }
 thiserror = "2.0.21"
 unicode-normalization = "0.1.26"

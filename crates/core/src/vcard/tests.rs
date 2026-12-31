@@ -391,3 +391,39 @@ mod conservation {
         Ok(())
     }
 }
+
+// [utest->req~code-qr-d-un-contact~1]
+#[test]
+fn un_nom_structure_sans_composante_cede_au_nom_affiche_dans_la_carte_partagee() {
+    let provenance = crate::champ::Provenance {
+        origine: crate::champ::Origine::Referentiel,
+        date: Horodatage::depuis_millis(0),
+    };
+    let mut fiche = Fiche::nouvelle();
+    fiche.definir_unique(Champ::NomAffiche, Valeur::new("Zoé", provenance));
+    fiche.definir_unique(Champ::NomStructure, Valeur::new(";;", provenance));
+
+    let carte = Carte::a_partager(&fiche).ecrire();
+
+    assert!(carte.contains("\r\nN:;Zoé;;;\r\n"), "{carte}");
+}
+
+// [utest->req~adresse-sans-repetition~1]
+#[test]
+fn une_adresse_partagee_perd_sa_repetition_sauf_si_la_commune_n_est_que_la()
+-> Result<(), ErreurFiche> {
+    let partagee = |adresse: &str| -> Result<String, ErreurFiche> {
+        let mut fiche = Fiche::nouvelle();
+        let provenance = Provenance::referentiel(Horodatage::depuis_millis(0));
+        fiche.definir(Champ::Adresse, vec![Valeur::new(adresse, provenance)])?;
+        Ok(Carte::a_partager(&fiche).ecrire())
+    };
+    let complete = partagee(";;1 rue du Port;Lille;;59000;;1 rue du Port 59000 Lille")?;
+    let incomplete = partagee(";;1 rue du Port;;;59000;;1 r. du Port Lille")?;
+    assert!(
+        complete.contains("ADR:;;1 rue du Port;Lille;;59000;\r\n"),
+        "{complete}"
+    );
+    assert!(incomplete.contains("1 r. du Port Lille"), "{incomplete}");
+    Ok(())
+}

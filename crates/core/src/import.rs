@@ -20,7 +20,7 @@ use crate::vcard::{Carte, Version};
 /// Valeur d'un champ, telle que la source la porte.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ValeurLue {
-    /// Champ de la valeur ; ni relation, ni groupe, ni date.
+    /// Champ de la valeur ; ni relation, ni date. Un groupe est son chemin.
     pub champ: Champ,
     /// Texte de la valeur ; les champs structurés (`N`, `ADR`) gardent
     /// leurs composantes séparées par `;`.
@@ -38,6 +38,18 @@ pub struct ContactLu {
     pub valeurs: Vec<ValeurLue>,
     /// Dates du contact : type et texte de la date.
     pub dates: Vec<(TypeDate, String)>,
+    /// Relations, connues par le seul nom de la personne liée.
+    pub relations: Vec<RelationLue>,
+}
+
+/// Relation telle qu'une source la porte.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelationLue {
+    /// Libellé, en clair ou prédéfini d'Apple (`_$!<Father>!$_`) ; vide s'il
+    /// est inconnu.
+    pub libelle: String,
+    /// Nom de la personne liée.
+    pub nom: String,
 }
 
 /// Résultat d'un import.
@@ -61,9 +73,7 @@ impl ContactLu {
         let mut par_champ: BTreeMap<Champ, Vec<Valeur>> = BTreeMap::new();
         for lue in &self.valeurs {
             let texte = lue.texte.trim();
-            if texte.is_empty()
-                || matches!(lue.champ, Champ::Relation | Champ::Groupes | Champ::Dates)
-            {
+            if texte.is_empty() || matches!(lue.champ, Champ::Relation | Champ::Dates) {
                 continue;
             }
             par_champ
@@ -108,7 +118,13 @@ impl ContactLu {
                 }
             }
         }
-        let contenu = Carte::reecrire(None, Version::V4, &self.uid, &fiche).ecrire();
+        let mut carte = Carte::reecrire(None, Version::V4, &self.uid, &fiche);
+        for relation in &self.relations {
+            if !relation.nom.trim().is_empty() {
+                carte.ajouter_relation(&relation.libelle, &relation.nom);
+            }
+        }
+        let contenu = carte.ecrire();
         let copie = CopieDistante {
             uid: self.uid.clone(),
             etag: None,
@@ -166,7 +182,18 @@ impl Referentiel {
                 copie
             })
             .collect();
-        let rapport = self.synchroniser(source, &copies, date)?;
+        let connues = self.copies_liees(source).len();
+        // La lecture seule d'abord : le renvoi vers la source se prépare à
+        // part, une fois tout relu (ADR-0027).
+        let mut rapport = self.relire(source, &copies, date)?;
+        // Une relation ne mène qu'à une fiche déjà connue : après un premier
+        // import, une relecture relie les contacts du même lot.
+        if self.copies_liees(source).len() > connues
+            && contacts.iter().any(|c| !c.relations.is_empty())
+        {
+            let relecture = self.relire(source, &copies, date)?;
+            rapport.decisions.extend(relecture.decisions);
+        }
         Ok(Import {
             rapport,
             dates_illisibles,
