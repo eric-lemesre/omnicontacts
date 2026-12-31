@@ -235,6 +235,32 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Copie en masse dans un compte
+
+`req~copie-en-masse~1`
+**Statut : approuvée**
+
+Quand l'utilisateur a choisi des contacts et un compte écrit, le système DOIT y ajouter
+en une fois ceux qui n'y sont pas, après avoir dit combien.
+
+Rationale:
+D-2027-02-14. Trente-cinq contacts tenus par un compte qui n'envoyait rien ont dû être
+ajoutés un par un.
+
+Critères d'acceptation :
+
+- Étant donné des contacts dont certains sont déjà dans le compte, alors seuls les
+  autres y sont créés, une seule fois, même si la copie est redemandée.
+- Étant donné un compte qui n'a jamais rien envoyé, alors « Sources » propose de copier
+  ailleurs ceux de ses contacts qu'aucun autre compte ne porte.
+- Étant donné aucun compte écrit, alors rien n'est copié et l'écran dit où l'activer.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest, mtest
+
 ## Source SIM en lecture seule par défaut
 
 `req~source-sim-lecture-seule~1`

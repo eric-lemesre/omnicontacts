@@ -1006,6 +1006,23 @@ Covers:
 - req~compte-systeme-dedie~1
 - req~restauration-complete~1
 
+## Plusieurs contacts se copient dans un compte
+
+`mtest~copie-en-masse-sur-l-appareil~1`
+
+**Préalable** — un compte réglé pour recevoir les contacts désignés, et deux contacts
+fictifs, dont un déjà dans ce compte.
+
+**Geste** — « Choisir des contacts », cocher les deux, « Copier », lire l'annonce,
+copier ; recommencer. Dans « Sources », ouvrir la copie d'un compte qui n'a rien
+envoyé, puis annuler.
+
+**Critère** — l'annonce dit un contact à ajouter et un présent ; il apparaît une seule
+fois dans le compte ; la seconde fois, tous y sont déjà ; annuler ne change rien.
+
+Covers:
+- req~copie-en-masse~1
+
 ## Le thème se choisit
 
 `mtest~theme-au-choix~1`

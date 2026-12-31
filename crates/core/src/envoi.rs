@@ -429,6 +429,43 @@ impl Referentiel {
         Ok(())
     }
 
+    /// Ajoute à une source celles de ces fiches qui n'y sont pas, et rend
+    /// leur nombre. Une fiche disparue entre-temps est passée.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurPartage::LectureSeule`] si la source n'est pas écrite ; rien
+    /// ne change alors.
+    // [impl->req~copie-en-masse~1]
+    pub fn copier_vers_la_source(
+        &mut self,
+        fiches: &BTreeSet<FicheId>,
+        source: SourceId,
+    ) -> Result<usize, ErreurPartage> {
+        if !self.sources.ecrit_vers(source) {
+            return Err(ErreurPartage::LectureSeule(source));
+        }
+        let absentes: Vec<FicheId> = fiches
+            .iter()
+            .copied()
+            .filter(|id| self.fiche(*id).is_some_and(|f| f.lien(source).is_none()))
+            .collect();
+        for fiche in &absentes {
+            self.ajouter_a_la_source(*fiche, source)?;
+        }
+        Ok(absentes.len())
+    }
+
+    /// Fiches qu'aucune autre source ne porte.
+    // [impl->req~copie-en-masse~1]
+    pub fn seulement_dans(&self, source: SourceId) -> impl Iterator<Item = FicheId> + '_ {
+        self.fiches().filter_map(move |f| {
+            let mut liens = f.liens();
+            let seul = liens.next()?.source == source && liens.next().is_none();
+            seul.then(|| f.id())
+        })
+    }
+
     /// Retire une fiche d'une source, où sa copie sera supprimée à la
     /// prochaine synchronisation ; la fiche et ses autres copies demeurent.
     ///

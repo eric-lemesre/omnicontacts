@@ -5,6 +5,7 @@
 package fr.lemesre.omnicontacts.ui
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -54,6 +55,7 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
     var sources by remember { mutableStateOf(emptyList<SourceFfi>()) }
     var aRegler by remember { mutableStateOf<SourceFfi?>(null) }
     var aReconnecter by remember { mutableStateOf<SourceFfi?>(null) }
+    var aCopier by remember { mutableStateOf<List<String>?>(null) }
 
     var envois by remember { mutableStateOf(emptyMap<String, EnvoiCompte>()) }
     var ecartes by remember { mutableStateOf(emptyList<CompteTelephone>()) }
@@ -115,7 +117,22 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
                         BoutonRetirer("Retirer ${source.nom}") { ouvrir(Ecran.Retrait(source.id, source.nom)) }
                     }
                     app.echecs[source.nom]?.let { Refus("Dernier échec : $it") }
-                    envois[source.id]?.let { envoi -> envoi.alerte?.let { if (envoi.aucunEnvoye) Refus(it) else Aide(it) } }
+                    envois[source.id]?.let { envoi ->
+                        envoi.alerte?.let { if (envoi.aucunEnvoye) Refus(it) else Aide(it) }
+                        // [impl->req~copie-en-masse~1]
+                        if (envoi.aucunEnvoye) {
+                            Filet()
+                            LigneAction("Les copier dans un autre compte", icone = null) {
+                                portee.launch {
+                                    essayer(contexte) { aCopier = app.coeur.fichesSeulementDans(source.id) }
+                                    if (aCopier?.isEmpty() == true) {
+                                        aCopier = null
+                                        Toast.makeText(contexte, "Ces contacts sont déjà tous dans un autre compte", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if (app.configurations.utilisateur(source.id) != null) {
                         Filet()
                         LigneAction("Changer les identifiants", icone = null) { aReconnecter = source }
@@ -143,6 +160,12 @@ fun EcranSources(app: OmniContactsApp, ouvrir: (Ecran) -> Unit, retour: () -> Un
         }
     }
 
+    aCopier?.let { fiches ->
+        DialogueCopie(app, fiches, onFermer = { aCopier = null }) {
+            aCopier = null
+            Toast.makeText(contexte, it, Toast.LENGTH_LONG).show()
+        }
+    }
     aReconnecter?.let { source ->
         DialogueIdentifiants(app, source, onFermer = { aReconnecter = null }) {
             aReconnecter = null

@@ -20,6 +20,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   (`req~verrouillage~1`, `req~captures-interdites~1`).
 - La recherche trouve un numéro, même incomplet, et un nom composé en chiffres
   (`req~recherche-par-chiffres~1`).
+- Plusieurs contacts se copient d'un coup dans un compte, depuis la liste ou depuis un
+  compte qui n'envoie rien (`req~copie-en-masse~1`).
 - Le thème se choisit : clair, sombre ou comme le téléphone (`req~theme-au-choix~1`).
 
 ## [0.35.1] - 2026-12-31

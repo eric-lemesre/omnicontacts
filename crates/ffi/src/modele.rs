@@ -861,6 +861,19 @@ pub struct SourceFfi {
     pub partage: PartageFfi,
 }
 
+/// Compte où copier plusieurs fiches, et ce que la copie y ferait.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DestinationFfi {
+    /// Source.
+    pub source_id: String,
+    /// Son nom.
+    pub nom: String,
+    /// Fiches qui n'y sont pas.
+    pub a_ajouter: u32,
+    /// Fiches qui y sont déjà.
+    pub presentes: u32,
+}
+
 /// Ce qu'une source reçoit d'une fiche (ADR-0027).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]
 pub enum PartageFfi {

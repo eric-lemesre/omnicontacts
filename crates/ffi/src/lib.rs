@@ -49,10 +49,11 @@ use omnicontacts_fournisseurs::{
 pub use modele::{
     AccesGroupesFfi, ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, BilanGroupesFfi, CanalFfi,
     CarnetFfi, ChampFfi, ChoixFfi, ClientGoogleFfi, ConflitsFfi, ContactLuFfi, DateAVenirFfi,
-    DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, EtatCleFfi,
-    FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi, PorteeGoogleFfi,
-    ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi,
-    SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
+    DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi, DemandeGoogleFfi, DestinationFfi,
+    DirectionFfi, EtatCleFfi, FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi,
+    OrdreNomFfi, PorteeGoogleFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi,
+    SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
+    ValeurRetenueFfi,
 };
 pub use modele::{
     ApercuEnvoiFfi, ChangementFfi, EcritureContactFfi, GesteFfi, PartageFfi, PlaceFfi,
@@ -229,6 +230,10 @@ fn identifiant<T: FromStr>(texte: &str, quoi: &str) -> Result<T, ErreurFfi> {
     texte
         .parse()
         .map_err(|_| ErreurFfi::Introuvable(format!("{quoi} {texte}")))
+}
+
+fn identifiants(fiches: &[String]) -> Result<BTreeSet<FicheId>, ErreurFfi> {
+    fiches.iter().map(|id| identifiant(id, "fiche")).collect()
 }
 
 /// Ce que porte une copie de la base, sans rien restaurer.
@@ -2173,6 +2178,76 @@ impl Coeur {
             )
             .map_err(ErreurFfi::refuse)?;
         etat.enregistrer()
+    }
+
+    /// Sources écrites où copier ces fiches, avec ce que la copie y ferait.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si un identifiant est illisible.
+    // [impl->req~copie-en-masse~1]
+    pub fn destinations_de_copie(
+        &self,
+        fiches: Vec<String>,
+    ) -> Result<Vec<DestinationFfi>, ErreurFfi> {
+        let ids = identifiants(&fiches)?;
+        let etat = self.verrou()?;
+        let compte = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        let sources = etat.referentiel.sources();
+        Ok(sources
+            .toutes()
+            .filter(|s| sources.ecrit_vers(s.id))
+            .map(|s| {
+                let (presentes, absentes): (Vec<_>, Vec<_>) = ids
+                    .iter()
+                    .filter_map(|id| etat.referentiel.fiche(*id))
+                    .partition(|f| f.lien(s.id).is_some());
+                DestinationFfi {
+                    source_id: s.id.to_string(),
+                    nom: s.nom.clone(),
+                    a_ajouter: compte(absentes.len()),
+                    presentes: compte(presentes.len()),
+                }
+            })
+            .collect())
+    }
+
+    /// Copie dans une source écrite celles de ces fiches qui n'y sont pas,
+    /// en un seul enregistrement, et rend leur nombre.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la source est en lecture seule.
+    // [impl->req~copie-en-masse~1]
+    pub fn copier_vers_la_source(
+        &self,
+        fiches: Vec<String>,
+        source: String,
+    ) -> Result<u32, ErreurFfi> {
+        let ids = identifiants(&fiches)?;
+        let mut etat = self.verrou()?;
+        let ajoutees = etat
+            .referentiel
+            .copier_vers_la_source(&ids, identifiant(&source, "source")?)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()?;
+        Ok(u32::try_from(ajoutees).unwrap_or(u32::MAX))
+    }
+
+    /// Fiches qu'aucune autre source ne porte.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si l'identifiant est illisible.
+    // [impl->req~copie-en-masse~1]
+    pub fn fiches_seulement_dans(&self, source: String) -> Result<Vec<String>, ErreurFfi> {
+        let source = identifiant(&source, "source")?;
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .seulement_dans(source)
+            .map(|id| id.to_string())
+            .collect())
     }
 
     /// Retire une fiche d'une source écrite : sa copie y sera supprimée.

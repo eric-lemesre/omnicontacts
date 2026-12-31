@@ -302,6 +302,58 @@ fn une_fiche_ajoutee_a_un_compte_y_est_creee_puis_suivie() -> Essai {
     Ok(())
 }
 
+// [utest->req~copie-en-masse~1]
+#[test]
+fn une_copie_en_masse_ne_double_pas_les_fiches_deja_presentes() -> Essai {
+    let mut banc = banc()?;
+    let neuves = [(); 2].map(|()| banc.referentiel.ajouter(crate::fiche::Fiche::nouvelle()));
+    // La troisième y est déjà, la dernière a disparu entre-temps.
+    let voulues = BTreeSet::from([neuves[0], neuves[1], banc.fiche, FicheId::nouveau()]);
+
+    let comptes = [(); 2].map(|()| {
+        banc.referentiel
+            .copier_vers_la_source(&voulues, banc.source)
+            .ok()
+    });
+
+    assert_eq!(comptes, [Some(2), Some(0)]);
+    Ok(())
+}
+
+// [utest->req~copie-en-masse~1]
+#[test]
+fn une_fiche_presente_ailleurs_n_est_pas_dans_ce_seul_compte() -> Essai {
+    let mut banc = banc()?;
+    let seules = |banc: &Banc| banc.referentiel.seulement_dans(banc.source).count();
+    let avant = seules(&banc);
+
+    let autre = banc
+        .referentiel
+        .sources_mut()
+        .ajouter("Autre", crate::vcard::Version::V4);
+    banc.referentiel
+        .fiche_mut(banc.fiche)
+        .ok_or("fiche disparue")?
+        .lier(crate::fiche::Lien::new(autre, "ailleurs".to_owned()));
+
+    assert_eq!((avant, seules(&banc)), (1, 0));
+    Ok(())
+}
+
+// [utest->req~copie-en-masse~1]
+#[test]
+fn une_copie_en_masse_vers_un_compte_en_lecture_est_refusee() -> Essai {
+    let mut banc = banc()?;
+    banc.referentiel.ecrire_vers_le_compte(banc.source, false)?;
+
+    let refus = banc
+        .referentiel
+        .copier_vers_la_source(&BTreeSet::from([banc.fiche]), banc.source);
+
+    assert_eq!(refus, Err(ErreurPartage::LectureSeule(banc.source)));
+    Ok(())
+}
+
 #[test]
 fn une_fiche_retiree_d_un_compte_y_est_supprimee_et_reste_dans_l_application() -> Essai {
     let mut banc = banc()?;
