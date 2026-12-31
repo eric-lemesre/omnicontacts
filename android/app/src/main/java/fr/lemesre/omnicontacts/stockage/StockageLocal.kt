@@ -61,6 +61,23 @@ class StockageLocal(private val context: Context) {
         ).lisible().use { curseur -> while (curseur.moveToNext()) put(curseur.getLong(0), curseur.getLong(1)) }
     }
 
+    /** Contacts d'un compte que le serveur n'a jamais reçus. */
+    // [impl->req~contacts-jamais-envoyes~1]
+    fun envoi(compte: CompteTelephone): EnvoiCompte {
+        val (filtre, arguments) = filtre(compte)
+        val contacts = mutableListOf<Pair<Boolean, String?>>()
+        resolveur.query(
+            RawContacts.CONTENT_URI,
+            arrayOf(RawContacts.DIRTY, RawContacts.SOURCE_ID),
+            "$filtre AND ${RawContacts.DELETED} = 0",
+            arguments,
+            null,
+        ).lisible().use { curseur ->
+            while (curseur.moveToNext()) contacts += (curseur.getInt(0) == 1) to curseur.getString(1)
+        }
+        return EnvoiCompte.compter(contacts)
+    }
+
     private fun lire(filtre: String, arguments: Array<String>?): List<ContactLuFfi> {
         val noms = linkedMapOf<Long, String?>()
         resolveur.query(

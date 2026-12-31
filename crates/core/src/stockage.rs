@@ -37,10 +37,10 @@ use crate::temps::Horodatage;
 use crate::vcard::Version;
 
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 13;
+const VERSION_SCHEMA: i64 = 14;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 13] = [
+const MIGRATIONS: [(i64, &str); 14] = [
     (1, SCHEMA_1),
     (2, SCHEMA_2),
     (3, SCHEMA_3),
@@ -54,6 +54,7 @@ const MIGRATIONS: [(i64, &str); 13] = [
     (11, SCHEMA_11),
     (12, SCHEMA_12),
     (13, SCHEMA_13),
+    (14, SCHEMA_14),
 ];
 
 /// Schéma d'origine.
@@ -268,6 +269,12 @@ CREATE TABLE groupes_recus (
     fiche_id TEXT NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
     PRIMARY KEY (service, chemin, fiche_id)
 ) STRICT;
+";
+
+/// Version 14 : fiches archivées, personnes décédées.
+const SCHEMA_14: &str = "
+ALTER TABLE suivis ADD COLUMN archivee INTEGER NOT NULL DEFAULT 0 CHECK (archivee IN (0, 1));
+ALTER TABLE suivis ADD COLUMN decedee INTEGER NOT NULL DEFAULT 0 CHECK (decedee IN (0, 1));
 ";
 
 /// Version 13 : traces des clés publiques communes à une fiche et à sa copie,
@@ -625,8 +632,8 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
 
 fn ecrire_suivis(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
     let mut suivi = transaction.prepare_cached(
-        "INSERT INTO suivis (fiche_id, favori, rappel, rythme, dernier_echange, reporte_au)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO suivis (fiche_id, favori, rappel, rythme, dernier_echange, reporte_au,
+         archivee, decedee) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
     )?;
     let jetes = referentiel
         .corbeille
@@ -639,7 +646,9 @@ fn ecrire_suivis(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
             s.rappel.code(),
             s.cadence.rythme,
             s.cadence.dernier,
-            s.cadence.reporte_au
+            s.cadence.reporte_au,
+            s.archivee,
+            s.decedee
         ])?;
     }
     Ok(())
@@ -1133,7 +1142,8 @@ fn lire_cles(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<
 
 fn lire_suivis(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
     let mut requete = connexion.prepare(
-        "SELECT fiche_id, favori, rappel, rythme, dernier_echange, reporte_au FROM suivis",
+        "SELECT fiche_id, favori, rappel, rythme, dernier_echange, reporte_au, archivee, decedee
+         FROM suivis",
     )?;
     let lignes = requete.query_map([], |l| {
         Ok((
@@ -1145,10 +1155,12 @@ fn lire_suivis(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
                 dernier: l.get(4)?,
                 reporte_au: l.get(5)?,
             },
+            l.get::<_, bool>(6)?,
+            l.get::<_, bool>(7)?,
         ))
     })?;
     for ligne in lignes {
-        let (fiche, favori, rappel, cadence) = ligne?;
+        let (fiche, favori, rappel, cadence, archivee, decedee) = ligne?;
         // La base n'admet que les trois codes.
         let rappel = Rappel::depuis_code(&rappel).unwrap_or_default();
         referentiel.suivis.insert(
@@ -1157,6 +1169,8 @@ fn lire_suivis(connexion: &Connection, referentiel: &mut Referentiel) -> Resulta
                 favori,
                 rappel,
                 cadence,
+                archivee,
+                decedee,
             },
         );
     }

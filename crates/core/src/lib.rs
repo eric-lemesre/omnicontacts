@@ -9,6 +9,7 @@
 
 pub mod canaux;
 pub mod champ;
+mod chiffres;
 pub mod cles;
 pub mod corbeille;
 pub mod dates;

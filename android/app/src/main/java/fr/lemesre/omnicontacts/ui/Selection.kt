@@ -59,6 +59,7 @@ fun BarreSelection(app: OmniContactsApp, choisis: Set<String>, onFait: () -> Uni
     val contexte = LocalContext.current
     val portee = rememberCoroutineScope()
     var attente by rememberSaveable { mutableStateOf<Envoi?>(null) }
+    var copie by rememberSaveable { mutableStateOf(false) }
 
     fun dire(texte: String) = Toast.makeText(contexte, texte, Toast.LENGTH_LONG).show()
 
@@ -98,6 +99,15 @@ fun BarreSelection(app: OmniContactsApp, choisis: Set<String>, onFait: () -> Uni
     BarreBasse {
         ActionBasse(Icones.Message, "SMS", actif = choisis.isNotEmpty()) { ecrire(Geste.ECRIRE) }
         ActionBasse(Icones.Email, "E-mail", actif = choisis.isNotEmpty()) { ecrire(Geste.COURRIEL) }
+        // [impl->req~copie-en-masse~1]
+        ActionBasse(Icones.Ajouter, "Copier", actif = choisis.isNotEmpty()) { copie = true }
+    }
+    if (copie) {
+        DialogueCopie(app, choisis.toList(), onFermer = { copie = false }) {
+            copie = false
+            dire(it)
+            onFait()
+        }
     }
     attente?.let { envoi ->
         val nombre = envoi.destinataires.adresses.size

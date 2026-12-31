@@ -5,6 +5,27 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.36.0] - 2026-12-31
+
+### Ajouté
+
+- « Sources » signale les contacts qu'un compte n'a jamais envoyés à son serveur,
+  et dit ce qui gère chaque compte (`req~contacts-jamais-envoyes~1`).
+- Un contact s'archive : il quitte la liste et les rappels sans être supprimé
+  (`req~archives~1`).
+- Une personne se note décédée : sa fiche reste, ses dates ne se rappellent plus
+  (`req~personne-decedee~1`).
+- « À venir » donne les statistiques des anniversaires : mois, jour, âge et signe
+  (`req~statistiques-des-anniversaires~1`).
+- L'application se verrouille par l'empreinte, le visage ou le code du téléphone, et
+  peut refuser les captures d'écran ; les deux sont éteints au départ
+  (`req~verrouillage~1`, `req~captures-interdites~1`).
+- La recherche trouve un numéro, même incomplet, et un nom composé en chiffres
+  (`req~recherche-par-chiffres~1`).
+- Plusieurs contacts se copient d'un coup dans un compte, depuis la liste ou depuis un
+  compte qui n'envoie rien (`req~copie-en-masse~1`).
+- Le thème se choisit : clair, sombre ou comme le téléphone (`req~theme-au-choix~1`).
+
 ## [0.35.1] - 2026-12-31
 
 ### Corrigé

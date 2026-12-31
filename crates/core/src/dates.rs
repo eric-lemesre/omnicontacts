@@ -522,6 +522,7 @@ impl Referentiel {
         let mut a_venir: Vec<AVenir> = self
             .filtrer(filtre)
             .into_iter()
+            .filter(|fiche| !self.suivi(*fiche).au_repos())
             .flat_map(|fiche| {
                 self.dates(fiche).into_iter().map(move |date| {
                     let (annee, dans_jours) = prochaine(date.date, aujourdhui);

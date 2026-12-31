@@ -8,16 +8,13 @@ Rien à ressaisir : les contacts déjà sur le téléphone arrivent d'eux-mêmes
 ## Reste à faire
 
 - Exécuter `mtest~comptes-du-telephone-repris~1` en entier sur l'appareil.
-- Étudier l'écriture dans ces comptes, pour qu'une modification faite dans
-  OmniContacts parte chez Murena ou Google sans mot de passe ; à essayer
-  d'abord sur un contact fictif, avec un ADR.
-- Groupes de Murena : l'application de /e/ ne les inscrit pas dans Android ;
-  chercher une autre voie.
 
 ## Fait
 
 - Lecture des comptes du téléphone et du stockage local, relations et groupes
   compris ; doublons identiques réunis sans décision (D-2027-01-04).
+- Écriture dans ces comptes, au choix de l'utilisateur, et groupes suivis chez le
+  service (ADR-0029) ; restent leurs essais sur l'appareil.
 
 ## Renvois
 

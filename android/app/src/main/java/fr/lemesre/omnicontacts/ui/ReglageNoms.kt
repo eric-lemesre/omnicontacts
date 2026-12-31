@@ -131,6 +131,14 @@ fun EcranNoms(app: OmniContactsApp, retour: () -> Unit) {
     }
     Cadre(titre = "Affichage", retour = retour, panneau = false) {
         Blocs {
+            // [impl->req~theme-au-choix~1]
+            Bloc {
+                var theme by remember { mutableStateOf(app.theme) }
+                ListeDeroulante("Thème", ThemeVoulu.entries, theme, { it.libelle }) {
+                    theme = it
+                    app.theme = it
+                }
+            }
             TitreBloc("Noms")
             Bloc {
                 ListeDeroulante("Afficher les noms", OrdreNomFfi.entries, reglage.affichage, ::libelle) { regler(reglage.copy(affichage = it)) }

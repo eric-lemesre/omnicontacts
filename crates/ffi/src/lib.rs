@@ -49,10 +49,11 @@ use omnicontacts_fournisseurs::{
 pub use modele::{
     AccesGroupesFfi, ApercuBaseFfi, ApercuRetraitFfi, BilanFfi, BilanGroupesFfi, CanalFfi,
     CarnetFfi, ChampFfi, ChoixFfi, ClientGoogleFfi, ConflitsFfi, ContactLuFfi, DateAVenirFfi,
-    DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi, DemandeGoogleFfi, DirectionFfi, EtatCleFfi,
-    FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi, OrdreNomFfi, PorteeGoogleFfi,
-    ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi, SourceFfi, StatutFfi,
-    SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi, ValeurRetenueFfi,
+    DateFfi, DateLueFfi, DateRetenueFfi, DecisionFfi, DemandeGoogleFfi, DestinationFfi,
+    DirectionFfi, EtatCleFfi, FicheFfi, FicheSupprimeeFfi, FiltreFfi, ImportFfi, NatureFfi,
+    OrdreNomFfi, PorteeGoogleFfi, ReglagesFfi, RelationFfi, ResolutionFfi, ResumeFicheFfi, SortFfi,
+    SourceFfi, StatutFfi, SuppressionsFfi, TypeRelationFfi, ValeurFfi, ValeurLueFfi,
+    ValeurRetenueFfi,
 };
 pub use modele::{
     ApercuEnvoiFfi, ChangementFfi, EcritureContactFfi, GesteFfi, PartageFfi, PlaceFfi,
@@ -229,6 +230,10 @@ fn identifiant<T: FromStr>(texte: &str, quoi: &str) -> Result<T, ErreurFfi> {
     texte
         .parse()
         .map_err(|_| ErreurFfi::Introuvable(format!("{quoi} {texte}")))
+}
+
+fn identifiants(fiches: &[String]) -> Result<BTreeSet<FicheId>, ErreurFfi> {
+    fiches.iter().map(|id| identifiant(id, "fiche")).collect()
 }
 
 /// Ce que porte une copie de la base, sans rien restaurer.
@@ -773,6 +778,7 @@ impl Coeur {
                 categorie: categorie.into(),
                 fiches: fiches
                     .into_iter()
+                    .filter(|id| !etat.referentiel.suivi(*id).archivee)
                     .filter_map(|id| etat.referentiel.fiche(id))
                     .map(|f| modele::resume(f, etat.noms))
                     .collect(),
@@ -791,6 +797,7 @@ impl Coeur {
             .referentiel
             .proches()
             .into_iter()
+            .filter(|id| !etat.referentiel.suivi(*id).archivee)
             .filter_map(|id| etat.referentiel.fiche(id))
             .map(|f| modele::resume(f, etat.noms))
             .collect())
@@ -807,6 +814,7 @@ impl Coeur {
         Ok(etat
             .referentiel
             .favoris()
+            .filter(|id| !etat.referentiel.suivi(*id).archivee)
             .filter_map(|id| etat.referentiel.fiche(id))
             .map(|f| modele::resume(f, etat.noms))
             .collect())
@@ -823,6 +831,53 @@ impl Coeur {
         let mut etat = self.verrou()?;
         etat.referentiel
             .marquer_favori(identifiant(&id, "fiche")?, favori)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
+    /// Range une fiche hors de la liste, ou l'y remet. Ses sources n'en
+    /// savent rien.
+    ///
+    /// # Errors
+    ///
+    /// Celles de [`Self::marquer_favori`].
+    // [impl->req~archives~1]
+    pub fn archiver(&self, id: String, archivee: bool) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .archiver(identifiant(&id, "fiche")?, archivee)
+            .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
+        etat.enregistrer()
+    }
+
+    /// Fiches archivées, dans l'ordre de la liste.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Interne`] si l'état est inutilisable.
+    // [impl->req~archives~1]
+    pub fn archives(&self) -> Result<Vec<ResumeFicheFfi>, ErreurFfi> {
+        let etat = self.verrou()?;
+        let mut fiches: Vec<ResumeFicheFfi> = etat
+            .referentiel
+            .fiches()
+            .filter(|f| etat.referentiel.suivi(f.id()).archivee)
+            .map(|f| modele::resume(f, etat.noms))
+            .collect();
+        fiches.sort_by_key(|f| f.cle_tri.to_lowercase());
+        Ok(fiches)
+    }
+
+    /// Note qu'une personne est décédée, ou revient sur une erreur.
+    ///
+    /// # Errors
+    ///
+    /// Celles de [`Self::marquer_favori`].
+    // [impl->req~personne-decedee~1]
+    pub fn marquer_decedee(&self, id: String, decedee: bool) -> Result<(), ErreurFfi> {
+        let mut etat = self.verrou()?;
+        etat.referentiel
+            .marquer_decedee(identifiant(&id, "fiche")?, decedee)
             .map_err(|e| ErreurFfi::Introuvable(e.to_string()))?;
         etat.enregistrer()
     }
@@ -2123,6 +2178,76 @@ impl Coeur {
             )
             .map_err(ErreurFfi::refuse)?;
         etat.enregistrer()
+    }
+
+    /// Sources écrites où copier ces fiches, avec ce que la copie y ferait.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si un identifiant est illisible.
+    // [impl->req~copie-en-masse~1]
+    pub fn destinations_de_copie(
+        &self,
+        fiches: Vec<String>,
+    ) -> Result<Vec<DestinationFfi>, ErreurFfi> {
+        let ids = identifiants(&fiches)?;
+        let etat = self.verrou()?;
+        let compte = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        let sources = etat.referentiel.sources();
+        Ok(sources
+            .toutes()
+            .filter(|s| sources.ecrit_vers(s.id))
+            .map(|s| {
+                let (presentes, absentes): (Vec<_>, Vec<_>) = ids
+                    .iter()
+                    .filter_map(|id| etat.referentiel.fiche(*id))
+                    .partition(|f| f.lien(s.id).is_some());
+                DestinationFfi {
+                    source_id: s.id.to_string(),
+                    nom: s.nom.clone(),
+                    a_ajouter: compte(absentes.len()),
+                    presentes: compte(presentes.len()),
+                }
+            })
+            .collect())
+    }
+
+    /// Copie dans une source écrite celles de ces fiches qui n'y sont pas,
+    /// en un seul enregistrement, et rend leur nombre.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Refuse`] si la source est en lecture seule.
+    // [impl->req~copie-en-masse~1]
+    pub fn copier_vers_la_source(
+        &self,
+        fiches: Vec<String>,
+        source: String,
+    ) -> Result<u32, ErreurFfi> {
+        let ids = identifiants(&fiches)?;
+        let mut etat = self.verrou()?;
+        let ajoutees = etat
+            .referentiel
+            .copier_vers_la_source(&ids, identifiant(&source, "source")?)
+            .map_err(ErreurFfi::refuse)?;
+        etat.enregistrer()?;
+        Ok(u32::try_from(ajoutees).unwrap_or(u32::MAX))
+    }
+
+    /// Fiches qu'aucune autre source ne porte.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurFfi::Introuvable`] si l'identifiant est illisible.
+    // [impl->req~copie-en-masse~1]
+    pub fn fiches_seulement_dans(&self, source: String) -> Result<Vec<String>, ErreurFfi> {
+        let source = identifiant(&source, "source")?;
+        let etat = self.verrou()?;
+        Ok(etat
+            .referentiel
+            .seulement_dans(source)
+            .map(|id| id.to_string())
+            .collect())
     }
 
     /// Retire une fiche d'une source écrite : sa copie y sera supprimée.

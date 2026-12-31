@@ -523,6 +523,23 @@ Covers:
 - req~export-vcard-complet~1
 - req~import-d-un-fichier-vcard~1
 
+## Un compte qui n'envoie rien se signale
+
+`mtest~contacts-jamais-envoyes-sur-l-appareil~1`
+
+**Préalable** — un téléphone sous /e/OS avec un compte Google d'Android et le même
+compte géré par /e/OS.
+
+**Geste** — ouvrir « Sources », puis « Régler » le compte Google d'Android, sans
+rien enregistrer.
+
+**Critère** — le compte bloqué annonce combien de contacts n'existent que sur ce
+téléphone, l'autre non ; l'écran d'écriture avertit ; ce qui gère chaque compte est
+écrit.
+
+Covers:
+- req~contacts-jamais-envoyes~1
+
 ## Les groupes d'un service se suivent
 
 `mtest~groupes-suivis-sur-l-appareil~1`
@@ -678,6 +695,20 @@ connue ; le filtre ne garde que la fiche du groupe.
 
 Covers:
 - req~vue-a-venir~1
+
+## Les anniversaires se comptent
+
+`mtest~statistiques-des-anniversaires~1`
+
+**Geste** — ouvrir « À venir », menu, « Statistiques » ; faire défiler jusqu'en bas.
+Masquer les signes dans les paramètres, puis revenir.
+
+**Critère** — quatre décomptes : mois, jour, âge, signe ; chaque barre suit son
+nombre ; le total des mois est celui des anniversaires connus ; signes masqués, leur
+décompte disparaît.
+
+Covers:
+- req~statistiques-des-anniversaires~1
 
 ## Les dates sont reportées dans l'agenda choisi
 
@@ -975,6 +1006,54 @@ Covers:
 - req~compte-systeme-dedie~1
 - req~restauration-complete~1
 
+## Plusieurs contacts se copient dans un compte
+
+`mtest~copie-en-masse-sur-l-appareil~1`
+
+**Préalable** — un compte réglé pour recevoir les contacts désignés, et deux contacts
+fictifs, dont un déjà dans ce compte.
+
+**Geste** — « Choisir des contacts », cocher les deux, « Copier », lire l'annonce,
+copier ; recommencer. Dans « Sources », ouvrir la copie d'un compte qui n'a rien
+envoyé, puis annuler.
+
+**Critère** — l'annonce dit un contact à ajouter et un présent ; il apparaît une seule
+fois dans le compte ; la seconde fois, tous y sont déjà ; annuler ne change rien.
+
+Covers:
+- req~copie-en-masse~1
+
+## Le thème se choisit
+
+`mtest~theme-au-choix~1`
+
+**Geste** — « Paramètres », « Affichage », « Thème » : choisir l'inverse de celui du
+téléphone, ouvrir une fiche et sa modification, fermer l'application, la rouvrir ;
+revenir à « Comme le téléphone », puis changer le thème du téléphone.
+
+**Critère** — tous les écrans changent aussitôt, barres du système comprises ; le choix
+tient à la réouverture ; « Comme le téléphone » suit le téléphone.
+
+Covers:
+- req~theme-au-choix~1
+
+## L'application se verrouille et refuse les captures
+
+`mtest~protection-de-l-application~1`
+
+**Geste** — « Paramètres », « Protection » : activer le verrouillage, renoncer, puis
+réussir. Commencer une saisie, quitter plus d'une minute, revenir ; renoncer, toucher
+« Déverrouiller ». Quitter dix secondes, revenir. Interdire les captures, en tenter
+une, regarder les applications récentes. Tout éteindre.
+
+**Critère** — renoncer n'active rien ; au retour, aucun contact n'est visible avant la
+vérification, et la saisie est retrouvée ; dix secondes ne verrouillent pas ; la capture
+est refusée et l'aperçu est vide.
+
+Covers:
+- req~verrouillage~1
+- req~captures-interdites~1
+
 ## Un favori figure en tête de la liste
 
 `mtest~favoris-en-tete~1`
@@ -988,6 +1067,36 @@ disparaît si elle est vide.
 
 Covers:
 - req~favoris~1
+
+## Des chiffres trouvent un contact
+
+`mtest~recherche-par-chiffres~1`
+
+**Geste** — dans la recherche, taper le début du numéro du contact d'essai, en 06 puis
+en +33 ; ses quatre derniers chiffres ; son prénom sur les touches d'un téléphone.
+
+**Critère** — le contact figure parmi les résultats à chaque fois, sans attente visible.
+
+Covers:
+- req~recherche-par-chiffres~1
+
+## Un contact s'archive, une personne se note décédée
+
+`mtest~archives-et-deces~1`
+
+**Préalable** — le contact d'essai porte un anniversaire proche.
+
+**Geste** — sur sa fiche, « Plus », « Archiver » ; regarder la liste, la recherche,
+« Dates à venir » et « Paramètres », « Archives » ; le remettre dans la liste. Puis
+« Cette personne est décédée », mêmes écrans, et revenir en arrière.
+
+**Critère** — archivé, il quitte la liste et les dates mais se trouve par la
+recherche et dans « Archives » ; décédé, il reste dans la liste sans date à venir et
+sa fiche le dit ; chaque retour rétablit tout.
+
+Covers:
+- req~archives~1
+- req~personne-decedee~1
 
 ## Balayer un contact appelle ou écrit
 

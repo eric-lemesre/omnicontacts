@@ -12,6 +12,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import fr.lemesre.omnicontacts.coeur.SourceFfi
 import fr.lemesre.omnicontacts.coeur.champsDesComptes
 import fr.lemesre.omnicontacts.compte.Compte
 import fr.lemesre.omnicontacts.stockage.CompteTelephone
+import fr.lemesre.omnicontacts.stockage.EnvoiCompte
 import fr.lemesre.omnicontacts.stockage.LectureImpossible
 import fr.lemesre.omnicontacts.stockage.StockageLocal
 import kotlinx.coroutines.launch
@@ -88,8 +90,20 @@ fun EcranEcriture(app: OmniContactsApp, source: SourceFfi, compte: CompteTelepho
     var apercu by remember { mutableStateOf<ApercuEnvoiFfi?>(null) }
     var calcul by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
+    var envoi by remember { mutableStateOf<EnvoiCompte?>(null) }
     val portee = rememberCoroutineScope()
     val contexte = LocalContext.current
+    LaunchedEffect(compte) {
+        envoi = horsInterface {
+            try {
+                StockageLocal(contexte.applicationContext).envoi(compte)
+            } catch (_: LectureImpossible) {
+                null
+            } catch (_: SecurityException) {
+                null
+            }
+        }
+    }
     val retenus = if (allumee && pourTous) champs else emptySet()
     val change = allumee != source.ecrite || (allumee && retenus != initiaux)
     // Étendre à tous les contacts peut en toucher beaucoup d'un coup.
@@ -142,6 +156,10 @@ fun EcranEcriture(app: OmniContactsApp, source: SourceFfi, compte: CompteTelepho
             "Ce que vous changez dans OmniContacts est alors inscrit dans les contacts de ce compte sur le téléphone, " +
                 "et son application l'envoie à son serveur. Les relations, les photos et les clés publiques n'y partent pas.",
         )
+        // [impl->req~contacts-jamais-envoyes~1]
+        if (envoi?.aucunEnvoye == true && !compte.local) {
+            Refus("Ce compte n'a encore rien envoyé à son serveur : ce que vous y écririez resterait sans doute sur ce téléphone.")
+        }
         if (allumee) {
             TitreBloc("Quels contacts")
             Bloc {

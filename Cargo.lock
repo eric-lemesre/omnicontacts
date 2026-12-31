@@ -470,7 +470,7 @@ dependencies = [
 
 [[package]]
 name = "omnicontacts-carddav"
-version = "0.35.1"
+version = "0.36.0"
 dependencies = [
  "omnicontacts-core",
  "quick-xml",
@@ -482,7 +482,7 @@ dependencies = [
 
 [[package]]
 name = "omnicontacts-core"
-version = "0.35.1"
+version = "0.36.0"
 dependencies = [
  "base64",
  "rusqlite",
@@ -493,7 +493,7 @@ dependencies = [
 
 [[package]]
 name = "omnicontacts-ffi"
-version = "0.35.1"
+version = "0.36.0"
 dependencies = [
  "omnicontacts-carddav",
  "omnicontacts-core",
@@ -505,7 +505,7 @@ dependencies = [
 
 [[package]]
 name = "omnicontacts-fournisseurs"
-version = "0.35.1"
+version = "0.36.0"
 dependencies = [
  "base64",
  "ring",

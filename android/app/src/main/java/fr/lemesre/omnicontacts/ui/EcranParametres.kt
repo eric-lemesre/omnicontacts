@@ -21,8 +21,9 @@ data class Trouve(val titre: String, val precision: String, val ecran: Ecran)
 /** Tous les réglages. Une option ajoutée à un écran s'ajoute aussi ici, pour qu'on la trouve. */
 val PARAMETRES: List<Parametre> = listOf(
     Parametre(
-        "Présentation", "Affichage", "Noms, numéros, relations de l'accueil", Ecran.Noms,
+        "Présentation", "Affichage", "Thème, noms, numéros, relations de l'accueil", Ecran.Noms,
         listOf(
+            Option("Thème", "clair sombre nuit noir couleur"),
             Option("Afficher les noms", "ordre prénom"),
             Option("Écrire les noms en", "casse majuscules minuscules propre"),
             Option("Trier les contacts par", "tri ordre alphabétique nom prénom groupe relation société"),
@@ -95,6 +96,11 @@ val PARAMETRES: List<Parametre> = listOf(
         "Comptes et données", "Sauvegarde", "Copie chiffrée et restauration", Ecran.Sauvegarde,
         listOf(Option("Sauvegarde automatique", "dossier mot de passe exporter"), Option("Restaurer une sauvegarde", "restauration importer récupérer")),
     ),
+    Parametre(
+        "Comptes et données", "Protection", "Verrouillage et captures d'écran", Ecran.Protection,
+        listOf(Option("Verrouiller l'application", "empreinte visage code biométrie sécurité"), Option("Interdire les captures d'écran", "copie écran confidentialité")),
+    ),
+    Parametre("Comptes et données", "Archives", "Contacts gardés hors de la liste", Ecran.Archives, listOf(Option("Contacts archivés", "cachés masqués rangés"))),
     Parametre("Comptes et données", "Corbeille", "Contacts supprimés", Ecran.Corbeille, listOf(Option("Vider la corbeille", "restaurer supprimés effacer"))),
 )
 

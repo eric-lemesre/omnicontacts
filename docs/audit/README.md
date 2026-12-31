@@ -7,16 +7,16 @@ dans la fiche de chaque domaine ; ce tableau de bord ne fait que les compter.
 
 | Domaine | Exigences | conforme | écart | non examiné |
 | --- | --- | --- | --- | --- |
-| [android](android.md) | 21 | 0 | 21 | 0 |
+| [android](android.md) | 22 | 0 | 22 | 0 |
 | [canaux](canaux.md) | 14 | 5 | 9 | 0 |
-| [dates](dates.md) | 4 | 3 | 1 | 0 |
+| [dates](dates.md) | 5 | 3 | 2 | 0 |
 | [file-decisions](file-decisions.md) | 8 | 6 | 2 | 0 |
 | [groupes](groupes.md) | 10 | 5 | 5 | 0 |
-| [liste](liste.md) | 11 | 0 | 11 | 0 |
+| [liste](liste.md) | 13 | 0 | 13 | 0 |
 | [photos](photos.md) | 12 | 4 | 8 | 0 |
-| [rappels](rappels.md) | 9 | 0 | 9 | 0 |
+| [rappels](rappels.md) | 10 | 0 | 10 | 0 |
 | [referentiel](referentiel.md) | 5 | 5 | 0 | 0 |
 | [relations](relations.md) | 11 | 6 | 5 | 0 |
-| [sauvegarde](sauvegarde.md) | 8 | 2 | 6 | 0 |
-| [synchronisation](synchronisation.md) | 26 | 17 | 9 | 0 |
-| **total** | **139** | **53** | **86** | **0** |
+| [sauvegarde](sauvegarde.md) | 10 | 2 | 8 | 0 |
+| [synchronisation](synchronisation.md) | 28 | 17 | 11 | 0 |
+| **total** | **148** | **53** | **95** | **0** |

@@ -626,3 +626,21 @@ Covers:
 - feat~integration-android~1
 
 Needs: impl, utest, mtest
+
+## Thème au choix
+
+`req~theme-au-choix~1`
+**Statut : approuvée**
+
+Le système DOIT s'afficher en clair, en sombre ou comme le téléphone, au choix de
+l'utilisateur ; comme le téléphone, au départ.
+
+Rationale:
+D-2026-12-20, D-2027-02-13. Le thème sombre a déjà un fond noir pur, et le texte suit la
+taille choisie dans les réglages du téléphone : aucun réglage de plus.
+
+Covers:
+
+- feat~integration-android~1
+
+Needs: impl, utest, mtest

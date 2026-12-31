@@ -214,3 +214,50 @@ Covers:
 - feat~donnees-protegees~1
 
 Needs: impl, utest, mtest
+
+## Verrouillage
+
+`req~verrouillage~1`
+**Statut : approuvée**
+
+Quand l'utilisateur a activé le verrouillage, le système DOIT faire vérifier la
+personne par le téléphone avant de montrer un écran, à l'ouverture et après une
+minute d'absence.
+
+Rationale:
+D-2026-12-20, D-2027-02-11. Android vérifie l'empreinte, le visage ou le code ;
+l'application n'en apprend que l'issue. Les contacts partagés avec Android, les
+rappels et les widgets ne sont pas protégés, et l'écran le dit.
+
+Critères d'acceptation :
+
+- Étant donné une première ouverture, alors le verrouillage est éteint ; l'activer
+  demande une vérification réussie.
+- Étant donné une saisie en cours, quand l'application se verrouille puis s'ouvre,
+  alors la saisie est retrouvée.
+- Étant donné un téléphone sans code ni empreinte, alors le verrouillage ne s'active
+  pas et n'enferme pas dehors.
+- Étant donné une sauvegarde restaurée, alors le réglage de ce téléphone ne change pas.
+
+Covers:
+
+- feat~donnees-protegees~1
+
+Needs: impl, utest, mtest
+
+## Captures d'écran interdites
+
+`req~captures-interdites~1`
+**Statut : approuvée**
+
+Quand l'utilisateur a interdit les captures d'écran, le système DOIT empêcher celles
+de l'application, et masquer son aperçu parmi les applications récentes.
+
+Rationale:
+D-2026-12-20, D-2027-02-11.
+
+Covers:
+
+- feat~donnees-protegees~1
+
+Needs: impl, utest, mtest

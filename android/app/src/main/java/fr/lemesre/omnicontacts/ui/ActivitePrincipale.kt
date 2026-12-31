@@ -8,6 +8,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -34,6 +35,8 @@ import fr.lemesre.omnicontacts.compte.Compte
 import fr.lemesre.omnicontacts.partage.Partage
 import fr.lemesre.omnicontacts.partage.Raccourci
 import fr.lemesre.omnicontacts.photos.Images
+import fr.lemesre.omnicontacts.protection.Protection
+import fr.lemesre.omnicontacts.protection.verrouillerAuRetour
 import fr.lemesre.omnicontacts.rappels.Rappels
 import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
@@ -82,12 +85,15 @@ sealed interface Ecran : Serializable {
     data object Recontacter : Ecran
     data object Sauvegarde : Ecran
     data object Corbeille : Ecran
+    data object Archives : Ecran
+    data object Protection : Ecran
     data object AjoutCarnet : Ecran
     data object GroupesSuivis : Ecran
     data object FichierContacts : Ecran
     data class Retrait(val id: String, val nom: String) : Ecran
     data object Groupes : Ecran
     data object AVenir : Ecran
+    data object Statistiques : Ecran
     data object Decisions : Ecran
     data class Decision(val id: String) : Ecran
 }
@@ -120,10 +126,14 @@ class ActivitePrincipale : ComponentActivity() {
     /** Écran demandé par un raccourci ou une notification alors que l'application était déjà ouverte. */
     private var demande by mutableStateOf<Ecran?>(null)
 
+    /** Heure à laquelle l'application a quitté l'écran, depuis le démarrage du téléphone. */
+    private var sortie: Long? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val app = application as OmniContactsApp
+        Protection.appliquer(this, app.protection)
         // Recréée, l'activité garde l'écran ouvert par l'image déjà reçue.
         if (savedInstanceState == null) {
             recevoirImage(intent)
@@ -133,8 +143,16 @@ class ActivitePrincipale : ComponentActivity() {
             ThemeOmniContacts {
                 DemandePermissions { reprendreComptes() }
                 CompositionLocalProvider(LocalApplication provides app) {
-                    Navigation(app, ecranDemande(intent), demande ?: app.ecranPret) {
-                        if (demande != null) demande = null else app.ecranPret = null
+                    // Verrouillés, les écrans disparaissent mais gardent leur saisie.
+                    val ecrans = rememberSaveableStateHolder()
+                    if (app.verrouillee && Protection.possible(this)) {
+                        EcranVerrouille { app.verrouillee = false }
+                    } else {
+                        ecrans.SaveableStateProvider("ecrans") {
+                            Navigation(app, ecranDemande(intent), demande ?: app.ecranPret) {
+                                if (demande != null) demande = null else app.ecranPret = null
+                            }
+                        }
                     }
                 }
             }
@@ -190,11 +208,14 @@ class ActivitePrincipale : ComponentActivity() {
      */
     override fun onStop() {
         super.onStop()
+        if (!isChangingConfigurations) sortie = SystemClock.elapsedRealtime()
         (application as OmniContactsApp).actualiserWidgets()
     }
 
     override fun onStart() {
         super.onStart()
+        val app = application as OmniContactsApp
+        if (verrouillerAuRetour(app.protection.verrou, sortie, SystemClock.elapsedRealtime())) app.verrouillee = true
         lifecycleScope.launch(Dispatchers.IO) {
             Partage.purger(applicationContext, AGE_PARTAGE)
             Images.purger(applicationContext, AGE_PARTAGE)
@@ -338,6 +359,8 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         Ecran.Recontacter -> EcranRecontacter(app, ouvrir, retour)
         Ecran.Sauvegarde -> EcranSauvegarde(app, retour)
         Ecran.Corbeille -> EcranCorbeille(app, retour)
+        Ecran.Archives -> EcranArchives(app, ouvrir, retour)
+        Ecran.Protection -> EcranProtection(app, retour)
         Ecran.Parametres -> EcranParametres(ouvrir, retour)
         Ecran.Sources -> EcranSources(app, ouvrir, retour)
         Ecran.AjoutCarnet -> EcranAjoutCarnet(app, retour)
@@ -346,6 +369,7 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         is Ecran.Retrait -> EcranRetrait(app, ecran.id, ecran.nom, retour)
         Ecran.Groupes -> EcranGroupes(app, ouvrir, retour)
         Ecran.AVenir -> EcranAVenir(app, ouvrir, retour)
+        Ecran.Statistiques -> EcranStatistiques(app, retour)
         Ecran.Decisions -> EcranDecisions(app, ouvrir, retour)
         is Ecran.Decision -> EcranDecision(app, ecran.id, retour)
     }

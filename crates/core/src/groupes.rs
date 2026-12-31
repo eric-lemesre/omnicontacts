@@ -15,6 +15,7 @@ mod service;
 use std::collections::BTreeSet;
 
 use crate::champ::{Champ, Provenance, Valeur};
+use crate::chiffres::Chiffres;
 use crate::identifiants::FicheId;
 use crate::referentiel::Referentiel;
 use crate::temps::Horodatage;
@@ -136,6 +137,10 @@ impl Filtre {
     // [impl->req~filtre-par-groupes~2]
     #[must_use]
     pub fn retient(&self, groupes_de_la_fiche: &[String], nom_affiche: &str) -> bool {
+        self.retient_groupes(groupes_de_la_fiche) && self.retient_nom(nom_affiche)
+    }
+
+    fn retient_groupes(&self, groupes_de_la_fiche: &[String]) -> bool {
         let dans = |groupe: &String| {
             groupes_de_la_fiche.iter().any(|g| {
                 if self.sous_groupes {
@@ -145,13 +150,16 @@ impl Filtre {
                 }
             })
         };
-        let groupes = self.groupes.is_empty()
+        self.groupes.is_empty()
             || match self.combinaison {
                 Combinaison::Union => self.groupes.iter().any(dans),
                 Combinaison::Intersection => self.groupes.iter().all(dans),
-            };
+            }
+    }
+
+    fn retient_nom(&self, nom_affiche: &str) -> bool {
         let recherche = self.recherche.trim();
-        groupes && (recherche.is_empty() || plie(nom_affiche).contains(&plie(recherche)))
+        recherche.is_empty() || plie(nom_affiche).contains(&plie(recherche))
     }
 }
 
@@ -364,12 +372,14 @@ impl Referentiel {
     /// Fiches qui passent le filtre.
     // [impl->req~filtre-par-groupes~2]
     // [impl->req~filtre-par-canal~1]
+    // [impl->req~recherche-par-chiffres~1]
     #[must_use]
     pub fn filtrer(&self, filtre: &Filtre) -> Vec<FicheId> {
         let canal = filtre
             .canal
             .as_deref()
             .map(crate::canaux::TypeCanal::depuis_texte);
+        let chiffres = Chiffres::lire(&filtre.recherche);
         self.fiches
             .values()
             .filter(|f| canal.as_ref().is_none_or(|c| self.dispose_de(f.id(), c)))
@@ -382,7 +392,15 @@ impl Referentiel {
                         .flat_map(|c| f.textes(c))
                         .map(|t| t.replace(';', " "))
                         .collect();
-                filtre.retient(&f.textes(Champ::Groupes), &noms.join(" "))
+                let noms = noms.join(" ");
+                filtre.retient_groupes(&f.textes(Champ::Groupes))
+                    && (filtre.retient_nom(&noms)
+                        || chiffres.as_ref().is_some_and(|c| {
+                            c.dans_le_nom(&noms)
+                                || f.textes(Champ::Telephone)
+                                    .iter()
+                                    .any(|t| c.dans_le_numero(t))
+                        }))
             })
             .map(crate::fiche::Fiche::id)
             .collect()

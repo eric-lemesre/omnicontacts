@@ -23,6 +23,8 @@ class CanauxTest {
         relationsSansFiche = emptyList(),
         estMoi = false,
         favori = false,
+        archivee = false,
+        decedee = false,
         rappel = RappelFfi.SUIVRE,
         groupes = emptyList(),
         dates = emptyList(),

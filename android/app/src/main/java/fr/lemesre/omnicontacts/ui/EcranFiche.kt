@@ -159,7 +159,7 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
                     Row { ActionBasse(Icones.Plus, "Plus") { menu = true } }
                     EntreesMenu(
                         menu,
-                        listOf<Pair<String, () -> Unit>>(
+                        listOfNotNull<Pair<String, () -> Unit>>(
                             "Supprimer" to { agir { suppression = horsInterface { app.coeur.sourcesDeSuppression(id) } } },
                             (if (lue.favori) "Retirer des favoris" else "Ajouter aux favoris") to {
                                 agir {
@@ -167,6 +167,20 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
                                     charger()
                                 }
                             },
+                            // [impl->req~archives~1]
+                            ((if (lue.archivee) "Remettre dans la liste" else "Archiver") to {
+                                agir {
+                                    horsInterface { app.coeur.archiver(id, !lue.archivee) }
+                                    charger()
+                                }
+                            }).takeUnless { lue.estMoi },
+                            // [impl->req~personne-decedee~1]
+                            ((if (lue.decedee) "Cette personne est en vie" else "Cette personne est décédée") to {
+                                agir {
+                                    horsInterface { app.coeur.marquerDecedee(id, !lue.decedee) }
+                                    charger()
+                                }
+                            }).takeUnless { lue.estMoi },
                             "Clés de chiffrement" to { ouvrir(Ecran.Cles(id)) },
                             "Sonnerie" to sonnerie,
                             "Ajouter à l'écran d'accueil" to { raccourci = true },
@@ -214,7 +228,7 @@ fun EcranFiche(app: OmniContactsApp, id: String, ouvrir: (Ecran) -> Unit, retour
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.semantics { heading() },
                         )
-                        val marques = listOfNotNull("Mon profil".takeIf { lue.estMoi }, "Favori".takeIf { lue.favori })
+                        val marques = listOfNotNull("Mon profil".takeIf { lue.estMoi }, "Favori".takeIf { lue.favori }, "Archives".takeIf { lue.archivee }, "Personne décédée".takeIf { lue.decedee })
                         if (marques.isNotEmpty()) Text(marques.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     PortraitMarque(

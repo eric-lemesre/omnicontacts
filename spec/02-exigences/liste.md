@@ -167,6 +167,60 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Recherche par chiffres
+
+`req~recherche-par-chiffres~1`
+**Statut : approuvée**
+
+Quand l'utilisateur cherche au moins deux chiffres, le système DOIT trouver les contacts
+dont un numéro commence par eux, et ceux dont le nom se compose ainsi sur les touches
+d'un téléphone.
+
+Rationale:
+D-2026-12-20, D-2027-02-12. La recherche ne lisait que les noms : un numéro inconnu ne
+se retrouvait pas.
+
+Critères d'acceptation :
+
+- Étant donné un numéro enregistré en +33, quand on cherche ses premiers chiffres
+  en 06, alors il se trouve, et inversement.
+- Étant donné quatre chiffres ou plus, alors ils se cherchent aussi au milieu et à la
+  fin des numéros.
+- Étant donné « 354 », alors « Élise » se trouve, par son prénom comme par son nom.
+
+Covers:
+
+- feat~agir-depuis-la-liste~1
+
+Needs: impl, utest, mtest
+
+## Archives
+
+`req~archives~1`
+**Statut : approuvée**
+
+Quand l'utilisateur archive une fiche, le système DOIT la retirer de la liste, des
+dates à venir, des rappels et des relances, sans la supprimer ni rien changer dans
+ses sources, jusqu'à ce qu'il la remette.
+
+Rationale:
+D-2026-12-20, D-2027-02-09. On veut parfois ne plus voir un contact sans perdre ses
+coordonnées, ni son nom quand il appelle.
+
+Critères d'acceptation :
+
+- Étant donné une fiche archivée, alors elle ne figure ni à son initiale, ni parmi
+  les favoris ou les proches ; la recherche et « Archives » la trouvent.
+- Étant donné une archive réunie à une fiche de la liste, alors la fiche réunie est
+  dans la liste.
+- Étant donné un export au format complet, alors l'archive le reste à l'import.
+
+Covers:
+
+- feat~agir-depuis-la-liste~1
+
+Needs: impl, utest, mtest
+
 ## Balayer un contact
 
 `req~balayage~1`

@@ -4,6 +4,7 @@
 package fr.lemesre.omnicontacts
 
 import android.app.Application
+import android.app.UiModeManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
@@ -27,6 +28,7 @@ import fr.lemesre.omnicontacts.photos.Recuperation
 import fr.lemesre.omnicontacts.photos.ReglageImmich
 import fr.lemesre.omnicontacts.photos.Serie
 import fr.lemesre.omnicontacts.photos.servicesActifs
+import fr.lemesre.omnicontacts.protection.ReglageProtection
 import fr.lemesre.omnicontacts.rappels.Rappels
 import fr.lemesre.omnicontacts.rappels.ReglageRappels
 import fr.lemesre.omnicontacts.sauvegarde.Sauvegardes
@@ -41,6 +43,7 @@ import fr.lemesre.omnicontacts.ui.FILTRE_VIDE
 import fr.lemesre.omnicontacts.ui.ReglageAVenir
 import fr.lemesre.omnicontacts.ui.ReglageBalayage
 import fr.lemesre.omnicontacts.ui.ReglageNoms
+import fr.lemesre.omnicontacts.ui.ThemeVoulu
 import fr.lemesre.omnicontacts.ui.Tri
 import fr.lemesre.omnicontacts.ui.Volet
 import fr.lemesre.omnicontacts.ui.aMarquer
@@ -75,6 +78,29 @@ class OmniContactsApp : Application() {
         voulu.enregistrer(affichage)
         Numeros.reglage = voulu
     }
+
+    private val reglagesProtection by lazy { getSharedPreferences("protection", MODE_PRIVATE) }
+
+    /** Verrou et captures d'écran, propres à ce téléphone. */
+    // [impl->req~verrouillage~1]
+    var protection: ReglageProtection
+        get() = ReglageProtection.lire(reglagesProtection)
+        set(voulu) = voulu.enregistrer(reglagesProtection)
+
+    /** Vrai tant que la personne reste à vérifier : au démarrage, puis après une absence. */
+    var verrouillee by mutableStateOf(false)
+
+    /** Thème clair ou sombre. */
+    // [impl->req~theme-au-choix~1]
+    var theme: ThemeVoulu
+        get() = ThemeVoulu.lire(affichage)
+        set(voulu) {
+            voulu.enregistrer(affichage)
+            appliquerTheme()
+        }
+
+    /** À appeler au démarrage : une restauration a pu changer le choix. */
+    private fun appliquerTheme() = getSystemService(UiModeManager::class.java).setApplicationNightMode(theme.mode)
 
     /** Gestes de la liste. */
     val balayage: ReglageBalayage get() = ReglageBalayage.lire(affichage)
@@ -287,6 +313,8 @@ class OmniContactsApp : Application() {
     override fun onCreate() {
         super.onCreate()
         lireNumeros()
+        appliquerTheme()
+        verrouillee = protection.verrou
         Compte.assurer(this)
         if (sauvegardes.etat() != null) TravailSauvegarde.planifier(this)
     }

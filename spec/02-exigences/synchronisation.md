@@ -140,6 +140,35 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Contacts jamais envoyés
+
+`req~contacts-jamais-envoyes~1`
+
+**Statut : approuvée**
+
+Le système DOIT signaler, pour chaque compte du téléphone, les contacts que son
+serveur n'a jamais reçus, et avertir avant d'écrire dans un compte qui n'a
+rien envoyé.
+
+Rationale:
+D-2027-02-08. Un compte Google tenu par un service de remplacement peut garder des
+contacts sans jamais les envoyer : on les croit à l'abri, et ils disparaissent
+avec le téléphone.
+
+Critères d'acceptation :
+
+- Étant donné un compte dont aucun contact n'a d'identifiant de serveur, alors
+  « Sources » dit combien n'existent que sur ce téléphone.
+- Étant donné quelques contacts en attente dans un compte qui envoie, alors leur
+  nombre est donné, sans alarme.
+- Étant donné deux comptes d'un même service, alors ce qui gère chacun est écrit.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest, mtest
+
 ## Écriture vers les comptes du téléphone
 
 `req~ecriture-vers-les-comptes~1`
@@ -199,6 +228,32 @@ Critères d'acceptation :
   alors il y est créé, une seule fois.
 - Étant donné un contact retiré d'une source après confirmation, alors il y est
   supprimé et sa fiche demeure dans l'application.
+
+Covers:
+
+- feat~synchronisation-sans-blocage~1
+
+Needs: impl, utest, mtest
+
+## Copie en masse dans un compte
+
+`req~copie-en-masse~1`
+**Statut : approuvée**
+
+Quand l'utilisateur a choisi des contacts et un compte écrit, le système DOIT y ajouter
+en une fois ceux qui n'y sont pas, après avoir dit combien.
+
+Rationale:
+D-2027-02-14. Trente-cinq contacts tenus par un compte qui n'envoyait rien ont dû être
+ajoutés un par un.
+
+Critères d'acceptation :
+
+- Étant donné des contacts dont certains sont déjà dans le compte, alors seuls les
+  autres y sont créés, une seule fois, même si la copie est redemandée.
+- Étant donné un compte qui n'a jamais rien envoyé, alors « Sources » propose de copier
+  ailleurs ceux de ses contacts qu'aucun autre compte ne porte.
+- Étant donné aucun compte écrit, alors rien n'est copié et l'écran dit où l'activer.
 
 Covers:
 
