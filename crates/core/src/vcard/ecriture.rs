@@ -578,7 +578,7 @@ pub(super) fn ecrire_categories(chemins: &[&str]) -> String {
 }
 
 /// Nom affiché de repli d'une fiche qui n'en a pas : prénom et nom, sinon
-/// organisation, sinon premier e-mail, sinon vide.
+/// organisation, sinon premier e-mail, sinon premier numéro, sinon vide.
 fn nom_de_repli(fiche: &Fiche) -> String {
     let nom = fiche.valeurs(Champ::NomStructure).first().map(|v| {
         let parties = composantes(&v.texte);
@@ -599,7 +599,11 @@ fn nom_de_repli(fiche: &Fiche) -> String {
                 .and_then(|v| composantes(&v.texte).into_iter().next())
                 .map(|o| decoder(Champ::NomAffiche, &o))
         })
-        .or_else(|| fiche.valeurs(Champ::Email).first().map(|v| v.texte.clone()))
+        .or_else(|| {
+            [Champ::Email, Champ::Telephone]
+                .into_iter()
+                .find_map(|champ| Some(fiche.valeurs(champ).first()?.texte.clone()))
+        })
         .unwrap_or_default();
     encoder(Champ::NomAffiche, &repli)
 }

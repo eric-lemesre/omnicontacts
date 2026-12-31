@@ -117,11 +117,21 @@ pub fn dans_l_ordre(fiche: &Fiche, ordre: OrdreNom) -> Option<String> {
 /// Champs de nom à écarter : un nom affiché qui n'est que l'adresse ou le
 /// numéro du contact n'en est pas un. Des sources l'inscrivent faute de
 /// mieux, et Android le découpe ensuite en prénom et nom. Un nom détaillé
-/// n'est écarté que s'il vient de ce découpage.
+/// n'est écarté que s'il vient de ce découpage. Un nom blanc, qu'une vCard
+/// porte parce que le format l'exige, n'en est pas un non plus.
 // [impl->req~contact-sans-nom~1]
 pub(crate) fn faux_noms<'a>(textes: impl Fn(Champ) -> Vec<&'a str>) -> Vec<Champ> {
+    let blanc = |champ: Champ| {
+        let noms = textes(champ);
+        let vide = |t: &&str| t.chars().all(|c| c == ';' || c.is_whitespace());
+        !noms.is_empty() && noms.iter().all(vide)
+    };
+    let blancs: Vec<Champ> = [Champ::NomAffiche, Champ::NomStructure]
+        .into_iter()
+        .filter(|champ| blanc(*champ))
+        .collect();
     let Some(&affiche) = textes(Champ::NomAffiche).first() else {
-        return Vec::new();
+        return blancs;
     };
     let repete = |champ: Champ| {
         let nom = cle(champ, affiche);
@@ -129,7 +139,7 @@ pub(crate) fn faux_noms<'a>(textes: impl Fn(Champ) -> Vec<&'a str>) -> Vec<Champ
     };
     let sans_lettre = |texte: &str| !texte.chars().any(char::is_alphabetic);
     if !repete(Champ::Email) && !(sans_lettre(affiche) && repete(Champ::Telephone)) {
-        return Vec::new();
+        return blancs;
     }
     let decoupe = textes(Champ::NomStructure)
         .first()
