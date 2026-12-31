@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.35.1] - 2026-12-31
+
 ### Corrigé
 
 - Un contact qui n'a qu'un numéro s'exporte sous ce numéro, et ne revient plus
