@@ -1006,6 +1006,23 @@ Covers:
 - req~compte-systeme-dedie~1
 - req~restauration-complete~1
 
+## L'application se verrouille et refuse les captures
+
+`mtest~protection-de-l-application~1`
+
+**Geste** — « Paramètres », « Protection » : activer le verrouillage, renoncer, puis
+réussir. Commencer une saisie, quitter plus d'une minute, revenir ; renoncer, toucher
+« Déverrouiller ». Quitter dix secondes, revenir. Interdire les captures, en tenter
+une, regarder les applications récentes. Tout éteindre.
+
+**Critère** — renoncer n'active rien ; au retour, aucun contact n'est visible avant la
+vérification, et la saisie est retrouvée ; dix secondes ne verrouillent pas ; la capture
+est refusée et l'aperçu est vide.
+
+Covers:
+- req~verrouillage~1
+- req~captures-interdites~1
+
 ## Un favori figure en tête de la liste
 
 `mtest~favoris-en-tete~1`

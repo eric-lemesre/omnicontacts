@@ -7,8 +7,6 @@ par une décision.
 
 ## Reste à faire
 
-- Verrouillage par empreinte et captures d'écran interdites ; la copie
-  présente dans les contacts Android n'est pas protégée.
 - Thème, noir pur, taille du texte.
 - Envoyer les appels d'un contact à la messagerie : à essayer sur l'appareil.
 - Recherche au clavier numérique (T9).

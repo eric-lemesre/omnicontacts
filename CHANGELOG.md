@@ -15,6 +15,9 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
   (`req~personne-decedee~1`).
 - « À venir » donne les statistiques des anniversaires : mois, jour, âge et signe
   (`req~statistiques-des-anniversaires~1`).
+- L'application se verrouille par l'empreinte, le visage ou le code du téléphone, et
+  peut refuser les captures d'écran ; les deux sont éteints au départ
+  (`req~verrouillage~1`, `req~captures-interdites~1`).
 
 ## [0.35.1] - 2026-12-31
 

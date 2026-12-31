@@ -27,6 +27,7 @@ import fr.lemesre.omnicontacts.photos.Recuperation
 import fr.lemesre.omnicontacts.photos.ReglageImmich
 import fr.lemesre.omnicontacts.photos.Serie
 import fr.lemesre.omnicontacts.photos.servicesActifs
+import fr.lemesre.omnicontacts.protection.ReglageProtection
 import fr.lemesre.omnicontacts.rappels.Rappels
 import fr.lemesre.omnicontacts.rappels.ReglageRappels
 import fr.lemesre.omnicontacts.sauvegarde.Sauvegardes
@@ -75,6 +76,17 @@ class OmniContactsApp : Application() {
         voulu.enregistrer(affichage)
         Numeros.reglage = voulu
     }
+
+    private val reglagesProtection by lazy { getSharedPreferences("protection", MODE_PRIVATE) }
+
+    /** Verrou et captures d'écran, propres à ce téléphone. */
+    // [impl->req~verrouillage~1]
+    var protection: ReglageProtection
+        get() = ReglageProtection.lire(reglagesProtection)
+        set(voulu) = voulu.enregistrer(reglagesProtection)
+
+    /** Vrai tant que la personne reste à vérifier : au démarrage, puis après une absence. */
+    var verrouillee by mutableStateOf(false)
 
     /** Gestes de la liste. */
     val balayage: ReglageBalayage get() = ReglageBalayage.lire(affichage)
@@ -287,6 +299,7 @@ class OmniContactsApp : Application() {
     override fun onCreate() {
         super.onCreate()
         lireNumeros()
+        verrouillee = protection.verrou
         Compte.assurer(this)
         if (sauvegardes.etat() != null) TravailSauvegarde.planifier(this)
     }
