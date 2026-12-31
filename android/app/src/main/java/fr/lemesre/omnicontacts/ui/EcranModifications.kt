@@ -62,7 +62,11 @@ fun EcranModifications(app: OmniContactsApp, id: String?, retour: () -> Unit) {
     LaunchedEffect(app.synchronisations) { charger() }
 
     Cadre(titre = "Modifications récentes", retour = retour, panneau = false) {
-        val modifications = lues ?: return@Cadre
+        val modifications = lues
+        if (modifications == null) {
+            message?.let { Refus(it) }
+            return@Cadre
+        }
         LazyColumn(Modifier.fillMaxSize()) {
             item {
                 Aide(
