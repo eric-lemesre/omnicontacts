@@ -1293,8 +1293,9 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
-- Couvertures réelles (10) :
+- Couvertures réelles (11) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranRelations.kt:7
+  - `utest` — android/app/src/test/java/fr/lemesre/omnicontacts/ui/ChoixPersonneTest.kt:1
   - `impl` — crates/core/src/relations/reliure.rs:7
   - `utest` — crates/core/src/relations/tests.rs:661
   - `utest` — crates/core/src/relations/tests.rs:673
@@ -1310,7 +1311,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Niveau normatif : DOIT
 - Needs: impl, utest, mtest
 - Couvertures réelles (5) :
-  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranRelations.kt:322
+  - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranRelations.kt:326
   - `impl` — crates/core/src/relations.rs:33
   - `impl` — crates/core/src/relations.rs:163
   - `utest` — crates/core/src/relations/tests.rs:479

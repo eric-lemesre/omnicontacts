@@ -195,11 +195,13 @@ Covers:
 
 **Geste** — sur une fiche dont une relation porte un nom inversé ou fautif,
 toucher cette relation, choisir la fiche proposée, « Relier » ; synchroniser,
-puis ouvrir la fiche reliée.
+puis ouvrir la fiche reliée. Ajouter une relation et chercher un prénom contenu
+dans beaucoup d'autres (« Lise » et « Élise »).
 
 **Critère** — la bonne fiche est proposée en tête ; une fois reliée, la
 personne a son portrait et ouvre sa fiche, qui porte la réciproque ; la
-relation reste reliée après la synchronisation.
+relation reste reliée après la synchronisation. Le prénom cherché vient en tête,
+et « Montrer la suite » donne les autres.
 
 Covers:
 - req~relier-une-relation~1

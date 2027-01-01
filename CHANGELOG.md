@@ -15,6 +15,11 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 - Les appels d'un contact s'envoient au répondeur (`req~appels-au-repondeur~1`).
 - Une fiche porte des notes datées, qu'aucun compte ne reçoit (`req~notes-datees~1`).
 
+### Corrigé
+
+- Relier une personne : la recherche montre tous les contacts trouvés, les débuts de
+  mot en tête ; elle s'arrêtait aux huit premiers sans le dire (`req~relier-une-relation~1`).
+
 ## [0.36.1] - 2026-12-31
 
 ### Sécurité

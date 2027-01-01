@@ -7,6 +7,7 @@
 // [impl->req~relier-une-relation~1]
 package fr.lemesre.omnicontacts.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,9 +25,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -57,8 +61,8 @@ import fr.lemesre.omnicontacts.coeur.TypeRelationFfi
 import fr.lemesre.omnicontacts.compte.Compte
 import kotlinx.coroutines.launch
 
-/** Nombre de fiches proposées à la fois dans le choix de la fiche liée. */
-private const val FICHES_PROPOSEES = 8
+/** Nombre de fiches montrées à la fois dans le choix de la fiche liée. */
+private const val FICHES_PROPOSEES = 20
 
 /** Agrandissement du texte au-delà duquel un rang perd un portrait. */
 private const val GRANDE_POLICE = 1.3f
@@ -388,22 +392,48 @@ fun EcranRelation(
         types.firstOrNull { it.code == type }?.inverse?.let {
             Aide("Sur l'autre fiche, le même lien se lira « $it ».")
         }
-        ChoixPersonne(fiches, emptyList(), liee) {
+        ChoixPersonne(app, porteuse, emptyList(), liee) {
             lieeId = it?.id
             touchee = true
         }
     }
 }
 
-/** Personne à relier : celle qui est choisie, ou une recherche ; sans rien écrire, les [proposees]. */
+/**
+ * Fiches trouvées, celles dont un mot du nom commence par la [recherche] en
+ * tête : « Lise » passe avant toutes les « Élise », qui la contiennent.
+ */
+fun debutsDeMotDAbord(fiches: List<ResumeFicheFfi>, recherche: String): List<ResumeFicheFfi> {
+    val cherche = " " + mots(recherche).joinToString(" ")
+    return fiches.sortedByDescending { (" " + mots(it.nom).joinToString(" ")).contains(cherche) }
+}
+
+/** Personne à relier à [porteuse] : celle qui est choisie, ou une recherche ; sans rien écrire, les [proposees]. */
 @Composable
 private fun ChoixPersonne(
-    fiches: List<ResumeFicheFfi>,
+    app: OmniContactsApp,
+    porteuse: String,
     proposees: List<ResumeFicheFfi>,
     choisie: ResumeFicheFfi?,
     onChoix: (ResumeFicheFfi?) -> Unit,
 ) {
     var recherche by rememberSaveable { mutableStateOf("") }
+    var trouvees by remember { mutableStateOf<List<ResumeFicheFfi>?>(null) }
+    var visibles by remember(recherche) { mutableIntStateOf(FICHES_PROPOSEES) }
+    val contexte = LocalContext.current
+    LaunchedEffect(recherche, porteuse) {
+        trouvees = if (recherche.isBlank()) {
+            null
+        } else {
+            try {
+                horsInterface { debutsDeMotDAbord(app.coeur.fichesFiltrees(FILTRE_VIDE.copy(recherche = recherche)), recherche) }
+                    .filter { it.id != porteuse }
+            } catch (erreur: ErreurFfi) {
+                Toast.makeText(contexte, erreur.message, Toast.LENGTH_LONG).show()
+                null
+            }
+        }
+    }
     // Le numéro ou l'e-mail distingue deux homonymes.
     val precision = { fiche: ResumeFicheFfi -> fiche.telephone?.let { avecDrapeau(it) } ?: fiche.email }
     TitreBloc("Personne")
@@ -416,16 +446,18 @@ private fun ChoixPersonne(
             return@Bloc
         }
         ChampBloc(recherche, "Rechercher un contact") { recherche = it }
-        val montrees = if (recherche.isBlank()) {
-            proposees
-        } else {
-            fiches.filter { it.nom.contains(recherche.trim(), ignoreCase = true) }
-        }.take(FICHES_PROPOSEES)
+        val toutes = if (recherche.isBlank()) proposees else trouvees.orEmpty()
+        val montrees = toutes.take(visibles)
         montrees.forEachIndexed { rang, fiche ->
             LigneContact(fiche.id, fiche.nom, filet = rang != montrees.lastIndex, precision = precision(fiche)) { onChoix(fiche) }
         }
-        if (montrees.isEmpty() && recherche.isNotBlank()) {
-            Text("Aucun contact de ce nom", Modifier.padding(horizontal = MARGE_CONTENU, vertical = 14.dp))
+        if (toutes.size > montrees.size) {
+            TextButton(onClick = { visibles += FICHES_PROPOSEES }, Modifier.fillMaxWidth()) {
+                Text("Montrer la suite (${toutes.size - montrees.size})")
+            }
+        }
+        if (recherche.isNotBlank() && trouvees?.isEmpty() == true) {
+            Text("Aucun contact trouvé", Modifier.padding(horizontal = MARGE_CONTENU, vertical = 14.dp))
         }
     }
 }
@@ -459,7 +491,7 @@ private fun EcranReliure(
         onValider = { liee?.let { onConfirmer(it.id) } },
     ) {
         Aide("${relation.libelle} : choisissez sa fiche. Le nom reste tel quel dans la source.")
-        ChoixPersonne(fiches, ressemblantes, liee) { lieeId = it?.id }
+        ChoixPersonne(app, porteuse, ressemblantes, liee) { lieeId = it?.id }
     }
 }
 
