@@ -5,6 +5,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.37.0] - 2027-01-01
+
 ### Ajouté
 
 - Les modifications des trente derniers jours se voient et s'annulent, contact par
