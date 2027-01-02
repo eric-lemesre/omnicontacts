@@ -20,6 +20,8 @@ Verdicts admis : `conforme` · `écart` · `non examiné`.
 | `req~ecrire-a-plusieurs~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Selection.kt`, `Destinataires.kt` (doublons, absents, copie cachée, avertissement) ; `mtest~ecrire-a-un-groupe~1` |
 | `req~choix-des-champs-partages~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Fiche::reduite`, `carte_a_partager`, `Partage.elements`, `DialoguePartage.kt` ; `mtest~choisir-ce-qu-on-partage~1` |
 | `req~sonnerie-d-un-contact~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Sonnerie.kt`, `EcranFiche.kt` ; `mtest~sonnerie-d-un-contact~1` |
+| `req~appels-au-repondeur~1` | écart | réalisée, vérification sur l'appareil à exécuter : `Repondeur.kt`, `EcranFiche.kt` ; `mtest~appels-au-repondeur~1` |
+| `req~notes-datees~1` | écart | réalisée, vérification sur l'appareil à exécuter : `notes.rs`, `SectionNotesDatees.kt` ; `mtest~notes-datees~1` |
 | `req~code-qr-d-un-contact~1` | écart | réalisée, vérification sur l'appareil à exécuter : `qr.rs`, `EcranCodeQr.kt`, `Carte::a_partager` ; `mtest~scanner-un-code-qr~1` |
 | `req~appui-long-regle~1` | écart | réalisée, vérification sur l'appareil à exécuter : `reglageDe`, `appuiLong` (`AppuiLong.kt`) ; `mtest~appui-long-regle-sur-l-appareil~1` |
 | `req~parametres-reunis~1` | écart | réalisée, vérification sur l'appareil à exécuter : `PARAMETRES`, `chercherParametres` (`EcranParametres.kt`), menu d'`EcranListe.kt` ; `mtest~parametres-reunis-sur-l-appareil~1` |

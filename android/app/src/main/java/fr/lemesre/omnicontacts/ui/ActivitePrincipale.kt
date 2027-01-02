@@ -85,6 +85,9 @@ sealed interface Ecran : Serializable {
     data object Sauvegarde : Ecran
     data object Corbeille : Ecran
     data object Archives : Ecran
+
+    /** Modifications récentes, d'une fiche ou de toutes. */
+    data class Modifications(val id: String?) : Ecran
     data object Protection : Ecran
     data object AjoutCarnet : Ecran
     data object GroupesSuivis : Ecran
@@ -356,6 +359,7 @@ private fun Affichage(app: OmniContactsApp, ecran: Ecran, ouvrir: (Ecran) -> Uni
         Ecran.Sauvegarde -> EcranSauvegarde(app, retour)
         Ecran.Corbeille -> EcranCorbeille(app, retour)
         Ecran.Archives -> EcranArchives(app, ouvrir, retour)
+        is Ecran.Modifications -> EcranModifications(app, ecran.id, retour)
         Ecran.Protection -> EcranProtection(app, retour)
         Ecran.Parametres -> EcranParametres(ouvrir, retour)
         Ecran.Sources -> EcranSources(app, ouvrir, retour)

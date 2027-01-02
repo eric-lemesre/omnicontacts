@@ -16,6 +16,7 @@ use crate::decisions::{
 use crate::fiche::{ErreurFiche, Fiche};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
 use crate::normalisation::cle;
+use crate::notes::NoteDatee;
 use crate::photos::Album;
 use crate::reglages::Sources;
 use crate::relations::Inverses;
@@ -82,6 +83,8 @@ pub struct Referentiel {
     pub(crate) albums: BTreeMap<FicheId, Album>,
     /// Clés publiques des fiches.
     pub(crate) cles: BTreeMap<FicheId, Vec<ClePublique>>,
+    /// Notes datées des fiches.
+    pub(crate) notes: BTreeMap<FicheId, Vec<NoteDatee>>,
     /// Fiches supprimées, gardées trente jours.
     pub(crate) corbeille: BTreeMap<FicheId, FicheSupprimee>,
 }

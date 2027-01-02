@@ -245,6 +245,27 @@ mod fetes {
         Ok(())
     }
 
+    // [utest->req~fete-du-prenom-proposee~1]
+    #[test]
+    fn une_fete_notee_autrement_n_est_pas_proposee_de_nouveau() -> Resultat {
+        for (type_date, date, proposee) in [
+            (TypeDate::depuis_texte("Fête"), "2020-05-18", false),
+            (TypeDate::depuis_texte("fete"), "--05-19", false),
+            (TypeDate::depuis_texte("Saint Éric"), "--05-18", false),
+            (TypeDate::depuis_texte("Rencontre"), "--06-01", true),
+            (TypeDate::Naissance, "1970-05-18", true),
+        ] {
+            let mut referentiel = Referentiel::new();
+            let eric = nouvelle_fiche(&mut referentiel, "Éric")?;
+            let le = Horodatage::depuis_millis(2);
+            referentiel.ajouter_date(eric, type_date.clone(), date, le)?;
+
+            let proposees = referentiel.fetes_proposees(eric);
+            assert_eq!(!proposees.is_empty(), proposee, "{type_date:?} {date}");
+        }
+        Ok(())
+    }
+
     #[test]
     fn un_prenom_compose_se_rabat_sur_son_premier_element() {
         let jours: Vec<String> = fetes_du_prenom("Nicolas-Zyxw")

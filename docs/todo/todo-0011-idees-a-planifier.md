@@ -7,11 +7,7 @@ par une décision.
 
 ## Reste à faire
 
-- Envoyer les appels d'un contact à la messagerie : à essayer sur l'appareil.
-- Notes datées et événements de vie : données sensibles sur des tiers.
 - Lire une carte de visite en photo : reconnaissance locale à trouver.
-- Annuler les modifications des 30 derniers jours : délicat avec plusieurs
-  sources.
 
 ## Renvois
 

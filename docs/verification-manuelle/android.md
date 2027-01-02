@@ -195,11 +195,13 @@ Covers:
 
 **Geste** — sur une fiche dont une relation porte un nom inversé ou fautif,
 toucher cette relation, choisir la fiche proposée, « Relier » ; synchroniser,
-puis ouvrir la fiche reliée.
+puis ouvrir la fiche reliée. Ajouter une relation et chercher un prénom contenu
+dans beaucoup d'autres (« Lise » et « Élise »).
 
 **Critère** — la bonne fiche est proposée en tête ; une fois reliée, la
 personne a son portrait et ouvre sa fiche, qui porte la réciproque ; la
-relation reste reliée après la synchronisation.
+relation reste reliée après la synchronisation. Le prénom cherché vient en tête,
+et « Montrer la suite » donne les autres.
 
 Covers:
 - req~relier-une-relation~1
@@ -844,6 +846,9 @@ l'appareil de référence.
 | 2026-12-29 | Fairphone 6, Android 16 (/e/OS), carnet CardDAV en lecture seule | 0.1.0 + correctifs à paraître | partiel : contact fictif créé avec un numéro au type personnalisé, publié dans Android, modifié puis supprimé partout ; un lien écrit d'un seul côté par le carnet se lit des deux, et remplit « Proches ». Défauts corrigés ensuite : « Valider » caché par le clavier, frappe restée dans le champ précédent, suppression sans nom. Restent l'adresse, le groupe et la date à enregistrer, et l'ajout d'une relation |
 | 2026-12-30 | Fairphone 6, Android 16 (/e/OS), environ 2 300 fiches | 0.34.0 | partiel : base existante convertie sans perte ; contact fictif créé avec un e-mail seul, qui lui sert de titre une seule fois, puis nommé par « Modifier » : prénom et nom lus dans l'application et dans Android ; lien d'un profil LinkedIn reconnu et enregistré ; clés de chiffrement, paramètres, assistants et photos manquantes affichés sans arrêt. Défaut corrigé ensuite : deux comptages différents des photos manquantes. Reste à essayer : une vraie clé, un serveur Immich, un fichier LinkedIn, une image partagée |
 | 2026-12-30 | Fairphone sous /e/OS, compte Murena, contact fictif | 0.34.0 + écriture vers les comptes | concluant sous réserve pour `mtest~ecriture-vers-un-compte-du-telephone~1` : allumée sans contact désigné, rien n'est écrit ; contact créé, numéro ajouté puis remplacé, contact retiré, chaque geste reçu par le serveur ; versions et lignes des 4 622 autres contacts identiques avant et après. Corrigés en chemin : une colonne qu'Android ne laisse pas lire faisait refuser toute modification ; une adresse rangée autrement comptait double. Non joués : compte Google, site du compte, partage restreint à quelques champs |
+| 2026-12-31 | Fairphone 6, Android 16 (/e/OS), environ 2 300 fiches | 0.36.1 + nouveautés à paraître | partiel : base passée du schéma 14 au 16, aucune ligne perdue ni changée, application ouverte sans arrêt ; gestes à jouer |
+| 2026-12-31 | émulateur Android 16 (API 36), deux contacts fictifs | 0.36.1 + nouveautés à paraître | concluant : verrouillage (renoncement, réussite, dix secondes, « Retour » puis 66 s dans le même processus), capture refusée, modification annulée, notes datées et leur absence du partage, archives et décès, corbeille (relation rendue, vidage sans reste dans la base), recherche par chiffres, favoris, statistiques, thème ; concluant sous réserve : répondeur (réglage reçu par Android, aucun appel passé). Défaut corrigé en chemin : erreur de lecture des modifications récentes jamais affichée. Non joués : saisie retrouvée après verrouillage, aperçu des applications récentes |
+| 2027-01-02 | Fairphone 6, Android 16 (/e/OS), environ 2 300 fiches | 0.37.0 avant publication | concluant, joué par le responsable : recherche d'une personne à relier, verrouillage, modification annulée, note datée ajoutée ; défaut corrigé ensuite : fête du prénom proposée alors que la fiche la portait sous le libellé « Fête » ; reste à jouer : vrai appel envoyé au répondeur |
 
 ## Un contact se partage
 
@@ -1081,6 +1086,22 @@ en +33 ; ses quatre derniers chiffres ; son prénom sur les touches d'un télép
 Covers:
 - req~recherche-par-chiffres~1
 
+## Une modification récente s'annule
+
+`mtest~modifications-recentes~1`
+
+**Geste** — sur le contact d'essai, changer le numéro et enregistrer, puis ajouter une
+note et enregistrer. « Plus », « Modifications récentes » : ouvrir celle du numéro,
+l'annuler. Ouvrir aussi l'écran depuis « Paramètres ».
+
+**Critère** — chaque modification dit sa date, l'avant et l'après ; l'ancien numéro
+revient, la note reste ; l'annulation figure en tête de la liste ; un compte qui
+reçoit ce contact reçoit l'ancien numéro.
+
+Covers:
+- req~modifications-recentes~1
+- req~annuler-une-modification~1
+
 ## Un contact s'archive, une personne se note décédée
 
 `mtest~archives-et-deces~1`
@@ -1317,6 +1338,33 @@ autre y reste proposée ; sans réseau, le motif s'affiche et rien ne se bloque.
 Covers:
 - req~lancement-recuperation~1
 - req~revue-des-photos-recuperees~1
+
+## Les appels d'un contact vont au répondeur
+
+`mtest~appels-au-repondeur~1`
+
+**Geste** — sur le contact d'essai, dont le numéro est celui d'un second téléphone,
+« Plus », « Envoyer ses appels au répondeur » ; appeler depuis ce second téléphone.
+Revenir en arrière, rappeler.
+
+**Critère** — la fiche dit « Appels au répondeur » ; le premier appel ne sonne pas et
+va au répondeur ; le second sonne.
+
+Covers:
+- req~appels-au-repondeur~1
+
+## Une fiche porte des notes datées
+
+`mtest~notes-datees~1`
+
+**Geste** — sur le contact d'essai, ajouter deux notes, dont une d'un jour passé ;
+modifier l'une, supprimer l'autre. Partager la fiche en texte et en fichier.
+
+**Critère** — la plus récente vient d'abord ; les notes tiennent à la réouverture ;
+aucune ne figure dans ce qui est partagé, ni dans les comptes du contact.
+
+Covers:
+- req~notes-datees~1
 
 ## Un contact a sa sonnerie
 

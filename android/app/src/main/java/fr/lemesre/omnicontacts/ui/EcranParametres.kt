@@ -101,6 +101,7 @@ val PARAMETRES: List<Parametre> = listOf(
         listOf(Option("Verrouiller l'application", "empreinte visage code biométrie sécurité"), Option("Interdire les captures d'écran", "copie écran confidentialité")),
     ),
     Parametre("Comptes et données", "Archives", "Contacts gardés hors de la liste", Ecran.Archives, listOf(Option("Contacts archivés", "cachés masqués rangés"))),
+    Parametre("Comptes et données", "Modifications récentes", "Voir et annuler, pendant trente jours", Ecran.Modifications(null), listOf(Option("Annuler une modification", "historique défaire rétablir revenir en arrière"))),
     Parametre("Comptes et données", "Corbeille", "Contacts supprimés", Ecran.Corbeille, listOf(Option("Vider la corbeille", "restaurer supprimés effacer"))),
 )
 

@@ -24,6 +24,7 @@ pub mod identifiants;
 pub mod import;
 pub mod noms;
 pub mod normalisation;
+pub mod notes;
 pub mod photos;
 pub mod rappels;
 pub mod recontacter;

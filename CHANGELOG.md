@@ -5,6 +5,23 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.37.0] - 2027-01-02
+
+### Ajouté
+
+- Les modifications des trente derniers jours se voient et s'annulent, contact par
+  contact ou toutes ensemble (`req~modifications-recentes~1`,
+  `req~annuler-une-modification~1`).
+- Les appels d'un contact s'envoient au répondeur (`req~appels-au-repondeur~1`).
+- Une fiche porte des notes datées, qu'aucun compte ne reçoit (`req~notes-datees~1`).
+
+### Corrigé
+
+- Relier une personne : la recherche montre tous les contacts trouvés, les débuts de
+  mot en tête ; elle s'arrêtait aux huit premiers sans le dire (`req~relier-une-relation~1`).
+- La fête du prénom n'est plus proposée quand la fiche la porte déjà sous un autre
+  libellé, comme « Fête » (`req~fete-du-prenom-proposee~1`).
+
 ## [0.36.1] - 2026-12-31
 
 ### Sécurité

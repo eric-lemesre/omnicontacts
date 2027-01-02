@@ -111,6 +111,61 @@ Covers:
 
 Needs: impl, utest, mtest
 
+## Modifications récentes
+
+`req~modifications-recentes~1`
+
+**Statut : approuvée**
+
+Quand un champ d'une fiche change, par l'utilisateur ou par une source, le système
+DOIT garder trente jours ses valeurs d'avant et d'après, avec la date, et les
+montrer pour une fiche ou pour toutes.
+
+Rationale:
+D-2027-02-15. Une saisie malheureuse ou une source qui écrase une valeur ne se voit
+souvent que des jours plus tard.
+
+Critères d'acceptation :
+
+- Étant donné un numéro remplacé, alors la modification montre l'ancien et le nouveau.
+- Étant donné une fiche créée, ou enregistrée sans changement, alors rien ne s'ajoute.
+- Étant donné une modification de plus de trente jours, ou une fiche effacée, alors
+  ses valeurs passées ne sont plus gardées.
+
+Relations et groupes n'y figurent pas : ils se corrigent sur leur propre écran.
+
+Covers:
+
+- feat~donnees-protegees~1
+
+Needs: impl, utest, mtest
+
+## Annuler une modification
+
+`req~annuler-une-modification~1`
+
+**Statut : approuvée**
+
+Quand l'utilisateur annule une modification récente, le système DOIT rendre aux
+champs qu'elle a touchés leurs valeurs d'avant, sans toucher aux autres champs, et
+traiter ce retour comme une modification de l'utilisateur.
+
+Rationale:
+D-2027-02-15. Un retour qui ne serait pas une modification ordinaire serait défait par
+la source à la synchronisation suivante.
+
+Critères d'acceptation :
+
+- Étant donné un numéro changé puis une note ajoutée, quand le changement de numéro
+  est annulé, alors l'ancien numéro revient et la note reste.
+- Étant donné une annulation, alors elle figure parmi les modifications et s'annule.
+
+Covers:
+
+- feat~donnees-protegees~1
+
+Needs: impl, utest, mtest
+
 ## Restauration d'une fiche
 
 `req~restauration-d-une-fiche~1`

@@ -10,6 +10,8 @@
 //! analyse de vCard) ; elle touche les tables toujours dans le même ordre —
 //! enfants avant parents pour vider, parents avant enfants pour remplir.
 
+mod historique;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -26,6 +28,7 @@ use crate::decisions::{
 };
 use crate::fiche::{Fiche, Lien};
 use crate::identifiants::{DecisionId, FicheId, SourceId};
+use crate::notes::NoteDatee;
 use crate::photos::Photo;
 use crate::rappels::Rappel;
 use crate::recontacter::Cadence;
@@ -36,11 +39,13 @@ use crate::suivi::Suivi;
 use crate::temps::Horodatage;
 use crate::vcard::Version;
 
+pub use historique::{Changement, Modification, ValeurPassee};
+
 /// Version du schéma que ce code écrit et sait lire.
-const VERSION_SCHEMA: i64 = 14;
+const VERSION_SCHEMA: i64 = 16;
 
 /// Migrations du schéma : chacune mène de la version précédente à la sienne.
-const MIGRATIONS: [(i64, &str); 14] = [
+const MIGRATIONS: [(i64, &str); 16] = [
     (1, SCHEMA_1),
     (2, SCHEMA_2),
     (3, SCHEMA_3),
@@ -55,6 +60,8 @@ const MIGRATIONS: [(i64, &str); 14] = [
     (12, SCHEMA_12),
     (13, SCHEMA_13),
     (14, SCHEMA_14),
+    (15, historique::SCHEMA_15),
+    (16, SCHEMA_16),
 ];
 
 /// Schéma d'origine.
@@ -297,6 +304,17 @@ CREATE TABLE cles_publiques (
 ) STRICT;
 ";
 
+/// Version 16 : notes datées, que seule l'application garde.
+const SCHEMA_16: &str = "
+CREATE TABLE notes_datees (
+    fiche_id TEXT    NOT NULL REFERENCES fiches (id) ON DELETE CASCADE,
+    rang     INTEGER NOT NULL,
+    jour     INTEGER NOT NULL,
+    texte    TEXT    NOT NULL,
+    PRIMARY KEY (fiche_id, rang)
+) STRICT;
+";
+
 /// Erreur de stockage.
 #[derive(Debug, thiserror::Error)]
 pub enum ErreurStockage {
@@ -418,18 +436,42 @@ impl Stockage {
     // [impl->req~provenance-par-champ~1]
     // [impl->req~conservation-proprietes-inconnues~1]
     pub fn enregistrer(&mut self, referentiel: &Referentiel) -> Resultat<()> {
+        self.enregistrer_le(referentiel, Horodatage::maintenant())
+    }
+
+    /// Comme [`Stockage::enregistrer`], à la date donnée : celle que porteront
+    /// les modifications notées au passage.
+    ///
+    /// # Errors
+    ///
+    /// Les mêmes.
+    // [impl->req~modifications-recentes~1]
+    pub fn enregistrer_le(&mut self, referentiel: &Referentiel, le: Horodatage) -> Resultat<()> {
         let transaction = self
             .connexion
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let avant = historique::valeurs_enregistrees(&transaction)?;
         vider(&transaction)?;
         ecrire_sources(&transaction, referentiel)?;
         ecrire_fiches(&transaction, referentiel)?;
         ecrire_photos(&transaction, referentiel)?;
         ecrire_cles(&transaction, referentiel)?;
+        ecrire_notes(&transaction, referentiel)?;
         ecrire_decisions(&transaction, referentiel)?;
         ecrire_copies(&transaction, referentiel)?;
+        historique::noter(&transaction, avant, referentiel, le)?;
         transaction.commit()?;
         Ok(())
+    }
+
+    /// Modifications des trente derniers jours, la plus récente d'abord.
+    ///
+    /// # Errors
+    ///
+    /// [`ErreurStockage`] si la lecture échoue ou si une valeur ne se décode
+    /// pas.
+    pub fn modifications(&self, maintenant: Horodatage) -> Resultat<Vec<Modification>> {
+        historique::lire(&self.connexion, maintenant)
     }
 
     /// Charge le référentiel enregistré ; un référentiel vide si rien ne
@@ -447,6 +489,7 @@ impl Stockage {
         lire_copies(&self.connexion, &mut referentiel)?;
         lire_photos(&self.connexion, &mut referentiel)?;
         lire_cles(&self.connexion, &mut referentiel)?;
+        lire_notes(&self.connexion, &mut referentiel)?;
         lire_corbeille(&self.connexion, &mut referentiel)?;
         Ok(referentiel)
     }
@@ -458,6 +501,7 @@ fn vider(transaction: &Transaction<'_>) -> Resultat<()> {
     transaction.execute_batch(
         "DELETE FROM photos;
          DELETE FROM cles_publiques;
+         DELETE FROM notes_datees;
          DELETE FROM suivis;
          DELETE FROM reliures_perdues;
          DELETE FROM relations_perdues;
@@ -628,6 +672,22 @@ fn ecrire_fiches(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Re
     ecrire_canaux(transaction, referentiel)?;
     ecrire_suivis(transaction, referentiel)?;
     ecrire_relations_perdues(transaction, referentiel)
+}
+
+fn ecrire_notes(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
+    let mut note = transaction.prepare_cached(
+        "INSERT INTO notes_datees (fiche_id, rang, jour, texte) VALUES (?1, ?2, ?3, ?4)",
+    )?;
+    let jetees = referentiel
+        .corbeille
+        .iter()
+        .filter_map(|(id, jetee)| Some((id, jetee.notes.as_ref()?)));
+    for (fiche, notes) in referentiel.notes.iter().chain(jetees) {
+        for (rang, n) in notes.iter().enumerate() {
+            note.execute(params![fiche.to_string(), rang_sql(rang), n.jour, n.texte])?;
+        }
+    }
+    Ok(())
 }
 
 fn ecrire_suivis(transaction: &Transaction<'_>, referentiel: &Referentiel) -> Resultat<()> {
@@ -1140,6 +1200,21 @@ fn lire_cles(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<
     Ok(())
 }
 
+fn lire_notes(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
+    let mut requete = connexion
+        .prepare("SELECT fiche_id, jour, texte FROM notes_datees ORDER BY fiche_id, rang")?;
+    let mut lignes = requete.query([])?;
+    while let Some(l) = lignes.next()? {
+        let fiche = identifiant(&l.get::<_, String>(0)?, "notes_datees.fiche_id")?;
+        let note = NoteDatee {
+            jour: l.get(1)?,
+            texte: l.get(2)?,
+        };
+        referentiel.notes.entry(fiche).or_default().push(note);
+    }
+    Ok(())
+}
+
 fn lire_suivis(connexion: &Connection, referentiel: &mut Referentiel) -> Resultat<()> {
     let mut requete = connexion.prepare(
         "SELECT fiche_id, favori, rappel, rythme, dernier_echange, reporte_au, archivee, decedee
@@ -1335,6 +1410,7 @@ fn lire_corbeille(connexion: &Connection, referentiel: &mut Referentiel) -> Resu
                 suivi: referentiel.suivis.remove(&id),
                 album: referentiel.albums.remove(&id),
                 cles: referentiel.cles.remove(&id),
+                notes: referentiel.notes.remove(&id),
                 moi,
                 entrantes: Vec::new(),
                 reliures: Vec::new(),

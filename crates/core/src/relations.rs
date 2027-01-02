@@ -836,6 +836,7 @@ impl Referentiel {
         self.suivis.remove(&disparue);
         self.albums.remove(&disparue);
         self.cles.remove(&disparue);
+        self.notes.remove(&disparue);
         let porteuses: Vec<FicheId> = self.fiches.keys().copied().collect();
         for fiche in porteuses {
             self.retirer_relations(fiche, |r| r.fiche == disparue);
@@ -860,6 +861,9 @@ impl Referentiel {
             self.suivis.insert(reunie, reuni);
         }
         self.reunir_cles(absorbee, reunie);
+        if let Some(notes) = self.notes.remove(&absorbee) {
+            self.reunir_notes(reunie, notes);
+        }
         if let Some(album) = self.albums.remove(&absorbee) {
             self.albums.entry(reunie).or_default().reunir(album);
         }

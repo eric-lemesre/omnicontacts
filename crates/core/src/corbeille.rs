@@ -6,6 +6,7 @@ use crate::champ::{Champ, Valeur};
 use crate::cles::ClePublique;
 use crate::fiche::Fiche;
 use crate::identifiants::{FicheId, SourceId};
+use crate::notes::NoteDatee;
 use crate::photos::Album;
 use crate::referentiel::Referentiel;
 use crate::relations::Relation;
@@ -23,6 +24,7 @@ pub struct FicheSupprimee {
     pub(crate) suivi: Option<Suivi>,
     pub(crate) album: Option<Album>,
     pub(crate) cles: Option<Vec<ClePublique>>,
+    pub(crate) notes: Option<Vec<NoteDatee>>,
     /// Vrai si c'était la fiche « moi ».
     pub(crate) moi: bool,
     /// Relations d'autres fiches qui la désignaient, avec leur porteuse.
@@ -122,6 +124,7 @@ impl Referentiel {
             suivi: self.suivis.get(&id).copied(),
             album: self.albums.get(&id).cloned(),
             cles: self.cles.get(&id).cloned(),
+            notes: self.notes.get(&id).cloned(),
             moi: self.moi == Some(id),
             entrantes,
             reliures,
@@ -210,6 +213,9 @@ impl Referentiel {
         }
         if let Some(cles) = jetee.cles {
             self.cles.insert(id, cles);
+        }
+        if let Some(notes) = jetee.notes {
+            self.notes.insert(id, notes);
         }
         if jetee.moi && self.moi.is_none() {
             self.moi = Some(id);
