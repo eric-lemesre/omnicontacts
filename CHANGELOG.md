@@ -5,7 +5,7 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
-## [0.37.0] - 2027-01-01
+## [0.37.0] - 2027-01-02
 
 ### Ajouté
 
