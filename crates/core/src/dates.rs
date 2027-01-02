@@ -485,20 +485,29 @@ impl Referentiel {
     /// Jours de fête proposés pour une fiche qui n'a pas de fête du prénom,
     /// d'après son prénom (nom structuré, sinon premier mot du nom
     /// affiché) ; aucun si elle en a une, ou si le prénom n'est pas au
-    /// calendrier.
+    /// calendrier. Une date personnalisée « Fête », ou posée le jour même,
+    /// compte pour une fête : les carnets ne connaissent pas notre libellé.
     // [impl->req~fete-du-prenom-proposee~1]
     #[must_use]
     pub fn fetes_proposees(&self, fiche: FicheId) -> Vec<Date> {
         let Some(f) = self.fiches.get(&fiche) else {
             return Vec::new();
         };
-        if self
-            .dates(fiche)
-            .iter()
-            .any(|d| d.type_date == TypeDate::Fete)
-        {
+        let dates = self.dates(fiche);
+        let est_fete = |d: &DateDeFiche| match &d.type_date {
+            TypeDate::Fete => true,
+            TypeDate::Personnalisee(libelle) => plie(libelle) == "fete",
+            TypeDate::Naissance | TypeDate::Mariage => false,
+        };
+        if dates.iter().any(est_fete) {
             return Vec::new();
         }
+        let deja_notee = |jour: &Date| {
+            dates.iter().any(|d| {
+                matches!(d.type_date, TypeDate::Personnalisee(_))
+                    && (d.date.mois, d.date.jour) == (jour.mois, jour.jour)
+            })
+        };
         let prenom = f
             .valeurs(Champ::NomStructure)
             .first()
@@ -510,7 +519,9 @@ impl Referentiel {
                     .and_then(|v| v.texte.split_whitespace().next().map(str::to_owned))
             })
             .unwrap_or_default();
-        fetes_du_prenom(&prenom)
+        let mut proposees = fetes_du_prenom(&prenom);
+        proposees.retain(|jour| !deja_notee(jour));
+        proposees
     }
 
     /// Dates à venir des fiches qui passent le filtre, de la plus proche à

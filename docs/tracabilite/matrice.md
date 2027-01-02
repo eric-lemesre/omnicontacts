@@ -431,7 +431,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
   - `utest` — crates/core/src/dates/tests.rs:84
   - `utest` — crates/core/src/dates/tests.rs:112
   - `utest` — crates/core/src/dates/tests.rs:146
-  - `utest` — crates/core/src/dates/tests.rs:330
+  - `utest` — crates/core/src/dates/tests.rs:351
   - `utest` — crates/core/src/synchronisation/tests.rs:1326
   - `impl` — crates/ffi/src/lib.rs:1038
 
@@ -439,13 +439,14 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 
 - Niveau normatif : DOIT
 - Needs: impl, utest
-- Couvertures réelles (8) :
+- Couvertures réelles (9) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranDates.kt:4
   - `impl` — crates/core/src/dates.rs:357
-  - `impl` — crates/core/src/dates.rs:489
+  - `impl` — crates/core/src/dates.rs:490
   - `utest` — crates/core/src/dates/tests.rs:192
   - `utest` — crates/core/src/dates/tests.rs:208
   - `utest` — crates/core/src/dates/tests.rs:232
+  - `utest` — crates/core/src/dates/tests.rs:248
   - `impl` — crates/ffi/src/lib.rs:1075
   - `impl` — tools/fetes.sh:17
 
@@ -455,7 +456,7 @@ Vue de synthèse, informative : elle n'ajoute aucun contrôle à `task trace` (O
 - Needs: impl, mtest
 - Couvertures réelles (3) :
   - `impl` — android/app/src/main/java/fr/lemesre/omnicontacts/ui/EcranAVenir.kt:3
-  - `impl` — crates/core/src/dates.rs:518
+  - `impl` — crates/core/src/dates.rs:529
   - `impl` — crates/ffi/src/lib.rs:1094
 
 #### `req~statistiques-des-anniversaires~1`

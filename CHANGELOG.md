@@ -19,6 +19,8 @@ versionnement : [SemVer](https://semver.org/lang/fr/).
 
 - Relier une personne : la recherche montre tous les contacts trouvés, les débuts de
   mot en tête ; elle s'arrêtait aux huit premiers sans le dire (`req~relier-une-relation~1`).
+- La fête du prénom n'est plus proposée quand la fiche la porte déjà sous un autre
+  libellé, comme « Fête » (`req~fete-du-prenom-proposee~1`).
 
 ## [0.36.1] - 2026-12-31
 
